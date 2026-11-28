@@ -75,8 +75,8 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
 import { mount } from '../operator.js';
 import { PAID, PACK } from '../fortune/fortune.js';
 /* 운세 상품 표: 앱과 같은 목록(fortune.js PAID · PACK — 가격 표시용, 실제 결제 가격은 서버 gold.js FORTUNE · 둘은 tabs_check 가 대조) */
-/* 원스토어 앱 가격 = 원스토어 기본가격(웹 가격을 천 원 단위로 올림) × 1.1 부가세 (app.js fprice · onestore.js VAT · 11-26 대표 B안) */
-const os = w => Math.round(Math.ceil(w / 1000) * 1000 * 1.1);
+/* 원스토어 앱 가격 = 원스토어 기본가격(웹 가격 그대로) × 1.1 부가세 (app.js fprice · onestore.js FORTUNE_BASE · 11-29 대표) */
+const os = w => Math.round(w * 1.1);
 const won = n => n.toLocaleString('ko-KR') + '원', esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const rows = PAID.map(p => `<tr data-fortune="${p.id}"><td>${esc(p.title)}</td><td>${esc(p.hook || '')}</td><td class="n">${won(p.price)}</td><td class="n">${(p.price / 10).toLocaleString('ko-KR')}</td><td class="n">${won(os(p.price))}</td></tr>`);
 rows.push(`<tr data-fortune="pack"><td>${esc(PACK.title)}</td><td>신년운세 + 고른 풀이 2개</td><td class="n">${won(PACK.price)}</td><td class="n">${(PACK.price / 10).toLocaleString('ko-KR')}</td><td class="n">${won(os(PACK.price))}</td></tr>`);
