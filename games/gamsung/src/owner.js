@@ -4,13 +4,13 @@
 //   일 10가지(data.js OWNER_JOBS) · 돌발 일 8가지(EVENTS) · 동료(은재 · 보람 · 태민 · 무진 · 도윤)는 같은 일을 대신 함 · 동료는 가끔 쉬고 사장님이 깨우면 응원 +30%
 //   Game.prototype 에 섞어 씀 (game.js 끝)
 import * as THREE from 'three';
-import { MENU, OWNER, OWNER_JOBS, EVENTS, EVENT_GAP, STAFF, BEAN_MAX, BRAND, APRONS, STORES, FURN } from './data.js?v=0.99.109';
-import { S, ST, save, today, now } from './state.js?v=0.99.109';
-import { person, tray, box, cyl, sph, FURN_MODEL } from './models.js?v=0.99.109';
-import { sfx } from './audio.js?v=0.99.109';
-import { FDX, floorOfX, SPOT, gi } from './layout.js?v=0.99.109';
-import { ownerAdd, track } from './oad.js?v=0.99.109';
-import { cx, cz, ci, cj, BAR_PICK, BAR_EXIT, LANE, LANE_X, BIN, DOOR, K, storeMult, fmt, isJeong } from './game.js?v=0.99.109';
+import { MENU, OWNER, OWNER_JOBS, EVENTS, EVENT_GAP, STAFF, BEAN_MAX, BRAND, APRONS, STORES, FURN } from './data.js?v=0.99.110';
+import { S, ST, save, today, now } from './state.js?v=0.99.110';
+import { person, tray, box, cyl, sph, FURN_MODEL } from './models.js?v=0.99.110';
+import { sfx } from './audio.js?v=0.99.110';
+import { FDX, floorOfX, SPOT, gi } from './layout.js?v=0.99.110';
+import { ownerAdd, track } from './oad.js?v=0.99.110';
+import { cx, cz, ci, cj, BAR_PICK, BAR_EXIT, LANE, LANE_X, BIN, DOOR, K, storeMult, fmt, isJeong } from './game.js?v=0.99.110';
 
 const V = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a);
 const BAR_DOOR = { x: 640, z: -543 };   /* 바 안 오른쪽 끝 (나가는 곳 · game.js LANE) */
@@ -185,12 +185,25 @@ export const OwnerMixin = {
     if (by === this.owner) return this.assign(steps, job); by.task = { steps, job }; return true; },
   // ── 동료 (걷는 동료): 도윤 치우기 · 무진 원두 자루 · 은재 먼 자리 · 보람 디저트 · 태민 포장
   workerAI(w, dt) { if (this.restTick(w, dt)) return; w.P.anim(dt, false); const T = w.task;
-    if (!T) { w.t -= dt; if (w.t <= 0) { w.t = 0.6 / this.cheerK(w); this.workerPick(w); } if (!w.task) { const h = w.home || [9, 4]; if (this.cellOf(w).join() !== h.join()) { if (!w.route || !w.route.length) w.route = this.path(this.cellOf(w), h); if (!w.route) { w.pos.set(cx(h[0]), 0, cz(h[1])); } this.walk(w, dt, w.sp * 0.6); } else w.P.g.rotation.y = Math.PI * 0.95; } return; }
+    if (!T) { w.t -= dt; if (w.t <= 0) { w.t = 0.6 / this.cheerK(w); this.workerPick(w); } if (!w.task) { const h = w.home || [9, 4]; if (this.cellOf(w).join() !== h.join()) { if (!w.route || !w.route.length) w.route = this.path(this.cellOf(w), h); if (!w.route) { w.pos.set(cx(h[0]), 0, cz(h[1])); } this.walk(w, dt, w.sp * 0.6); } else { w.route = null; this.idleMove(w, dt); } } return; }
     if (T.kind === 'clean') { if (this.walk(w, dt, STAFF.hall.lvx(this.lvOf('hall')).sp * this.cheerK(w))) { this.clean(T.o, T.k, w); w.task = null; } return; }
     /* steps 일 (자루 · 서빙 · 디저트 · 포장) */ const st = T.steps[0]; if (!st) { w.task = null; return; }
     if (!w.route) { w.route = this.path(this.cellOf(w), st.cell); if (!w.route) { w.pos.set(cx(st.cell[0]), 0, cz(st.cell[1])); w.route = []; } w.dw = 0; }
     if (!this.walk(w, dt, (STAFF[w.role].lvx ? (STAFF[w.role].lvx(this.lvOf(w.role)).sp || 300) : 300) * this.cheerK(w))) return; w.dw = (w.dw || 0) + dt; if (w.dw < OWNER.dwell) return;
     T.steps.shift(); w.route = null; let ok = true; try { ok = st.act() !== false; } catch (e) { console.error(e); ok = false; } if (!ok) { T.job?.cancel && T.job.cancel(); w.task = null; } else if (!T.steps.length) w.task = null; },
+  /* 할 일이 없을 때 (QA 1129-1 다시 지적 「동료 한 명이 원두 앞에 서서 움직이지 않음」)
+     · 0.2.2 는 로스팅실이 열리기 전 무진(로스터 앞에 고정)만 고쳤음 → 로스팅실이 열린 뒤 걸어 다니는 무진 · 보람 · 은재 · 태민 · 도윤은 일이 없으면 집 칸에서 한 자세로 굳어 서 있었음(쉬는 것과도 구분 안 됨)
+     · 집 칸에 들어서기만 하면 걸음을 멈춰 칸 모서리에 서 버리기도 했음(칸이 같으면 도착으로 봄)
+     → 집 칸 안의 작은 자리 몇 곳을 오가며 맡은 곳(로스터 · 진열장 · 창구 · 픽업대 · 자리)을 바라보고 손을 움직임 · 무진은 볶는 중이면 로스터를 저음 (능력은 그대로 · 모습만 · tools/staff_watch.mjs) */
+  idleMove(w, dt) { const h = w.home || [9, 4], c0 = [cx(h[0]), cz(h[1])];
+    w.it = (w.it ?? rnd(0.5, 2)) - dt; if (w.it <= 0) { w.ispot = w.ispot ? 0 : 1 + Math.floor(Math.random() * 3); w.it = w.ispot ? rnd(2.5, 4.5) : rnd(3, 6); w.ilook = this.idleLook(w); }
+    const off = [[0, 0], [-30, 16], [28, -18], [14, 30]][w.ispot || 0]; if (!this.stepTo(w, c0[0] + off[0], c0[1] + off[1], dt, 90)) return;
+    const tg = w.ilook || this.idleLook(w); if (tg) { const want = Math.atan2(tg[0] - w.pos.x, tg[1] - w.pos.z), r0 = w.P.g.rotation.y, d = Math.atan2(Math.sin(want - r0), Math.cos(want - r0)); w.P.g.rotation.y = r0 + d * Math.min(1, dt * 6); }
+    const stir = w.role === 'roaster' && this.roastState() && this.roastState().u < 1; if ((stir || w.ispot) && !(w.carry && w.carry.length)) for (let i = 0; i < 2; i++) w.P.arms[i].rotation.x = (stir ? -0.95 : -0.55) + Math.sin(this.t * (stir ? 5 : 3.2) + i * 1.6) * (stir ? 0.3 : 0.22); },
+  idleLook(w) { const r = w.role;
+    if (r === 'roaster' && this.roaster) return [this.roaster.x, this.roaster.z]; if (r === 'baker' && this.caseAt) return this.caseAt; if (r === 'takeout' && this.windowAt) return this.windowAt;
+    if (r === 'server') return [cx(BAR_PICK[0]), cz(BAR_PICK[1])];
+    const ss = this.seats().filter(x => x.s.cell && floorOfX(cx(x.s.cell[0])) === floorOfX(w.pos.x)); const x = ss[Math.floor(Math.random() * ss.length)]; return x ? [cx(x.s.cell[0]), cz(x.s.cell[1])] : null; },
   workerPick(w) { const r = w.role;
     if (r === 'hall') { const oj = this.owner.job, me = this.cellOf(w), d = this.seats().filter(x => x.s.dirty && x.s.cell && !this.workers.some(o => o.task && o.task.kind === 'clean' && o.task.o === x.o && o.task.k === x.k) && !(oj?.kind === 'clean' && oj.o === x.o && oj.k === x.k)).sort((a, b) => Math.hypot(a.s.cell[0] - me[0], a.s.cell[1] - me[1]) - Math.hypot(b.s.cell[0] - me[0], b.s.cell[1] - me[1]))[0]; if (d) {   /* 사장님이 한 자리를 닦는 동안에도 다른 자리는 도윤이 (예전엔 통째로 쉼) · 가까운 자리부터 */ w.task = { kind: 'clean', o: d.o, k: d.k }; w.route = this.path(this.cellOf(w), d.s.cell); } return; }
     if (r === 'roaster' && this.bagAt && ST().bags > 0 && S.beans < STAFF.roaster.lvx(this.lvOf('roaster')).low + 40) { w.carry = []; const at = w.home;

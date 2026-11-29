@@ -318,3 +318,20 @@ body.dslim .poemp, body.dslim .hint { bottom: calc(var(--sb) + 132px); } body.wi
 
 /* 원스토어 앱 안(셸이 html.in-os 를 붙임): 공유 카드 단추 숨김 (대표 11-28) */
 .in-os #mSh { display: none !important; }
+/* QA 1129-5 「테이블 위 아이콘이 심하게 흔들림」: 머리 위 표시는 아이콘 가운데를 기준점에 두고 글자는 오른쪽으로만 늘어남
+   (예전엔 표시 가운데가 기준점이라 메뉴 이름 · 남은 시간 · 「완성」 글자가 붙고 빠질 때마다 아이콘이 옆으로 밀렸음 · 사장님이 지나가면 이름이 켜졌다 꺼짐) — ui.js · ui2.js translate(-17px / -16px) · tools/jitter_check.mjs */
+.bub { padding: 2px 9px 2px 2px; } .bub img { width: 30px; height: 30px; } .bub.one { padding: 2px; } .bub::after { left: 17px; } .bub, .bub.story { transform-origin: 17px 100%; }
+.chip.mach, .chip.jobc { transform-origin: 16px 100%; } .chip.mach.empty { padding: 3px 6px 3px 3px; } .chip.mach > span { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; } .chip.mach em { font-variant-numeric: tabular-nums; }
+.chip.jobc.zz { padding: 4px 10px 4px 4px; } .chip.jobc.zz i { width: 24px; height: 24px; } .chip.jobc::after { left: 16px; }
+.cloud { flex-direction: row-reverse; }   /* 구름은 손님 왼쪽: 아이콘을 손님 쪽 끝에 두어 ♥ 글자가 붙어도 아이콘은 제자리 */
+/* 벽 자리 고르기 (QA 1129-15): 벽 위 번호 핀 · 꾸미기 바 자리 단추 */
+.chip.wpin { display: flex; align-items: center; gap: 6px; transform-origin: 17px 100%; } .chip.wpin i { font-style: normal; width: 34px; height: 34px; border-radius: 50%; background: #FFFDF8; color: var(--red); border: 3px solid var(--red); display: grid; place-items: center; font-size: 19px; font-weight: 900; box-shadow: 0 3px 8px #0003; }
+.chip.wpin b { background: var(--red); color: #fff; border-radius: 14px; padding: 6px 11px; font-size: 12px; font-weight: 900; box-shadow: 0 3px 8px #0003; } .chip.wpin.on i { background: var(--red); color: #fff; border-color: #fff; box-shadow: 0 0 0 3px var(--red), 0 3px 8px #0003; }
+.wsl { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; } .wsl button { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 6px 12px 6px 7px; border-radius: 22px; border: 2px solid #E6DACB; background: #FFFDF8; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 800; }
+.wsl button i { font-style: normal; font-size: 17px; color: var(--red); font-weight: 900; } .wsl button.on { border-color: var(--red); background: #FBEDEA; }
+/* 일감 · 표시 아이콘 = 코드 3D 그림 (QA 1129-20 · icons.js): 동그라미 안에 꽉 차게 */
+img.gi { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; } b.gi.none { display: block; width: 100%; height: 100%; }
+.chip.jobc i img.gi { width: 24px; height: 24px; transform: scale(1.12); } .jc i img.gi { width: 30px; height: 30px; } .chip.mach > span img.gi { width: 26px; height: 26px; } .chip.mach .idle img.gi { width: 24px; height: 24px; }
+#toast img.gi.t { display: inline-block; width: 22px; height: 22px; vertical-align: -6px; } .fi i img.gi { width: 100%; height: 100%; }
+.bb span img.gi { width: 30px; height: 30px; margin: -2px auto 0; } .sb span img.gi { width: 24px; height: 24px; } .minis .sb span img.gi { width: 23px; height: 23px; } .sb.ad span img.gi { filter: drop-shadow(0 0 1px #fff8); }
+.chip.dirty img.gi { width: 22px; height: 22px; }

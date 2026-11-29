@@ -1,7 +1,7 @@
 // 프리미엄 UI 키트: 깔끔한 글자 · 유리 패널 · 그라데이션 버튼 · 선 아이콘 (모두 코드로 그림 — 선명하고 가벼움)
-import { W, H, FONT } from './config.js?v=0.99.109';
-import { audio } from './audio.js?v=0.99.109';
-import { pushBack } from './oad.js?v=0.99.109';
+import { W, H, FONT } from './config.js?v=0.99.110';
+import { audio } from './audio.js?v=0.99.110';
+import { pushBack } from './oad.js?v=0.99.110';
 
 export const C = {
   ink: '#0B1026', text: '#F4F6FF', sub: '#9AA3D6', dim: '#5E679A', gold: '#F5C451', cyan: '#5EE3FF', pink: '#FF6FAE', green: '#5BE39A',
@@ -168,6 +168,101 @@ export function makeIcons(scene) {
   /* 열쇠(QA 23 광고 보상) · 가방(QA 24 오늘의 상점) */
   ic('i_key', g => { g.lineWidth = 9; g.beginPath(); g.arc(32, 48, 16, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(48, 48); g.lineTo(84, 48); g.moveTo(72, 48); g.lineTo(72, 62); g.moveTo(82, 48); g.lineTo(82, 60); g.stroke(); });
   ic('i_bag', g => { g.beginPath(); g.moveTo(18, 36); g.lineTo(78, 36); g.lineTo(72, 82); g.lineTo(24, 82); g.closePath(); g.fill(); g.lineWidth = 7; g.beginPath(); g.arc(48, 34, 14, Math.PI, 0); g.stroke(); });
+}
+
+/* 판 안 아이템 문장(紋章) — QA 시트 11-29 #32 '아이템 아이콘이 임시로 만든 것 같음'
+   예전: 흰 선 아이콘(96 → 30px) 네 개 · 가격 앞 동전은 글꼴 이모지(🪙). 판 위 주사위와 같은 말투로 다시 그림:
+   남색 유리 주사위 몸통 + 원소색 빛 테두리 + 흰 눈(pip) · 아이템마다 색 하나(자동 합성 금 · 제거 붉은 · 교체 하늘 · 폭탄 주황)
+   128px 로 그려 54px 로 줄여 씀 (폰에서도 또렷하게 굵은 덩어리 위주) · 배경 원(상태 색)은 Play 의 ring 이 맡음 */
+export function makeItemIcons(scene) {
+  const S = 128, TAU = Math.PI * 2;
+  /* 작은 유리 주사위: 가운데 (cx, cy) · 크기 s · 기울기 rot · 테두리 색 col · 눈 개수 n */
+  const die = (g, cx, cy, s, rot, col, n, pipCol = '#FFFFFF') => {
+    g.save(); g.translate(cx, cy); g.rotate(rot);
+    g.shadowColor = col; g.shadowBlur = s * 0.28;
+    rr(g, -s / 2, -s / 2, s, s, s * 0.24); g.fillStyle = '#0D1230'; g.fill(); g.shadowBlur = 0;
+    const gr = g.createLinearGradient(0, -s / 2, 0, s / 2); gr.addColorStop(0, '#34407A'); gr.addColorStop(0.55, '#171E4A'); gr.addColorStop(1, '#0B0F2A');
+    rr(g, -s / 2, -s / 2, s, s, s * 0.24); g.fillStyle = gr; g.fill();
+    const ig = g.createRadialGradient(0, 0, s * 0.05, 0, 0, s * 0.62); ig.addColorStop(0, col + '88'); ig.addColorStop(1, col + '00');   /* 판 위 주사위처럼 원소색 안쪽 빛 */
+    rr(g, -s / 2, -s / 2, s, s, s * 0.24); g.fillStyle = ig; g.fill();
+    g.lineWidth = Math.max(3, s * 0.08); g.strokeStyle = col; g.stroke();
+    rr(g, -s * 0.36, -s * 0.42, s * 0.72, s * 0.16, s * 0.08); g.fillStyle = 'rgba(255,255,255,0.16)'; g.fill();
+    const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]] }[n] || [];
+    for (const [px, py] of P) {
+      const x = px * s * 0.24, y = py * s * 0.24, r = s * (n === 1 ? 0.15 : 0.11);
+      const pg = g.createRadialGradient(x, y, 0, x, y, r * 1.9); pg.addColorStop(0, pipCol); pg.addColorStop(0.5, pipCol); pg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = pg; g.beginPath(); g.arc(x, y, r * 1.9, 0, TAU); g.fill();
+    }
+    g.restore();
+  };
+  /* 굵은 곡선 화살표: 중심 (cx, cy) 반지름 r · a0 → a1 (시계 방향) · 끝에 화살촉 */
+  const arcArrow = (g, cx, cy, r, a0, a1, col, lw) => {
+    g.save(); g.lineCap = 'round'; g.strokeStyle = col; g.lineWidth = lw; g.shadowColor = col; g.shadowBlur = 8;
+    g.beginPath(); g.arc(cx, cy, r, a0, a1 - 0.18); g.stroke();
+    const ex = cx + Math.cos(a1) * r, ey = cy + Math.sin(a1) * r, tx = -Math.sin(a1), ty = Math.cos(a1), nx = Math.cos(a1), ny = Math.sin(a1), h = lw * 2.1;
+    g.fillStyle = col; g.beginPath(); g.moveTo(ex + tx * h, ey + ty * h); g.lineTo(ex - tx * h * 0.35 + nx * h, ey - ty * h * 0.35 + ny * h); g.lineTo(ex - tx * h * 0.35 - nx * h, ey - ty * h * 0.35 - ny * h); g.closePath(); g.fill();
+    g.restore();
+  };
+  const spark = (g, x, y, r, col) => { g.save(); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = r; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * 0.28 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); g.restore(); };
+
+  /* 자동 합성: 금빛 고리 화살표가 한 바퀴 돌며 — 양옆 작은 주사위 둘이 가운데 큰 주사위(2눈)로 합쳐짐 */
+  canvasTex(scene, 'it_auto', S, S, g => {
+    arcArrow(g, 64, 64, 50, Math.PI * 0.72, Math.PI * 2.28, '#F5C451', 8);
+    die(g, 30, 74, 26, -0.35, '#5EE3FF', 1); die(g, 98, 74, 26, 0.35, '#5EE3FF', 1);
+    die(g, 64, 60, 50, 0, '#F5C451', 2, '#FFF2C2');
+    spark(g, 64, 104, 9, '#FFF2C2');
+  });
+  /* 룬 제거: 붉은 테 주사위가 갈라져 두 조각으로 벌어지고 틈에서 붉은 빛 · 파편 */
+  canvasTex(scene, 'it_remove', S, S, g => {
+    const crack = [[52, 18], [66, 46], [56, 62], [72, 84], [62, 110]];
+    const half = (side, dx, dy, rot) => {
+      g.save(); g.translate(64 + dx, 64 + dy); g.rotate(rot); g.translate(-64, -64);
+      g.beginPath(); g.moveTo(side < 0 ? 0 : 128, 0); for (const [x, y] of crack) g.lineTo(x, y); g.lineTo(side < 0 ? 0 : 128, 128); g.closePath(); g.clip();
+      die(g, 64, 64, 76, 0, '#FF5A7A', 0);
+      g.restore();
+    };
+    g.save(); g.strokeStyle = '#FF5A7A'; g.lineWidth = 6; g.shadowColor = '#FF2A55'; g.shadowBlur = 16; g.lineJoin = 'round';
+    g.beginPath(); crack.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.restore();
+    half(-1, -9, 3, -0.12); half(1, 9, -3, 0.12);
+    g.save(); g.strokeStyle = '#FFD0DA'; g.lineWidth = 2.5; g.lineJoin = 'round'; g.beginPath(); crack.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.restore();
+    for (const [x, y, s, a] of [[106, 26, 11, 0.5], [18, 104, 9, -0.4], [112, 98, 7, 1.1]]) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#FF8DA3'; g.shadowColor = '#FF5A7A'; g.shadowBlur = 8; g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.7, s * 0.6); g.lineTo(-s * 0.6, s * 0.4); g.closePath(); g.fill(); g.restore(); }
+  });
+  /* 1성 교체: 1눈 주사위를 하늘빛 화살표 두 개가 위 · 아래로 돌아 감싸며 바꿈 */
+  canvasTex(scene, 'it_reroll', S, S, g => {
+    arcArrow(g, 64, 64, 50, Math.PI * 1.08, Math.PI * 1.86, '#5EE3FF', 8);
+    arcArrow(g, 64, 64, 50, Math.PI * 0.08, Math.PI * 0.86, '#B8F3FF', 8);
+    die(g, 64, 64, 58, 0.12, '#5EE3FF', 1, '#F5C451');
+  });
+  /* 폭탄: 검은 쇠 구슬에 금빛 룬(원 + 세모) 각인 · 심지 끝 불꽃 */
+  canvasTex(scene, 'it_bomb', S, S, g => {
+    const cx = 58, cy = 72, r = 40;
+    g.save(); g.shadowColor = '#FF9A3C'; g.shadowBlur = 22;
+    const sg = g.createRadialGradient(cx - 14, cy - 16, 4, cx, cy, r); sg.addColorStop(0, '#A9B2E6'); sg.addColorStop(0.3, '#4A5490'); sg.addColorStop(0.75, '#1C2250'); sg.addColorStop(1, '#0E1130');
+    g.fillStyle = sg; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); g.restore();
+    g.lineWidth = 4; g.strokeStyle = '#FF9A3C'; g.beginPath(); g.arc(cx, cy, r - 2, Math.PI * 0.15, Math.PI * 1.05); g.stroke();   /* 아래쪽 주황 반사광 = 터지기 직전 */
+    g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(cx, cy, r - 2, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+    /* 룬 각인 */
+    g.save(); g.strokeStyle = '#F5C451'; g.lineWidth = 3.5; g.shadowColor = '#F5C451'; g.shadowBlur = 8; g.lineJoin = 'round';
+    g.beginPath(); g.arc(cx, cy + 2, 17, 0, TAU); g.stroke();
+    g.beginPath(); for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * TAU / 3; g.lineTo(cx + Math.cos(a) * 13, cy + 2 + Math.sin(a) * 13); } g.closePath(); g.stroke();
+    g.restore();
+    /* 쇠 마개 + 심지 */
+    g.save(); g.translate(cx + 26, cy - 30); g.rotate(0.75); rr(g, -10, -8, 20, 16, 4); const cg = g.createLinearGradient(0, -8, 0, 8); cg.addColorStop(0, '#8A93C0'); cg.addColorStop(1, '#2A3160'); g.fillStyle = cg; g.fill(); g.restore();
+    g.save(); g.strokeStyle = '#D9B27A'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx + 32, cy - 38); g.quadraticCurveTo(cx + 38, cy - 54, cx + 46, cy - 48); g.stroke(); g.restore();
+    const fx = cx + 47, fy = cy - 49, fg = g.createRadialGradient(fx, fy, 0, fx, fy, 18);   /* 불꽃 빛이 그림 가장자리(128)에서 잘리지 않게 안쪽으로 */ fg.addColorStop(0, 'rgba(255,250,220,1)'); fg.addColorStop(0.35, 'rgba(255,190,80,0.9)'); fg.addColorStop(1, 'rgba(255,90,40,0)');
+    g.fillStyle = fg; g.beginPath(); g.arc(fx, fy, 18, 0, TAU); g.fill();
+    spark(g, fx, fy, 12, '#FFF2C2');
+  });
+  /* 원어데이 골드 동전 (가격 앞) — 이모지 대신: 금 원판 · 진한 테 · 안쪽 고리 · 가운데 마름모 돋을새김 · 위 광택 */
+  canvasTex(scene, 'it_gold', 64, 64, g => {
+    const gr = g.createLinearGradient(0, 6, 0, 58); gr.addColorStop(0, '#FFE9A6'); gr.addColorStop(0.5, '#F5C451'); gr.addColorStop(1, '#B8801A');
+    g.fillStyle = '#8A5A0E'; g.beginPath(); g.arc(32, 34, 27, 0, TAU); g.fill();
+    g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 27, 0, TAU); g.fill();
+    g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,246,210,0.85)'; g.beginPath(); g.arc(32, 32, 19, 0, TAU); g.stroke();
+    g.fillStyle = '#C98612'; g.beginPath(); g.moveTo(32, 20); g.lineTo(42, 32); g.lineTo(32, 44); g.lineTo(22, 32); g.closePath(); g.fill();
+    g.fillStyle = '#FFF3C4'; g.beginPath(); g.moveTo(32, 20); g.lineTo(42, 32); g.lineTo(32, 32); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(25, 18, 10, 5, -0.5, 0, TAU); g.fill();
+  });
 }
 
 /* 손가락 힌트 그림 (QA 19 '끌어서 합치기'): 검지를 편 손 · 흰 몸통 + 짙은 테두리 · 손끝이 (38%, 8%) */

@@ -1,20 +1,20 @@
 // 게임 화면 (클래식 · 어드벤처 공용): 8×8 판 + 조각 3개 끌어 놓기. 로직은 core/board.js, 여기는 그림·소리·손맛.
-import { W, H } from '../config.js?v=0.99.109';
-import { Board, N, COMBO_KEEP } from '../core/board.js?v=0.99.109';
-import { choose } from '../core/ai.js?v=0.99.109';
-import { makeLevel } from '../core/levels.js?v=0.99.109';
-import { TINT, THEMES } from './Boot.js?v=0.99.109';
-import { T, C, fmt, btn, iconBtn, popup, toast } from '../pui.js?v=0.99.109';
-import { audio } from '../audio.js?v=0.99.109';
-import { sky } from '../sky.js?v=0.99.109';
-import { load, save } from '../save.js?v=0.99.109';
-import * as M from '../meta.js?v=0.99.109';
-import { evaluateMoves, rateMove } from '../core/value.js?v=0.99.109';
-import { inOAD, exitToOAD } from '../oad.js?v=0.99.109';
-import { bm } from '../oad_bm.js?v=0.99.109';
-import { contOffer, advProgress, roundStars, COUNTDOWN, MAX_CONT } from '../core/cont.js?v=0.99.109';
-import { roundOver, afterRound, track, helpOn, itemPrice, buyUse, swapAdLeft, swapAdUsed, adShown, adReady, failMsg, testOff } from '../bmflow.js?v=0.99.109';
-import { ITEMS, itemsOn, left as itemLeft, area as itemArea, AD_DAY } from '../core/items.js?v=0.99.109';
+import { W, H } from '../config.js?v=0.99.110';
+import { Board, N, COMBO_KEEP } from '../core/board.js?v=0.99.110';
+import { choose } from '../core/ai.js?v=0.99.110';
+import { makeLevel } from '../core/levels.js?v=0.99.110';
+import { TINT, THEMES } from './Boot.js?v=0.99.110';
+import { T, C, fmt, btn, iconBtn, popup, toast } from '../pui.js?v=0.99.110';
+import { audio } from '../audio.js?v=0.99.110';
+import { sky } from '../sky.js?v=0.99.110';
+import { load, save } from '../save.js?v=0.99.110';
+import * as M from '../meta.js?v=0.99.110';
+import { evaluateMoves, rateMove } from '../core/value.js?v=0.99.110';
+import { inOAD, exitToOAD } from '../oad.js?v=0.99.110';
+import { bm } from '../oad_bm.js?v=0.99.110';
+import { contOffer, advProgress, roundStars, COUNTDOWN, MAX_CONT } from '../core/cont.js?v=0.99.110';
+import { roundOver, afterRound, track, helpOn, itemPrice, buyUse, swapAdLeft, swapAdUsed, adShown, adReady, failMsg, testOff } from '../bmflow.js?v=0.99.110';
+import { ITEMS, itemsOn, left as itemLeft, area as itemArea, AD_DAY } from '../core/items.js?v=0.99.110';
 
 // 성우 대사: 상황별 버전 수 (같은 말이 연달아 나오지 않게 번갈아)
 const VO = { hype: 3, good: 2, great: 2, excellent: 2, amazing: 2, unbelievable: 2, best: 4, allclear: 2, record: 2, levelclear: 2, onfire: 1, unstoppable: 1, comeback: 2 };
@@ -238,10 +238,14 @@ export class PlayScene extends Phaser.Scene {
     c.t = t;
     return c;
   }
+  /* 조각 칸은 언제나 b.tray 상태를 그대로 그림: 이미 놓은 조각(used)은 빈칸.
+     QA 시트 11-29 #1 — 이어하기(revive)는 남은 조각을 그대로 두는데 예전엔 놓은 조각까지 다시 그려 '집히지 않는 유령 조각'이 생겼음 */
   fillTray(anim = true) {
     this.b.tray.forEach((t, i) => {
       const sl = this.slots[i];
       if (sl.piece) sl.piece.destroy();
+      sl.piece = null;
+      if (!t || t.used) return;
       const c = this.pieceContainer(t);
       c.setPosition(sl.x, sl.y).setScale(TRAY_K);
       if (anim) { c.x = sl.x + 700; this.tweens.add({ targets: c, x: sl.x, duration: 340, delay: i * 70, ease: 'Cubic.easeOut' }); }

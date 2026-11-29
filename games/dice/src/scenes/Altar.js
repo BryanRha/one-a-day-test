@@ -1,11 +1,11 @@
 // 룬 제단 (뽑기): 게임에서 번 수정·열쇠·매일 무료 1회로만 · 확률 공개 · 천장 · 10회 영웅 보장 · 중복은 등급업 카드
-import { W, H } from '../config.js?v=0.99.109';
-import { T, C, fmt, btn, iconBtn, popup, toast } from '../pui.js?v=0.99.109';
-import { audio } from '../audio.js?v=0.99.109';
-import { load, save, syncPity } from '../save.js?v=0.99.109';
-import * as BM from '../bmflow.js?v=0.99.109';
-import * as M from '../meta.js?v=0.99.109';
-import { RUNES, RUNE_ORDER, RARITY, RARITY_NAME, RARITY_COLOR } from '../core/sim.js?v=0.99.109';
+import { W, H } from '../config.js?v=0.99.110';
+import { T, C, fmt, btn, iconBtn, popup, toast } from '../pui.js?v=0.99.110';
+import { audio } from '../audio.js?v=0.99.110';
+import { load, save, syncPity } from '../save.js?v=0.99.110';
+import * as BM from '../bmflow.js?v=0.99.110';
+import * as M from '../meta.js?v=0.99.110';
+import { RUNES, RUNE_ORDER, RARITY, RARITY_NAME, RARITY_COLOR } from '../core/sim.js?v=0.99.110';
 
 const hex = n => '#' + n.toString(16).padStart(6, '0');
 
@@ -78,7 +78,7 @@ export class AltarScene extends Phaser.Scene {
   }
   reveal(res) {
     const L = this.add.container(0, 0).setDepth(500);
-    L.add(this.add.rectangle(W / 2, H / 2, W, H, 0x03040E, 0.95).setInteractive());
+    L.add(this.add.rectangle(W / 2, H / 2, W, H, 0x03040E, 1).setInteractive());   /* QA 시트 11-29 #31: 0.95 막 밑으로 제단 글자('룬 100종 · 전설 N종' · '전설 확정까지') · 버튼이 결과 글자 · 버튼과 겹쳐 비쳤음 → 완전히 가림 */
     const n = res.length, per = n === 1 ? 1 : 5, cw = n === 1 ? 380 : 188, chh = n === 1 ? 500 : 270;
     const top = H / 2 - (n === 1 ? 60 : 200);
     L.add(T(this, W / 2, top - (n === 1 ? 340 : 240), n === 1 ? '룬 획득' : '룬 10개 획득', 52, C.text, { w: 900 }));

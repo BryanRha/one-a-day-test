@@ -1,24 +1,25 @@
 // 전투 화면: 지도 · 유닛 선택 → 이동(파란 칸) → 행동(공격 · 점령 · 하차 · 대기) · 기지 생산 · 지휘관 필살기 · 상대 AI 턴
-import { W, H } from '../config.js?v=0.99.109';
-import { T, C, fmt, panel, btn, iconBtn, popup, toast } from '../pui.js?v=0.99.109';
-import { audio } from '../audio.js?v=0.99.109';
-import { load, save } from '../save.js?v=0.99.109';
-import * as M from '../meta.js?v=0.99.109';
-import { inOAD, exitToOAD, pushBack } from '../oad.js?v=0.99.109';
-import { Sim, dist, hpOf } from '../core/sim.js?v=0.99.109';
-import { AI, apply } from '../core/ai.js?v=0.99.109';
-import { UNITS, UNIT_ORDER, TERRAIN, COS, FOOT, WEATHER, coInstant, base } from '../core/data.js?v=0.99.109';
-import { MAPS, WAR, campaignMap } from '../core/maps.js?v=0.99.109';
-import { STORY } from '../story.js?v=0.99.109';
-import { TALK, RADIO } from '../talk.js?v=0.99.109';
-import { withSupport, SUPPORT } from '../core/support.js?v=0.99.109';
-import { COLORS, teamColor, paintKey } from '../color.js?v=0.99.109';
-import { undoMode, undoFreeLeft, payUndo, owned, noteResult, track } from '../bmwar.js?v=0.99.109';
-import { mapAdvice, RIVER_HOW } from '../advice.js?v=0.99.109';
-import { runDemo, demoWanted } from '../demo.js?v=0.99.109';
-import { bm } from '../oad_bm.js?v=0.99.109';
+import { W, H } from '../config.js?v=0.99.110';
+import { T, C, fmt, panel, btn, iconBtn, popup, toast } from '../pui.js?v=0.99.110';
+import { audio } from '../audio.js?v=0.99.110';
+import { load, save } from '../save.js?v=0.99.110';
+import * as M from '../meta.js?v=0.99.110';
+import { inOAD, exitToOAD, pushBack } from '../oad.js?v=0.99.110';
+import { Sim, dist, hpOf } from '../core/sim.js?v=0.99.110';
+import { AI, apply } from '../core/ai.js?v=0.99.110';
+import { UNITS, UNIT_ORDER, TERRAIN, COS, FOOT, WEATHER, coInstant, base } from '../core/data.js?v=0.99.110';
+import { MAPS, WAR, campaignMap } from '../core/maps.js?v=0.99.110';
+import { STORY } from '../story.js?v=0.99.110';
+import { TALK, RADIO } from '../talk.js?v=0.99.110';
+import { withSupport, SUPPORT } from '../core/support.js?v=0.99.110';
+import { COLORS, teamColor, paintKey } from '../color.js?v=0.99.110';
+import { undoMode, undoFreeLeft, payUndo, owned, noteResult, track } from '../bmwar.js?v=0.99.110';
+import { mapAdvice, RIVER_HOW } from '../advice.js?v=0.99.110';
+import { runDemo, demoWanted } from '../demo.js?v=0.99.110';
+import { bm } from '../oad_bm.js?v=0.99.110';
 
 const TOP = 196, BOTTOM = 360;
+const ACT_H = 140;   // 행동 단추 높이 (한 손 조작 · 44pt 이상)
 const TEAM = { 1: 0x3E7FD8, 2: 0xD9472E }, TEAMS = { 1: 'b', 2: 'r' };
 const BLD = { city: 'city', base: 'base', air: 'air', hq: 'hq', port: 'port' };
 // 지휘관 테마곡 (Pixabay 곡을 성격별로 나눠 씀)
@@ -400,8 +401,10 @@ export class PlayScene extends Phaser.Scene {
     this.acts.removeAll(true);
     [this.endBtn, this.nextBtn, this.dangerBtn, this.undoBtn].forEach(b => b && b.setVisible(!list));
     if (!list) { this.updateIdle(); return; }
-    const n = list.length, w = Math.min(240, (W - 80 - (n - 1) * 16) / n), y = H - 82;
-    list.forEach(([label, fn, style], i) => this.acts.add(btn(this, 40 + w / 2 + i * (w + 16), y, w, 100, label, fn, { style: style || 'olive', size: 32 })));
+    /* 행동 줄 (11-29 QA 허스키 12 · 한 손 조작): 왼쪽부터 채우던 것 → 오른쪽 아래(엄지 자리)에 붙여 고정 · 차례는 그대로(취소 · 뒤로가 오른쪽 끝)
+       높이 ACT_H = 폴드 접힘 344 폭에서도 44pt 이상 (W 1080 → 1pt = 3.14) */
+    const n = list.length, w = Math.min(240, (W - 80 - (n - 1) * 16) / n), y = H - 24 - ACT_H / 2, x0 = W - 40 - n * w - (n - 1) * 16;
+    list.forEach(([label, fn, style], i) => this.acts.add(btn(this, x0 + w / 2 + i * (w + 16), y, w, ACT_H, label, fn, { style: style || 'olive', size: 34 })));
   }
 
   // 다음 유닛 · 위험 지역

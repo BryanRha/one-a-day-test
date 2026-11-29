@@ -1,8 +1,9 @@
 // 로딩: manifest 의 그림·이펙트·효과음 + 도로 텍스처(구역별)를 코드로 생성
-import { W, H } from '../config.js?v=0.99.109';
-import { SFX } from '../audio.js?v=0.99.109';
-import { makeTextures } from '../fx.js?v=0.99.109';
-import { ROAD_X } from '../core/race.js?v=0.99.109';
+import { W, H } from '../config.js?v=0.99.110';
+import { SFX } from '../audio.js?v=0.99.110';
+import { makeTextures } from '../fx.js?v=0.99.110';
+import { makeIcons } from '../icons.js?v=0.99.110';
+import { ROAD_X } from '../core/race.js?v=0.99.110';
 
 // 구역: 아스팔트 색 · 갓길 색 · 연석 무늬 두 색
 export const ZONES = [
@@ -59,6 +60,7 @@ export class BootScene extends Phaser.Scene {
   }
   create() {
     makeTextures(this);
+    makeIcons(this);   /* 이 게임 전용 아이콘 (코드 아트) */
     ZONES.forEach((z, i) => makeRoad(this, i));
     const m = this.cache.json.get('manifest');
     for (const [n, s] of Object.entries(m.sheets)) this.anims.create({ key: n, frames: this.anims.generateFrameNumbers(n, { start: 0, end: s.frames - 1 }), frameRate: s.fps, repeat: n === 'sheet_dash' ? -1 : 0 });

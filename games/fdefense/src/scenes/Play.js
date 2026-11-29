@@ -3,23 +3,26 @@
 //   · 세로: 원작 판을 시계 방향 90° 돌려 10×15칸 · 위 띠는 원작 그림 그대로 · 카드 줄(HERO + 병사 6)은 아래 엄지 자리
 //   · 병사 · 영웅을 누르면 원작 메뉴: 전신 일러스트 · 이름 · lv · 능력치 4줄 · 판매 · 전직(다음 직업 미리보기) · 레벨 업 · 필살기 → 확인 창(예/아니오) → 전직 컷인(일러스트 바뀜)
 //   · 메뉴가 열려 있으면 판 시간이 멈춘다 (원작 update_GAME_PLAYING: 메뉴 상태에선 효과만 움직임)
-import { W, H, C, SCALE } from '../config.js?v=0.99.109';
-import { T, A, STAGE_NAMES, FACE_KEY, NAME_KEY, UPFACE_KEY, CARD_KEY, MON_KEY, monOrder } from '../core/data.js?v=0.99.109';
-import { Sim, TICK, BUY_ROWS, BUY_ORDER, DETAIL_SPRITE, HERO_SPRITE, CHAR, DOWNGRADE_DETAIL, effectName, attackSpeed, runSummary, clearScore } from '../core/sim.js?v=0.99.109';
-import * as M from '../core/meta.js?v=0.99.109';
-import { BUNDLE } from '../core/balance.js?v=0.99.109';
-import { checkAwards, noteMissions, AWARDS } from '../core/awards.js?v=0.99.109';
-import { text, panel, button, toast, icon } from '../ui.js?v=0.99.109';
-import { audio, S } from '../audio.js?v=0.99.109';
-import { load, save, saveResume, dayKey } from '../save.js?v=0.99.109';
-import { FRAME_ATLAS, queueStage, indexFrames } from './Boot.js?v=0.99.109';
-import { T0, img, num, label, inRect } from './orig.js?v=0.99.109';
-import { pushBack } from '../oad.js?v=0.99.109';
-import { bm, oadOn, owned, adReady, track } from '../bmflow.js?v=0.99.109';
-import { BOARD, isArena, weekOf, lineOf } from '../rank.js?v=0.99.109';
+import { W, H, C, SCALE } from '../config.js?v=0.99.110';
+import { T, A, STAGE_NAMES, FACE_KEY, NAME_KEY, UPFACE_KEY, CARD_KEY, MON_KEY, monOrder } from '../core/data.js?v=0.99.110';
+import { Sim, TICK, BUY_ROWS, BUY_ORDER, DETAIL_SPRITE, HERO_SPRITE, CHAR, DOWNGRADE_DETAIL, effectName, attackSpeed, runSummary, clearScore } from '../core/sim.js?v=0.99.110';
+import * as M from '../core/meta.js?v=0.99.110';
+import { BUNDLE } from '../core/balance.js?v=0.99.110';
+import { checkAwards, noteMissions, AWARDS } from '../core/awards.js?v=0.99.110';
+import { text, panel, button, toast, icon } from '../ui.js?v=0.99.110';
+import { audio, S } from '../audio.js?v=0.99.110';
+import { load, save, saveResume, dayKey } from '../save.js?v=0.99.110';
+import { FRAME_ATLAS, queueStage, indexFrames } from './Boot.js?v=0.99.110';
+import { T0, img, num, label, inRect, size } from './orig.js?v=0.99.110';
+import { pushBack } from '../oad.js?v=0.99.110';
+import { bm, oadOn, owned, adReady, track } from '../bmflow.js?v=0.99.110';
+import { BOARD, isArena, weekOf, lineOf } from '../rank.js?v=0.99.110';
 
 const US = 2.25;                 // 원작 UI 배율 (가로 화면 480 → 1080)
-const HUD_H = 196, HUD_TOP = 14, CARD_PAD = 16, CS = 2.4;   // 세로 화면: 위 띠 높이 · 자원 줄 위 여백 · 카드 줄 위아래 최소 여백 · 카드 배율
+const HUD_H = 92, HUD_TOP = 14, CARD_PAD = 16, CS = 2.4;   // 세로 화면: 위 띠 높이(자원 줄만) · 자원 줄 위 여백 · 카드 줄 위아래 최소 여백 · 카드 배율
+/* 세로 화면 조작 단추 줄 (11-29 QA 판타지디펜스 1 · 한 손 조작): 카드 줄 아래 오른쪽 엄지 자리에 「당기기 · 설정 · 멈춤 · 가속」
+   높이 140 = 폴드 접힘(344 폭 · 화면 1px = 게임 3.14px)에서도 44pt 이상 */
+const BTN_H = 140, BTN_W = 150, BTN_EW = 270, BTN_GAP = 16, BTN_TOP = 12;
 // 효과 번호 → 그림 묶음 (원작 렌더러 표)
 const FX_SET = { 0: 500, 33: 532, 2: 502, 3: 503, 4: 504, 5: 505, 9: 509, 10: 510, 12: 533, 13: 512, 14: 513, 15: 514, 36: 502, 37: 534, 38: 535 };
 const ARROW_IMG = { 0: ['arrow_0_0'], 2: ['arrow_2_0', 'arrow_2_1'], 3: ['arrow_3_0', 'arrow_3_1'], 5: ['arrow_1_0', 'arrow_1_1'], 10: ['arrow_4_0', 'arrow_4_1', 'arrow_4_2', 'arrow_4_3', 'arrow_4_4', 'arrow_4_5'], 12: ['arrow_9_0', 'arrow_9_1'] };
@@ -120,7 +123,7 @@ export class PlayScene extends Phaser.Scene {
          · 입구 그림이 판 윗변 위로 튀어나온 만큼(ovU)을 늘 비워 둠 → 위 띠에 안 가림
          · 판은 폭이 한계라 더 못 키움 → 남는 세로 칸은 판 위 풀밭 60%(판 높이 30% 까지) · 나머지를 판-카드 틈 4 : 카드 아래 6 으로 나눔 (아래만 비지 않게)
          · 다음 웨이브 안내는 원작처럼 판 아래쪽 위에 잠깐 겹쳐 뜸 (자리를 따로 비워 두지 않음) */
-      const ovU = this.topOverhang(), CB = CARD_PAD * 2 + 72 * CS;
+      const ovU = this.topOverhang(), CB = CARD_PAD * 2 + 72 * CS + BTN_TOP + BTN_H;
       this.k = Math.min(SW / 450, (SH - HUD_H - CB) / (675 + ovU));
       this.bw = 450 * this.k; this.bh = 675 * this.k;
       const L = Math.max(0, SH - HUD_H - ovU * this.k - this.bh - CB);
@@ -128,6 +131,8 @@ export class PlayScene extends Phaser.Scene {
       this.ext = Math.round(ovU * this.k + extra);
       this.bx = (SW - this.bw) / 2; this.by = HUD_H + this.ext; this.trayTop = this.by + this.bh;
       this.cardTop = Math.round(this.trayTop + CARD_PAD + (L - extra) * 0.4);
+      this.btnRowTop = this.cardTop + 72 * CS + BTN_TOP;
+      this.hudH = HUD_H; this.btnRowBottom = this.btnRowTop + BTN_H;
       this.TL = T0(0, 0, US);
       /* 위 자원 줄: 원작 그림은 가로 화면 윗변에 붙는 띠라 세로 화면 맨 위(y=0)에 두면 테두리가 잘려 보임 → 위를 조금 띄움 (위 띠 높이 안) */
       this.TH = T0(0, HUD_TOP, US);
@@ -275,9 +280,14 @@ export class PlayScene extends Phaser.Scene {
     this.nWaveMax = num(this, T, 'num_wave', 0, 8, 1, 18, 2, 6001);
     this.inf = img(this, T, 'num_wave_11', 0, 6).setDepth(6001);
     this.tMode = label(this, T, '', 470, 8, 12, '#FFE08A', 18).setDepth(6001);
-    // 왼쪽 단추 (원작: 왼쪽 아래 세로 줄 · 세로 화면은 위 띠 둘째 줄)
-    const BT = this.land ? this.TL : T0(0, 0, 2.6);
-    const P = this.land ? { pause: [6, 344], speed: [1, 391], gear: [5, 437] } : { pause: [12, 34], speed: [58, 34], gear: [108, 34] };
+    if (this.land) this.drawLandButtons(); else this.drawPortraitButtons();
+    // 정지 단추 그림 (테스트 · 안내용 글자)
+    this.pauseBtn = { get x() { return 0; }, label: { text: 'II' } };
+    this.syncButtons();
+  }
+  // 가로 화면 단추: 원작 그대로 왼쪽 아래 세로 줄 + 당기기
+  drawLandButtons() {
+    const BT = this.TL, P = { pause: [6, 344], speed: [1, 391], gear: [5, 437] };
     this.btnT = BT; this.btnP = P;
     this.pauseImg = img(this, BT, 'ui_upper_pauseoff', ...P.pause).setDepth(6002);
     this.speedImgs = [img(this, BT, 'ui_upper_speedempty', 0, 0).setDepth(6002), img(this, BT, 'ui_upper_speedempty', 0, 0).setDepth(6002), img(this, BT, 'ui_upper_speed0', 0, 0).setDepth(6003)];
@@ -287,20 +297,44 @@ export class PlayScene extends Phaser.Scene {
     this.speedZone = zone(P.speed[0] - 1, P.speed[1] + 2, 43, 39, () => { audio.id(S.TAP, { volume: 0.4 }); this.toggleSpeed(); });
     this.gearZone = zone(P.gear[0] - 5, P.gear[1], 43, 39, () => { audio.id(S.TAP, { volume: 0.4 }); this.openMenuUI(); });
     // 다음 웨이브 당기기 (원어데이 추가 · 판 길이 맞춤 — 원작에 없는 기능이라 작게)
-    if (this.land) {
-      this.earlyBg = this.add.graphics().setDepth(6002);
-      this.earlyT = label(this, BT, '당기기', 22, 300, 9, '#DFF5C6', 17).setDepth(6003);
-      this.earlySub = label(this, BT, '', 22, 316, 7, '#BFE59A', 17, { weight: '700' }).setDepth(6003);
-      this.earlyZone = zone(0, 290, 43, 44, () => this.callEarly());
-    } else {
-      const ex = this.scale.width - 190, ey = 128;
-      this.earlyBtn = button(this, ex, ey, 300, 84, '당기기', () => this.callEarly(), { size: 32, fill: 0x22301C, edge: 0x7FB05A, color: '#DFF5C6', r: 20 });
-      this.earlyBtn.setDepth(6002); this.earlyBtn.label.x = -50;
-      this.earlySub = text(this, ex + 80, ey + 2, '', 26, '#BFE59A', { weight: '700' }).setDepth(6004);
-    }
-    // 정지 단추 그림 (테스트 · 안내용 글자)
-    this.pauseBtn = { get x() { return 0; }, label: { text: 'II' } };
-    this.syncButtons();
+    this.earlyBg = this.add.graphics().setDepth(6002);
+    this.earlyT = label(this, BT, '당기기', 22, 300, 9, '#DFF5C6', 17).setDepth(6003);
+    this.earlySub = label(this, BT, '', 22, 316, 7, '#BFE59A', 17, { weight: '700' }).setDepth(6003);
+    this.earlyZone = zone(0, 290, 43, 44, () => this.callEarly());
+  }
+  /* 세로 화면 단추 (11-29 QA 판타지디펜스 1): 위 띠 둘째 줄에 있던 멈춤 · 가속 · 설정 · 당기기를 카드 줄 아래 오른쪽(엄지 자리)으로
+     순서는 테스터 제안 그대로 왼쪽부터 「당기기 · 설정 · 멈춤 · 가속」 — 가장 자주 누르는 가속 · 멈춤이 오른쪽 끝
+     원작 단추 그림은 그대로 판 위에 얹고(눌리면 판과 같이 내려감) · 누름 칸은 판 전체(150×140) */
+  drawPortraitButtons() {
+    const SW = this.scale.width, cy = this.btnRowTop + BTN_H / 2, S2 = 2.6;
+    const xs = []; let r = SW - 28;
+    for (const w of [BTN_W, BTN_W, BTN_W, BTN_EW]) { xs.push(r - w / 2); r -= w + BTN_GAP; }
+    const [sx, px, gx, ex] = xs;
+    const guard = fn => () => { if (this.confirm || this.ended) return; fn(); };
+    const plate = (x, w, fn, opt = {}) => {
+      const b = button(this, x, cy, w, BTN_H, opt.text || '', guard(fn), { size: 34, fill: opt.fill ?? 0x161B26, edge: opt.edge ?? 0x3A4256, color: opt.color, r: 24 });
+      b.setDepth(6002); b.inner = this.add.container(0, 0); b.add(b.inner);
+      b.hit.on('pointerdown', () => { if (b.enabled) b.inner.y = 4; }); b.hit.on('pointerup', () => { b.inner.y = 0; }); b.hit.on('pointerout', () => { b.inner.y = 0; });
+      b.zoneRect = { x: x - w / 2, y: cy - BTN_H / 2, width: w, height: BTN_H };
+      return b;
+    };
+    /* 단추 그림 한 장을 판 가운데에 (판 안 좌표 · 원작 1px = 2.6) */
+    const put = (b, name, w0, h0) => { const T = T0(-w0 * S2 / 2, -h0 * S2 / 2, S2), im = img(this, T, name, 0, 0); b.inner.add(im); return { T, im }; };
+    this.pauseB = plate(px, BTN_W, () => this.togglePause());
+    this.speedB = plate(sx, BTN_W, () => this.toggleSpeed());
+    this.gearB = plate(gx, BTN_W, () => this.openMenuUI());
+    const [pw, ph] = size(this, 'ui_upper_pauseoff'), [gw, gh] = size(this, 'ui_upper_ingameoff'), [s0w, s0h] = size(this, 'ui_upper_speed0');
+    this.pauseImg = put(this.pauseB, 'ui_upper_pauseoff', pw, ph).im;
+    this.gearImg = put(this.gearB, 'ui_upper_ingameoff', gw, gh).im;
+    /* 가속 그림은 ▶ 세 겹(가장 오른쪽 겹이 +21) → 겹친 전체 폭으로 가운데 */
+    const spT = T0(-(s0w + 21) * S2 / 2, -(s0h + 7) * S2 / 2, S2);
+    this.speedImgs = [img(this, spT, 'ui_upper_speedempty', 0, 0), img(this, spT, 'ui_upper_speedempty', 0, 0), img(this, spT, 'ui_upper_speed0', 0, 0)];
+    this.speedImgs.forEach(im => this.speedB.inner.add(im));
+    this.btnT = spT; this.btnP = { speed: [0, 0] };
+    this.pauseZone = this.pauseB.zoneRect; this.speedZone = this.speedB.zoneRect; this.gearZone = this.gearB.zoneRect;
+    this.earlyBtn = plate(ex, BTN_EW, () => this.callEarly(), { text: '당기기', fill: 0x22301C, edge: 0x7FB05A, color: '#DFF5C6' });
+    this.earlyBtn.label.x = -42;
+    this.earlySub = text(this, 78, 2, '', 28, '#BFE59A', { weight: '700' }); this.earlyBtn.inner.add(this.earlySub);
   }
   syncButtons() {
     const BT = this.btnT, P = this.btnP;
@@ -332,7 +366,7 @@ export class PlayScene extends Phaser.Scene {
       g.fillStyle(can ? 0x22301C : 0x161A20, 0.92).fillRoundedRect(BT.x(2), BT.y(290), 39 * BT.s, 40 * BT.s, 6 * BT.s);
       g.lineStyle(2, can ? 0x7FB05A : 0x3A4256, 1).strokeRoundedRect(BT.x(2), BT.y(290), 39 * BT.s, 40 * BT.s, 6 * BT.s);
       this.earlyT.setAlpha(can ? 1 : 0.45); this.earlySub.setText(can ? `+${s.earlyBonus()}` : '').setAlpha(can ? 1 : 0.5);
-    } else { this.earlyBtn.setEnabled(can); this.earlySub.setText(can ? `+${s.earlyBonus()}` : ''); }
+    } else { if (this.earlyBtn.enabled !== can) this.earlyBtn.setEnabled(can); this.earlySub.setText(can ? `+${s.earlyBonus()}` : ''); }
   }
 
   // ---------- 카드 (원작: 오른쪽 세로 열 · HERO 단추 → 영웅 카드가 왼쪽으로 펼쳐짐) ----------
@@ -1088,7 +1122,7 @@ export class PlayScene extends Phaser.Scene {
   bandY(x, w, h, avoid = []) {
     const s = this.sim, K = this.k, SH = this.scale.height, ov = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
     const hard = avoid.slice(); for (const r of [this.gateRect(), this.objRect('start')]) if (r) hard.push(r);
-    if (!this.land && this.cardRowTop) hard.push([0, this.cardRowTop - 8, this.scale.width, this.cardRowBottom - this.cardRowTop + 16]);
+    if (!this.land && this.cardRowTop) hard.push([0, this.cardRowTop - 8, this.scale.width, this.btnRowTop + BTN_H - this.cardRowTop + 16]);
     const path = []; for (let i = 0; i < 15; i++) for (let j = 0; j < 10; j++) if (s.tiles[i]?.[j] >= 0) { const [cx, cy] = this.tileCenter(i, j); path.push([cx - 22 * K, cy - 22 * K, 45 * K, 45 * K]); }
     const y0 = this.land ? this.by + 16 : HUD_H + 8, y1 = this.land ? this.by + this.bh - h - 16 : SH - h - 8;
     let best = y0, bsc = Infinity;
@@ -1112,7 +1146,7 @@ export class PlayScene extends Phaser.Scene {
     const hb = this.heroBtn; if (this.heroCards.some(h => this.heroAvail(h.g))) { if (tip('hero', '마나가 모였어요 · 영웅 단추를 눌러 영웅을 세우세요', [hb.x, hb.y, hb.w, hb.h])) return; }
     const h = s.heroes()[0]; if (h && s.canSpecial()) { const [x, y] = this.rot(h.ox, h.oy); if (tip('special', '필살기 준비 완료! 영웅을 눌러 쓰세요', [x - 60, y - 110, 120, 140])) return; }
     if (this.stageNo >= 1 && s.state === 'play') { const o = s.objects.find(o => o.alive && o.destroyable && o.role === 'obj'); if (o) { const [x, y] = this.rot(o.x, o.y); if (tip('object', '상자 · 금고 · 수정을 누르면 병사들이 부숴서 보상을 줘요', [x - 60, y - 90, 120, 120])) return; } }
-    if (s.canCallEarly() && this.stageNo >= 1) { const r = this.land ? [this.btnT.x(0), this.btnT.y(290), 43 * this.btnT.s, 44 * this.btnT.s] : [this.earlyBtn.x - 150, this.earlyBtn.y - 42, 300, 84]; tip('early', '당기기: 다음 웨이브를 앞당기면 골드 보너스', r); }
+    if (s.canCallEarly() && this.stageNo >= 1) { const r = this.land ? [this.btnT.x(0), this.btnT.y(290), 43 * this.btnT.s, 44 * this.btnT.s] : [this.earlyBtn.x - BTN_EW / 2, this.earlyBtn.y - BTN_H / 2, BTN_EW, BTN_H]; tip('early', '당기기: 다음 웨이브를 앞당기면 골드 보너스', r); }
   }
   coach(msg, [x, y, w, h]) {
     this.coachOn = true;

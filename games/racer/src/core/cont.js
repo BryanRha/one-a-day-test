@@ -8,7 +8,18 @@ export const COUNTDOWN = 10;      // 초 (8초 이상)
 export const HOPE_RATIO = 0.7;    // 최고 거리의 70% 이상
 export const EARLY_RUNS = 3, EARLY_T = 30, EARLY_DIST = 800;
 export const BOSS_HP = 0.35;      // 보스 체력 35% 이하
-export const AD_DAY = { revive: 5, coins2x: 3 };   // 광고 자리별 하루 횟수 (게임 쪽 · 앱 한도와 별개)
+export const AD_DAY = { revive: 5, coins2x: 3, driver: 1 };   // 광고 자리별 하루 횟수 (게임 쪽 · 앱 한도와 별개 · 드라이버는 평생 한 번이라 하루 1)
+
+// 드라이버 1종 광고로 바로 받기 (QA 11-29 차차차 3 · 사업 의견: team/dev/inbox/20261129-racer-qa1129-완료.md)
+//   펭글(펭귄 · 코인 2,500 · 가장 싼 유료 드라이버) 한 명만 · 광고 1회 = 바로 내 드라이버(평생 한 번) · 코인으로 사는 길은 그대로
+//   골드로는 팔지 않음(능력치 · 정책 2장) · 원어데이 안 · 앱 보상형 광고가 남았을 때만(소장자는 광고 없이 바로 · 횟수는 같음)
+export const AD_DRIVER = 'penguin';
+export function canDriverAd(info, owns, usedToday = 0) {
+  if (!info || !info.ok || owns) return false;
+  const ads = info.ads || {};
+  const appLeft = !!ads.reward && !(Number.isFinite(ads.rewardLeft) && ads.rewardLeft <= 0);
+  return appLeft && usedToday < AD_DAY.driver;
+}
 
 const fmtN = n => Math.floor(n).toLocaleString('en-US');
 

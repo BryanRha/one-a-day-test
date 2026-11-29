@@ -370,9 +370,12 @@ html[data-look="autumn"] #frame { background: #C9B26A; }
 .ribbon.small { padding: 6px 22px 8px; } .ribbon.small b { font-size: 24px; } .ribbon.small small { font-size: 16px; }
 
 /* 열 수 있는 존 화살표 (화면 밖일 때만 · 6초) */
-.zarrow { position: fixed; z-index: 60; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; animation: hintIn .3s; }
-.zarrow i { width: 34px; height: 34px; border-radius: 50%; background: #FFFBF2; border: 3px solid #E8A33A; box-shadow: 0 3px 0 #9C827844; position: relative; } .zarrow i::after { content: ''; position: absolute; left: 9px; top: 9px; width: 10px; height: 10px; border-right: 4px solid #C9861E; border-top: 4px solid #C9861E; transform: rotate(45deg); }
-.zarrow b { font: 800 12px/1.2 sans-serif; color: #5E4A42; background: #FFFBF2e6; border-radius: 8px; padding: 1px 6px; white-space: nowrap; }
+.zarrow { position: fixed; z-index: 60; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; cursor: pointer; animation: hintIn .3s; min-height: 44px; }
+.zarrow.r { flex-direction: row-reverse; transform: translate(-100%, -50%); } .zarrow.l { transform: translate(0, -50%); }   /* 가장자리에서는 글자를 안쪽으로 */
+.zarrow i { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #E8A33A; border: 3px solid #FFFBF2; box-shadow: 0 3px 8px #5E4A4244; display: grid; place-items: center; }
+.zarrow i s { display: block; width: 0; height: 0; border-left: 16px solid #FFFBF2; border-top: 10px solid transparent; border-bottom: 10px solid transparent; transform: rotate(var(--a)); transform-origin: 50% 50%; animation: zpoke 1s ease-in-out infinite; }   /* 화살촉: 존 쪽으로 · 그쪽으로 살짝 찌름 */
+@keyframes zpoke { 50% { translate: calc(cos(var(--a)) * 4px) calc(sin(var(--a)) * 4px); } }
+.zarrow b { font: 800 11.5px/1.25 sans-serif; color: #5E4A42; background: #FFFBF2f2; border-radius: 12px; padding: 5px 10px; white-space: nowrap; box-shadow: 0 2px 6px #5E4A4233; text-align: center; } .zarrow b em { font-style: normal; color: #C9861E; font-size: 12.5px; }
 
 /* 화면 덜어내기 (대표 11-02) */
 .lvtag:not(.show) { display: none; } .lvtag.up:not(.work) { padding: 4px 8px; font-size: 16px; }

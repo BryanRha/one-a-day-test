@@ -131,6 +131,11 @@ function makePerson(o) {
     const kn = new THREE.Group(); kn.position.y = -13; hp.add(kn); part(kn, cap(9.5, 3), o.pants, 0, -4, 0); part(kn, geo('shoe', () => new THREE.SphereGeometry(11.5, 16, 10)), o.shoe || 0x6A4A3A, 0, -13, 4).scale.set(1.05, 0.72, 1.25);   /* 짧고 동그란 발 */ if (o.boots) part(kn, cyl(9.5, 10, 14), o.boots, 0, -8, 0); if (o.socks) part(kn, geo('sock', () => new THREE.TorusGeometry(8.6, 2.4, 6, 14)), o.socks, 0, -6, 0).rotation.x = Math.PI / 2;
     J[s < 0 ? 'legR' : 'legL'] = hp; J[s < 0 ? 'kneeR' : 'kneeL'] = kn;
   }
+  /* 직원 표시 (QA 1129-15 「직원과 손님이 구분이 안 됨」): 머리 위에 작게 떠 있는 일 표시 — 서빙 = 컵 얹은 쟁반 · 요리 = 뚜껑 냄비 (같은 툰 · 같은 외곽선) */
+  if (o.badge) { const bg = new THREE.Group(); bg.position.y = o.chef ? 246 : 214; bg.scale.setScalar(1.55); root.add(bg); J.badge = bg; const U = o.badgeC || 0x3F7A5A;
+    part(bg, cyl(15, 15, 3.5, 22), U, 0, 0, 0);   /* 받침: 제복 색 둥근 판 */ part(bg, cyl(12.5, 12.5, 1.2, 22), 0xFFF6E6, 0, 2.2, 0, false);
+    if (o.badge === 'serve') { part(bg, cyl(5.2, 4.4, 9, 14), 0xFFFFFF, -3, 7.5, 1); part(bg, cyl(4.6, 4.6, 0.8, 14), 0x8A5030, -3, 12.2, 1, false); part(bg, geo('bdgh', () => new THREE.TorusGeometry(2.6, 0.9, 6, 10)), 0xFFFFFF, 2.6, 8, 1, false); part(bg, sph(3.6), 0xF4C27A, 6, 5, -2).scale.set(1, 0.6, 1); }
+    else { part(bg, cyl(7, 6, 7, 16), 0x8A97A6, 0, 6, 0); part(bg, cyl(7.6, 7.6, 1.4, 16), 0x6E7A88, 0, 10, 0); part(bg, sph(1.8), 0x3F4A55, 0, 12, 0, false); for (const s2 of [-1, 1]) part(bg, geo('bdgk', () => new THREE.BoxGeometry(3, 1.6, 2.4)), 0x6E7A88, s2 * 8.4, 7, 0, false); } }
   /* 손에 드는 것 */
   const held = new THREE.Group(); held.position.set(0, 46, 32); torso.add(held); J.held = held;
   const sh = new THREE.Mesh(new THREE.CircleGeometry(30, 24), new THREE.MeshBasicMaterial({ map: shadowTex(), color: 0x6A4A5A, transparent: true, opacity: 0.42, depthWrite: false }));   /* 배경 그림 같은 부드러운 접지 그림자 */ sh.rotation.x = -Math.PI / 2; sh.position.y = 0.5; root.add(sh); J.shadow = sh;
@@ -222,6 +227,7 @@ export class Person {
     J.neck.rotation.set(p.hx - (p.lean + lag) * 0.5, p.hy + p.twist * 0.4, p.hz);
     J.armL.rotation.set(p.aLx, 0, p.aLz); J.armR.rotation.set(p.aRx, 0, -p.aRz); J.elbL.rotation.x = p.eL; J.elbR.rotation.x = p.eR;
     J.legL.rotation.x = -p.lL; J.legR.rotation.x = -p.lR; J.kneeL.rotation.x = p.kL; J.kneeR.rotation.x = p.kR;
+    if (J.badge) { this.bt = (this.bt || 0) + dt; J.badge.userData.y0 ??= J.badge.position.y; J.badge.position.y = J.badge.userData.y0 + Math.sin(this.bt * 2.6) * 2.5; J.badge.rotation.y = -this.root.rotation.y + 0.6; }   /* 직원 표시: 살짝 위아래 · 몸이 돌아도 같은 쪽을 봄 */
     J.hair.rotation.set(hx * 0.25, 0, hz * 0.15); if (J.pony) J.pony.rotation.set(0.3 + hx * 1.6, 0, hz * 1.5); if (J.bun) J.bun.position.x = hz * 2; if (J.hat) J.hat.rotation.z = (this.look.chef ? 0.12 : 0) + hz * 0.2;
     J.held.position.set(0, 44, 30); J.held.visible = this.carry;
     if (now > this.blinkAt) { this.blinkEnd = now + rnd(0.08, 0.16); this.blinkAt = now + rnd(2.2, 5); }
@@ -258,6 +264,10 @@ Object.assign(LOOKS, {
   couple: { name: '손님 · 커플', top: 0xF7E3D0, topPat: ['knit', 0xEBD0B8], hair: 0x5E3E2A, pants: 0x9AB0C8, shoe: 0x7A5236, collar: 0xFFFBF2, size: 1.0, speed: 64 },
   family: { name: '손님 · 가족', top: 0xCFE6C2, hair: 0xA9805C, pants: 0xE8D8B8, shoe: 0x8A5A3A, bucket: 0xFBF1D8, size: 0.92, speed: 70 },
 });
+/* 직원 제복 (QA 1129-15 「직원과 손님이 구분이 안 됨 · 누가 서빙하는지」): 직원 4명은 같은 숲색 앞치마 + 머리 위 일 표시(서빙 = 쟁반 · 요리 = 냄비)
+   손님은 앞치마 · 표시 없이 사복 · 주인공(셰프)은 옷장 옷을 입으므로 그대로 · 손님 · 단골 표에는 apron 이 없음(tools/uniformcheck.mjs 로 확인) */
+export const UNIFORM = { apron: 0x3F7A5A, pocket: 0x356A4C, ties: 0x3F7A5A };
+for (const [k, role] of [['helper', 'serve'], ['helper2', 'serve'], ['cook1', 'cook'], ['cook2', 'cook']]) LOOKS[k] = { ...LOOKS[k], ...UNIFORM, apronPat: null, badge: role, badgeC: UNIFORM.apron };
 /* 몸 교체 등록부 */
 const REG = { person: (look, sx, sy, seed) => new Person(look, sx, sy, seed) };
 export const register = (kind, f) => { REG[kind] = f; };

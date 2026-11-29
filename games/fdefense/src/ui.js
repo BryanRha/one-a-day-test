@@ -1,6 +1,6 @@
 // 공용 UI: 판 · 버튼 · 글자 (세련된 어두운 유리판 + 금빛 강조)
-import { FONT, C } from './config.js?v=0.99.109';
-import { audio, S } from './audio.js?v=0.99.109';
+import { FONT, C } from './config.js?v=0.99.110';
+import { audio, S } from './audio.js?v=0.99.110';
 
 export function text(sc, x, y, s, size = 40, color = C.ink, opt = {}) {
   const t = sc.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: opt.weight || '800', color, align: opt.align || 'center', stroke: opt.stroke || '#0B0D12', strokeThickness: opt.st ?? Math.round(size / 9), wordWrap: opt.wrap ? { width: opt.wrap } : undefined, lineSpacing: opt.ls ?? 4 });
@@ -45,8 +45,8 @@ export function button(sc, x, y, w, h, label, onTap, opt = {}) {
   };
   draw(false);
   const t = text(sc, 0, 0, label, opt.size ?? 44, opt.color ?? C.ink); c.add(t);
-  c.label = t; c.w = w; c.h = h; c.redraw = draw; c.enabled = true;
-  const hit = sc.add.zone(0, 0, w, h).setInteractive({ useHandCursor: true }); c.add(hit);
+  c.label = t; c.w = w; c.h = h; c.redraw = draw; c.enabled = true; c.hit = null;
+  const hit = sc.add.zone(0, 0, w, h).setInteractive({ useHandCursor: true }); c.add(hit); c.hit = hit;
   hit.on('pointerdown', () => { if (!c.enabled) return; draw(true); t.y = 4; audio.id(S.TAP, { volume: 0.4 }); audio.buzz(8); });
   const up = (ok) => { draw(false); t.y = 0; if (ok && c.enabled) onTap && onTap(); };
   hit.on('pointerup', () => up(true)); hit.on('pointerout', () => up(false));

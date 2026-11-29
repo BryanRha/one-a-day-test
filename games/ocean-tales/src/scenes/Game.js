@@ -1,19 +1,19 @@
 // 인게임: 엔진(core/engine.js)이 만든 steps 를 순서대로 애니메이션으로 재생한다.
-import { W, H, CELL, TXT, COLOR_HEX, COLOR_NAMES, BOOSTER_PRICE, asset, themeOf } from '../config.js?v=0.99.109';
-import { Engine } from '../core/engine.js?v=0.99.109';
-import { LEVELS } from '../core/levels.js?v=0.99.109';
-import { t } from '../i18n.js?v=0.99.109';
-import { audio, WORLD_BGM } from '../audio.js?v=0.99.109';
-import { pickTip } from '../tips.js?v=0.99.109';
-import { track, flush, onMissionDone } from '../missions.js?v=0.99.109';
-import { load, save, addStreak, breakStreak, recordWin, addCoins, addBooster, spendCoins, useBooster } from '../save.js?v=0.99.109';
-import { button, iconButton, popup, toast, starsRow, enableGlow, quake, toggleButton, toggleShake } from '../ui/widgets.js?v=0.99.109';
-import { inOAD, exitToOAD } from '../oad.js?v=0.99.109';
-import { bm } from '../oad_bm.js?v=0.99.109';
-import { COUNTDOWN, contOffer, goalProgress, boosterOffer } from '../core/cont.js?v=0.99.109';
-import { goldify, bt, failMsg, adLeft, adShown, noteAd, plays, notePlay, roundOver, afterRound, helpCheck, helpNoteEnd, helpStreak, oadTrack, paused, oadOn } from '../bmflow.js?v=0.99.109';
-import { BOARD as WK_BOARD, MOVES as WK_MOVES, BOOST_MAX, weeklyLevel, seedOf, hopeOf, coinsFor } from '../core/weekly.js?v=0.99.109';
-import { wt, wkState, wkStart, wkFinish, wkOpen, wkLine, wkLeft } from '../weeklyflow.js?v=0.99.109';
+import { W, H, CELL, TXT, COLOR_HEX, COLOR_NAMES, BOOSTER_PRICE, asset, themeOf } from '../config.js?v=0.99.110';
+import { Engine } from '../core/engine.js?v=0.99.110';
+import { LEVELS } from '../core/levels.js?v=0.99.110';
+import { t } from '../i18n.js?v=0.99.110';
+import { audio, WORLD_BGM } from '../audio.js?v=0.99.110';
+import { pickTip } from '../tips.js?v=0.99.110';
+import { track, flush, onMissionDone } from '../missions.js?v=0.99.110';
+import { load, save, addStreak, breakStreak, recordWin, addCoins, addBooster, spendCoins, useBooster } from '../save.js?v=0.99.110';
+import { button, iconButton, popup, toast, starsRow, enableGlow, quake, toggleButton, toggleShake } from '../ui/widgets.js?v=0.99.110';
+import { inOAD, exitToOAD } from '../oad.js?v=0.99.110';
+import { bm } from '../oad_bm.js?v=0.99.110';
+import { COUNTDOWN, contOffer, goalProgress, boosterOffer } from '../core/cont.js?v=0.99.110';
+import { goldify, bt, failMsg, adLeft, adShown, noteAd, plays, notePlay, roundOver, afterRound, helpCheck, helpNoteEnd, helpStreak, oadTrack, paused, oadOn } from '../bmflow.js?v=0.99.110';
+import { BOARD as WK_BOARD, MOVES as WK_MOVES, BOOST_MAX, weeklyLevel, seedOf, hopeOf, coinsFor } from '../core/weekly.js?v=0.99.110';
+import { wt, wkState, wkStart, wkFinish, wkOpen, wkLine, wkLeft } from '../weeklyflow.js?v=0.99.110';
 
 const BOARD_TOP = 436;
 // 별 게이지: 별 3개를 같은 간격에 두고, 점수는 별 사이 구간별로 선형 보간 (기준 점수 간격이 달라도 보기 좋게)
@@ -93,6 +93,7 @@ export class GameScene extends Phaser.Scene {
     this.selectFx = this.add.image(0, 0, 'ovl_select').setVisible(false).setDisplaySize(CELL + 8, CELL + 8);
     this.overLayer.add(this.selectFx);
     this.engine.each((cl, r, c) => { if (cl.p) this.makeSprite(cl.p, r, c, cl.cover); });
+    this.startBubbleGlint();
     this.buildHUD();
     this.buildBoosters();
     this.setupInput();
@@ -164,6 +165,25 @@ export class GameScene extends Phaser.Scene {
       case 'star': return 'item_collect_star';
       default: return 'tile_red';
     }
+  }
+  /* 물방울 반짝임 (11-29 QA 7: 파스텔 바다 친구 사이에서 물방울이 잘 안 보임 — 그림 테두리를 진하게 한 것과 함께)
+     0.7초마다 물방울 하나 · 둘의 윗 광택 자리에 빛이 반짝 떴다 사라짐 → 눈이 물방울 쪽으로 감. 빛은 조각 컨테이너 안이라 같이 움직이고 스스로 지워짐 */
+  startBubbleGlint() {
+    if (!this.textures.exists('bubble_glint')) {
+      const g = this.make.graphics({}, false), R = 24;
+      g.fillStyle(0xFFFFFF, 0.35).fillCircle(R, R, 9);
+      g.fillStyle(0xFFFFFF, 1).fillPoints([{ x: R, y: 0 }, { x: R + 4, y: R - 4 }, { x: R * 2, y: R }, { x: R + 4, y: R + 4 }, { x: R, y: R * 2 }, { x: R - 4, y: R + 4 }, { x: 0, y: R }, { x: R - 4, y: R - 4 }], true);
+      g.generateTexture('bubble_glint', R * 2, R * 2); g.destroy();
+    }
+    this.time.addEvent({ delay: 700, loop: true, callback: () => {
+      const list = []; for (const sp of this.sprites.values()) if (sp.cover && sp.cover.texture.key === 'obs_bubble' && sp.visible) list.push(sp);
+      for (let k = Math.min(list.length, list.length > 6 ? 2 : 1); k > 0; k--) {
+        const sp = list.splice(Phaser.Math.Between(0, list.length - 1), 1)[0], half = sp.cover.displayWidth / 2;
+        const gl = this.add.image(-half * 0.42, -half * 0.5, 'bubble_glint').setScale(0).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
+        sp.add(gl);
+        this.tweens.add({ targets: gl, scale: { from: 0.2, to: 1.1 }, alpha: { from: 0, to: 1 }, angle: 45, duration: 260, yoyo: true, hold: 120, ease: 'Sine.Out', onComplete: () => gl.destroy() });
+      }
+    } });
   }
   coverTexture(cv) { return cv.t === 'ice' ? `obs_ice_${Math.max(1, cv.hp)}` : cv.t === 'chain' ? 'obs_chain' : 'obs_bubble'; }
 

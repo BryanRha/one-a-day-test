@@ -2,16 +2,16 @@
 //   2026-11-27 대표 결정: 로그인한 누구나 · 이어하기 · 응원 선물 · 골드를 쓴 판도 그대로 순위에 오름 (소장 조건 없음)
 //   판 끝: bm.submitScore(점수, { assisted }) — assisted 는 기록용으로만 보냄(서버가 순위에 쓰지 않음)
 //   보기: bm.board() 상위 20 (이름은 닉네임 · 최대 10자) · 내 순위는 금색 강조, 20위 밖이면 맨 아래 따로
-import { W, H } from './config.js?v=0.99.109';
-import { txt, fmt, button, popup } from './ui.js?v=0.99.109';
-import { bm } from './oad_bm.js?v=0.99.109';
+import { W, H } from './config.js?v=0.99.110';
+import { txt, fmt, button, popup } from './ui.js?v=0.99.110';
+import { bm } from './oad_bm.js?v=0.99.110';
 
 export const hallShown = () => !!bm.info.ok;
 
 // 판 끝 기록 결과 → 한 줄 안내 (null = 표시 없음)
 export function submitLine(r) {
   if (!r) return null;
-  if (r.ok) return { text: r.rank ? `🏆 이번 주 명예의 전당 ${r.rank}위!` : r.tier ? `🏆 이번 주 명예의 전당 상위 ${r.tier}%!` : '🏆 명예의 전당에 기록했어요', color: '#FFE14D' };
+  if (r.ok) return { text: r.rank ? `이번 주 명예의 전당 ${r.rank}위!` : r.tier ? `이번 주 명예의 전당 상위 ${r.tier}%!` : '명예의 전당에 기록했어요', color: '#FFE14D' };
   if (r.reason === 'login') return { text: '로그인하면 내 기록이 명예의 전당에 올라가요', color: '#E8F0FF' };
   if (r.reason === 'offline') return { text: '연결되면 기록을 다시 올려요', color: '#C8D4F0' };
   return null;
@@ -37,7 +37,9 @@ export function hallPopup(scene) {
       const y = top + 40 + i * RH, me = !!e.me;
       if (me) c.add(scene.add.rectangle(0, y, 860, RH - 6, 0xFFE14D, 0.22).setStrokeStyle(3, 0xFFE14D));
       const col = me ? '#FFE14D' : i < 3 ? '#FFFFFF' : '#D8E0F5';
-      c.add(txt(scene, -390, y, i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1), i < 3 ? 36 : 32, col, { ox: 0 }));
+      /* 1~3위: 이 게임 메달(체크무늬 리본 · 코드 아트) · 그 아래는 숫자 */
+      if (i < 3) { const m = scene.add.image(-362, y, `ic_medal${i + 1}`).setDisplaySize(RH + 4, RH + 4); m.rankMedal = i + 1; c.add(m); }
+      else c.add(txt(scene, -362, y, String(i + 1), 32, col));
       c.add(txt(scene, -290, y, me ? `${e.name || '나'} (나)` : (e.name || '익명'), 34, col, { ox: 0 }));
       c.add(txt(scene, 400, y, fmt(e.score || 0), 36, col, { ox: 1 }));
     });

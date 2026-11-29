@@ -1,11 +1,11 @@
-import { BASE } from '../base.js?v=0.99.109';
+import { BASE } from '../base.js?v=0.99.110';
 // 마을 화면 (쿼터뷰): 땅 · 밭 · 건물 · 기차역 · 강아지 · 끌어서 이동 · 두 손가락/휠 확대 · 누르기 · 건물 놓기
-import { W, H } from '../config.js?v=0.99.109';
-import { T, C } from '../ui.js?v=0.99.109';
-import { audio } from '../audio.js?v=0.99.109';
-import { BUILDS, CROPS, MAP, ZONE, RECIPES } from '../data.js?v=0.99.109';
-import { load, save, open, objAt, freeRect, cropReady, tickFactory, tickAnimal, digSpot, productOf, train, trainN, trainCount, zooCoins, pop } from '../state.js?v=0.99.109';
-import { TRAINS } from '../data.js?v=0.99.109';
+import { W, H } from '../config.js?v=0.99.110';
+import { T, C } from '../ui.js?v=0.99.110';
+import { audio } from '../audio.js?v=0.99.110';
+import { BUILDS, CROPS, MAP, ZONE, RECIPES } from '../data.js?v=0.99.110';
+import { load, save, open, objAt, freeRect, cropReady, tickFactory, tickAnimal, digSpot, productOf, train, trainN, trainCount, zooCoins, pop } from '../state.js?v=0.99.110';
+import { TRAINS } from '../data.js?v=0.99.110';
 
 export const TW = 180, TH = 90, OX = MAP * TW / 2 + 260, OY = 260;
 export const iso = (gx, gy) => [OX + (gx - gy) * TW / 2, OY + (gx + gy) * TH / 2];
@@ -296,9 +296,16 @@ export class TownScene extends Phaser.Scene {
     this.movingId = moving ? moving.id : null; if (moving && this.spr[moving.id]) this.spr[moving.id].setAlpha(0.3); /* 원래 자리는 흐리게 */ this.placing = { b, moving }; this.ghost = this.add.container(0, 0); this.ghost.sz = B.sz; this.ghost.setDepth(5); this.ghost.dk = 999;
     this.ghostIm = this.add.image(0, 0, b === 'field' ? 'soil' : b === 'mine' ? 'mine_b' : b).setAlpha(0.85); this.ghostG = this.add.graphics(); this.ghost.add([this.ghostG, this.ghostIm]);
     this.layer.add(this.ghost); this.moveGhost(moving ? moving.x : gx - 1, moving ? moving.y : gy - 1);
+    /* 새로 지을 때 화면 가운데가 막힌 자리면 가장 가까운 빈 자리에 미리 놓고 그리로 화면을 옮김 (QA 1129-13 ③ 놓을 자리 · 처음 놓는 사람이 빨간 칸만 보고 멈추지 않게) */
+    if (!moving && !this.ghostOk) { const sz = B.sz, c0 = [gx - 1, gy - 1]; let best = null; for (let r = 1; r <= 14 && !best; r++) for (let dx = -r; dx <= r && !best; dx++) for (let dy = -r; dy <= r; dy++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = c0[0] + dx, y = c0[1] + dy; if (x >= 0 && y >= 0 && x + sz <= MAP && y + sz <= MAP && freeRect(x, y, sz)) { best = [x, y]; break; } }
+      if (best) { this.moveGhost(best[0], best[1]); const [wx, wy] = iso(best[0] + sz / 2, best[1] + sz / 2); cam.pan(wx, wy - 60, 380, 'Sine.easeInOut'); } }
     this.ghostIm.setInteractive({ draggable: false }); this.input.on('gameobjectdown', (p, go) => { if (go === this.ghostIm) this.dragGhost = true; });
   }
-  moveGhost(gx, gy) { const sz = this.ghost.sz; gx = Phaser.Math.Clamp(gx, 0, MAP - sz); gy = Phaser.Math.Clamp(gy, 0, MAP - sz); this.ghost.gx = gx; this.ghost.gy = gy; place(this.ghostIm, gx, gy, sz, 0.08); this.ghostOk = freeRect(gx, gy, sz, this.placing.moving); this.ghostG.clear(); this.diamond(this.ghostG, gx, gy, sz, this.ghostOk ? 0x5AE36A : 0xFF4A4A, 0.4); this.ghostIm.setFlipX(!!this.ghostFlip).setTint(this.ghostOk ? 0xFFFFFF : 0xFF5A5A).setAlpha(this.ghostOk ? 0.95 : 0.6); this.hud && this.hud.placeOk(this.ghostOk); }
+  moveGhost(gx, gy) { const sz = this.ghost.sz; gx = Phaser.Math.Clamp(gx, 0, MAP - sz); gy = Phaser.Math.Clamp(gy, 0, MAP - sz); this.ghost.gx = gx; this.ghost.gy = gy; place(this.ghostIm, gx, gy, sz, 0.08); this.ghostOk = freeRect(gx, gy, sz, this.placing.moving); this.ghostG.clear(); this.diamond(this.ghostG, gx, gy, sz, this.ghostOk ? 0x5AE36A : 0xFF4A4A, 0.4); this.ghostIm.setFlipX(!!this.ghostFlip).setTint(this.ghostOk ? 0xFFFFFF : 0xFF5A5A).setAlpha(this.ghostOk ? 0.95 : 0.6); this.placeTag(); this.hud && this.hud.placeOk(this.ghostOk); }
+  /* 놓을 자리 표지 (QA 1129-13 ③): 빈 자리면 건물 위에 「여기에 지어요」 · 막힌 자리면 「다른 자리로 끌어요」 — 살짝 위아래로 */
+  placeTag() { const g = this.ghost; if (!g) return; if (!g.tag) { const c = this.add.container(0, 0), bg = this.add.graphics(), t = T(this, 0, 0, '', 30, '#FFFFFF', { w: 900 }).setStroke('#1E1206', 6); c.add([bg, t]); c.bg = bg; c.t = t; g.add(c); g.tag = c; this.tweens.add({ targets: [bg, t], y: '-=14', duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); }
+    const sz = g.sz, [x, y] = iso(g.gx + sz / 2, g.gy + sz / 2), c = g.tag, txt = this.ghostOk ? (this.placing?.moving ? '여기로 옮겨요' : '여기에 지어요 ▼') : '다른 자리로 끌어요'; c.setPosition(x, y - 70 - sz * 34);
+    if (c.t.text !== txt) { c.t.setText(txt); const w = c.t.width + 44; c.bg.clear().fillStyle(this.ghostOk ? 0x3F9A3A : 0xC8402E, 0.95).fillRoundedRect(-w / 2, -32, w, 64, 32); } else if (c._ok !== this.ghostOk) { const w = c.t.width + 44; c.bg.clear().fillStyle(this.ghostOk ? 0x3F9A3A : 0xC8402E, 0.95).fillRoundedRect(-w / 2, -32, w, 64, 32); } c._ok = this.ghostOk; }
   flipGhost() { if (!this.ghostIm) return; this.ghostFlip = !this.ghostFlip; this.ghostIm.setFlipX(this.ghostFlip); this.tweens.add({ targets: this.ghostIm, scaleX: { from: this.ghostIm.scaleX * 0.85, to: this.ghostIm.scaleX }, duration: 160, ease: 'Back.easeOut' }); }
   endPlace() { this.movingId = null; this.ghost?.destroy(); this.ghost = null; this.mode = null; this.placing = null; this.input.off('gameobjectdown'); this.drawObjs(); }
   // 화면 좌표 (말풍선·날아가는 아이콘용)

@@ -1,16 +1,16 @@
 // 전투 화면: 판 5×3 + 둘레 길. 소환(탭) · 합성(끌어 놓기) · 판 안 강화. 로직은 core/sim.js
-import { W, H } from '../config.js?v=0.99.109';
-import { Sim, RUNES, COLS, ROWS, SLOTS, MAX_PIPS, BOSSES, RARITY, RARITY_NAME, RARITY_COLOR, synergiesOf } from '../core/sim.js?v=0.99.109';
-import { DESC } from './Deck.js?v=0.99.109';
-import { act } from '../core/ai.js?v=0.99.109';
-import { T, C, fmt, btn, iconBtn, popup, toast } from '../pui.js?v=0.99.109';
-import { audio } from '../audio.js?v=0.99.109';
-import { load, save } from '../save.js?v=0.99.109';
-import * as M from '../meta.js?v=0.99.109';
-import { inOAD, exitToOAD } from '../oad.js?v=0.99.109';
-import * as BM from '../bmflow.js?v=0.99.109';
-import { ITEMS, itemsOn, left as itemLeft } from '../core/items.js?v=0.99.109';
-import { guidePop } from '../guide.js?v=0.99.109';
+import { W, H } from '../config.js?v=0.99.110';
+import { Sim, RUNES, COLS, ROWS, SLOTS, MAX_PIPS, BOSSES, RARITY, RARITY_NAME, RARITY_COLOR, synergiesOf } from '../core/sim.js?v=0.99.110';
+import { DESC } from './Deck.js?v=0.99.110';
+import { act } from '../core/ai.js?v=0.99.110';
+import { T, C, fmt, btn, iconBtn, popup, toast } from '../pui.js?v=0.99.110';
+import { audio } from '../audio.js?v=0.99.110';
+import { load, save } from '../save.js?v=0.99.110';
+import * as M from '../meta.js?v=0.99.110';
+import { inOAD, exitToOAD } from '../oad.js?v=0.99.110';
+import * as BM from '../bmflow.js?v=0.99.110';
+import { ITEMS, itemsOn, left as itemLeft } from '../core/items.js?v=0.99.110';
+import { guidePop } from '../guide.js?v=0.99.110';
 
 // 판 크기: 양옆 길 위 몬스터(보스 포함)가 화면 밖으로 잘리지 않게 여백 확보
 const CS = 188, GAP = 14, BW = COLS * CS + (COLS - 1) * GAP, BH = ROWS * CS + (ROWS - 1) * GAP;
@@ -68,10 +68,20 @@ export class PlayScene extends Phaser.Scene {
     this.add.rectangle(W / 2, H / 2, W, H, 0x05061A, 0.35);
     // 배치: 판은 가운데 아래쪽, 길은 판 둘레 ㄷ자
     // 조작부는 화면 아래에 붙이고, 판(+둘레 길)은 위 정보와 조작부 사이 가운데에
-    this.ctrlBase = H - 120;
+    this.BX = (W - BW) / 2; this.BY = Math.round(Math.max(410, Math.min(520, 410 + (H - 1920) * 0.3)));
+    /* 판 아래 쌓는 순서: 판 → SP · 소환 줄 → (아이템 줄) → 강화 버튼. 아이템 줄은 강화 버튼 바로 위에 붙는데,
+       세로가 짧은 화면(PC · 16:9 — 게임 높이 1920)에선 SP 줄과 겹쳤음 (QA 시트 11-29 #31)
+       → 아이템이 나올 수 있는 판이면(가격표가 늦게 와도 같게) 자리가 모자랄 때 SP 줄을 납작하게 · 아래 여백을 줄여 겹치지 않게 쌓음 */
+    this.ctrlBase = H - 120; this.compact = false; this.spOff = 120; this.spH = 168;
+    if (itemsOn(this.mode, this.bot)) {
+      this.spOff = 112;
+      if (this.ctrlBase - 188 - 88 < this.BY + BH + this.spOff + this.spH / 2 + 8) {
+        this.compact = true; this.spOff = 100; this.spH = 146;
+        this.ctrlBase = Math.min(H - 56, this.BY + BH + this.spOff + this.spH / 2 + 8 + 88 + 188);   /* 강화 버튼을 아래로 (화면 끝에서 최소 30 남김) */
+      }
+    }
     this.pathBottom = this.ctrlBase - 130;
     this.itemY = this.items.length ? this.ctrlBase - 50 - 138 : null;   /* 아이템 줄: 강화 버튼 바로 위 · 길 안쪽(입구 · 제단 이름표 사이) */
-    this.BX = (W - BW) / 2; this.BY = Math.round(Math.max(410, Math.min(520, 410 + (H - 1920) * 0.3)));
     const m = 82, top = this.BY - m, left = this.BX - m, right = this.BX + BW + m, bottom = this.pathBottom;   // 길은 조작부 바로 위까지 (화면이 길면 길도 길어짐 · 진행 속도는 비율이라 난이도 같음)
     this.pathPts = [[left, bottom], [left, top], [right, top], [right, bottom]];
     const seg = []; let L = 0; for (let i = 1; i < 4; i++) { const [x0, y0] = this.pathPts[i - 1], [x1, y1] = this.pathPts[i]; const l = Math.hypot(x1 - x0, y1 - y0); seg.push([x0, y0, x1, y1, L, l]); L += l; }
@@ -197,13 +207,13 @@ export class PlayScene extends Phaser.Scene {
     const D = 50, y0 = this.ctrlBase - 50;
     this.ctrlY = y0;
     // 길 안쪽 (판 아래): SP · 소환 → 다음 보스 예고
-    const iy = this.BY + BH + (this.itemY ? 112 : 120), ix0 = this.BX - 10, ix1 = this.BX + BW + 10;
-    const sg = this.add.graphics().setDepth(D - 1); sg.fillStyle(0x070A1E, 0.72).fillRoundedRect(ix0, iy - 84, ix1 - ix0, 168, 30).lineStyle(2, 0xB59BFF, 0.22).strokeRoundedRect(ix0, iy - 84, ix1 - ix0, 168, 30);
+    const iy = this.BY + BH + this.spOff, ix0 = this.BX - 10, ix1 = this.BX + BW + 10, sh = this.spH, k = this.compact ? 6 : 0;   /* 촘촘 배치면 SP 줄 168 → 146 */
+    const sg = this.add.graphics().setDepth(D - 1); sg.fillStyle(0x070A1E, 0.72).fillRoundedRect(ix0, iy - sh / 2, ix1 - ix0, sh, 30).lineStyle(2, 0xB59BFF, 0.22).strokeRoundedRect(ix0, iy - sh / 2, ix1 - ix0, sh, 30);
     this.add.image(ix0 + 50, iy - 6, 'i_star').setDisplaySize(40, 40).setTint(0xB59BFF).setDepth(D);
-    T(this, ix0 + 30, iy + 44, 'SP', 22, C.dim, { ox: 0, w: 800, ls: 3 }).setDepth(D);
+    T(this, ix0 + 30, iy + 44 - k, 'SP', 22, C.dim, { ox: 0, w: 800, ls: 3 }).setDepth(D);
     this.hSp = T(this, ix0 + 80, iy - 6, '0', 48, C.text, { ox: 0, w: 900 }).setDepth(D);
-    this.sumBtn = btn(this, ix1 - 170, iy - 12, 300, 118, '소환', () => this.doSummon(), { style: 'indigo', size: 42 }).setDepth(D);
-    this.sumCost = T(this, ix1 - 170, iy + 62, '', 24, C.sub, { w: 800 }).setDepth(D);
+    this.sumBtn = btn(this, ix1 - 170, iy - 12 - k, 300, this.compact ? 106 : 118, '소환', () => this.doSummon(), { style: 'indigo', size: 42 }).setDepth(D);
+    this.sumCost = T(this, ix1 - 170, iy + 62 - k, '', 24, C.sub, { w: 800 }).setDepth(D);
     this.makeBossPreview(iy + 100, this.itemY ? this.itemY - 96 : this.pathBottom - 60, ix0, ix1);
     // 덱 강화 버튼 5개
     this.makePower();
@@ -242,7 +252,7 @@ export class PlayScene extends Phaser.Scene {
     const first = p.state !== state; p.state = state; p.cv = c;
     p.pill.clear();
     if (state === 'max') { p.pill.fillStyle(0x2A3060, 1).fillRoundedRect(-74, 24, 148, 38, 19); p.cost.setText('MAX').setColor(C.gold); }
-    else if (state === 'ok') { p.pill.fillStyle(0xC98612, 1).fillRoundedRect(-74, 28, 148, 38, 19).fillStyle(0xF5C451, 1).fillRoundedRect(-74, 23, 148, 38, 19); p.cost.setText(`▲ 강화 ${fmt(c)}`).setColor('#2A1A00'); }
+    else if (state === 'ok') { p.pill.fillStyle(0xC98612, 1).fillRoundedRect(-74, 28, 148, 38, 19).fillStyle(0xF5C451, 1).fillRoundedRect(-74, 23, 148, 38, 19); p.cost.setText(p.hintOn ? '눌러서 강화!' : `▲ 강화 ${fmt(c)}`).setColor('#2A1A00'); }
     else { p.pill.fillStyle(0x2A3060, 1).fillRoundedRect(-74, 24, 148, 38, 19); p.cost.setText(`▲ ${fmt(c)}`).setColor(C.sub); }
     if (first) {
       if (p.pulse) { p.pulse.stop(); p.pulse = null; p.glow.setAlpha(0); }
@@ -252,11 +262,14 @@ export class PlayScene extends Phaser.Scene {
   // 처음으로 강화할 수 있을 때 한 번 알려 줌
   powerHint(p) {
     const d = load(); if (d.tips.power || this.hinted || this.bot) return; this.hinted = true;
-    const h = this.add.container(p.c.x, p.c.y - 120).setDepth(60);
-    const bg = this.add.graphics(); bg.fillStyle(0xF5C451, 1).fillRoundedRect(-110, -30, 220, 56, 28).fillTriangle(-12, 24, 12, 24, 0, 40);
-    h.add([bg, T(this, 0, -2, '눌러서 강화!', 26, '#2A1A00', { w: 900, shadow: false })]);
-    this.tweens.add({ targets: h, y: h.y - 12, duration: 450, yoyo: true, repeat: 9, onComplete: () => h.destroy() });
-    this.powerHintObj = h;
+    /* QA 시트 11-29 #31: 예전엔 버튼 위에 말풍선(폭 220)을 띄웠는데 길 '입구' 이름표 · 아이템 줄과 같은 줄이라 겹쳤음
+       → 새 물체를 띄우지 않고 그 버튼의 금빛 강화 알약 글자를 잠깐 '눌러서 강화!'로 바꾸고 통통 튀게 (9초 · 누르면 바로 원래대로) */
+    p.hintOn = true; p.cost.setText('눌러서 강화!');
+    const tw = this.tweens.add({ targets: p.cost, scaleY: 1.18, duration: 450, yoyo: true, repeat: 9 });
+    const end = () => { if (!p.hintOn) return; p.hintOn = false; tw.stop(); p.cost.scaleY = 1; p.cv = NaN; if (this.scene.isActive() && !this.ended) this.render(); };
+    this.time.delayedCall(9000, end);
+    this.powerHintObj = { active: true, destroy() { this.active = false; end(); } };
+    window.__powerHint = p.t;
   }
   // 다음 보스 예고: 남은 공간에 보스 초상 · 이름 · 특징 · 웨이브 진행도
   makeBossPreview(y0, y1, x0, x1) {
@@ -837,15 +850,17 @@ export class PlayScene extends Phaser.Scene {
       const x = x0 + i * sw, c = this.add.container(x, y).setDepth(D);
       const glow = this.add.image(0, 0, 'glow').setTint(0xF5C451).setBlendMode('ADD').setScale(2.2, 1.4).setAlpha(0);
       const g = this.add.graphics();
-      const ring = this.add.circle(-40, -24, 24, 0x1E2660).setStrokeStyle(2, 0xFFFFFF, 0.18);
-      const ic = this.add.image(-40, -24, { auto: 'i_auto', remove: 'i_trash', reroll: 'i_swap', bomb: 'i_bomb' }[it.id]).setDisplaySize(30, 30);
-      const pr = T(this, -10, -24, '', 26, C.gold, { ox: 0, w: 900, shadow: false, fit: 80 });
+      /* 아이템 문장 (QA 시트 11-29 #32 · pui.makeItemIcons): 상태 색 원 반지름 24 → 30 · 그림 30 → 54 · 가격 앞 동전도 그림(예전 🪙 이모지) */
+      const ring = this.add.circle(-42, -24, 30, 0x1E2660).setStrokeStyle(2, 0xFFFFFF, 0.18);
+      const ic = this.add.image(-42, -24, `it_${it.id}`).setDisplaySize(54, 54);
+      const coin = this.add.image(4, -24, 'it_gold').setDisplaySize(26, 26);
+      const pr = T(this, -6, -24, '', 26, C.gold, { ox: 0, w: 900, shadow: false, fit: 78 });
       const nm = T(this, 0, 26, it.short === '자동' ? '자동합성' : it.name, 26, C.text, { w: 900, shadow: false, fit: sw - 20 });
       const badge = this.add.container(sw / 2 - 12, -58); const bc = this.add.circle(0, 0, 18, 0x4F5FE0).setStrokeStyle(2, 0x0B1026); const bt = T(this, 0, -1, '', 26, '#FFFFFF', { w: 900, shadow: false }); badge.add([bc, bt]);
-      c.add([glow, g, ring, ic, nm, pr, badge]); c.setSize(sw - 4, 124).setInteractive({ useHandCursor: true });
+      c.add([glow, g, ring, ic, coin, nm, pr, badge]); c.setSize(sw - 4, 124).setInteractive({ hitArea: new Phaser.Geom.Rectangle(0, 22, sw - 4, 102), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });   /* 누름 영역은 받침 안(위 22 빼고): 위쪽 '아이템' 꼬리표를 눌러도 첫 칸이 눌리지 않게 (QA 시트 11-29 #31) */
       c.on('pointerdown', () => c.setScale(0.95)); c.on('pointerout', () => c.setScale(1));
       c.on('pointerup', () => { c.setScale(1); this.useItem(it); });
-      return { it, c, g, glow, ring, ic, nm, pr, bt, badge, state: '' };
+      return { it, c, g, glow, ring, ic, coin, nm, pr, bt, badge, state: '' };
     });
     this.drawItems();
     this.itemTip();
@@ -876,7 +891,8 @@ export class PlayScene extends Phaser.Scene {
       const sw = 156, line = on ? 0x5BE39A : hot ? 0xF5C451 : 0x000000;
       b.g.clear(); if (hot || on) b.g.fillStyle(on ? 0x5BE39A : 0xF5C451, 0.12).fillRoundedRect(-sw / 2 + 5, -57, sw - 10, 114, 22).lineStyle(3, line, 1).strokeRoundedRect(-sw / 2 + 5, -57, sw - 10, 114, 22);
       b.ring.setFillStyle(on ? 0x1C5A40 : hot ? 0x5A4416 : 0x1E2660);
-      b.pr.setText(it.id === 'auto' && this.autoBought ? (on ? '켜짐' : '꺼짐') : rest > 0 ? `🪙${BM.itemPrice(it.sku)}` : '다 씀').setColor(on ? C.green : it.id === 'auto' && this.autoBought ? C.sub : rest > 0 ? C.gold : C.dim);
+      const priced = !(it.id === 'auto' && this.autoBought) && rest > 0; b.coin.setVisible(priced); b.pr.setX(priced ? 20 : -6);   /* 가격일 때만 동전 그림 + 숫자 */
+      b.pr.setText(it.id === 'auto' && this.autoBought ? (on ? '켜짐' : '꺼짐') : rest > 0 ? String(BM.itemPrice(it.sku)) : '다 씀').setColor(on ? C.green : it.id === 'auto' && this.autoBought ? C.sub : rest > 0 ? C.gold : C.dim);
       b.badge.setVisible(it.id !== 'auto' && rest > 0); b.bt.setText(String(rest));
       b.c.setAlpha(usable ? 1 : 0.42);
       if (b.pulse) { b.pulse.stop(); b.pulse = null; b.glow.setAlpha(0); }
@@ -951,7 +967,7 @@ export class PlayScene extends Phaser.Scene {
     c.add(T(this, 0, 214, '화면을 누르면 시작', 26, C.gold, { w: 800 }));
     this.paused = true;
     const z = this.add.zone(W / 2, H / 2, W, H).setInteractive().setDepth(96);
-    z.once('pointerup', () => { c.destroy(); z.destroy(); this.paused = false; const d = load(); d.tips.dice = 1; import('../save.js?v=0.99.109').then(m => m.save()); });
+    z.once('pointerup', () => { c.destroy(); z.destroy(); this.paused = false; const d = load(); d.tips.dice = 1; import('../save.js?v=0.99.110').then(m => m.save()); });
   }
 
   // 연속 실패 응원 선물 (core/help.js) — 다음 판 시작 때 · 노력 인정 먼저 · 받기/거절 · 게임은 그동안 멈춤

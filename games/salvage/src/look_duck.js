@@ -8,9 +8,9 @@
 //   ⑥ 카메라 약 68° · 세로 시야 42° (위 끝 47°) · 가로 폭 ?cam= (기본 14m)
 //   ⑦ UI 얇게(css .duck) · ⑧ 급할 때 길잡이(바닥 점선 · 가장자리 표시 하나) · ⑨ 방 칸 미니맵(?mini=0 끔)
 import * as THREE from 'three';
-import { RS, COLS, ROWS } from './plan.js?v=0.99.109';
-import { COLD, TOXIC } from './data/weather.js?v=0.99.109';
-import { V } from './view.js?v=0.99.109';
+import { RS, COLS, ROWS } from './plan.js?v=0.99.110';
+import { COLD, TOXIC } from './data/weather.js?v=0.99.110';
+import { V } from './view.js?v=0.99.110';
 
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 export const DUCK = { on: Q.get('look') === 'duck', ang: +(Q.get('ang') || 68), vfov: +(Q.get('vfov') || 42), mini: Q.get('mini') !== '0', fogAdd: 0, dist: 0 };
@@ -239,7 +239,7 @@ const CSS = `
 #frame.duck .o2.wxg { top: calc(env(safe-area-inset-top) + 34px) !important; }
 #frame.duck .o2 + .o2.wxg, #frame.duck #o2 ~ .wxg { top: calc(env(safe-area-inset-top) + 50px) !important; }
 #frame.duck .dmini { position: absolute; left: 12px; top: calc(env(safe-area-inset-top) + 58px); border-radius: 6px; pointer-events: none; opacity: .9; }
-#frame.duck .arr.crisis { width: 120px; margin: -26px 0 0 -60px; animation: pulse .5s infinite alternate; } #frame.duck .arr.crisis i { border-left-width: 20px; border-top-width: 13px; border-bottom-width: 13px; }
+#frame.duck .arr.crisis { width: 120px; margin: -26px 0 0 -60px; animation: pulse .5s infinite alternate; } #frame.duck .arr.crisis i { width: 50px; height: 25px; }
 #frame.duck .arr.crisis span { font-size: 15px; font-weight: 900; max-width: 160px; }
 #frame.duck .arr.k-o2 { color: #7fd8ff; } #frame.duck .arr.k-cold { color: #ffa24a; } #frame.duck .arr.k-toxic { color: #b4ff5a; } #frame.duck .arr.k-exit { color: #7dffb2; }
 `;

@@ -1,23 +1,23 @@
-import { iso } from './Town.js?v=0.99.109';
+import { iso } from './Town.js?v=0.99.110';
 // 화면 고정 UI: 위 막대 · 버튼 · 건물/밭 창 · 주문 게시판 · 기차 · 헛간 · 건설 · 땅 넓히기 · 퀘스트 · 대화
-import { W, H } from '../config.js?v=0.99.109';
-import { T, C, btn, popup, toast } from '../ui.js?v=0.99.109';
-import { audio } from '../audio.js?v=0.99.109';
-import { ITEMS, CROPS, RECIPES, BUILDS, XP_NEED, BARN, CHARS, ZONE, MAP, MINIS, seedCost, VOYAGES } from '../data.js?v=0.99.109';
-import { evBadge, onOrder, onTrainCar, onHarvest, login, loginClaim, LOGIN, fest, raceState, album, voyage, voyageSend, voyageBack } from '../events.js?v=0.99.109';
-import { carGem, trainN, trainCount, upgradeFactory, plane, loadCrate, PLANE_BONUS, zooCoins, zooCollect, matCount, payCost, missing, gemFill, matDrop, lastMats, newSite, finishSite, relic, relicClaim, market, marketBuy, lab, rl, labStart, bonusCrop, jobLeft, jobDur, finishJob, finishField, finishLab } from '../state.js?v=0.99.109';
-import { RESEARCH, RES_MAX, resCost, resTime } from '../data.js?v=0.99.109';
-import { taskCheck, coopBadge } from '../coop.js?v=0.99.109';
-import { spOpen, SP } from '../sparrow.js?v=0.99.109';
-import { wtOpen } from '../water.js?v=0.99.109';
-import { ptOpen } from '../patrol.js?v=0.99.109';
-import { pushBack, inOAD, exitToOAD } from '../oad.js?v=0.99.109';
-import { miniDone, boostR, dayNo, buildStep, facTime, animTime } from '../state.js?v=0.99.109';
-import { oadOn, isOwner, goldPrice, goldLabel, buy, goldMsg, canAd, adLeft, adLabel, rewardAd, roundEnd, AD_LIMIT, INST_MIN, instGold, instPrice, buyInst, STORAGE_PLUS, GOLD_DECO, OWNER_DECO, storageOn, decoOwned, ownerDeco, helpCheck, helpTake, helpDecline, HELP_N } from '../store.js?v=0.99.109';
-import { HEARTS, HEART_PTS } from '../data.js?v=0.99.109';
-import { RELICS, RELIC_N, siteNeed } from '../data.js?v=0.99.109';
-import { FUP, TRAINS } from '../data.js?v=0.99.109';
-import { load, save, costOf, cropTime, joy, joyBonus, miniLeft, barnCap, barnUsed, has, add, canFit, gainXp, give, pop, popNow, popCap, countOf, canBuild, cropReady, tickFactory, queueJob, tickAnimal, feedAll, feedOne, iga, productOf, fillOrders, doOrder, dropOrder, train, loadCar, quest, questDone, questProg, claimQuest, progress, rent, payRent, digUp, zoneOf, zoneNext, zoneCost, rewardText } from '../state.js?v=0.99.109';
+import { W, H } from '../config.js?v=0.99.110';
+import { T, C, btn, popup, toast } from '../ui.js?v=0.99.110';
+import { audio } from '../audio.js?v=0.99.110';
+import { ITEMS, CROPS, RECIPES, BUILDS, XP_NEED, BARN, CHARS, ZONE, MAP, MINIS, seedCost, VOYAGES } from '../data.js?v=0.99.110';
+import { evBadge, onOrder, onTrainCar, onHarvest, login, loginClaim, LOGIN, fest, raceState, album, voyage, voyageSend, voyageBack } from '../events.js?v=0.99.110';
+import { carGem, trainN, trainCount, upgradeFactory, plane, loadCrate, PLANE_BONUS, zooCoins, zooCollect, matCount, payCost, missing, gemFill, matDrop, lastMats, newSite, finishSite, relic, relicClaim, market, marketBuy, lab, rl, labStart, bonusCrop, jobLeft, jobDur, finishJob, finishField, finishLab } from '../state.js?v=0.99.110';
+import { RESEARCH, RES_MAX, resCost, resTime } from '../data.js?v=0.99.110';
+import { taskCheck, coopBadge } from '../coop.js?v=0.99.110';
+import { spOpen, SP } from '../sparrow.js?v=0.99.110';
+import { wtOpen } from '../water.js?v=0.99.110';
+import { ptOpen } from '../patrol.js?v=0.99.110';
+import { pushBack, inOAD, exitToOAD } from '../oad.js?v=0.99.110';
+import { miniDone, boostR, dayNo, buildStep, facTime, animTime } from '../state.js?v=0.99.110';
+import { oadOn, isOwner, goldPrice, goldLabel, buy, goldMsg, canAd, adLeft, adLabel, rewardAd, roundEnd, AD_LIMIT, INST_MIN, instGold, instPrice, buyInst, STORAGE_PLUS, GOLD_DECO, OWNER_DECO, storageOn, decoOwned, ownerDeco, helpCheck, helpTake, helpDecline, HELP_N } from '../store.js?v=0.99.110';
+import { HEARTS, HEART_PTS } from '../data.js?v=0.99.110';
+import { RELICS, RELIC_N, siteNeed } from '../data.js?v=0.99.110';
+import { FUP, TRAINS } from '../data.js?v=0.99.110';
+import { load, save, costOf, cropTime, joy, joyBonus, miniLeft, barnCap, barnUsed, has, add, canFit, gainXp, give, pop, popNow, popCap, countOf, canBuild, cropReady, tickFactory, queueJob, tickAnimal, feedAll, feedOne, iga, productOf, fillOrders, doOrder, dropOrder, train, loadCar, quest, questDone, questProg, claimQuest, progress, rent, payRent, digUp, zoneOf, zoneNext, zoneCost, rewardText } from '../state.js?v=0.99.110';
 
 const fmtT = s => s >= 3600 ? `${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분` : s >= 60 ? `${Math.floor(s / 60)}분 ${Math.floor(s % 60)}초` : `${Math.ceil(s)}초`;
 const icon = (sc, x, y, k, s) => { const im = sc.add.image(x, y, k); im.setScale(s / Math.max(im.width, im.height)); return im; };
@@ -38,7 +38,7 @@ export class HudScene extends Phaser.Scene {
     // 오른쪽 버튼 · 아래 막대
     this.sideBtns = [['quest', '📜', '퀘스트', () => this.questPanel()], ['orders', 'orderboard', '주문', () => this.ordersPanel()], ['train', 'loco', '기차', () => this.trainPanel()], ['rent', 'pachulo', '월세', () => this.rentPanel()], ['people', 'heart', '사람들', () => this.go('People')], ['mini', 'sparrow', '놀이', () => this.miniPanel()], ['events', 'ticket', '이벤트', () => this.go('Events')], ['coop', 'trophy', '협동', () => this.go('Coop')], ['shop', 'gem', '골드 상점', () => this.oadShop()]].map(([id, ic, n, fn], k) => { const b = this.side(W - 80, 230 + k * 160, ic, n, fn); b.id = id; b.zr = this.zones[this.zones.length - 1]; return b; });
     const by = H - 120, bg = this.add.graphics(); bg.fillStyle(0x3E2A14, 0.88).fillRoundedRect(16, by - 76, W - 32, 160, 40); this.zone(0, by - 80, W, 200);
-    [['🏗', '건설', () => this.buildPanel()], ['barn', '헛간', () => this.barnPanel()], ['🔨', '땅', () => toast(this, '숲(넓히기 팻말)을 눌러 땅을 넓혀요', H / 2)], ['⚙', '설정', () => this.settings()]].forEach(([ic, n, fn], k) => this.bottom(150 + k * 260, by, ic, n, fn));
+    this.bottomBtns = [['🏗', '건설', () => this.buildPanel()], ['barn', '헛간', () => this.barnPanel()], ['🔨', '땅', () => toast(this, '숲(넓히기 팻말)을 눌러 땅을 넓혀요', H / 2)], ['⚙', '설정', () => this.settings()]].map(([ic, n, fn], k) => { const b = this.bottom(150 + k * 260, by, ic, n, fn); b.id = n; return b; });   /* 건설 단추 자리는 손가락 길잡이가 이 값으로 (QA 1129-13) */
     this.barnBar = this.add.graphics(); this.barnBarT = T(this, 410, by + 19, '', 18, '#FFFFFF', { w: 900 }).setStroke('#1E1206', 4);   // 헛간 남은 칸
     this.qBanner = this.add.container(W / 2, 200); this.zone(W / 2 - 300, 160, 600, 80, () => this.questPanel());
     this.qHint = this.add.container(W / 2, 262);   /* 퀘스트 길잡이 한 줄 (questHint) */
@@ -181,7 +181,7 @@ export class HudScene extends Phaser.Scene {
   buildPanel(tab = 'make', page = 0) {
     const TABS = [['make', '생산'], ['town', '마을'], ['deco', '장식']], kinds = { make: ['field', 'factory', 'animal', 'mine', 'harbor', 'airport'], town: ['house', 'public', 'museum', 'market', 'wedding', 'event', 'zoo', 'exhibit'], deco: ['deco'] };
     /* 짓기 퀘스트: 지금 실제로 지어야 하는 건물(buildStep — 인구가 모자라면 집, 상한에 걸리면 공공건물)이 있는 탭 · 쪽으로 바로 (v0.20: 빵집이 인구에 막히면 갈 곳이 없던 문제) */
-    const auto = arguments.length === 0, qgl = quest() && !questDone() ? quest().goal : null, qg = qgl && BUILDS[qgl.build] ? qgl.build : null, st = qg ? buildStep(qg) : null, hk = st ? st.k : null;
+    const auto = arguments.length === 0, qgl = quest() && !questDone() ? quest().goal : null, qg = this.questBuild(), st = qg ? buildStep(qg) : null, hk = st ? st.k : qgl && qgl.deco ? this.decoPick() : null;   /* 짓기 퀘스트 + 만들 건물이 아직 없는 생산 퀘스트(광산 · 빵집 …)도 (QA 1129-13) */
     if (auto && hk) tab = Object.keys(kinds).find(t => kinds[t].includes(BUILDS[hk].k)) || 'make'; else if (auto && qgl && qgl.deco) tab = 'deco';
     const owned = k => ((this.d.lim || {})[k] || 0) > 0, per = 12, all = Object.entries(BUILDS).filter(([k, B]) => kinds[tab].includes(B.k) && (!B.lim || owned(k)) && !(B.oad === 'owner' && !oadOn())).sort((a, b) => (owned(b[0]) ? 1 : 0) - (owned(a[0]) ? 1 : 0) || a[1].lv - b[1].lv);
     if (auto && hk) page = Math.max(0, Math.floor(all.findIndex(([k]) => k === hk) / per));
@@ -253,7 +253,7 @@ export class HudScene extends Phaser.Scene {
     p.content.add(T(this, 80, -40, `지킨 밭에서 밀 ${r.wheat * 2} · 옥수수 ${r.corn * 2}개를 거뒀어요`, 22, C.dim, { w: 900 })); p.content.add(T(this, 80, 40, rewardText(rw) + (love ? `  ❤️+${love}` : ''), 30, C.brown, { w: 900, wrap: 480 }));
     p.content.add(T(this, 0, 180, star === 3 ? '"역시 공주님! 참새들이 다 도망갔어요!"' : '"휴, 덕분에 밭이 무사해요!"', 26, C.dim, { w: 900 }));
     p.content.add(btn(this, 0, 320, 360, 100, '좋아요', () => { p.close(); this.levelUps(ups); if (star >= 2) roundEnd(); }, { size: 32, style: 'green' })); }
-  startBuild(k) { this.town.startPlace(k, null); this.placeUi(k); }
+  startBuild(k) { this.town.startPlace(k, null); this.placeUi(k); this.guide(); }
   startMove(o) { this.town.startPlace(o.b, o); this.placeUi(o.b, o); }
   placeUi(k, moving) {
     this.placeBar?.destroy(); const c = this.placeBar = this.add.container(W / 2, H - 330).setDepth(500), g = this.add.graphics(); g.fillStyle(0x3E2A14, 0.9).fillRoundedRect(-420, -80, 840, 160, 40); c.add(g);
@@ -262,7 +262,7 @@ export class HudScene extends Phaser.Scene {
     if (!['field', 'road', 'path'].includes(k)) c.add(btn(this, 15, 20, 180, 90, '↻ 회전', () => { audio.play('sfx_tap', { volume: 0.6 }); this.town.flipGhost(); }, { size: 26, style: 'cream' }));   // 타운십처럼 놓을 때 방향 바꾸기 (쿼터뷰라 좌우 뒤집기)
     this.zones.push(this.pz = { x: W / 2 - 420, y: H - 410, w: 840, h: 160 });
   }
-  placeOk(ok) { if (this.okB) this.okB.setAlpha(ok ? 1 : 0.5); }
+  placeOk(ok) { if (this.okB) this.okB.setAlpha(ok ? 1 : 0.5); if (this.gHand) this.guide(); }
   placeOk2(k, moving) {
     const t = this.town; if (!t.ghostOk) return toast(this, '여기엔 놓을 수 없어요', H / 2); const gx = t.ghost.gx, gy = t.ghost.gy;
     if (moving) { moving.x = gx; moving.y = gy; moving.flip = t.ghostFlip || undefined; }
@@ -361,13 +361,24 @@ export class HudScene extends Phaser.Scene {
   // 열린 창을 모두 닫음 · 마을의 그 건물로 카메라를 옮긴 뒤 fn
   closeAll() { for (const o of this.children.list.filter(o => o.depth >= 1000 && o.type === 'Container')) o.destroy(); }
   goTo(o, fn) { const t = this.town, B = BUILDS[o.b], cam = t.cameras.main, [x, y] = iso(o.x + B.sz / 2, o.y + B.sz / 2); cam.pan(x, y - 140, 380, 'Sine.easeInOut'); if (o.b !== 'field') t.select(o); this.time.delayedCall(420, () => fn && fn()); }
-  // ── 초반 안내 손가락 (퀘스트 1~14): 지금 할 일 자리를 손가락으로 짚어 줌
+  /* 퀘스트가 지금 지으라고 하는 건물: 짓기 퀘스트의 목표 · 생산 퀘스트인데 만들 건물(광산 · 빵집 …)이 아직 없으면 그 건물 */
+  questBuild() { const q = quest(); if (!q || questDone()) return null; const g = q.goal, d = this.d; if (g.build && BUILDS[g.build]) return g.build;
+    if (g.make) { const it = Object.keys(g.make)[0], R = RECIPES[it], b = R ? R.b : 'mine'; if (BUILDS[b] && !d.objs.some(o => o.b === b && !o.site)) return b; } return null; }
+  /* 장식 퀘스트: 지금 살 수 있는 가장 싼 장식 하나를 짚어 줌 (건설 창 카드 · 놓기 손가락) */
+  decoPick() { const d = this.d, L = Object.entries(BUILDS).filter(([k, B]) => B.k === 'deco' && !B.lim && !canBuild(k)).sort((a, b) => costOf(a[0]) - costOf(b[0])); return L.length ? L[0][0] : null; }
+  // ── 안내 손가락: 지금 할 일 자리를 손가락으로 짚어 줌
+  /* QA 1129-13 「건설 퀘스트인데 손가락이 건설 단추로 가지 않음 (건설에 들어가면 보임)」 — 모든 건설 퀘스트에 3단계
+       ① 마을: 아래 「건설」 단추 (코인 · 레벨이 모자라면 주문 단추) ② 건설 창: 지을 건물 카드(buildPanel · hk) ③ 놓기: 빈 자리에 미리 놓고 「여기에 지어요」 + 「✓ 확인」
+     예전엔 ① 이 14번 퀘스트 뒤 코인이 모자라면 사라졌고, 생산 퀘스트가 건물(광산 등)을 먼저 요구하면 14번 뒤엔 아예 없었고, ③ 놓기 중에는 손가락이 꺼졌음 · tools/build_guide_check.mjs */
   guide() { if (!this.gHand) { this.gHand = this.add.container(0, 0).setDepth(990); const ring = this.add.circle(0, 0, 54, 0xFFE27A, 0).setStrokeStyle(8, 0xFFE27A, 0.95), hand = T(this, 34, 50, '👆', 78, '#000', { w: 900 }); this.gHand.add([ring, hand]); this.gHand.ring = ring; this.tweens.add({ targets: ring, scale: 1.3, alpha: 0.4, duration: 650, yoyo: true, repeat: -1 }); this.tweens.add({ targets: hand, y: 64, x: 40, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); }
-    const q = quest(), d = this.d, t = this.town, busy = this.spUi || this.children.list.some(o => o.depth >= 1000) || t.mode || t.plantK; let pt = null;
-    /* 처음 14개 퀘스트는 모든 목표를 손가락으로 · 그 뒤로는 처음 만나는 일(짓기 · 꾸미기 · 선물 · 놀이)만 (v0.20: 14번 뒤 짓기 퀘스트에 길잡이가 없던 문제) */
-    if (q && !busy && !questDone()) { const g = q.goal, early = d.quest < 14, onTown = o => { if (!o) return null; const B = BUILDS[o.b], [x, y] = iso(o.x + B.sz / 2, o.y + B.sz / 2), cam = t.cameras.main; const sx = (x - cam.worldView.x) * cam.zoom, sy = (y - 40 - cam.worldView.y) * cam.zoom; return sx > 40 && sx < W - 40 && sy > 260 && sy < H - 260 ? [sx, sy] : null; };
-      const by = H - 120, side = id => { const b = this.sideBtns.find(b => b.id === id); return b ? [b.x, b.y] : null; }, build = [150, by - 10];
-      if (g.build) { const st = buildStep(g.build); pt = st && (st.stop === 'coins' || st.stop === 'level') ? (early ? side('orders') : null) : build; }   /* 코인 · 레벨이 모자라면 주문으로 */
+    const q = quest(), d = this.d, t = this.town, busy = this.spUi || this.children.list.some(o => o.depth >= 1000) || t.plantK; let pt = null;
+    const side = id => { const b = this.sideBtns.find(b => b.id === id); return b ? [b.x, b.y] : null; }, bb = (this.bottomBtns || []).find(b => b.id === '건설'), build = bb ? [bb.x, bb.y - 10] : [150, H - 130];
+    const qb = this.questBuild();
+    /* ③ 놓기 중: 퀘스트 건물(또는 장식 퀘스트의 장식)을 놓는 중이면 확인 단추 */
+    if (t.mode === 'place' && t.placing && !busy && q && !questDone() && (t.placing.b === (qb && buildStep(qb)?.k) || (q.goal.deco && BUILDS[t.placing.b]?.k === 'deco')) && this.okB && this.placeBar) { if (t.ghostOk) pt = [this.placeBar.x + this.okB.x, this.placeBar.y + this.okB.y]; }
+    else if (q && !busy && !t.mode && !questDone()) { const g = q.goal, early = d.quest < 14, onTown = o => { if (!o) return null; const B = BUILDS[o.b], [x, y] = iso(o.x + B.sz / 2, o.y + B.sz / 2), cam = t.cameras.main; const sx = (x - cam.worldView.x) * cam.zoom, sy = (y - 40 - cam.worldView.y) * cam.zoom; return sx > 40 && sx < W - 40 && sy > 260 && sy < H - 260 ? [sx, sy] : null; };
+      /* ① 짓기 · 건물이 먼저 필요한 생산 퀘스트: 모든 퀘스트 번호에서 (코인 · 레벨이 모자라면 주문으로) */
+      if (qb) { const st = buildStep(qb); pt = st && (st.stop === 'coins' || st.stop === 'level') ? side('orders') : build; }
       else if (g.deco) pt = build;
       else if (g.gift) pt = side('people');
       else if (g.mini) pt = side('mini');
@@ -375,10 +386,10 @@ export class HudScene extends Phaser.Scene {
       else if (g.harvest) pt = onTown(d.objs.find(o => o.b === 'field' && cropReady(o))) || onTown(d.objs.find(o => o.b === 'field' && !o.crop));
       else if (g.order) pt = side('orders');
       else if (g.train) pt = side('train');
-      else if (g.make) { const it = Object.keys(g.make)[0], R = RECIPES[it], o = R && d.objs.find(x => x.b === R.b && !x.site); pt = o ? onTown(o) : R ? build : null; }   /* 만들 건물이 아직 없으면 건설로 */
+      else if (g.make) { const it = Object.keys(g.make)[0], R = RECIPES[it], o = R && d.objs.find(x => x.b === R.b && !x.site); pt = o ? onTown(o) : null; }
       else if (g.zone) pt = [W / 2, H / 2];
       else if (g.rent) pt = side('rent'); }
-    this.gHand.setVisible(!!pt); if (pt) this.gHand.setPosition(pt[0], pt[1]); }
+    this.gHand.setVisible(!!pt); if (pt) this.gHand.setPosition(pt[0], pt[1]); this._gPt = pt; }
   /* 퀘스트 길잡이 한 줄 (v0.20): 지금 할 일 · 막혔으면 푸는 순서까지 (예: 빵집 ← 인구 ← 오두막 ← 인구 상한 ← 우물) */
   questHint() { const q = quest(); if (!q || questDone()) return ''; const g = q.goal, d = this.d;
     if (g.harvest) return '다 익은 밭을 눌러 거둬요';

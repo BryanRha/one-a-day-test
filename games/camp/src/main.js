@@ -3,14 +3,14 @@
    - 배경: 2D 손그림(우리 프롬프트 · 고원 숲 캠핑장 배치) · 시설: 2D 그림(DOM) · 사람: Three 툰 3D (chars.js · 몸 교체 가능) · 효과: 2D 캔버스
    - 주소 옵션: ?oadtest=1 (가짜 원어데이 지갑 · 광고) · ?speed=N (시간 N배) · ?reset=1 · ?fps=1 · ?shot=이름 (스크린샷용 상태) */
 import * as THREE from 'three';
-import * as D from './data.js?v=0.99.109';
-import * as G from './sim.js?v=0.99.109';
-import * as C from './chars.js?v=0.99.109';
-import * as C2 from './chars2d.js?v=0.99.109';
-import * as UI from './ui.js?v=0.99.109';
-import { sfx, music, setAudio, setSong } from './audio.js?v=0.99.109';
-import { bm } from './oad_bm.js?v=0.99.109';
-import { installBack } from './oad.js?v=0.99.109';
+import * as D from './data.js?v=0.99.110';
+import * as G from './sim.js?v=0.99.110';
+import * as C from './chars.js?v=0.99.110';
+import * as C2 from './chars2d.js?v=0.99.110';
+import * as UI from './ui.js?v=0.99.110';
+import { sfx, music, setAudio, setSong } from './audio.js?v=0.99.110';
+import { bm } from './oad_bm.js?v=0.99.110';
+import { installBack } from './oad.js?v=0.99.110';
 
 const Q = new URLSearchParams(location.search);
 /* 시즌: index.html 머리 스크립트가 정한 값(배경을 처음부터 그 계절로 받음) · 없으면 같은 규칙 (기기 날짜 · ?season=) */
@@ -212,15 +212,22 @@ function clampLabels() {
   zoneArrow(); frame.classList.toggle('far', CAMV.z < 0.95);   /* 많이 줄이면 시설 이름표 숨김 */
   { const gt = UI.goalTarget(), k = gt.k + ':' + gt.v; if (k !== lastGoalKey) { render(); UI.goalCard(); } }   /* 목표가 바뀌면 빈자리 이름표를 다시 */
 }
-/* 열 수 있는 존이 화면 밖이면 그쪽 가장자리에 작은 화살표 하나 (6초 뒤 사라짐 · 누르면 그 존으로) */
-let arrowEl = null; const arrowSeen = {};
-function zoneArrow() { const vw = innerWidth, vh = innerHeight, z = D.ZONES.find(q => S.zones[q.id].st === 'locked' && G.zoneNeedOk(q.id)), now = performance.now();
-  const f = z && layer.ui.querySelector(`.fog[data-z="${z.id}"]`), r = f && f.getBoundingClientRect(), off = r && (r.right < 0 || r.left > vw || r.bottom < 0 || r.top > vh);
-  if (z && arrowSeen[z.id] == null) arrowSeen[z.id] = now; const show = off && now - arrowSeen[z.id] < 6000;
-  if (!show) { if (arrowEl) { arrowEl.remove(); arrowEl = null; } return; }
-  if (!arrowEl) { arrowEl = document.createElement('div'); arrowEl.className = 'zarrow'; document.body.append(arrowEl); arrowEl.onclick = () => { const q = D.ZONE_FOG[arrowEl.dataset.z]; if (q) camTo((q[0] + q[2]) / 2, (q[1] + q[3]) / 2); arrowSeen[arrowEl.dataset.z] = -1e9; arrowEl.remove(); arrowEl = null; sfx('tap'); }; }
-  const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, x = Math.max(28, Math.min(vw - 28, cx)), y = Math.max(120, Math.min(vh - 150, cy)), ang = Math.atan2(cy - y, cx - x);
-  arrowEl.dataset.z = z.id; arrowEl.style.left = x + 'px'; arrowEl.style.top = y + 'px'; arrowEl.innerHTML = `<i style="transform:rotate(${ang}rad)"></i><b>${z.name.split(' · ')[0]}</b>`; }
+/* 열 수 있는 존이 화면 밖이면 그쪽 가장자리에 화살표 (QA 1129-16 「구역 열기가 있으면 화살표 등으로 알려 주면 좋겠음 · 맵이 커서 한 화면에 다 안 들어옴」)
+   예전: 첫 존 하나만 · 6초 뒤 사라짐 · 작은 동그라미라 못 보고 지나감 → 열 수 있는 동안은 계속(최대 2개) · 「구역 열기 · 이름」 알약 + 그쪽을 가리키는 화살촉 · 살짝 그쪽으로 움직임
+   · 존 가운데가 화면 밖이거나 보이는 넓이가 1/4 아래면 '화면 밖' · 고정 UI(위 막대 · 아래 탭 · 오른쪽 단추)를 피해 가장자리 안쪽에 · 누르면 그 존으로 카메라 (tools/zarrowcheck.mjs) */
+const arrowEls = new Map();
+function zoneArrow() { const vw = innerWidth, vh = innerHeight, list = D.ZONES.filter(q => S.zones[q.id].st === 'locked' && G.zoneNeedOk(q.id)), want = new Set();
+  const top = 118, bot = vh - 150, left = 34, right = vw - 34;
+  const placed = [];
+  for (const z of list) { if (want.size >= 2) break; const f = layer.ui.querySelector(`.fog[data-z="${z.id}"]`); if (!f) continue; const r = f.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    const vis = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)), area = Math.max(1, (r.right - r.left) * (r.bottom - r.top)), off = cx < 0 || cx > vw || cy < 0 || cy > vh || vis / area < 0.25;
+    if (!off) continue; want.add(z.id);
+    let el = arrowEls.get(z.id); if (!el) { el = document.createElement('div'); el.className = 'zarrow'; document.body.append(el); arrowEls.set(z.id, el); el.onclick = () => { const q = D.ZONE_FOG[z.id]; if (q) camTo((q[0] + q[2]) / 2, (q[1] + q[3]) / 2); sfx('tap'); }; }
+    /* 화면 가운데에서 존 가운데로 그은 선이 안쪽 상자와 만나는 곳 */ const ox = vw / 2, oy = (top + bot) / 2, dx = cx - ox, dy = cy - oy, k = Math.min(dx ? ((dx > 0 ? right : left) - ox) / dx : 1e9, dy ? ((dy > 0 ? bot : top) - oy) / dy : 1e9, 1), ang = Math.atan2(dy, dx); let x = ox + dx * k, y = oy + dy * k;
+    let px = x, py = y; for (const q of placed) if (Math.abs(q[0] - px) < 140 && Math.abs(q[1] - py) < 56) { if (px < 90 || px > vw - 90) py = py + 58 > bot ? py - 58 : py + 58; else px = px + 150 > right ? px - 150 : px + 150; } placed.push([px, py]); x = px; y = py;   /* 두 개가 겹치지 않게 가장자리를 따라 비킴 */
+    const side = x > vw - 90 ? 'r' : x < 90 ? 'l' : ''; el.className = 'zarrow' + (side ? ' ' + side : ''); el.dataset.z = z.id; el.style.left = x + 'px'; el.style.top = y + 'px';
+    const html = `<i style="--a:${ang.toFixed(2)}rad"><s></s></i><b>구역 열기<br><em>${z.name.split(' · ')[0]}</em></b>`; if (el._h !== html) { el.innerHTML = html; el._h = html; } }
+  for (const [id, el] of arrowEls) if (!want.has(id)) { el.remove(); arrowEls.delete(id); } }
 function camStep(dt) {
   if (CAMV.tw) { const w = CAMV.tw; w.t += dt / 0.9; const k = w.t >= 1 ? 1 : 1 - (1 - w.t) ** 3; CAMV.x = w.x0 + (w.x1 - w.x0) * k; CAMV.y = w.y0 + (w.y1 - w.y0) * k; CAMV.z = w.z0 + (w.z1 - w.z0) * k; if (w.t >= 1) CAMV.tw = null; camApply(); return; }
   if (!drag && (Math.abs(CAMV.vx) > 2 || Math.abs(CAMV.vy) > 2)) { const x0 = CAMV.x, y0 = CAMV.y; CAMV.x += CAMV.vx * dt; CAMV.y += CAMV.vy * dt; const f = Math.exp(-dt * 4.2); CAMV.vx *= f; CAMV.vy *= f; camApply(); if (Math.abs(CAMV.x - (x0 + CAMV.vx * 0)) < 0.01 && CAMV.x !== x0 + 0) {} if (CAMV.x === x0) CAMV.vx = 0; if (CAMV.y === y0) CAMV.vy = 0; }   /* 관성 · 끝(카메라 한계)에 닿으면 멈춤 */
@@ -593,7 +600,7 @@ if (Q.get('demo') === 'behind') {   /* 확인용: 건물 뒤를 지나는 손님
   const loop = (look, a, b) => { const p = mk(C.LOOKS[look], ...a, 3); const go = (x, y) => { const r = G.walkMap.route(toScreen(p.root.position), [x, y]); walkPath(p, r, G.walkMap.pathLen(r) / 55, () => go(...(x === a[0] ? b : a))); }; go(...b); };
   loop('hiker', D.P(120, 760), D.P(470, 620)); loop('couple', D.P(560, 700), D.P(830, 700)); loop('grandma', D.P(300, 690), D.P(130, 750));
 }
-window.__camp = { staffPos: id => servers[id] ? toScreen(servers[id].p.root.position) : null, newShown: () => [...newEls.keys()], locate, staffSeen, staffHealN: () => staffHeal, ctx, C, THREE, sfx, music, setAudio, G, D, S, R, UI, render, save, people, guests, burst, walkStat, pressFx, CAMV, camTo, camApply, VIEW: () => VIEW };
+window.__camp = { toScreen, staffPos: id => servers[id] ? toScreen(servers[id].p.root.position) : null, newShown: () => [...newEls.keys()], locate, staffSeen, staffHealN: () => staffHeal, ctx, C, THREE, sfx, music, setAudio, G, D, S, R, UI, render, save, people, guests, burst, walkStat, pressFx, CAMV, camTo, camApply, VIEW: () => VIEW };
 
 /* ── 반복 ── */
 const SPEED = Math.max(0.1, +(Q.get('speed') || 1));

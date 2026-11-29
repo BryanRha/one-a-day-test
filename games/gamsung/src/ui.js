@@ -1,14 +1,15 @@
 // 화면: 돈 · 마음 · 원두 · 레벨 · 머신/로스터 창 · 단골 사연 · 꾸미기 · 주문서 · 출석 · 가게(매장·동료) · 설정 · 말풍선
 import * as THREE from 'three';
-import { BRAND, GAME, MENU, CATS, ROAST, FURN, FURN_CATS, APRONS, STAFF, STAFF_UP, OFFLINE, STORES, REGULARS, XP, COUPON, BEAN_MAX, FAVOR_MAX, MACHINES, PULL, ART, POEMS, POEM_PER, CHEER } from './data.js?v=0.99.109';
-import { S, ST, save, today, couponReady, claimCoupon, levelOf, dayTick, newStore, now, resetAll } from './state.js?v=0.99.109';
-import { cup, FURN_MODEL } from './models.js?v=0.99.109';
-import { fmt, machineCount, storeMult, priceMult, WALL_SLOTS, STACK, poemLen, isJeong, vipOn } from './game.js?v=0.99.109';
-import { bm } from './oad_bm.js?v=0.99.109';
-import { sfx, setAudio } from './audio.js?v=0.99.109';
-import { pushBack, inOAD, exitToOAD, track, flushDay } from './oad.js?v=0.99.109';
-import { UI2 } from './ui2.js?v=0.99.109';
-import { FLOORS, FINISHED } from './layout.js?v=0.99.109';
+import { BRAND, GAME, MENU, CATS, ROAST, FURN, FURN_CATS, APRONS, STAFF, STAFF_UP, OFFLINE, STORES, REGULARS, XP, COUPON, BEAN_MAX, FAVOR_MAX, MACHINES, PULL, ART, POEMS, POEM_PER, CHEER } from './data.js?v=0.99.110';
+import { S, ST, save, today, couponReady, claimCoupon, levelOf, dayTick, newStore, now, resetAll } from './state.js?v=0.99.110';
+import { cup, FURN_MODEL } from './models.js?v=0.99.110';
+import { fmt, machineCount, storeMult, priceMult, WALL_SLOTS, STACK, poemLen, isJeong, vipOn } from './game.js?v=0.99.110';
+import { bm } from './oad_bm.js?v=0.99.110';
+import { sfx, setAudio } from './audio.js?v=0.99.110';
+import { ico } from './icons.js?v=0.99.110';
+import { pushBack, inOAD, exitToOAD, track, flushDay } from './oad.js?v=0.99.110';
+import { UI2 } from './ui2.js?v=0.99.110';
+import { FLOORS, FINISHED } from './layout.js?v=0.99.110';
 /* 실서버 주소인가 (oneaday.kr · www — test.oneaday.kr 은 아님): 테스트 도구는 실서버에서 안 보이게 */
 const PROD_HOST = /(^|\.)oneaday\.kr$/i.test(location.hostname) && !/^test\./i.test(location.hostname);
 
@@ -16,6 +17,7 @@ const $ = s => document.querySelector(s);
 /* 꾸미기 목록 그림 (QA 1116-17): 종류마다 같은 이모지(🪴 · 🪨 는 옛 폰에서 네모로 나오기도 함) 대신 그 가구의 실제 3D 모델을 한 번 그려서 씀 → 그림 = 놓이는 물건 */
 const FTH = new Map();
 export const WALL_NAMES = ['왼쪽 벽 안쪽', '왼쪽 벽 가운데', '왼쪽 벽 문 쪽', '뒷벽 왼쪽', '뒷벽 오른쪽'];
+const WSN = ['①', '②', '③', '④', '⑤'];   /* 벽 자리 번호 (벽 위 핀 · 꾸미기 바 같은 번호) */
 /* 처음 꾸미기를 열 때 한 번에 (메뉴 그림 thumbs() 와 같은 방식: 작은 렌더러를 잠깐 만들고 버림) */
 function furnThumbs() { if (FTH.size) return; FTH.set('', '');
   try { const N = 128, R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(N, N, false); R.outputColorSpace = THREE.SRGBColorSpace;
@@ -105,7 +107,7 @@ export class UI {
     for (const c of g.cust) { if (!c.tag) continue; const sst = c.state === 'story' || (c.story && c.state === 'seated'), show = (c.state === 'story' || (c.state === 'seated' && (c.story || g.ready(c) || c.w > 90))) && !g.deco; c.tag.style.display = show ? '' : 'none'; if (!show) continue;
       const nm = (near(c) && c.state === 'seated') || (c.showName && g.t < c.showName), it = c.items[0];
       if (!c.tagAt) c.tagAt = [c.pos.x, c.pos.z]; if (c.state !== 'seated' && c.state !== 'story') c.tagAt = [c.pos.x, c.pos.z]; else if (Math.hypot(c.tagAt[0] - c.pos.x, c.tagAt[1] - c.pos.z) > 40) c.tagAt = [c.pos.x, c.pos.z];   /* 앉은 손님 표시는 움직이지 않음 */
-      c.tag.style.transform = at(c.tagAt[0], 230, c.tagAt[1]) + ' translate(-50%,-100%)' + sk;
+      c.tag.style.transform = at(c.tagAt[0], 230, c.tagAt[1]) + ' translate(-17px,-100%)' + sk;   /* 아이콘 가운데가 기준점 (이름이 붙어도 아이콘은 제자리 · QA 1129-5) */
       const html = sst ? `<i class="lt">💌</i>${nm ? `<b>${c.reg.name}</b>` : ''}` : `<img src="${pic(it.k)}">${c.items.length > 1 || it.n > 1 ? `<u>${c.items.reduce((a, x) => a + x.n, 0)}</u>` : ''}${nm ? `<b>${c.items.map(x => MENU[x.k].short + (x.n > 1 ? `×${x.n}` : '')).join(' · ')}</b>` : ''}`;
       if (c.tag._h !== html) { c.tag.innerHTML = html; c.tag._h = html; } c.tag.classList.toggle('story', sst); c.tag.classList.toggle('reg', !!c.reg); c.tag.classList.toggle('has', g.ready(c)); c.tag.classList.toggle('one', !nm); }
     { const shown = []; for (const c of g.cust) { const el = c.cloud; if (!el) continue; const sv = c.clearT != null;
@@ -117,22 +119,26 @@ export class UI {
       for (const c of shown.slice(0, CLOUD_MAX)) { const el = c.cloud; el.style.display = ''; const sv = c.clearT != null;
         const html = sv ? `<i>${c.sun ? '🌞' : '☀️'}</i>${c.gain ? `<em>♥+${c.gain}</em>` : ''}` : c._mood === 'mad' ? '<i>🌧️</i>' : '<i>☁️</i>';
         if (el._h !== html) { el.innerHTML = html; el._h = html; el.className = 'cloud one ' + (sv ? 'sun' + (c.sun ? ' gold' : '') : 'dim'); }
-        if (!c.cloudAt || c.state !== 'seated' && c.state !== 'drink') c.cloudAt = [c.pos.x, c.pos.z, c.P.sit ? 120 : 150];
+        if (!c.cloudAt || c.state !== 'seated' && c.state !== 'drink' || Math.hypot(c.cloudAt[0] - c.pos.x, c.cloudAt[1] - c.pos.z) > 40) c.cloudAt = [c.pos.x, c.pos.z, c.P.sit ? 120 : 150];
         el.style.transformOrigin = ''; el.style.transform = at(c.cloudAt[0], c.cloudAt[2], c.cloudAt[1]) + ' translate(calc(-100% - 16px),-50%)' + sk; } }
     this.rail(g);
     for (const d of this.chips.values()) d._seen = false;
     if (!g.deco) {
-      for (const m of g.machines) { const p = g.progress(m), d = this.chip('m' + m.key, 'mach', () => ({ kind: 'machine', m })); d.style.transform = at(m.x, 250, m.z) + ' translate(-50%,-100%)' + sk;
-        const html = !p ? `<span class="idle">${m.kind === 'oven' ? '🍰' : '☕'}</span>` : p.u >= 1 ? `<img src="${pic(p.s.menu)}"><b>${MENU[p.s.menu].short} ×${p.s.n} 완성</b>` : `<img src="${pic(p.s.menu)}"><b class="mn">${isJeong(m) && S.lv >= 3 ? '정성 머신 · ' : ''}${MENU[p.s.menu].short}</b><s><i style="width:${p.u * 100}%"></i></s><em>${mmss(p.left)}</em>`;
+      for (const m of g.machines) { const p = g.progress(m), d = this.chip('m' + m.key, 'mach', () => ({ kind: 'machine', m })); d.style.transform = at(m.x, 250, m.z) + ' translate(-16px,-100%)' + sk;
+        const html = !p ? `<span class="idle">${ico(m.kind === 'oven' ? 'cake' : 'cup')}</span>` : p.u >= 1 ? `<img src="${pic(p.s.menu)}"><b>${MENU[p.s.menu].short} ×${p.s.n} 완성</b>` : `<img src="${pic(p.s.menu)}"><b class="mn">${isJeong(m) && S.lv >= 3 ? '정성 머신 · ' : ''}${MENU[p.s.menu].short}</b><s><i style="width:${p.u * 100}%"></i></s><em>${mmss(p.left)}</em>`;
         if (d._h !== html) { d.innerHTML = html; d._h = html; } d.classList.toggle('done', !!p && p.u >= 1); d.classList.toggle('empty', !p); d.classList.toggle('jeong', !!g.barista && isJeong(m)); d.classList.toggle('auto', !!g.barista && !isJeong(m)); }   /* 하린이 오면: 정성 머신은 금빛 테 · 하린 머신은 작은 점 */
-      { const r = g.roastState(), d = this.chip('roast', 'mach', () => ({ kind: 'roaster' })); d.style.transform = at(g.roaster.x, 250, g.roaster.z) + ' translate(-12%,-100%)' + sk; const html = !r ? `<span class="idle"><u class="bni"></u>${S.beans < 30 && !g.roastBoy ? ' 원두 볶기' : ''}</span>` : r.u >= 1 ? `<b><u class="bni"></u> 원두 +${r.R.beans}</b>` : `<span>🔥</span><b class="mn">${g.roaster.room ? '로스팅실 · ' : ''}${r.R.name.split(' ')[0]} 볶는 중</b><s><i style="width:${r.u * 100}%"></i></s><em>${mmss(r.left)}</em>`; if (d._h !== html) { d.innerHTML = html; d._h = html; } d.classList.toggle('done', !!r && r.u >= 1); d.classList.toggle('empty', !r); d.classList.toggle('auto', !!g.roastBoy); }
-      for (const o of g.furn) o.seats.forEach((s, k) => { if (!s.dirty) return; const d = this.chip('d' + o.f.uid + '_' + k, 'dirty', () => ({ kind: 'dirty', o, k })); d.style.transform = at(s.dirty.position.x, 150, s.dirty.position.z) + ' translate(-50%,-100%)' + sk; const html = s.coins && s.coins.l >= 0 ? '💌' : s.coins && s.coins.v ? '<i class="c"></i>' : '✨'; if (d._h !== html) { d.innerHTML = html; d._h = html; } d.classList.toggle('coin', !!(s.coins && (s.coins.v || s.coins.l >= 0))); });
+      { const r = g.roastState(), d = this.chip('roast', 'mach', () => ({ kind: 'roaster' })); d.style.transform = at(g.roaster.x, 250, g.roaster.z) + ' translate(-16px,-100%)' + sk; const html = !r ? `<span class="idle"><u class="bni"></u></span>${S.beans < 30 && !g.roastBoy ? '<b>원두 볶기</b>' : ''}` : r.u >= 1 ? `<span><u class="bni"></u></span><b>원두 +${r.R.beans}</b>` : `<span>${ico('roast')}</span><b class="mn">${g.roaster.room ? '로스팅실 · ' : ''}${r.R.name.split(' ')[0]} 볶는 중</b><s><i style="width:${r.u * 100}%"></i></s><em>${mmss(r.left)}</em>`; if (d._h !== html) { d.innerHTML = html; d._h = html; } d.classList.toggle('done', !!r && r.u >= 1); d.classList.toggle('empty', !r); d.classList.toggle('auto', !!g.roastBoy); }
+      for (const o of g.furn) o.seats.forEach((s, k) => { if (!s.dirty) return; const d = this.chip('d' + o.f.uid + '_' + k, 'dirty', () => ({ kind: 'dirty', o, k })); d.style.transform = at(s.dirty.position.x, 150, s.dirty.position.z) + ' translate(-50%,-100%)' + sk; const html = s.coins && s.coins.l >= 0 ? ico('story') : s.coins && s.coins.v ? '<i class="c"></i>' : ico('clean');   /* 이모지 대신 그린 손편지 · 행주 (QA 1129-20) */ if (d._h !== html) { d.innerHTML = html; d._h = html; } d.classList.toggle('coin', !!(s.coins && (s.coins.v || s.coins.l >= 0))); });
       { const n = g.stackTotal(); if (n) { const d = this.chip('stack', 'stackc', () => ({ kind: 'stack' })); d.style.transform = at(STACK.x, STACK.y + 30 + Math.min(4, Math.ceil(n / 3)) * 52, STACK.z) + ' translate(-50%,-100%)' + sk; const html = `<i class="n">${n}</i>`; if (d._h !== html) { d.innerHTML = html; d._h = html; }
         if (S.fg >= 3) { const q = this.chip('stackp', 'stackc', () => ({ kind: 'stack' })); q.style.transform = at(STACK.x, STACK.y + 20, STACK.z) + ' translate(calc(-100% - 34px),-50%)' + sk; if (!q._h) { q.innerHTML = '<b>눌러서 픽업대로 ➜</b>'; q._h = 1; } } } }   /* 안내 중엔 손가락이 대신 */   /* 작업대 탑(개수) · 아래에 「끌어 픽업대로」 */
     }
-    for (const [k, d] of this.chips) if (!d._seen) { d.remove(); this.chips.delete(k); }
+    /* 꾸미기 「벽」 · 「보관함」: 빈 벽 자리마다 번호 핀 (누르면 그 자리 고르기 · 고른 자리는 「여기에 걸려요」) — QA 1129-15 */
+    if (g.deco && !g.deco.ghost && (this._fc === 'wall' || this._fc === 'inv')) WALL_SLOTS.forEach(([x, z], k) => { if (ST().wall[k]) return; const sel = this._wp ? this._wp.k === k : false, d = this.chip('ws' + k, 'wpin', () => ({ kind: 'wslot', slot: k }));
+      d.style.transform = at(x, 360, z) + ' translate(-17px,-100%)' + sk; const html = `<i>${WSN[k]}</i>${sel ? '<b>여기에 걸려요</b>' : ''}`; if (d._h !== html) { d.innerHTML = html; d._h = html; } d.classList.toggle('on', sel); });
     if (!this._pt || performance.now() - this._pt > 1000) { this._pt = performance.now(); this.progress(); }
     this.finger(g, at); this.frame2(g);
+    /* 이번 프레임에 안 쓴 표시만 지움 — 예전엔 frame2(세계 위 일감 말풍선)보다 먼저 지워서 그 말풍선이 프레임마다 새 요소로 바뀌었음(누르는 사이 요소가 바뀌어 눌림이 사라짐 · QA 1129-5 · tools/jitter_check.mjs) */
+    for (const [k, d] of this.chips) if (!d._seen) { d.remove(); this.chips.delete(k); }
   }
   /* 첫 안내: 글 대신 실제 화면을 가리키는 손가락 3단계 (① 주문표 → ② 꾹 눌러 추출 → ③ 쟁반을 픽업대로) */
   finger(g, at) { const el = $('#finger'); const hide = () => { el.classList.remove('on'); this._fp = null; };
@@ -217,7 +223,7 @@ export class UI {
   // ── 누르기
   tap(p, fp) {
     const g = this.app.game;
-    if (g.deco) { if (!p) return; if (p.kind === 'furn') { const e = g.pickFurn(p.o); if (e) this.toast(e); else sfx('pick', { vol: 0.4 }); } else if (p.kind === 'wall') this.wallMenu(p.slot); else if (p.kind === 'floor' && g.deco.ghost && fp) g.ghostMove(fp.x, fp.z); return; }
+    if (g.deco) { if (!p) return; if (p.kind === 'furn') { const e = g.pickFurn(p.o); if (e) this.toast(e); else sfx('pick', { vol: 0.4 }); } else if (p.kind === 'wall') this.wallMenu(p.slot); else if (p.kind === 'wslot') this.wallSel(p.slot); else if (p.kind === 'floor' && g.deco.ghost && fp) g.ghostMove(fp.x, fp.z); return; }
     if (!p) { if (fp && !S.set.drag) { if (g.walkTo(fp.x, fp.z)) { sfx('tap', { vol: 0.25 }); this.tapMark && this.tapMark(fp); } } return; }   /* 바닥 = 그 칸으로 걸어감 (탭 이동 · 기본) */
     const bar = fn => g.atBarThen(fn);   /* 바 일은 바에서: 사장님이 밖이면 먼저 돌아옴 */
     if (p.kind === 'job') return p.j && p.j.run();
@@ -362,10 +368,18 @@ export class UI {
   }
   // ── 꾸미기 모드
   decoEnter() { const g = this.app.game; if (g.deco) return; g.decoStart(); this._fc = this._fc || 'table'; this.decoBar(null); this._decoUb = pushBack(() => { this.decoExit(); return true; }); this.toast('가구를 고르거나, 놓인 가구를 눌러 옮겨요'); }
-  decoExit() { this.app.game.decoEnd(); this.app.game.wallMarks(false); this._wf = null; $('#decobar').innerHTML = ''; this._decoUb && this._decoUb(); this._decoUb = null; }
+  decoExit() { this._wp = null; this.app.game.decoEnd(); this.app.game.wallMarks(false); this._wf = null; $('#decobar').innerHTML = ''; this._decoUb && this._decoUb(); this._decoUb = null; }
   decoBar(gh) {
     const g = this.app.game, bar = $('#decobar'); if (!g.deco) { bar.innerHTML = ''; g.wallMarks(false); return; }
-    g.wallMarks(!gh && (this._fc === 'wall' || this._fc === 'inv'));   /* 빈 벽 자리 표시 (QA 1116-15) */
+    if (this._wp && (gh || ST().wall[this._wp.k] || !(this._fc === 'wall' || this._fc === 'inv'))) this._wp = null;   /* 고르던 자리가 차거나 탭을 바꾸면 고르기 끝 */
+    g.wallMarks(!gh && (this._fc === 'wall' || this._fc === 'inv'), this._wp ? this._wp.k : -1, this._wp ? this._wp.id : null);   /* 빈 벽 자리 표시 (QA 1116-15 · 1129-15) */
+    if (!gh && this._wp) { const w = this._wp, d = FURN[w.id], nm = w.id.startsWith('poem:') ? `${REGULARS.find(r => r.id === w.id.slice(5))?.name}의 시` : d.name, free = WALL_SLOTS.map((_, i) => i).filter(i => !ST().wall[i]), price = w.fromInv ? '보관함에서' : d.heart ? `♥ ${d.heart}` : `<i class="c"></i>${fmt(d.cost * priceMult())}`;
+      /* 고르는 중: 어디에 걸릴지 먼저 보여 주고(반투명 미리 보기 · 번호) 고른 뒤에 값을 냄 */
+      bar.innerHTML = `<div class="gh"><b>${nm} · 어디에 걸까요?</b><span>${price} · 벽 위 번호나 아래 자리를 눌러 골라요</span></div>
+        <div class="wsl">${free.map(i => `<button data-ws="${i}" class="${i === w.k ? 'on' : ''}"><i>${WSN[i]}</i>${WALL_NAMES[i]}</button>`).join('')}</div>
+        <div class="ghb"><button id="wCan">취소</button><button id="wOk" class="ok">${WSN[w.k]} 여기에 걸기</button></div>`;
+      bar.querySelectorAll('[data-ws]').forEach(b => b.onclick = () => this.wallSel(+b.dataset.ws)); $('#wCan').onclick = () => { this._wp = null; this.decoBar(null); };
+      $('#wOk').onclick = () => { const id = w.id, k = w.k, inv = w.fromInv; if (!inv) { const c = d.heart ? d.heart : d.cost * priceMult(); if (d.heart ? S.hearts < c : S.coins < c) return this.toast(d.heart ? '마음(♥)이 모자라요' : '돈이 모자라요'); if (d.heart) S.hearts -= c; else S.coins -= c; } this._wp = null; this.hangWall(id, inv, k); }; return; }
     if (gh) { const d = FURN[gh.id], price = gh.moving ? '옮기는 중' : S.inv[gh.id] ? '보관함에서' : d.heart ? `♥ ${d.heart}` : `<i class="c"></i>${fmt(d.cost * priceMult())}`;
       bar.innerHTML = `<div class="gh"><b>${d.name}</b><span>${gh.err ? `<em class="err">${gh.err}</em>` : `감성 +${d.score} · ${price}`}</span></div><div class="ghb"><button id="gRot">↻ 돌리기</button>${gh.moving ? '<button id="gSto">보관</button>' : ''}<button id="gCan">취소</button><button id="gOk" class="ok ${gh.err ? 'off' : ''}">놓기</button></div><p class="tip">바닥을 누르거나 가구를 끌어서 옮겨요</p>`;
       $('#gRot').onclick = () => g.ghostRotate(); $('#gCan').onclick = () => g.ghostCancel(); if ($('#gSto')) $('#gSto').onclick = () => { g.storeFurn(); this.toast('보관함에 넣었어요'); };
@@ -374,19 +388,23 @@ export class UI {
     const inv = Object.entries(S.inv).filter(([k, n]) => n > 0 && (FURN[k] || k.startsWith('poem:')));
     bar.innerHTML = `<div class="dtop"><b>🪑 꾸미기</b><span>감성 지수 ${g.score()} · 높을수록 손님이 자주 와요</span><button id="dEnd">완료</button></div>
       <div class="tabs">${[...FURN_CATS, ['wear', '옷']].map(([k, t]) => `<button data-fc="${k}" class="${k === this._fc ? 'on' : ''}">${t}</button>`).join('')}${inv.length ? `<button data-fc="inv" class="${this._fc === 'inv' ? 'on' : ''}">보관함 ${inv.length}</button>` : ''}</div>
-      <div class="fl">${this._fc === 'inv' ? inv.map(([k, n]) => `<div class="fi" data-inv="${k}"><i>${k.startsWith('poem:') ? '🖼' : thumbImg(k, '📦')}</i><b>${k.startsWith('poem:') ? `${REGULARS.find(r => r.id === k.slice(5))?.name}의 시` : FURN[k].name}</b><span>×${n}</span></div>`).join('') || '<p>비어 있어요</p>'
-        : this._fc === 'wear' ? APRONS.map(a => { const own = S.aprons[a.id] || (a.vip && vipOn()), cur = S.apron === a.id, need = a.ad ? `📺 ${Math.min(a.ad, S.apronAd[a.id] || 0)}/${a.ad}` : a.coins ? `<i class="c"></i>${fmt(a.coins)}` : a.gold ? (this.goldOf(a.id) ? `🪙${this.goldOf(a.id)}` : '시즌 패스') : a.vip ? 'VIP' : '';
-          return `<div class="fi wear ${cur ? 'cur' : ''}" data-ap="${a.id}"><i><u class="sw" style="background:#${a.apron.toString(16).padStart(6, '0')}"></u></i><b>${a.name}</b><span>${cur ? '입는 중' : own ? '입기' : need}</span></div>`; }).join('')   /* 사장님 옷 (동료 쉼터 옷장과 같은 것 · QA 1116-10) */
+      <div class="fl">${this._fc === 'inv' ? inv.map(([k, n]) => `<div class="fi" data-inv="${k}"><i>${k.startsWith('poem:') ? ico('frame') : thumbImg(k, ico('box'))}</i><b>${k.startsWith('poem:') ? `${REGULARS.find(r => r.id === k.slice(5))?.name}의 시` : FURN[k].name}</b><span>×${n}</span></div>`).join('') || '<p>비어 있어요</p>'
+        : this._fc === 'wear' ? `<div class="fi wear go" id="toWear"><i><u class="sw" style="background:#${(APRONS.find(a => a.id === S.apron) || APRONS[0]).apron.toString(16).padStart(6, '0')}"></u></i><b>사장님 옷</b><span>「동료」에서 골라요 ›</span></div>`   /* 사장님 옷은 「동료 › 사장님 옷」으로 옮김 · 여기는 바로가기 (QA 1129-19) */
         : items.map(([k, d]) => { const lock = S.lv < d.lv, c = d.heart ? `♥${d.heart}` : `<i class="c"></i>${fmt(d.cost * priceMult())}`; return `<div class="fi ${lock ? 'lock' : ''}" data-f="${k}"><i>${thumbImg(k, { table: '🪑', green: '🌿', stone: '⚪', light: '💡', deco: '🧺', wall: '🖼' }[d.cat])}</i><b>${d.name}</b><span>${lock ? `🔒 Lv.${d.lv}` : `${c} · 감성+${d.score}`}</span></div>`; }).join('')}</div>`;
-    { const free = WALL_SLOTS.map((_, i) => i).filter(i => !ST().wall[i]); if (this._fc === 'wall' || this._fc === 'inv') { bar.insertAdjacentHTML('beforeend', `<p class="tip">${free.length ? `붉은 테두리 = 걸 수 있는 빈 벽 ${free.length}곳 · 진한 테두리(${WALL_NAMES[free[0]]})에 먼저 걸려요` : '벽이 가득 찼어요 · 걸린 액자를 누르면 보관함으로'}</p>`); if (free.length && this._wf !== this._fc) this.wallFocus(free[0]); } else if (this._fc === 'wear') bar.insertAdjacentHTML('beforeend', '<p class="tip">사장님 앞치마 · 겉모습만 바뀌어요 (금빛 스카프를 두른 사람이 사장님)</p>'); this._wf = this._fc; }
+    { const free = WALL_SLOTS.map((_, i) => i).filter(i => !ST().wall[i]); if (this._fc === 'wall' || this._fc === 'inv') { bar.insertAdjacentHTML('beforeend', `<p class="tip">${free.length ? `붉은 번호 = 걸 수 있는 빈 벽 ${free.length}곳 · 액자를 고르면 걸릴 자리를 먼저 보여 줘요` : '벽이 가득 찼어요 · 걸린 액자를 누르면 보관함으로'}</p>`); if (free.length && this._wf !== this._fc) this.wallFocus(free[0]); } else if (this._fc === 'wear') bar.insertAdjacentHTML('beforeend', '<p class="tip">사장님 옷은 아래 「동료」 단추 → 「사장님 옷」 탭으로 옮겼어요</p>'); this._wf = this._fc; }
     $('#dEnd').onclick = () => this.decoExit(); bar.querySelectorAll('[data-fc]').forEach(b => b.onclick = () => { this._fc = b.dataset.fc; this.decoBar(null); });
-    bar.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => this.apron(b.dataset.ap, () => this.decoBar(null)));
-    bar.querySelectorAll('[data-f]:not(.lock)').forEach(b => b.onclick = () => { const k = b.dataset.f, d = FURN[k]; if (d.wall) return this.buyWall(k); g.ghostNew(k); });
-    bar.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => { const k = b.dataset.inv; if (k.startsWith('poem:') || FURN[k]?.wall) return this.hangWall(k, true); g.ghostNew(k); });
+    if ($('#toWear')) $('#toWear').onclick = () => { this.decoExit(); this.wearRoom(true); };
+    bar.querySelectorAll('[data-f]:not(.lock)').forEach(b => b.onclick = () => { const k = b.dataset.f, d = FURN[k]; if (d.wall) return this.wallStart(k, false); g.ghostNew(k); });
+    bar.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => { const k = b.dataset.inv; if (k.startsWith('poem:') || FURN[k]?.wall) return this.wallStart(k, true); g.ghostNew(k); });
   }
   payFurn(id) { const d = FURN[id]; if (S.inv[id] > 0) { S.inv[id]--; return true; } if (d.heart) { if (S.hearts < d.heart) return false; S.hearts -= d.heart; return true; } const c = d.cost * priceMult(); if (S.coins < c) return false; S.coins -= c; return true; }
   buyWall(id) { const d = FURN[id], c = d.heart ? d.heart : d.cost * priceMult(); if (d.heart ? S.hearts < c : S.coins < c) return this.toast(d.heart ? '마음(♥)이 모자라요' : '돈이 모자라요'); if (d.heart) S.hearts -= c; else S.coins -= c; this.hangWall(id, false); }
-  hangWall(id, fromInv) { const st = ST(), k = WALL_SLOTS.findIndex((_, i) => !st.wall[i]); if (k < 0) { if (!fromInv) S.inv[id] = (S.inv[id] || 0) + 1; save(); this.decoBar(null); return this.toast('빈 벽이 없어요 · 걸린 액자를 눌러 보관하세요'); }
+  /* 벽 장식 고르기 시작 (QA 1129-15): 값이 모자라면 바로 알림 · 빈 벽이 없으면 알림 · 아니면 첫 빈 자리를 골라 둔 채 미리 보기 */
+  wallStart(id, fromInv) { const d = FURN[id], free = WALL_SLOTS.map((_, i) => i).filter(i => !ST().wall[i]); if (!free.length) return this.toast('빈 벽이 없어요 · 걸린 액자를 눌러 보관하세요');
+    if (!fromInv && d) { const c = d.heart ? d.heart : d.cost * priceMult(); if (d.heart ? S.hearts < c : S.coins < c) return this.toast(d.heart ? '마음(♥)이 모자라요' : '돈이 모자라요'); }
+    sfx('pick', { vol: 0.4 }); this._wp = { id, fromInv, k: free[0] }; this.decoBar(null); this.wallFocus(free[0]); }
+  wallSel(k) { if (!this._wp) { const free = WALL_SLOTS.map((_, i) => i).filter(i => !ST().wall[i]); if (free.includes(k)) this.wallFocus(k); return; } if (ST().wall[k]) return; this._wp.k = k; sfx('tap', { vol: 0.35 }); this.decoBar(null); this.wallFocus(k); }
+  hangWall(id, fromInv, at) { const st = ST(), k = at != null && !st.wall[at] ? at : WALL_SLOTS.findIndex((_, i) => !st.wall[i]); if (k < 0) { if (!fromInv) S.inv[id] = (S.inv[id] || 0) + 1; save(); this.decoBar(null); return this.toast('빈 벽이 없어요 · 걸린 액자를 눌러 보관하세요'); }
     if (fromInv) S.inv[id]--; st.wall[k] = id; const g = this.app.game; g.refreshWalls(); sfx('unlock', { vol: 0.6 }); save(); this._wf = null; this.decoBar(null); this.wallFocus(k); g.confetti(WALL_SLOTS[k][0] + (WALL_SLOTS[k][2] ? 20 : 0), 250, WALL_SLOTS[k][1] + (WALL_SLOTS[k][2] ? 0 : 20)); this._wf = this._fc;
     const left = WALL_SLOTS.filter((_, i) => !st.wall[i]).length; this.toast(`${WALL_NAMES[k]}에 걸었어요 · 남은 벽 자리 ${left}곳`); this.progress(); }   /* 어디에 걸렸는지: 그 벽으로 화면을 옮기고 반짝 · 자리 이름 (QA 1116-15) */
   /* 폰: 벽 자리 k 가 꾸미기 바 위쪽 화면 가운데에 오도록 (넓은 화면은 매장이 다 보여서 그대로) */

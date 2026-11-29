@@ -2,14 +2,14 @@
 //   0.2.0 개편 (EXPANSION_PLAN.md): 지점 = 구역 여러 개 · 8단계로 넓어짐(공사) · 층(1F · 2F · 3F · 루프탑) · 사장님이 매장을 걸어 다님(owner.js) · 지점 7곳
 //   바닥은 100 단위 칸 — 가구가 놓인 칸 · 벽은 못 지나감 · 길(문 → 모든 자리 · 바 · 일하는 곳)이 막히는 배치는 안 됨
 import * as THREE from 'three';
-import { THEME_SETS, MENU, FURN, MACHINES, STAFF, STAFF_UP, OFFLINE, HAND_ROAST, STORES, MOOD, REGULARS, ROAST, BEAN_MAX, BRAND, PULL, POEMS, POEM_PER, LETTERS, CHEER, STORY_WAIT, OWNER, IDLE, VIP, APRONS } from './data.js?v=0.99.109';
-import { S, ST, save, levelOf, dayTick, today, now, newStore } from './state.js?v=0.99.109';
-import { M, box, cyl, person, cup, tray, spill, room, STATION, FURN_MODEL, poemFrame, todayFrame, coinPile, letter, ROOM } from './models.js?v=0.99.109';
-import { sfx } from './audio.js?v=0.99.109';
-import { BRANCHES, SPOT, FDX, gi, furnAt, floorOfX, FINISHED, hms } from './layout.js?v=0.99.109';
-import { drawFloor, props, bake, areaAt, linked, areaBox, occ, orange } from './world.js?v=0.99.109';
-import { track, salesAdd } from './oad.js?v=0.99.109';
-import { OwnerMixin } from './owner.js?v=0.99.109';
+import { THEME_SETS, MENU, FURN, MACHINES, STAFF, STAFF_UP, OFFLINE, HAND_ROAST, STORES, MOOD, REGULARS, ROAST, BEAN_MAX, BRAND, PULL, POEMS, POEM_PER, LETTERS, CHEER, STORY_WAIT, OWNER, IDLE, VIP, APRONS } from './data.js?v=0.99.110';
+import { S, ST, save, levelOf, dayTick, today, now, newStore } from './state.js?v=0.99.110';
+import { M, box, cyl, person, cup, tray, spill, room, STATION, FURN_MODEL, poemFrame, todayFrame, coinPile, letter, ROOM } from './models.js?v=0.99.110';
+import { sfx } from './audio.js?v=0.99.110';
+import { BRANCHES, SPOT, FDX, gi, furnAt, floorOfX, FINISHED, hms } from './layout.js?v=0.99.110';
+import { drawFloor, props, bake, areaAt, linked, areaBox, occ, orange } from './world.js?v=0.99.110';
+import { track, salesAdd } from './oad.js?v=0.99.110';
+import { OwnerMixin } from './owner.js?v=0.99.110';
 
 const V = THREE.Vector3, CELL = 100, rnd = (a, b) => a + Math.random() * (b - a);
 export const fmt = n => Math.round(n).toLocaleString('en-US');
@@ -338,13 +338,15 @@ export class Game {
     else { P.g.position.set(cx(home[0]), 0, cz(home[1])); const w = { P, pos: P.g.position, task: null, sp: 280, auto: true, home, role: k, t: 0 }; this.workers.push(w); if (k === 'roaster') this.roastBoy = w; }
     if (!silent) this.ui.toast({ hall: '도윤: 테이블 정리랑 찻값은 저한테 맡기세요!', roaster: '무진: 하우스 · 싱글은 제가 볶을게요 · 원두 자루도 날라요', server: '은재: 먼 자리 손님께는 제가 가져다 드릴게요!', baker: '보람: 오븐이랑 진열장은 저한테 맡겨요', takeout: '태민: 포장 창구는 제가 지킬게요!' }[k]); }
   /* 바리스타 동료: 자동 머신(2번부터)에서 커피 · 디저트(바 오븐만) · 탑은 픽업대로 · 설거지 · 다 된 머신 거두기 (1번 = 사장님의 정성 머신) */
-  baristaAI(dt) { const b = this.barista; if (!b) return; if (this.restTick && this.restTick(b, dt)) return; { const d = b.tx - b.pos.x; if (Math.abs(d) > 4) { b.pos.x += Math.sign(d) * Math.min(Math.abs(d), 320 * dt); b.P.g.rotation.y = d > 0 ? Math.PI / 2 : -Math.PI / 2; b.P.anim(dt, true); } else { b.P.g.rotation.y = 0; b.P.anim(dt, false); } }
-    b.t -= dt; if (b.t > 0) return; const x = STAFF.barista.lvx(this.lvOf('barista')); b.t = x.tick / this.cheerK(b);
-    if ((ST().ret || 0) >= x.wash) { this.wash('barista'); b.tx = RET.x; return; }
-    if (this.stack.length) { this.deliverStack('barista'); b.tx = STACK.x + 40; return; }
-    for (const m of this.machines) { if (m.bak) continue; const p = this.progress(m); if (p && p.u >= 1) { if (this.collect(m, 'barista')) { b.tx = m.x; return; } } else if (!p && !isJeong(m)) { const k = Object.keys(MENU).find(q => this.need(q) > 0 && MENU[q].cat !== 'sig' && !!MENU[q].oven === (m.kind === 'oven') && S.lv >= MENU[q].lv); if (k && !this.brew(m, k, 0, MENU[k].oven ? 0 : x.hand)) { b.tx = m.x; return; } } } }
+  baristaAI(dt) { const b = this.barista; if (!b) return; if (this.restTick && this.restTick(b, dt)) return; { const d = b.tx - b.pos.x; if (Math.abs(d) > 4) { b.pos.x += Math.sign(d) * Math.min(Math.abs(d), 320 * dt); b.P.g.rotation.y = d > 0 ? Math.PI / 2 : -Math.PI / 2; b.P.anim(dt, true); } else { b.P.g.rotation.y = 0; b.P.anim(dt, false); if (b.idle > 0) for (let i = 0; i < 2; i++) b.P.arms[i].rotation.x = -0.6 + Math.sin(this.t * 3.4 + i * 1.7) * 0.25; } }
+    b.t -= dt; if (b.t > 0) return; const x = STAFF.barista.lvx(this.lvOf('barista')); b.t = x.tick / this.cheerK(b); const tx0 = b.tx; if (this.baristaWork(b, x)) { b.idle = 0; return; }
+    /* 할 일이 없으면 (QA 1129-1): 한자리에 굳어 서 있지 않고 바 안을 조금씩 오가며 작업대를 닦음 (모습만) */ b.idle = (b.idle || 0) + b.t; if (b.idle > (b.idleAt ??= rnd(3, 6))) { b.idle = 0.01; b.idleAt = rnd(3, 6); b.tx = Math.max(-420, Math.min(300, tx0 + (Math.random() < 0.5 ? -1 : 1) * rnd(40, 100))); } }
+  baristaWork(b, x) {
+    if ((ST().ret || 0) >= x.wash) { this.wash('barista'); b.tx = RET.x; return true; }
+    if (this.stack.length) { this.deliverStack('barista'); b.tx = STACK.x + 40; return true; }
+    for (const m of this.machines) { if (m.bak) continue; const p = this.progress(m); if (p && p.u >= 1) { if (this.collect(m, 'barista')) { b.tx = m.x; return true; } } else if (!p && !isJeong(m)) { const k = Object.keys(MENU).find(q => this.need(q) > 0 && MENU[q].cat !== 'sig' && !!MENU[q].oven === (m.kind === 'oven') && S.lv >= MENU[q].lv); if (k && !this.brew(m, k, 0, MENU[k].oven ? 0 : x.hand)) { b.tx = m.x; return true; } } } return false; }
   /* 로스터 견습생 무진: 다 볶이면 담고 · 원두가 low 아래면 하우스/싱글 · 로스팅실이 열리면 자루를 바 원두통까지 나름(owner.js workerAI) */
-  roasterAI(dt) { const r = this.roastBoy; if (!r) return; if (!r.fixed && r.task) return; if (this.restTick && this.restTick(r, dt)) return; if (r.fixed) this.roastBoyMove(r, dt); r.t -= dt; if (r.t > 0) return; r.t = 1.5 / this.cheerK(r); const x = STAFF.roaster.lvx(this.lvOf('roaster')), st = this.roastState(), beans = S.beans + (ST().bags || 0);
+  roasterAI(dt) { const r = this.roastBoy; if (!r) return; if (!r.fixed && r.task) return; if (this.restTick && this.restTick(r, dt)) return; if (r.fixed) this.roastBoyMove(r, dt); r.rt = (r.rt ?? 0) - dt; if (r.rt > 0) return; r.rt = 1.5 / this.cheerK(r);   /* 제 시계(rt): 로스팅실 무진은 걷는 동료 시계(t · workerAI)와 같은 칸을 같이 줄이고 서로 되돌려서, 어느 한쪽이 몇 분씩 한 번도 못 돌았음 → 원두가 바닥인데 볶지도 자루를 나르지도 않고 로스터 앞에 서 있음 (QA 1129-1 · tools/staff_watch.mjs IDLE) */ const x = STAFF.roaster.lvx(this.lvOf('roaster')), st = this.roastState(), beans = S.beans + (ST().bags || 0);
     if (!r.fixed && this.cellOf(r).join() !== (r.home || []).join()) return;   /* 로스팅실 밖이면 (자루 나르는 중) */
     if (st) { if (st.u >= 1 && (this.roaster.room ? ST().bags < BEAN_MAX * 2 : S.beans < BEAN_MAX)) this.collectBeans('roaster'); else if (st.u < 1) this.handRoast(r, 1.5); return; }
     if (beans >= x.low) return; const pick = ['single', 'house'].map(id => ROAST.find(R => R.id === id)).find(R => S.lv >= R.lv && S.coins >= R.cost * STORES[S.si].mult * (R.id === 'house' ? 1 : 2));
@@ -407,6 +409,7 @@ export class Game {
     this._ck = (this._ck || 0) - dt; if (this._ck <= 0) { this._ck = 1; this.eps = (this.eps || 0) * 0.95 + Math.max(0, S.earned - (this._e0 ?? S.earned)) * 0.05; this._e0 = S.earned; this.checkHelp(); for (const [si, e] of Object.entries(ST().build)) if (now() >= e) this.finishStage(+si); ST().time = (ST().time || 0) + 1; }
     const gd = this.ui.guide && this.ui.guide(); this.arrow.visible = !!gd; if (gd) { this.arrow.position.set(gd[0], gd[2] + Math.sin(this.t * 3) * 6, gd[1]); this.arrow.rotation.y += dt * 0.8; }
     if (this._occDirty) { this._occDirty = false; this.collectOcc(); } this.occUpdate(dt);
+    this.wallBlink();
     this.ui.frame(this);
   }
   poemLine() { return POEMS[S.poem.i % POEMS.length]; }
@@ -439,10 +442,18 @@ export class Game {
     for (const O of this.occ) { if (Math.abs(O.a - O.want) < 0.01) continue; O.a += (O.want - O.a) * Math.min(1, dt * 8); for (const m of O.mats) { m.opacity = O.a; m.depthWrite = O.a > 0.9; } } }
   // ── 꾸미기 모드
   decoStart() { this.deco = { ghost: null }; this.ui.progress(); }
-  /* 빈 벽 자리 표시 (꾸미기 「벽」 · 「보관함」 탭 · QA 1116-15): 어디에 걸리는지 미리 보임 — 다음에 걸릴 자리는 진하게 + 십자 */
-  wallMarks(on) { if (this.wallMk) { this.sc.remove(this.wallMk); this.wallMk = null; } if (!on || !this.deco) return; const G = new THREE.Group(); let first = true;
-    WALL_SLOTS.forEach(([x, z, ry], k) => { if (ST().wall[k]) return; const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.add(g); const mat = new THREE.MeshBasicMaterial({ color: BRAND.redHex, transparent: true, opacity: first ? 0.95 : 0.4 }), bar = (w, h, px, py) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 3), mat); m.position.set(px, py, 7); g.add(m); };
-      bar(116, 6, 0, 318); bar(116, 6, 0, 142); bar(6, 176, -58, 230); bar(6, 176, 58, 230); if (first) { bar(34, 6, 0, 230); bar(6, 34, 0, 230); } first = false; }); this.sc.add(G); this.wallMk = G; }
+  /* 빈 벽 자리 표시 (꾸미기 「벽」 · 「보관함」 탭 · QA 1116-15 → 1129-15 다시 지적 「설치 위치 확인이 어려움」)
+     · 예전: 가는 붉은 테두리(다음 자리만 진하게)뿐이고 액자를 고르면 바로 다음 빈 자리에 걸려서, 걸기 전에는 어디에 걸리는지 몰랐음
+     · 지금: 빈 자리마다 굵은 테두리 + 옅은 붉은 판 + 번호 핀(ui.js) · 액자를 고르면 「고르는 중」 — 고른 자리(sel)에 그 액자를 반투명으로 미리 걸어 보이고 깜빡임 · 다른 번호를 누르면 옮김 · 「여기에 걸기」에서 값을 냄 */
+  wallMarks(on, sel = -1, preview = null) { if (this.wallMk) { this.sc.remove(this.wallMk); this.wallMk = null; } if (!on || !this.deco) return; const G = new THREE.Group(); const first = WALL_SLOTS.findIndex((_, k) => !ST().wall[k]); if (sel < 0) sel = first;
+    WALL_SLOTS.forEach(([x, z, ry], k) => { if (ST().wall[k]) return; const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.add(g); const on2 = k === sel, mat = new THREE.MeshBasicMaterial({ color: BRAND.redHex, transparent: true, opacity: on2 ? 1 : 0.55 }), bar = (w, h, px, py) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 3), mat); m.position.set(px, py, 7); g.add(m); return m; };
+      const t = on2 ? 12 : 8; bar(128, t, 0, 324); bar(128, t, 0, 136); bar(t, 188, -64, 230); bar(t, 188, 64, 230);
+      const fill = new THREE.Mesh(new THREE.PlaneGeometry(116, 176), new THREE.MeshBasicMaterial({ color: BRAND.redHex, transparent: true, opacity: on2 && !preview ? 0.28 : 0.12, depthWrite: false })); fill.position.set(0, 230, 6); g.add(fill);
+      if (on2) { g.userData.blink = [mat, fill]; if (preview) { const pv = new THREE.Group(); if (preview.startsWith('poem:')) { const R = REGULARS.find(r => r.id === preview.slice(5)); poemFrame(pv, R ? R.poem : '마음이/쉬어가는/곳'); } else FURN_MODEL[preview](pv);
+          pv.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.72; o.castShadow = false; } }); g.add(pv); } else { bar(40, 7, 0, 230); bar(7, 40, 0, 230); } } });
+    this.sc.add(G); this.wallMk = G; }
+  /* 고른 자리 깜빡임 (꾸미기 중에만 · 매 프레임) */
+  wallBlink() { if (!this.wallMk) return; const k = 0.62 + Math.sin(this.t * 6) * 0.38; for (const g of this.wallMk.children) if (g.userData.blink) { g.userData.blink[0].opacity = k; } }
   decoEnd() { if (this.deco?.ghost) this.ghostCancel(); this.deco = null; this.rebuildGrid(); this.ui.decoBar && this.ui.decoBar(null); this.ui.progress(); this.collectOcc(); }
   ghostNew(id, f) {
     if (this.deco.ghost) this.ghostCancel(); const center = this.view; const g = new THREE.Group(); FURN_MODEL[id](g); this.sc.add(g);
@@ -470,6 +481,7 @@ export class Game {
   pick(ray) {
     if (this.deco) { const gh = this.deco.ghost; if (gh && ray.distanceToPoint(new V(gh.f.x, 40, gh.f.z)) < 110) return { kind: 'ghost' };
       for (const w of this.walls) { const p = w.position; if (ray.distanceToPoint(new V(p.x, 180, p.z)) < 80) return { kind: 'wall', slot: w.userData.slot }; }
+      if (this.wallMk) for (let k = 0; k < WALL_SLOTS.length; k++) if (!ST().wall[k] && ray.distanceToPoint(new V(WALL_SLOTS[k][0], 230, WALL_SLOTS[k][1])) < 90) return { kind: 'wslot', slot: k };   /* 빈 벽 자리를 눌러 고르기 (QA 1129-15) */
       let best = null, bd = 1e9; for (const o of this.furn) { const d = ray.distanceToPoint(new V(o.f.x, 40, o.f.z)); if (d < 100 && d < bd) { bd = d; best = o; } } return best ? { kind: 'furn', o: best } : { kind: 'floor' }; }
     const op = this.pickOwner && this.pickOwner(ray); if (op) return op;
     for (const c of this.cust) if ((c.state === 'story' || (c.story && c.state === 'seated')) && ray.distanceToPoint(c.pos.clone().setY(c.state === 'story' ? 100 : 80)) < 80) return { kind: 'story', c };

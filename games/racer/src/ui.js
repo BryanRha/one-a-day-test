@@ -1,21 +1,28 @@
 // 공용 UI 위젯: 글자 · 버튼 · 아이콘 버튼 · 재화 표시줄 · 팝업 · 토스트
-import { W, H, FONT, INK } from './config.js?v=0.99.109';
-import { load } from './save.js?v=0.99.109';
-import { audio } from './audio.js?v=0.99.109';
-import { pushBack } from './oad.js?v=0.99.109';
+import { W, H, FONT, INK } from './config.js?v=0.99.110';
+import { load } from './save.js?v=0.99.110';
+import { audio } from './audio.js?v=0.99.110';
+import { pushBack } from './oad.js?v=0.99.110';
 
 // 그림의 긴 변이 size 가 되도록 크기 조절 (원화 해상도가 바뀌어도 화면 크기 유지)
 export const fit = (img, size) => img.setScale(size / Math.max(img.width, img.height));
 export const fmt = n => Math.floor(n).toLocaleString('en-US');
 
+// 밝은 색인가 (흰 · 연노랑 외곽선 찾기용)
+const isLight = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return false; const n = parseInt(m[1], 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 200; };
+
+/* 글자: 기본은 진한 외곽선 + 아래 그림자
+   QA 11-29 차차차 1 '흰 외곽선 때문에 흐림': 밝은 카드 위 진한 글자에 흰 외곽선 + 진한 그림자를 두르면 글자 테두리가 번져 흐리게 보임
+   → 외곽선이 밝은 색이면 흰 테를 버리고 '글자와 같은 색 얇은 테'(한 단계 굵게)로 바꾸고 그림자도 뺌 — 모든 화면에 한 번에 적용 */
 export function txt(scene, x, y, s, size = 48, color = '#FFFFFF', o = {}) {
+  const lightStroke = isLight(o.stroke) && !isLight(color);
   const t = scene.add.text(x, y, s, {
     fontFamily: FONT, fontSize: `${size}px`, color, align: o.align || 'center',
-    stroke: o.stroke ?? INK, strokeThickness: o.thick ?? Math.max(4, Math.round(size * 0.16)),
+    stroke: lightStroke ? color : (o.stroke ?? INK), strokeThickness: lightStroke ? Math.max(1.5, size * 0.05) : (o.thick ?? Math.max(4, Math.round(size * 0.16))),
     wordWrap: o.wrap ? { width: o.wrap, useAdvancedWrap: true } : undefined, lineSpacing: o.lineSpacing ?? 4,
     resolution: 2,
   }).setOrigin(o.ox ?? 0.5, o.oy ?? 0.5);
-  if (o.shadow !== false) t.setShadow(0, Math.round(size * 0.08), '#120830', 0, true, false);
+  if (o.shadow !== false && !lightStroke) t.setShadow(0, Math.round(size * 0.08), '#120830', 0, true, false);
   return t;
 }
 
@@ -45,7 +52,7 @@ export function button(scene, x, y, label, onClick, o = {}) {
   const dark = key === 'btn_gold' ? '#6A3A00' : key === 'btn_pink' ? '#5A0A30' : '#22105A';
   let tx = 0;
   if (o.icon) {
-    const ic = scene.add.image(-w / 2 + h * 0.52, -h * 0.05, o.icon).setDisplaySize(h * 0.6, h * 0.6);
+    const ic = scene.add.image(-w / 2 + h * 0.52, -h * 0.05, o.icon).setDisplaySize(h * (o.iconSize || 0.6), h * (o.iconSize || 0.6));
     c.add(ic); tx = h * 0.22;
   }
   const t = txt(scene, tx, -h * 0.06, label, size, '#FFFFFF', { stroke: dark, thick: Math.round(size * 0.2) });
@@ -58,15 +65,17 @@ export function button(scene, x, y, label, onClick, o = {}) {
 
 export function iconButton(scene, x, y, icon, onClick, size = 150, o = {}) {
   const c = scene.add.container(x, y);
-  const bg = o.bare ? null : scene.add.image(0, 0, 'btn_icon').setDisplaySize(size, size);
+  const bgKey = o.bg || 'btn_icon';   /* 'rbtn' = 이 게임 둥근 단추(남색 + 노란 테) */
+  const bg = o.bare ? null : scene.add.image(0, 0, bgKey).setDisplaySize(size, size);
   if (bg) c.add(bg);
-  const ic = scene.add.image(0, -size * 0.04, icon).setDisplaySize(size * (o.bare ? 1 : 0.66), size * (o.bare ? 1 : 0.66));
+  const is = size * (o.bare ? 1 : o.bg === 'rbtn' ? 0.56 : 0.66);
+  const ic = scene.add.image(0, o.bg === 'rbtn' ? 0 : -size * 0.04, icon).setDisplaySize(is, is);
   c.add(ic);
   c.icon = ic;
   if (o.label) c.add(txt(scene, 0, size * 0.52, o.label, Math.round(size * 0.2), '#FFFFFF'));
   const badge = scene.add.circle(size * 0.36, -size * 0.36, size * 0.12, 0xFF3B6B).setStrokeStyle(5, 0xFFFFFF).setVisible(false);
   c.add(badge); c.badge = badge;
-  return pressable(scene, c, size, size, onClick, bg, 'btn_icon');
+  return pressable(scene, c, size, size, onClick, bg, bgKey);
 }
 
 // 효과음 · 배경음 켜고 끄기 (아이콘 두 개 + 아래 글자) — 차고 설정 · 잠시 멈춤 공용
