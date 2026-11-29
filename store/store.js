@@ -181,6 +181,6 @@ function main() {
   if (env.android) android(); else far();
   if (FB && env.android) { noApp(NOAPP); ev('fb', { how: q.get('no') === '1' ? 'get' : DEBUG ? 'dbg' : 'auto' }); }
   ev('view', { mob: env.mob ? 1 : 0, w: innerWidth });
-  if (DEBUG) debug(); else autoTry();
+  if (DEBUG) debug();   /* 11-29 대표 폰: 자동으로 넘기면(손으로 누르지 않으면) 원스토어가 설치 안내만 보여 줌 · 단추를 눌러야 상품 상세로 감 → 자동 시도 끔(autoTry 는 남겨 둠) */
 }
 main();
