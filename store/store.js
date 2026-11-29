@@ -100,7 +100,7 @@ const OPENING = '원스토어 앱을 여는 중이에요…', NOAPP = '이 폰�
 /* 안드로이드: 주 단추 「원스토어에서 열기」 = 원스토어 앱 상세 (앱 없으면 ?fb=1&no=1 로 돌아옴) */
 function android() {
   $('andAct').hidden = false;
-  const a = $('get'); a.href = LINKS.intent('', backUrl({ no: '1' }));
+  const a = $('get'); a.href = LINKS.short;   /* 11-29 대표 폰: 상품 상세까지 가는 건 짧은 주소뿐(원스토어 중계 페이지가 앱에 필요한 값을 붙여 줌) · 앱 없으면 원스토어 설치 안내 */
   a.addEventListener('click', () => {
     ev('get'); say(OPENING);
     watch((ok, ms) => { ev(ok ? 'opened' : 'stay', { how: 'get', ms }); if (ok) say(''); else noApp(STAY); });
@@ -138,7 +138,7 @@ function autoTry() {
   try { if (sessionStorage.getItem('oad_sl_try')) return false; sessionStorage.setItem('oad_sl_try', '1'); } catch { /* 저장 불가면 한 번만 시도되는 것과 같음 */ }
   ev('auto'); say(OPENING);
   watch((ok, ms) => { ev(ok ? 'opened' : 'stay', { how: 'auto', ms }); if (ok) say(''); else noApp(STAY); });
-  go(LINKS.intent('', backUrl()));
+  go(LINKS.short);
   return true;
 }
 
