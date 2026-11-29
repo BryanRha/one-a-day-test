@@ -1,15 +1,15 @@
 // 첫 화면: 오늘의 패(화투점) 한 장 뒤집기 · 오늘의 판 / 자유 판 / 이어서 · 도감 · 꽃 덱 · 꾸미기 · 소리
-import { W, H, C, TITLE, VERSION } from '../config.js?v=0.99.108';
-import { load, save } from '../save.js?v=0.99.108';
-import { audio } from '../audio.js?v=0.99.108';
-import { txt, button, roundButton, modal, toast, boxTex, fmt } from '../ui.js?v=0.99.108';
-import { CardView } from '../cards.js?v=0.99.108';
-import { DECK, rules, fortuneCard, dailySeed, todayCharm, today, helpDue, helpGiven } from '../meta.js?v=0.99.108';
-import { DECKS, Run } from '../core/run.js?v=0.99.108';
-import { CHARM, CHEER } from '../core/charms.js?v=0.99.108';
-import { GOD } from '../core/gods.js?v=0.99.108';
-import { bmOn, owned, BACKS, backShown, backOpen, buyBack, effBack, price, fortuneSeed, helpOn, track } from '../bmflow.js?v=0.99.108';
-import { toOAD } from '../exit.js?v=0.99.108';
+import { W, H, C, TITLE, VERSION } from '../config.js?v=0.99.109';
+import { load, save } from '../save.js?v=0.99.109';
+import { audio } from '../audio.js?v=0.99.109';
+import { txt, button, roundButton, modal, toast, boxTex, fmt } from '../ui.js?v=0.99.109';
+import { CardView } from '../cards.js?v=0.99.109';
+import { DECK, rules, fortuneCard, dailySeed, todayCharm, today, helpDue, helpGiven } from '../meta.js?v=0.99.109';
+import { DECKS, Run } from '../core/run.js?v=0.99.109';
+import { CHARM, CHEER } from '../core/charms.js?v=0.99.109';
+import { GOD } from '../core/gods.js?v=0.99.109';
+import { bmOn, owned, BACKS, backShown, backOpen, buyBack, effBack, price, fortuneSeed, helpOn, track } from '../bmflow.js?v=0.99.109';
+import { toOAD } from '../exit.js?v=0.99.109';
 
 export class HomeScene extends Phaser.Scene {
   constructor() { super('Home'); }
