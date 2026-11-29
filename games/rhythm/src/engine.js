@@ -17,12 +17,21 @@ export const JUDGES = ['perfect', 'great', 'good', 'miss'];
 /* 박 → 곡 위치(초) · 곡 위치 → 박: 박 지도(tmap = 박마다 실제 시각, 템포가 흐르는 곡)가 있으면 그것으로, 없으면 고정 BPM
    소수 박은 앞뒤 박 사이 직선 보간 · 지도 밖은 끝 간격으로 이어 감 (tools/beatmap.mjs atBeat 와 같은 식) */
 export function clock(chart, shift = 0) {
-  const tm = chart.tmap;
-  if (!tm || tm.length < 2) { const spb = 60 / chart.bpm, b0 = chart.beat0 + shift; return { at: b => b0 + b * spb, beatOf: t => (t - b0) / spb }; }
+  const tm = chart.tmap, sw = swingOf(chart);
+  if (!tm || tm.length < 2) { const spb = 60 / chart.bpm, b0 = chart.beat0 + shift; return { at: b => b0 + sw.f(b) * spb, beatOf: t => sw.inv((t - b0) / spb) }; }
   const n = tm.length;
-  const at = b => { const i = Math.max(0, Math.min(n - 2, Math.floor(b))); return tm[i] + (tm[i + 1] - tm[i]) * (b - i) + shift; };
-  const beatOf = t => { t -= shift; let lo = 0, hi = n - 1; if (t <= tm[0]) lo = 0, hi = 1; else if (t >= tm[n - 1]) lo = n - 2, hi = n - 1; else while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tm[m] <= t) lo = m; else hi = m; } return lo + (t - tm[lo]) / (tm[hi] - tm[lo]); };
+  const at = b => { b = sw.f(b); const i = Math.max(0, Math.min(n - 2, Math.floor(b))); return tm[i] + (tm[i + 1] - tm[i]) * (b - i) + shift; };
+  const beatOf = t => { t -= shift; let lo = 0, hi = n - 1; if (t <= tm[0]) lo = 0, hi = 1; else if (t >= tm[n - 1]) lo = n - 2, hi = n - 1; else while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tm[m] <= t) lo = m; else hi = m; } return sw.inv(lo + (t - tm[lo]) / (tm[hi] - tm[lo])); };
   return { at, beatOf };
+}
+/* 스윙 (v0.7.7 · 25화 누아르 재즈): chart.swing = 뒷박 8분이 박의 어디에 오나(2/3 = 셋잇단 스윙). 박 안 소수 자리만 바꿈 — 정수 박(박자선 · 마디)은 그대로
+   0.25 → 1/3 · 0.5 → swing · 0.75 → swing 과 1 사이 가운데 (16분 칸 = 셋잇단 첫째 · 둘째 · 스윙 8분) · tools/beatmap.mjs swingOf 와 같은 식 */
+export function swingOf(chart) {
+  const s = +chart.swing || 0;
+  if (!(s > 0.5 && s < 1)) return { f: b => b, inv: b => b };
+  const f = b => { const i = Math.floor(b), x = b - i; return i + (x < 0.5 ? x * 2 * s : s + (x - 0.5) * 2 * (1 - s)); };
+  const inv = b => { const i = Math.floor(b), y = b - i; return i + (y < s ? y / (2 * s) : 0.5 + (y - s) / (2 * (1 - s))); };
+  return { f, inv };
 }
 
 /* 채보(JSON) → 노트 목록. shift: 디코더마다 다른 앞 무음 길이 보정(초)
@@ -82,7 +91,8 @@ export class Session {
        점수의 콤보 몫은 수습 없이 센 콤보(rawMax)로 → 수습은 점수에 영향 0 (ONAIR_PLAN 6장 순위 공정성) */
     this.guard = 0; this.rawCombo = 0; this.rawMax = 0;
   }
-  get score() { return this.total ? Math.round(900000 * this.accSum / this.total + 100000 * this.rawMax / this.total) : 0; }
+  /* 점수 = 판정 개수로 셈 (accSum 을 더해 가면 0.8 이 쌓이며 소수 끝이 흔들림 → 공통 랭킹 서버 rank.js 가 개수로 다시 센 값과 같게 · 2026-11-27) */
+  get score() { const c = this.count; return this.total ? Math.round(900000 * (c.perfect + 0.8 * c.great + 0.5 * c.good) / this.total + 100000 * this.rawMax / this.total) : 0; }
   get acc() { return this.done ? this.accSum / this.done : 1; }        /* 지금까지 친 것 기준 (화면 표시용) */
   get finished() { return this.done >= this.total; }
   judge(j, n, lane, delta, tail = false) {
@@ -176,6 +186,6 @@ export class Session {
   result() {
     const acc = this.total ? this.accSum / this.total : 0;
     return { score: this.score, acc, rank: rankOf(acc, this.count.miss), count: { ...this.count }, maxCombo: this.maxCombo, total: this.total,
-      guard: this.guard, fc: this.count.miss === 0, ap: this.count.miss === 0 && this.count.great === 0 && this.count.good === 0, fast: this.fast, slow: this.slow };
+      guard: this.guard, rawMax: this.rawMax, fc: this.count.miss === 0, ap: this.count.miss === 0 && this.count.great === 0 && this.count.good === 0, fast: this.fast, slow: this.slow };
   }
 }

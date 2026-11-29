@@ -1,9 +1,9 @@
 // 출석 보상 · 일일 미션 팝업 (지도에서 연다)
-import { W, H, TXT } from '../config.js?v=0.99.110';
-import { t } from '../i18n.js?v=0.99.110';
-import { audio } from '../audio.js?v=0.99.110';
-import { popup, button } from './widgets.js?v=0.99.110';
-import { DAILY_REWARDS, ALL_BONUS, dailyState, claimDaily, missions, claimMission, canClaimBonus, claimBonus, today } from '../missions.js?v=0.99.110';
+import { W, H, TXT } from '../config.js?v=0.99.111';
+import { t } from '../i18n.js?v=0.99.111';
+import { audio } from '../audio.js?v=0.99.111';
+import { popup, button } from './widgets.js?v=0.99.111';
+import { DAILY_REWARDS, ALL_BONUS, dailyState, claimDaily, missions, claimMission, canClaimBonus, claimBonus, today } from '../missions.js?v=0.99.111';
 
 const BOOST_ICON = { hammer: 'boost_hammer', shuffle: 'boost_shuffle', swap: 'boost_swap', moves: 'boost_moves' };
 const MISSION_ICON = {
