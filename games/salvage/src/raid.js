@@ -1,31 +1,31 @@
 // 출격 한 판 — 주인공 · 적 · 보스 · 사격(4종) · 투척 · 뒤지기 · 무게 · 구역 3단 · 잠긴 문 · 발전기 · 출구 조건 · 침수/정전 · 타이머 · 시야
 //  v0.4: 지도 3곳(침수 창고 · 밤의 항구 · 해저 터널) — 판마다 상태(폭풍/안개/맑은 밤 · 정전/급류/잔잔) · 등불 · 신호탄 보트 · 산소 · 물살 · 새 적 4 · 보스 2
 import * as THREE from 'three';
-import { DUCK, TUNNEL_DARK } from './look_duck.js?v=0.99.114'; /* 덕코프 방식 = 기본 (예전 모습 ?look=old) */
-import { ITEMS, LOOT_TABLE, PLAYER, ENEMIES, RAID, ZONES, EXITS, WEIGHT, VKEY_CHANCE, MAPS, CONDS, O2, CURRENT, LAMP, BOSS, VARIANTS } from './data.js?v=0.99.114';
-import { plan, build, RS, LOOT_MODEL, LOOT_SCALE, rng, rollLoot, zoneOfRow, ROWS } from './map.js?v=0.99.114';
-import { mapOf } from './plan.js?v=0.99.114';
-import { prop, charClone } from './assets.js?v=0.99.114';
-import { enemyBody, enemyTick, bossVis, glowSprite, weakPoint } from './enemy3d.js?v=0.99.114'; /* v0.5.x 적 · 보스 전용 모델 (없으면 아래 예전 모델) */
-import { makeHero, setWeapon, tailWag, HERO_SCALE } from './hero.js?v=0.99.114';
-import { mkBag, mkItem, autoAdd, bagValue, bagWeight, bagKeys, remove } from './inv.js?v=0.99.114';
-import { sfx, ambience } from './audio.js?v=0.99.114';
-import { petInit, petTick } from './pet_raid.js?v=0.99.114'; /* M5-C 판 안 반려 */
-import { swing, zap, armsTick, ammoMul, waterMul, flarePools, lob, shotSig, fireFeel, hitFeel, hitSig, statusTick, onGunHit, anchorPull, ricochet, swarmFire } from './arms.js?v=0.99.114'; /* M3-A 무기 10 · 탄약 3 · v0.6.1 손맛 · M5-C 무기 19 */
-import { AI, facOf } from './ai.js?v=0.99.114'; /* M3-B 진영 · 엄폐 · 무리 · M4-A 2단계 */
-import { populate, chiefRoll } from './threat.js?v=0.99.114'; /* M4-A 위협 곡선 */
-import { abyssEnemy } from './abyss.js?v=0.99.114'; /* M5-B 깊은 물 */
-import { FOE, PRIM, foeBody, foeAttack, foeTick, foeKill } from './foes.js?v=0.99.114'; /* M4-A 새 적 5 */
-import { chiefStart, chiefTick, chiefWind, chiefAttack, chiefDown, chiefDispose } from './chief.js?v=0.99.114'; /* M4-A 검은 닻 두목 */
-import { BIG_HIT, TELE_MIN, AI2 } from './data/enemies.js?v=0.99.114';
-import { labStart, labExitDeco, labAttack, labWind, motherWind, labLook, LAB_KIND } from './lab.js?v=0.99.114'; /* M4-B 심해 연구소 */
-import { gateStart, gateWind, gateAttack, GATE_KIND } from './gate.js?v=0.99.114'; /* M5-A 6장 대수문 꼭대기 · 최종 보스 파수 */
-import { wxStart } from './weather.js?v=0.99.114'; /* M4-B 공통 판 상태 5 */
-import { rimify, rimHit } from './rim.js?v=0.99.114'; /* v0.7.1 검수 M4 Top 1 · 3 진영 색 림 빛 · 큰 적 맞음 틴트 */
-import { WEATHER, condFor, wxFor, mergeWx, forecast } from './data/weather.js?v=0.99.114';
-import { HitNums } from './nums.js?v=0.99.114'; /* 피해 숫자 합치기 · 막힘 방패 (검수 M3 Top 6) */
-import { factoryStart, factoryPlayer, factoryTick, startRide, callCrane, exitDeco, factoryLook, smelterWind, smelterAttack, clearRain } from './factory.js?v=0.99.114'; /* M3-B 가라앉은 공장 */
-import { hazard } from './a11y.js?v=0.99.114'; /* M6-C 색약 보조: 위험 예고 빗금 */
+import { DUCK } from './look_duck.js?v=0.99.115'; /* 시안용 ?look=duck */
+import { ITEMS, LOOT_TABLE, PLAYER, ENEMIES, RAID, ZONES, EXITS, WEIGHT, VKEY_CHANCE, MAPS, CONDS, O2, CURRENT, LAMP, BOSS, VARIANTS } from './data.js?v=0.99.115';
+import { plan, build, RS, LOOT_MODEL, LOOT_SCALE, rng, rollLoot, zoneOfRow, ROWS } from './map.js?v=0.99.115';
+import { mapOf } from './plan.js?v=0.99.115';
+import { prop, charClone } from './assets.js?v=0.99.115';
+import { enemyBody, enemyTick, bossVis, glowSprite, weakPoint } from './enemy3d.js?v=0.99.115'; /* v0.5.x 적 · 보스 전용 모델 (없으면 아래 예전 모델) */
+import { makeHero, setWeapon, tailWag, HERO_SCALE } from './hero.js?v=0.99.115';
+import { mkBag, mkItem, autoAdd, bagValue, bagWeight, bagKeys, remove } from './inv.js?v=0.99.115';
+import { sfx, ambience } from './audio.js?v=0.99.115';
+import { petInit, petTick } from './pet_raid.js?v=0.99.115'; /* M5-C 판 안 반려 */
+import { swing, zap, armsTick, ammoMul, waterMul, flarePools, lob, shotSig, fireFeel, hitFeel, hitSig, statusTick, onGunHit, anchorPull, ricochet, swarmFire } from './arms.js?v=0.99.115'; /* M3-A 무기 10 · 탄약 3 · v0.6.1 손맛 · M5-C 무기 19 */
+import { AI, facOf } from './ai.js?v=0.99.115'; /* M3-B 진영 · 엄폐 · 무리 · M4-A 2단계 */
+import { populate, chiefRoll } from './threat.js?v=0.99.115'; /* M4-A 위협 곡선 */
+import { abyssEnemy } from './abyss.js?v=0.99.115'; /* M5-B 깊은 물 */
+import { FOE, PRIM, foeBody, foeAttack, foeTick, foeKill } from './foes.js?v=0.99.115'; /* M4-A 새 적 5 */
+import { chiefStart, chiefTick, chiefWind, chiefAttack, chiefDown, chiefDispose } from './chief.js?v=0.99.115'; /* M4-A 검은 닻 두목 */
+import { BIG_HIT, TELE_MIN, AI2 } from './data/enemies.js?v=0.99.115';
+import { labStart, labExitDeco, labAttack, labWind, motherWind, labLook, LAB_KIND } from './lab.js?v=0.99.115'; /* M4-B 심해 연구소 */
+import { gateStart, gateWind, gateAttack, GATE_KIND } from './gate.js?v=0.99.115'; /* M5-A 6장 대수문 꼭대기 · 최종 보스 파수 */
+import { wxStart } from './weather.js?v=0.99.115'; /* M4-B 공통 판 상태 5 */
+import { rimify, rimHit } from './rim.js?v=0.99.115'; /* v0.7.1 검수 M4 Top 1 · 3 진영 색 림 빛 · 큰 적 맞음 틴트 */
+import { WEATHER, condFor, wxFor, mergeWx, forecast } from './data/weather.js?v=0.99.115';
+import { HitNums } from './nums.js?v=0.99.115'; /* 피해 숫자 합치기 · 막힘 방패 (검수 M3 Top 6) */
+import { factoryStart, factoryPlayer, factoryTick, startRide, callCrane, exitDeco, factoryLook, smelterWind, smelterAttack, clearRain } from './factory.js?v=0.99.115'; /* M3-B 가라앉은 공장 */
+import { hazard } from './a11y.js?v=0.99.115'; /* M6-C 색약 보조: 위험 예고 빗금 */
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const tmp = V(), tmp2 = V(), tmp3 = V();
@@ -210,7 +210,7 @@ export class Raid {
   /* 매 프레임 빛 세기: 번개 · 정전(터널 = 붉은 비상등) · 선장의 등불 끄기 */
   updateLook(dt) {
     const lt = this.lights, b = this.lookBase; if (!lt || !b) return; const sc = this.scene;
-    const darkK = this.dark > 0 ? (DUCK.on ? (this.map === 'tunnel' ? TUNNEL_DARK.light : 0.72) : this.map === 'tunnel' ? 0.55 : 0.6) : 1; /* 덕코프 방식: 정전도 형태는 보이게 (긴장은 색 · 밝기로) · 터널은 11-29 덜 어둡게(look_duck TUNNEL_DARK) */ const bolt = this.flash > 0 ? 3.2 * (this.flash / 0.25) : 0;
+    const darkK = this.dark > 0 ? (DUCK.on ? 0.72 : this.map === 'tunnel' ? 0.55 : 0.6) : 1; /* 시안용: 정전도 형태는 보이게 (긴장은 색 · 밝기로) */ const bolt = this.flash > 0 ? 3.2 * (this.flash / 0.25) : 0;
     const lift = this.dark > 0 || (this.night || 0) >= 0.5 ? 1 : (this.liftK || 1); /* v0.7.1 검수 M4 Top 3 */
     lt.hemi.intensity = b.hemi[0] * darkK * lift * (this.douse > 0 ? 0.55 : 1) + bolt; lt.sun.intensity = b.sun[0] * darkK * lift + bolt * 0.6;
     if (this.map === 'tunnel' || this.map === 'factory' || this.map === 'lab') lt.hemi.color.setHex(this.dark > 0 ? 0xc87a70 : b.hemi[1]);

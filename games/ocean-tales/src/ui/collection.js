@@ -1,9 +1,9 @@
 // 바다 친구 도감 · 업적 팝업 (지도에서 연다)
-import { W, H, TXT } from '../config.js?v=0.99.114';
-import { t } from '../i18n.js?v=0.99.114';
-import { audio } from '../audio.js?v=0.99.114';
-import { popup, button } from './widgets.js?v=0.99.114';
-import { DEX, DEX_COINS, ACH, stat, dexLevel, dexClaimed, claimDex, achDone, achClaimed, claimAch } from '../progress.js?v=0.99.114';
+import { W, H, TXT } from '../config.js?v=0.99.115';
+import { t } from '../i18n.js?v=0.99.115';
+import { audio } from '../audio.js?v=0.99.115';
+import { popup, button } from './widgets.js?v=0.99.115';
+import { DEX, DEX_COINS, ACH, stat, dexLevel, dexClaimed, claimDex, achDone, achClaimed, claimAch } from '../progress.js?v=0.99.115';
 
 const fit = (img, size) => img.setScale(Math.min(size / img.width, size / img.height));
 

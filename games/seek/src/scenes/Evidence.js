@@ -1,18 +1,18 @@
 // 증거 대조 (Easybrain Differences 식): 위아래 두 사진 · 다른 곳 찾기 · 하트 3 · 시간 제한 없음
 // 찾을 때마다 서윤의 한 줄 추리가 뜸 · 하트를 다 잃으면 부드럽게 다시
-import { W, H } from '../config.js?v=0.99.114';
-import { T, C, btn, iconBtn, popup, toast } from '../ui.js?v=0.99.114';
-import { audio } from '../audio.js?v=0.99.114';
-import { goPrev } from '../nav.js?v=0.99.114';
-import { load, save } from '../save.js?v=0.99.114';
-import { Viewer } from '../viewer.js?v=0.99.114';
-import { EPISODES, epNo } from '../episodes.js?v=0.99.114';
-import { starOnce } from '../cafe/state.js?v=0.99.114';
-import { advance, passed, stepOf, replayResult } from '../replay.js?v=0.99.114';
-import { HINT_COST, oadOn, roundEnd } from '../bm.js?v=0.99.114';
-import { hintOffer, continueOffer, giftOffer } from '../bmui.js?v=0.99.114';
-import { noteEvidence, helpCheck, helpShown } from '../help.js?v=0.99.114';
-import { hero } from '../episodes.js?v=0.99.114';
+import { W, H } from '../config.js?v=0.99.115';
+import { T, C, btn, iconBtn, popup, toast } from '../ui.js?v=0.99.115';
+import { audio } from '../audio.js?v=0.99.115';
+import { goPrev } from '../nav.js?v=0.99.115';
+import { load, save } from '../save.js?v=0.99.115';
+import { Viewer } from '../viewer.js?v=0.99.115';
+import { EPISODES, epNo } from '../episodes.js?v=0.99.115';
+import { starOnce } from '../cafe/state.js?v=0.99.115';
+import { advance, passed, stepOf, replayResult } from '../replay.js?v=0.99.115';
+import { HINT_COST, oadOn, roundEnd } from '../bm.js?v=0.99.115';
+import { hintOffer, continueOffer, giftOffer } from '../bmui.js?v=0.99.115';
+import { noteEvidence, helpCheck, helpShown } from '../help.js?v=0.99.115';
+import { hero } from '../episodes.js?v=0.99.115';
 
 // 하트 이어하기는 '아깝다' 순간만: 절반 이상 찾음 · 15초 넘게 · 처음 3판 지난 뒤 · 판당 최대 2번(🪙20 → 🪙40) · 응원 선물 판 X
 const HOPE = { ratio: 0.5, minT: 15, firstRuns: 3, max: 2 };
