@@ -1,10 +1,10 @@
-import { W, H, TXT, VERSION } from '../config.js?v=0.99.116';
-import { t } from '../i18n.js?v=0.99.116';
-import { audio } from '../audio.js?v=0.99.116';
-import { load } from '../save.js?v=0.99.116';
-import { button, iconButton, popup, toast, enableGlow } from '../ui/widgets.js?v=0.99.116';
-import { settingsPopup } from './Map.js?v=0.99.116';
-import { inOAD, toOAD } from '../oad.js?v=0.99.116';
+import { W, H, TXT, VERSION } from '../config.js?v=0.99.117';
+import { t } from '../i18n.js?v=0.99.117';
+import { audio } from '../audio.js?v=0.99.117';
+import { load } from '../save.js?v=0.99.117';
+import { button, iconButton, popup, toast, enableGlow } from '../ui/widgets.js?v=0.99.117';
+import { settingsPopup } from './Map.js?v=0.99.117';
+import { inOAD, toOAD } from '../oad.js?v=0.99.117';
 
 export class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }

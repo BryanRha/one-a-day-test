@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head><!--oad:test--><script>/* 테스트 환경: localStorage 키 앞에 test: 를 붙여 서비스와 분리 */(function(){var P='test:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k=S.key;if(S.__t)return;S.__t=1;
+S.getItem=function(x){return g.call(this,P+x)};S.setItem=function(x,v){return s.call(this,P+x,v)};S.removeItem=function(x){return r.call(this,P+x)};
+S.key=function(i){var a=[];for(var j=0;j<this.length;j++){var y=k.call(this,j);if(y&&y.indexOf(P)===0)a.push(y.slice(P.length))}return a[i]===undefined?null:a[i]};
+S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&y.indexOf(P)===0)r.call(this,y)}};})();</script><!--/oad:test--><!--oad:env--><script>window.OAD_ENV='test'</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0a1f">
+<title>One A Day — 매일 자정, 새 게임이 열려요</title>
+<meta name="description" content="게임 17종 · 오늘의 운세 · AI 웹소설 너랑. 설치 없이 웹에서 바로, 원스토어에서도 만나요.">
+<!-- 공유 미리보기 (카카오톡 · 문자 · SNS) — 주소는 실서버 기준 · 테스트 서버에서는 middleware 가 그 서버 주소로 바꿔 내 줌 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="One A Day">
+<meta property="og:title" content="One A Day — 매일 자정, 새 게임이 열려요">
+<meta property="og:description" content="게임 17종 · 오늘의 운세 · AI 웹소설 너랑. 설치 없이 웹에서 바로, 원스토어에서도 만나요.">
+<meta property="og:url" content="https://oneaday.kr/store">
+<meta property="og:image" content="https://oneaday.kr/store/og.jpg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="578">
+<meta property="og:image:alt" content="One A Day — 매일 자정, 새 게임이 열려요">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://oneaday.kr/store/og.jpg">
+<link rel="icon" href="/icons/icon_192.png">
+<link rel="apple-touch-icon" href="/icons/icon_192.png">
+<style>
+@font-face{font-family:Jua;src:url(/fonts/Jua-Regular.ttf) format('truetype');font-display:swap}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:#fff;background:#0d0a1f radial-gradient(120% 80% at 80% 10%,#3b2a78 0%,#1a1238 45%,#0d0a1f 80%) no-repeat;font:16px/1.55 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 12% 14%,#fff9,transparent),radial-gradient(1px 1px at 30% 52%,#fff7,transparent),radial-gradient(1.5px 1.5px at 72% 8%,#ffd56baa,transparent),radial-gradient(1px 1px at 8% 82%,#fff6,transparent),radial-gradient(1.2px 1.2px at 88% 40%,#fff8,transparent),radial-gradient(1px 1px at 56% 30%,#fff6,transparent)}
+main{position:relative;max-width:440px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom))}
+.logo{font:30px Jua,sans-serif;color:#ffd56b;letter-spacing:.3px}
+h1{margin:14px 0 0;font-size:36px;font-weight:800;line-height:1.2;letter-spacing:-1px}
+h1 b{color:#ffd56b}
+.sub{margin:12px 0 0;font-size:17px;color:#d9cff7;font-weight:600}
+.tags{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.tags span{padding:5px 12px;border-radius:99px;border:1.5px solid #f3c65b88;color:#f3c65b;font-size:14px;font-weight:700}
+.acts{margin:26px 0 0;display:grid;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:0 18px;border-radius:16px;font-weight:700;font-size:18px;line-height:1.2;text-decoration:none;color:#2a1a00;background:linear-gradient(135deg,#ffe27a,#f3b53a);box-shadow:0 8px 22px rgba(243,181,58,.28)}
+.btn.os{color:#fff;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.22);box-shadow:none}
+.btn:active{transform:scale(.98)}
+.note{margin:8px 2px 0;font-size:13px;color:#b9aee0;line-height:1.6}
+.note a{color:#ffd56b}
+.st{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:rgba(255,213,107,.1);color:#ffe9a8;font-size:14px}
+.games{margin:34px 0 0}
+.games h2{margin:0 0 12px;font-size:15px;color:#b9aee0;font-weight:700}
+.wall{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.wall figure{margin:0}
+.wall img{display:block;width:100%;height:auto;aspect-ratio:600/315;object-fit:cover;border-radius:14px;background:#221a4a;box-shadow:0 8px 22px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.1)}
+.wall figcaption{margin:6px 2px 0;font-size:13px;font-weight:700;color:#f0ebff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wall figcaption i{font-style:normal;color:#9a90c4;font-weight:600;margin-left:4px}
+footer{margin:34px 0 0;font-size:12px;color:#8a80b4;text-align:center}
+footer a{color:#b9aee0;text-decoration:none;margin:0 6px}
+[hidden]{display:none!important}
+#dbg{margin:22px 0 0;padding:14px;border-radius:14px;background:#221a4a;border:1px dashed #ffd56b88}
+#dbg h2{margin:0 0 4px;font-size:16px;color:#ffd56b}
+#dbg p{margin:0 0 10px;font-size:13px;color:#d9cff7}
+#dbg a{display:block;margin:8px 0 0;padding:12px 14px;border-radius:12px;background:#352a6e;color:#fff;text-decoration:none;font-weight:700;font-size:15px}
+#dbg a small{display:block;font-weight:400;font-size:11px;color:#b9aee0;word-break:break-all}
+#dbg ol{margin:12px 0 0;padding-left:20px;font-size:13px;color:#ffe9a8}
+@media (min-width:860px){
+  main{max-width:1040px;display:grid;grid-template-columns:420px 1fr;gap:56px;align-items:center;min-height:100vh;padding-top:40px}
+  h1{font-size:46px}
+  .games{margin:0}
+  .wall{grid-template-columns:repeat(3,1fr)}
+  footer{grid-column:1/-1;margin-top:0}
+}
+</style>
+</head>
+<body>
+<!-- 원어데이 공유 주소 /store (2026-11-29 대표: 원스토어 공유가 원스토어 메인으로만 감 → 우리 주소로 공유)
+     안드로이드 브라우저: 원스토어 앱 상세를 한 번 열어 봄 → 안 열리면 이 소개 화면 · 아이폰 · PC · 앱 안 브라우저: 바로 이 화면 · ?debug=1: 대표 폰 시험 단추 -->
+<main>
+  <section>
+    <div class="logo">🌙 One A Day</div>
+    <h1>매일 자정,<br><b>새 게임</b>이 열려요</h1>
+    <p class="sub">오늘의 운세와 AI 웹소설까지, 하루에 하나씩</p>
+    <div class="tags"><span id="nGames">게임 17종</span><span>점방 운세</span><span>너랑 웹소설</span></div>
+    <div class="acts">
+      <a class="btn" id="web" href="https://oneaday.kr/">웹에서 바로 하기</a>
+      <a class="btn os" id="get" href="#" hidden>원스토어에서 받기</a>
+    </div>
+    <p class="note" id="osNote" hidden>원스토어 앱이 없다면 <a id="osInstall" href="https://m.onestore.co.kr/" rel="noopener">원스토어를 먼저 설치</a>한 뒤, 원스토어에서 <b>One A Day</b>를 찾아 주세요.</p>
+    <p class="st" id="st" hidden></p>
+    <div id="dbg" hidden></div>
+  </section>
+  <section class="games">
+    <h2>지금 할 수 있는 게임</h2>
+    <div class="wall" id="wall"></div>
+  </section>
+  <footer><a href="/terms/">이용약관</a>·<a href="/privacy/">개인정보 처리방침</a><br>© 주식회사 에스디인터랙티브</footer>
+</main>
+<script type="module" src="/store/store.js"></script>
+</body>
+</html>
