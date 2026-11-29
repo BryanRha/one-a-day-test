@@ -1,9 +1,9 @@
 // 로딩: manifest 의 그림·이펙트·효과음 + 도로 텍스처(구역별)를 코드로 생성
-import { W, H } from '../config.js?v=0.99.121';
-import { SFX } from '../audio.js?v=0.99.121';
-import { makeTextures } from '../fx.js?v=0.99.121';
-import { makeIcons } from '../icons.js?v=0.99.121';
-import { ROAD_X } from '../core/race.js?v=0.99.121';
+import { W, H } from '../config.js?v=0.99.122';
+import { SFX } from '../audio.js?v=0.99.122';
+import { makeTextures } from '../fx.js?v=0.99.122';
+import { makeIcons } from '../icons.js?v=0.99.122';
+import { ROAD_X } from '../core/race.js?v=0.99.122';
 
 // 구역: 아스팔트 색 · 갓길 색 · 연석 무늬 두 색
 export const ZONES = [

@@ -42,10 +42,10 @@ function backUrl(extra) {
   return u.toString();
 }
 export const LINKS = {
-  scheme: `onestore://common/oneplay/webgame/detail/${PID}`,
-  intent: (pkg, back) => `intent://common/oneplay/webgame/detail/${PID}#Intent;scheme=onestore;${pkg ? `package=${pkg};` : ''}${back ? `S.browser_fallback_url=${encodeURIComponent(back)};` : ''}end`,
+  scheme: `onestore://common/oneplay/webgame/detail/${PID}?refType=2&callerType=8`,   /* 원스토어 중계 페이지(urlMapping)가 앱에 넘기는 값 그대로 — 값이 없으면 앱이 메인으로 감(11-29 대표 폰) */
+  intent: (pkg, back) => `intent://common/oneplay/webgame/detail/${PID}?refType=2&callerType=8#Intent;scheme=onestore;${pkg ? `package=${pkg};` : ''}${back ? `S.browser_fallback_url=${encodeURIComponent(back)};` : ''}end`,
   short: `https://onesto.re/oneplay/${PID}`,
-  search: 'https://onesto.re/oneplay/0001013449',   /* 11-29 대표 폰: 검색 주소는 %20 을 그대로 검색해 결과 없음 → 설치한 뒤에는 짧은 주소가 상품 상세로 바로 감 */
+  search: `onestore://common/oneplay/webgame/detail/${PID}?refType=2&callerType=8`,   /* 11-29 대표 폰: 검색 주소는 %20 을 그대로 검색해 결과 없음 → 설치한 뒤에는 짧은 주소가 상품 상세로 바로 감 */
 };
 
 /* ── 기록 (track.js 와 같은 받는 곳 · 같은 기기 번호 — 다만 앱 열기(open)로 세지 않게 따로 보냄) ── */
@@ -100,7 +100,7 @@ const OPENING = '원스토어 앱을 여는 중이에요…', NOAPP = '이 폰�
 /* 안드로이드: 주 단추 「원스토어에서 열기」 = 원스토어 앱 상세 (앱 없으면 ?fb=1&no=1 로 돌아옴) */
 function android() {
   $('andAct').hidden = false;
-  const a = $('get'); a.href = LINKS.short;   /* 11-29 대표 폰: 상품 상세까지 가는 건 짧은 주소뿐(원스토어 중계 페이지가 앱에 필요한 값을 붙여 줌) · 앱 없으면 원스토어 설치 안내 */
+  const a = $('get'); a.href = LINKS.intent('', backUrl({ no: '1' }));   /* 앱 직접(중계 페이지와 같은 값) · 앱 없으면 ?fb=1 로 돌아와 설치 안내 — 예전 메모: 11-29 대표 폰: 상품 상세까지 가는 건 짧은 주소뿐(원스토어 중계 페이지가 앱에 필요한 값을 붙여 줌) · 앱 없으면 원스토어 설치 안내 */
   a.addEventListener('click', () => {
     ev('get'); say(OPENING);
     watch((ok, ms) => { ev(ok ? 'opened' : 'stay', { how: 'get', ms }); if (ok) say(''); else noApp(STAY); });
@@ -138,7 +138,7 @@ function autoTry() {
   try { if (sessionStorage.getItem('oad_sl_try')) return false; sessionStorage.setItem('oad_sl_try', '1'); } catch { /* 저장 불가면 한 번만 시도되는 것과 같음 */ }
   ev('auto'); say(OPENING);
   watch((ok, ms) => { ev(ok ? 'opened' : 'stay', { how: 'auto', ms }); if (ok) say(''); else noApp(STAY); });
-  go(LINKS.short);
+  go(LINKS.intent('', backUrl()));   /* 짧은 주소는 원스토어 서버가 인앱 브라우저 · 일부 브라우저에서 설치 안내만 보여 줌(11-29 대표 폰) → 앱을 직접 부름 */
   return true;
 }
 
