@@ -1,23 +1,24 @@
 // 화면(DOM): 은신처(시설 · 무기 · 장비 · 창고 · 의뢰 탭) · 출격 준비 · 전투 HUD · 가방(끌어 놓기 · 회전) · 뒤지기 · 결과
-import { DUCK, duckVeil, initVeil2, pickTargets } from './look_duck.js?v=0.99.115'; /* 시안용 ?look=duck */
-import * as WXUI from './ui_wx.js?v=0.99.115'; /* M4-B 판 상태 5 · 맵 장비 */
-import { ITEMS, MATS, MAT_KEYS, FACILITIES, FAC_KEYS, WEAPONS, WEAPON_KEYS, MODS, MOD_KEYS, GEAR, CRAFTS, MEALS, QUESTS, ENEMIES, ZONES, RAID, EXITS, DAILY_SORTIES, VERSION, CATS, MARKET, MAPS, MAP_KEYS, CONDS, AMMO, CHARMS, ACHIEVEMENTS } from './data.js?v=0.99.115';
-import { S, save, rollDay } from './save.js?v=0.99.115';
-import * as E from './econ.js?v=0.99.115';
-import { A } from './assets.js?v=0.99.115';
-import { dims, fits, remove, bagValue, bagWeight, mkBag, mkItem, autoAdd } from './inv.js?v=0.99.115';
-import { sfx, unlock, soundLabel, cycleSound } from './audio.js?v=0.99.115';
-import { Wardrobe } from './wardrobe.js?v=0.99.115';
-import { grantEarned, COS } from './look.js?v=0.99.115';
-import * as BM from './bmflow.js?v=0.99.115';
-import { frac } from './chips.js?v=0.99.115'; /* '가진 / 필요' 공통 (검수 M3 Top 2) */
-import * as GL from './goal.js?v=0.99.115'; /* 가까운 목표 — 시설 탭 · 출격 준비 · 결과 '다음엔?' 한 곳 (v0.6.1) */
-import * as TU from './threat_ui.js?v=0.99.115'; /* M4-A 오늘 위협 · 주간 변주 */
-import * as M5 from './ui_m5b.js?v=0.99.115'; /* M5-B 도전 탭(주간 도전 · 깊은 물 · 업적) · 알림 · 칭호 */
-import * as G from './ui_grow.js?v=0.99.115'; /* M3-A 시설 카드 · 무기대 · 장비 · 상인 · 업적 · 난이도 */
-import * as M5C from './ui_m5c.js?v=0.99.115'; /* M5-C 반려 · 단련 */
-import { V } from './view.js?v=0.99.115'; /* 판 크기 (PC 가운데 판 · QA 시트 1 · 5번) */
-import { inOAD, exitToOAD, pushBack } from './oad.js?v=0.99.115';
+import { DUCK, duckVeil, initVeil2, pickTargets } from './look_duck.js?v=0.99.116'; /* 덕코프 방식 = 기본 (예전 모습 ?look=old) */
+import { fsK } from './a11y.js?v=0.99.116'; /* 11-29 이름표 폭: 글자 크기 설정 */
+import * as WXUI from './ui_wx.js?v=0.99.116'; /* M4-B 판 상태 5 · 맵 장비 */
+import { ITEMS, MATS, MAT_KEYS, FACILITIES, FAC_KEYS, WEAPONS, WEAPON_KEYS, MODS, MOD_KEYS, GEAR, CRAFTS, MEALS, QUESTS, ENEMIES, ZONES, RAID, EXITS, DAILY_SORTIES, VERSION, CATS, MARKET, MAPS, MAP_KEYS, CONDS, AMMO, CHARMS, ACHIEVEMENTS } from './data.js?v=0.99.116';
+import { S, save, rollDay } from './save.js?v=0.99.116';
+import * as E from './econ.js?v=0.99.116';
+import { A } from './assets.js?v=0.99.116';
+import { dims, fits, remove, bagValue, bagWeight, mkBag, mkItem, autoAdd } from './inv.js?v=0.99.116';
+import { sfx, unlock, soundLabel, cycleSound } from './audio.js?v=0.99.116';
+import { Wardrobe } from './wardrobe.js?v=0.99.116';
+import { grantEarned, COS } from './look.js?v=0.99.116';
+import * as BM from './bmflow.js?v=0.99.116';
+import { frac } from './chips.js?v=0.99.116'; /* '가진 / 필요' 공통 (검수 M3 Top 2) */
+import * as GL from './goal.js?v=0.99.116'; /* 가까운 목표 — 시설 탭 · 출격 준비 · 결과 '다음엔?' 한 곳 (v0.6.1) */
+import * as TU from './threat_ui.js?v=0.99.116'; /* M4-A 오늘 위협 · 주간 변주 */
+import * as M5 from './ui_m5b.js?v=0.99.116'; /* M5-B 도전 탭(주간 도전 · 깊은 물 · 업적) · 알림 · 칭호 */
+import * as G from './ui_grow.js?v=0.99.116'; /* M3-A 시설 카드 · 무기대 · 장비 · 상인 · 업적 · 난이도 */
+import * as M5C from './ui_m5c.js?v=0.99.116'; /* M5-C 반려 · 단련 */
+import { V } from './view.js?v=0.99.116'; /* 판 크기 (PC 가운데 판 · QA 시트 1 · 5번) */
+import { inOAD, exitToOAD, pushBack } from './oad.js?v=0.99.116';
 
 const $ = (s, r = document) => r.querySelector(s);
 /* 조작표 (v0.9.1 · QA 시트 4번): [하는 일, 화면(손가락 · 마우스), 키보드] — bindStick 의 키와 같아야 함 (tools/qa1116_check.mjs 가 맞춰 봄) */
@@ -401,7 +402,8 @@ export class UI {
     }
   }
   /* M5-C 라벨 글자 폭(px) — .arr span 과 같은 글꼴로 재고 기억 */
-  labW(t) { const c = this._lw ||= { m: new Map(), x: document.createElement('canvas').getContext('2d') }; let w = c.m.get(t); if (w == null) { c.x.font = `700 12px ${getComputedStyle(document.body).fontFamily}`; w = Math.ceil(c.x.measureText(t).width) + 2; if (c.m.size > 200) c.m.clear(); c.m.set(t, w); } return w; }
+  /*   11-29: 글자 크기 설정(--fs) · 덕코프 급할 때 큰 표시(.arr.crisis 900 15px)도 같은 글꼴로 잼 — 전엔 늘 12px 로 재서 '크게'·급할 때 오른쪽 끝 글자가 잘림 */
+  labW(t, big = false) { const c = this._lw ||= { m: new Map(), x: document.createElement('canvas').getContext('2d'), ff: getComputedStyle(document.body).fontFamily }; const k = fsK(), key = (big ? 'B' : 'n') + k + t; let w = c.m.get(key); if (w == null) { c.x.font = `${big ? 900 : 700} ${(big ? 15 : 12) * k}px ${c.ff}`; w = Math.ceil(c.x.measureText(t).width) + 4; if (c.m.size > 200) c.m.clear(); c.m.set(key, w); } return w; }
   /* 화면 밖 목표 방향: 출구(조건) · 내 가방 · 발전기 · 금고실 · 몽이가 찾은 상자 */
   drawArrows(R) {
     const box = $('#arrows'); const cam = this.app.camera; const W = V.w, H = V.h; const out = [];
@@ -410,7 +412,7 @@ export class UI {
     for (const c of R.containers) if (c.corpse && !c.searched) targets.push({ p: c.pos, t: '내 가방', c: 'co' });
     const gp = R.gen.pos; const lost = R.elapsed > RAID.earlyClose - 30 && !R.power;
     if (!R.power && (R.L.hints || lost || R.zone >= 2)) targets.push({ raw: gp, t: '발전기', c: lost ? 'gen hot' : 'gen' });
-    if (R.L.hints && !R.vaultOpened) { const v = R.P.rooms.find(r => r.id === R.P.vault); targets.push({ raw: { x: v.x0 + RS2, z: v.z0 + RS2 }, t: '금고실', c: 'co' }); }
+    if (R.L.hints && !R.vaultOpened) { const v = R.P.rooms.find(r => r.id === R.P.vault); if (v) targets.push({ raw: { x: v.x0 + RS2, z: v.z0 + RS2 }, t: '금고실', c: 'co' }); }
     for (const m of R.mods || []) m.marks?.(targets); /* M6-C 판 중 사건 자리 (happen.js) */
     this.app.story?.raid?.marks?.(targets); /* v0.9.1 첫 판 길잡이: 다음에 뒤질 상자 (story_raid.js) */
     if (R.L.pet?.sniff) { let best = null, bd = 30; for (const c of R.containers) { if (c.searched || (c.best || 0) < 70) continue; const d = c.pos.distanceTo(R.pl.pos); if (d < bd) { bd = d; best = c; } } if (best) targets.push({ p: best.pos, t: '몽이: 여기 좋은 냄새!', c: 'pet' }); }
@@ -429,14 +431,14 @@ export class UI {
       for (const r of blocks) if (x + 62 > r.left && x - 62 < r.right && y + 24 > r.top && y - 20 < r.bottom) y = r.bottom + 22;
       for (let k2 = 0; k2 < 4 && placed.some(p => Math.abs(p[0] - x) < 112 && Math.abs(p[1] - y) < 34); k2++) y += y < H / 2 ? 36 : -36; /* 라벨끼리도 안 겹치게 */
       y = Math.min(y, yMax); placed.push([x, y]);
-      const lab = `${low ? '' : tg.t + ' '}${d}m`; const tw = Math.min(120, this.labW(lab)); const sx = Math.round(Math.min(0, W - 6 - tw / 2 - x) + Math.max(0, 6 + tw / 2 - x)); /* M5-C: 가장자리 라벨은 글자 폭만큼 화면 안쪽으로 (375 폭 '비상 잠수정 23m' 잘림) — 화살표는 제자리 */
-      out.push(`<div class="arr ${tg.c}${low ? ' low' : ''}" style="transform:translate(${x | 0}px,${y | 0}px)"><i style="transform:rotate(${ang.toFixed(2)}rad)"></i><span${sx ? ` style="transform:translateX(${sx}px)"` : ''}>${lab}</span></div>`);
+      const lab = `${low ? '' : tg.t + ' '}${d}m`; const big = tg.c.includes('crisis'); const tw = Math.min(big ? 160 : 120, this.labW(lab, big)); const sx = Math.round(Math.min(0, W - 6 - tw / 2 - x) + Math.max(0, 6 + tw / 2 - x)); /* M5-C: 가장자리 라벨은 글자 폭만큼 화면 안쪽으로 (375 폭 '비상 잠수정 23m' 잘림) — 화살표는 제자리 */
+      out.push(`<div class="arr ${tg.c}${low ? ' low' : ''}" style="transform:translate(${x | 0}px,${y | 0}px)"><i style="transform:rotate(${ang.toFixed(2)}rad)"><b></b></i><span${sx ? ` style="transform:translateX(${sx}px)"` : ''}>${lab}</span></div>`);
     }
     const s = out.join(''); if (s !== this._arr) { box.innerHTML = s; this._arr = s; }
   }
   /* 시야: 원뿔 + 발밑 원 밖은 어둡게 (화면 좌표) · 정전 때 더 어둡게 · 조명 Lv2 는 원뿔 밖 적을 점으로 */
   drawVeil(R, cam) {
-    if (DUCK.on) { initVeil2(this); return duckVeil(this, R, cam); } /* 시안용 ?look=duck */
+    if (DUCK.on) { initVeil2(this); return duckVeil(this, R, cam); } /* 덕코프 방식 = 기본 (예전 모습 ?look=old) */
     const c = this.veil, x = this.vx; const W = c.width, H = c.height; x.clearRect(0, 0, W, H);
     if (!R || !R.alive) return;
     const sc = W / V.w; const pl = R.pl; const p = pl.pos.clone(); p.y = 0.5; p.project(cam);
