@@ -2,7 +2,8 @@
 //   원스토어 웹게임 상품(One A Day · PID OH01013449)은 원스토어 웹 상세가 없음(onesto.re → m.onestore 오류 · 11-29 확인) → 공유는 이 주소로
 //   안드로이드 브라우저: 원스토어 앱 상세(onestore://common/product/<PID>)를 한 번 열어 봄 — 앱이 없으면 browser_fallback_url 로 ?fb=1 이 되어 돌아옴
 //     앱이 열리면 화면이 가려짐(visibilitychange) · 일정 시간 안에 안 가려지면 이 소개 화면 그대로
-//   아이폰 · PC · 카카오톡 같은 앱 안 브라우저: 자동으로 열지 않고 소개 화면만 (알 수 없는 주소를 열면 앱 안 브라우저가 오류 화면을 띄울 수 있음)
+//   같은 날 대표 "웹에서는 지금 결제가 안 됨 → 원스토어 실서버 버전으로 유도": 주 단추는 원스토어 하나 · 앱이 없으면 원스토어 설치 → 'One A Day' 검색 · 웹 플레이는 맨 아래 작은 글 링크
+//   카카오톡(안드로이드): 바깥 브라우저로 넘겨 같은 흐름 · 그 밖의 앱 안 브라우저: 자동으로 열지 않음(알 수 없는 주소를 열면 오류 화면이 뜰 수 있음) · 아이폰 · PC: 이 주소를 안드로이드 폰으로 보내라는 안내 + 주소 복사
 //   기록: events 'store_link' {what, os, br, src, med, cmp, ad, how, ok, ms} — 기기 번호(앱과 같은 oad_did · 없으면 이 창에서만 쓰는 임시 번호) 말고 개인정보 없음
 //   utm_* 는 「웹에서 바로 하기」 주소에 그대로 이어 붙임 → 앱의 open 기록이 운영실 광고 링크 추적과 같은 방식으로 셈 (utm_source 가 없으면 store)
 import { GAMES, PROD_LIVE } from '../catalog.js';
@@ -89,23 +90,54 @@ function wall() {
   $('nGames').textContent = `게임 ${PROD_LIVE.length}종`;
 }
 
-function osButton() {
-  if (!env.android) return;   /* 원스토어는 안드로이드 전용 */
-  const a = $('get'); a.hidden = false; $('osNote').hidden = false;
-  a.href = LINKS.intent('', backUrl({ no: '1' }));
+/* 원스토어 앱이 없거나 안 열림 → 설치가 주 단추 · 설치 뒤 검색 단추 (열기 단추는 숨김 — 설치 뒤에는 검색이 상세까지 데려감) */
+function noApp(msg) {
+  $('andAct').hidden = true; $('noApp').hidden = false;
+  if (msg) say(msg);
+}
+const OPENING = '원스토어 앱을 여는 중이에요…', NOAPP = '이 폰에는 원스토어 앱이 없어요. 설치한 뒤 One A Day 를 찾아 주세요.', STAY = '원스토어 앱이 열리지 않았어요. 앱이 없다면 먼저 설치해 주세요.';
+
+/* 안드로이드: 주 단추 「원스토어에서 열기」 = 원스토어 앱 상세 (앱 없으면 ?fb=1&no=1 로 돌아옴) */
+function android() {
+  $('andAct').hidden = false;
+  const a = $('get'); a.href = LINKS.intent('', backUrl({ no: '1' }));
   a.addEventListener('click', () => {
-    ev('get'); say('원스토어 앱을 여는 중이에요…');
-    watch((ok, ms) => { ev(ok ? 'opened' : 'stay', { how: 'get', ms }); say(ok ? '' : '원스토어 앱이 열리지 않았어요. 원스토어를 설치한 뒤 다시 눌러 주세요.'); });
+    ev('get'); say(OPENING);
+    watch((ok, ms) => { ev(ok ? 'opened' : 'stay', { how: 'get', ms }); if (ok) say(''); else noApp(STAY); });
   });
-  $('osInstall').addEventListener('click', () => ev('install'));
+  $('install').addEventListener('click', () => ev('install'));
+  const sr = $('search'); sr.href = LINKS.search;
+  sr.addEventListener('click', () => { ev('search'); watch((ok, ms) => ev(ok ? 'opened' : 'stay', { how: 'search', ms })); });
+  /* 카카오톡: 바깥 브라우저(크롬 등)로 넘겨 같은 흐름 — 들어오자마자 한 번 · 못 넘어가면 단추 */
+  if (env.kakao) {
+    $('kakaoAct').hidden = false;
+    const out = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+    const ob = $('outBtn'); ob.href = out; ob.addEventListener('click', () => ev('out', { how: 'btn' }));
+    let first = true; try { first = !sessionStorage.getItem('oad_sl_out'); sessionStorage.setItem('oad_sl_out', '1'); } catch { /* */ }
+    if (first && !DEBUG) { ev('out', { how: 'auto' }); setTimeout(() => go(out), 300); }
+  }
+}
+
+/* 아이폰 · PC: 원스토어는 안드로이드 전용 → 이 주소를 안드로이드 폰으로 */
+function far() {
+  $('farAct').hidden = false;
+  const u = new URL(location.href); u.hash = ''; ['fb', 'no', 'debug'].forEach(k => u.searchParams.delete(k));
+  const share = u.origin + '/store' + (u.search || '');
+  $('copy').addEventListener('click', async () => {
+    ev('copy');
+    let done = false;
+    try { await navigator.clipboard.writeText(share); done = true; } catch { /* 아래 */ }
+    if (!done) { try { const t = document.createElement('textarea'); t.value = share; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); done = document.execCommand('copy'); t.remove(); } catch { /* */ } }
+    say(done ? '주소를 복사했어요. 안드로이드 폰의 카카오톡이나 문자로 보내 열어 주세요.' : '복사가 막혀 있어요. 주소: ' + share);
+  });
 }
 
 /* 안드로이드 바깥 브라우저: 들어오자마자 한 번 열어 봄 (같은 창에서 두 번 하지 않음 · 앱이 없어 돌아온 fb=1 이면 안 함) */
 function autoTry() {
   if (!env.android || env.inapp || DEBUG || FB) return false;
   try { if (sessionStorage.getItem('oad_sl_try')) return false; sessionStorage.setItem('oad_sl_try', '1'); } catch { /* 저장 불가면 한 번만 시도되는 것과 같음 */ }
-  ev('auto'); say('원스토어 앱을 여는 중이에요…');
-  watch((ok, ms) => { ev(ok ? 'opened' : 'stay', { how: 'auto', ms }); say(ok ? '' : '원스토어 앱이 열리지 않았어요. 아래에서 웹으로 바로 하거나 원스토어에서 받아 보세요.'); });
+  ev('auto'); say(OPENING);
+  watch((ok, ms) => { ev(ok ? 'opened' : 'stay', { how: 'auto', ms }); if (ok) say(''); else noApp(STAY); });
   go(LINKS.intent('', backUrl()));
   return true;
 }
@@ -142,10 +174,11 @@ function debug() {
 
 function main() {
   wall();
-  const web = $('web'); web.href = webUrl();
+  /* 웹 플레이는 맨 아래 작은 글 링크만 (웹에서는 결제가 아직 안 됨 — 대표 11-29) */
+  const web = $('web'); web.href = webUrl(); web.textContent = env.mob ? '웹에서 먼저 둘러보기' : 'PC에서 먼저 둘러보기';
   web.addEventListener('click', () => ev('web'));
-  osButton();
-  if (FB) { say('이 폰에는 원스토어 앱이 없어요. 원스토어를 설치하거나, 웹에서 바로 해 보세요.'); ev('fb', { how: q.get('no') === '1' ? 'get' : DEBUG ? 'dbg' : 'auto' }); }
+  if (env.android) android(); else far();
+  if (FB && env.android) { noApp(NOAPP); ev('fb', { how: q.get('no') === '1' ? 'get' : DEBUG ? 'dbg' : 'auto' }); }
   ev('view', { mob: env.mob ? 1 : 0, w: innerWidth });
   if (DEBUG) debug(); else autoTry();
 }
