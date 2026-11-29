@@ -1,6 +1,6 @@
 // 원어데이 공유 주소 /store (2026-11-29 대표: "원스토어 상품 페이지 공유 → 받은 사람이 원스토어 메인으로 감 · 앱이 없으면 설치 안내만" → 우리 상품으로 오게)
 //   원스토어 웹게임 상품(One A Day · PID OH01013449)은 원스토어 웹 상세가 없음(onesto.re → m.onestore 오류 · 11-29 확인) → 공유는 이 주소로
-//   안드로이드 브라우저: 원스토어 앱 상세(onestore://common/product/<PID>)를 한 번 열어 봄 — 앱이 없으면 browser_fallback_url 로 ?fb=1 이 되어 돌아옴
+//   안드로이드 브라우저: 원스토어 앱 상세(onestore://common/oneplay/webgame/detail/<PID>)를 한 번 열어 봄 — 앱이 없으면 browser_fallback_url 로 ?fb=1 이 되어 돌아옴
 //     앱이 열리면 화면이 가려짐(visibilitychange) · 일정 시간 안에 안 가려지면 이 소개 화면 그대로
 //   같은 날 대표 "웹에서는 지금 결제가 안 됨 → 원스토어 실서버 버전으로 유도": 주 단추는 원스토어 하나 · 앱이 없으면 원스토어 설치 → 'One A Day' 검색 · 웹 플레이는 맨 아래 작은 글 링크
 //   카카오톡(안드로이드): 바깥 브라우저로 넘겨 같은 흐름 · 그 밖의 앱 안 브라우저: 자동으로 열지 않음(알 수 없는 주소를 열면 오류 화면이 뜰 수 있음) · 아이폰 · PC: 이 주소를 안드로이드 폰으로 보내라는 안내 + 주소 복사
@@ -8,7 +8,7 @@
 //   utm_* 는 「웹에서 바로 하기」 주소에 그대로 이어 붙임 → 앱의 open 기록이 운영실 광고 링크 추적과 같은 방식으로 셈 (utm_source 가 없으면 store)
 import { GAMES, PROD_LIVE } from '../catalog.js';
 
-export const PID = 'OH01013449';
+export const PID = '0001013449';   /* 원스토어 앱 안 웹게임 번호(콘솔 OH01013449 → 00…) · 11-29 대표 폰 공유 링크로 확인 */
 /* 원스토어 앱 패키지 (원스토어 연동규격 레퍼런스 · 국내): 통합 원스토어(옛 T store) · olleh마켓 · U+스토어 — 자동 시도는 패키지를 정하지 않음(어느 것이든 onestore:// 를 받는 앱) */
 export const PKG = { skt: 'com.skt.skaf.A000Z00040', kt: 'com.kt.olleh.storefront', lg: 'com.lguplus.appstore' };
 const WAIT = 2500;   /* 앱이 열리는지 기다리는 시간(ms) — 넘도록 화면이 그대로면 '안 열림' */
@@ -42,9 +42,9 @@ function backUrl(extra) {
   return u.toString();
 }
 export const LINKS = {
-  scheme: `onestore://common/product/${PID}`,
-  intent: (pkg, back) => `intent://common/product/${PID}#Intent;scheme=onestore;${pkg ? `package=${pkg};` : ''}${back ? `S.browser_fallback_url=${encodeURIComponent(back)};` : ''}end`,
-  short: `https://onesto.re/${PID}`,
+  scheme: `onestore://common/oneplay/webgame/detail/${PID}`,
+  intent: (pkg, back) => `intent://common/oneplay/webgame/detail/${PID}#Intent;scheme=onestore;${pkg ? `package=${pkg};` : ''}${back ? `S.browser_fallback_url=${encodeURIComponent(back)};` : ''}end`,
+  short: `https://onesto.re/oneplay/${PID}`,
   search: 'onestore://common/search/' + encodeURIComponent('One A Day'),
 };
 
