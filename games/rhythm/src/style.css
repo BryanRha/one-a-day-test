@@ -900,8 +900,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #play .sig .cells i:nth-child(1){height:4px}#play .sig .cells i:nth-child(2){height:5px}#play .sig .cells i:nth-child(3){height:6px}#play .sig .cells i:nth-child(4){height:7px}#play .sig .cells i:nth-child(5){height:8px}
 #play .sig .cells i:nth-child(6){height:9px}#play .sig .cells i:nth-child(7){height:10px}#play .sig .cells i:nth-child(8){height:11px}#play .sig .cells i:nth-child(9){height:12px}#play .sig .cells i:nth-child(10){height:12px}
 #play .sig .cells i.off{background:rgba(255,255,255,.26);box-shadow:none}
-#play .sig small{display:none;font-size:9px;font-weight:700;color:var(--lav)}
-#play .sig.prot small{display:inline}
 #play .sig.low{border-color:rgba(255,156,138,.65);box-shadow:0 0 12px rgba(255,156,138,.35)}
 #play .sig.low em{color:#ff9c8a}
 #play .sig.low .cells i:not(.off){background:linear-gradient(180deg,#ffd0c4,#ff9c8a);box-shadow:0 0 5px rgba(255,156,138,.7)}

@@ -2,20 +2,20 @@
 //   곡 이용(v0.5.4 · 대표 11-12): 열린 화(오늘까지)의 곡은 누구나 · 모든 난이도 · 몇 번이든 바로 시작 · 새 화는 하루 하나 · 놓친 화는 차례대로 따라잡기 (access.js)
 //   방송 목록: 열린 화마다 난이도 세 칸(기록 · 누르면 바로 시작) · ?dev=1 이면 10곡 전부 · ?day=7 이면 오늘 = 7화 (따라잡기 없이 그 화로 바로)
 //   뒤로가기 = 바로 전 단계 (원어데이 oad:back · CloseWatcher · PC Esc)
-import { A } from './audio.js?v=0.99.126';
-import { Play } from './play.js?v=0.99.126';
-import { SONGS, DAYS, PRACTICE, CHALLENGE, CASTS, PRAISE, CHEER, SEASON, GAME, ROSTER, CARDS, CHANNEL, FACE, AWK, CAST_CHEER, SIGNAL_TALK, FAIL_CHAT, FAIL_PRAISE, josa, joinStage } from './data.js?v=0.99.126';
-import { CONT_MIN, SHIELD, canContinue } from './signal.js?v=0.99.126';
-import { S, load, save, today, dayNo, dayRaw, record, pageIn, foil, nextOpen, dayKey, castLog, guidesFor, DEV, EP } from './save.js?v=0.99.126';
-import * as CH from './channel.js?v=0.99.126';
-import { isOpen, nextUp, behind, epKind } from './access.js?v=0.99.126';
-import { installBack, exitToOAD, inOAD, runBack } from './oad.js?v=0.99.126';
-import { bm } from './oad_bm.js?v=0.99.126';
-import { THEMES } from './themes.js?v=0.99.126';
+import { A } from './audio.js?v=0.99.127';
+import { Play } from './play.js?v=0.99.127';
+import { SONGS, DAYS, PRACTICE, CHALLENGE, CASTS, PRAISE, CHEER, SEASON, GAME, ROSTER, CARDS, CHANNEL, FACE, AWK, CAST_CHEER, SIGNAL_TALK, FAIL_CHAT, FAIL_PRAISE, josa, joinStage } from './data.js?v=0.99.127';
+import { CONT_MIN, SHIELD, EASY_PLAYS, EASY_DELAYS, canContinue } from './signal.js?v=0.99.127';
+import { S, load, save, today, dayNo, dayRaw, record, pageIn, foil, nextOpen, dayKey, castLog, guidesFor, DEV, EP } from './save.js?v=0.99.127';
+import * as CH from './channel.js?v=0.99.127';
+import { isOpen, nextUp, behind, epKind } from './access.js?v=0.99.127';
+import { installBack, exitToOAD, inOAD, runBack } from './oad.js?v=0.99.127';
+import { bm } from './oad_bm.js?v=0.99.127';
+import { THEMES } from './themes.js?v=0.99.127';
 
 const $ = s => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
-const VER = 'v0.8.0';   /* 게임 안 버전 표시 (설정 시트 맨 아래) */
+const VER = 'v0.8.1';   /* 게임 안 버전 표시 (설정 시트 맨 아래) */
 const DIFFS = [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -337,7 +337,7 @@ function go() {
     /* 안내 '봤음'은 READY 를 지난 뒤 저장 (안내 중에 나가면 다음 판에 다시 · 검수 C-1) */
     onReady: () => { if (Play.drill) { S.drill = true; S.guide = true; if (drill && drillSc) S.seen.sc = true; save(); trk('tutorial', { step: Play.drill.skipped ? 'skip' : 'done' }); } if (!guides.length) return; if (guides.includes('lane')) S.guide = true; for (const k of guides) S.seen[k] = true; save(); },
     onPause: () => pauseMenu(), onEnd: r => onResult(r),
-    /* 송출 신호 (v0.8): 설치 뒤 처음 3판은 보호(0 에서 멈춤) · 응원 선물이면 처음 MISS 3개 안 깎임 · 캐스트 한마디는 수습하는 캐스트 말투 */
+    /* 송출 신호 (v0.8): 설치 뒤 처음 3판은 송출 지연 2번(v0.8.1 · 실패는 있음) · 응원 선물이면 처음 MISS 3개 안 깎임 · 캐스트 한마디는 수습하는 캐스트 말투 */
     signal: sigOpt(), sigTalk: SIGNAL_TALK[gid || day.cast] || null, onFail: f => onFail(f), onSig: k => trk('signal', { k, song: song.id, diff: S.diff }),
   });
   /* 판 시작 기록 (v0.5.4): 곡 · 난이도 · 그 화의 자리(kind) · 그날 몇 번째 판(n) — 다시 하기가 자유로워진 뒤 하루 판 수 = v0.6 하루 상한 자료 */
@@ -479,7 +479,8 @@ function rkPaint(o) {
    이어하기(bm-policy 2 · 3 · 5장): 광고 한 번 또는 🪙continue → 둘째 🪙continue2 · 판당 2번 · 곡 50% 이상 · 설치 뒤 처음 3판 X · 연습곡 X · 상품이 서버에 없으면 숨김 */
 let fl = null, giftShield = 0;
 const reachCell = (sid, x) => { const v = ((S.reach || {})[sid] || {})[x]; return v ? `<span class="rc">${v}%</span>` : '—'; };
-function sigOpt() { const o = { protect: (S.plays | 0) < 3, shield: giftShield }; giftShield = 0; return o; }
+/* 설치 뒤 처음 3판: 송출 지연 2번 (v0.8.1 · 대표 11-30 — 옛 '보호(실패 없음)'는 손 놓아도 끝까지 가서 뺌 · 손 놓으면 반드시 끊김) */
+function sigOpt() { const o = { delays: (S.plays | 0) < EASY_PLAYS ? EASY_DELAYS : 1, shield: giftShield }; giftShield = 0; return o; }
 /* 클리어: 그 곡 · 난이도 연속 실패와 그 화 중단 수를 지움 */
 function failClear() { if (S.failRun) delete S.failRun[`${song.id}:${S.diff}`]; if (S.failEp && !day.practice) delete S.failEp[day.no]; }
 /* 연속 실패 응원 선물 (bm-policy 6장 · 단계형): 같은 곡 · 난이도 3연속 실패(각각 곡 절반 이상) → 다음 판 시작 때 · 하루 2번 · 거절 단추

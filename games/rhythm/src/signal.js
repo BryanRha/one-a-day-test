@@ -1,28 +1,32 @@
 // 송출 신호 (v0.8 · 스테이지 실패 판정 — 대표 11-29 「실패를 넣지 않았어」 · 시안 team/dev/tasks/261129-rhythm-fail/README.md 안 1 승인)
-//   신호 0~100: MISS 로 줄고 맞히면 참 → 0 이 되면 「송출 지연 3초」(판당 1번 · 그 사이 GOOD 이상 5번이면 40 으로 복구) → 못 살리면 그 자리에서 스테이지 실패
+//   신호 0~100: MISS 로 줄고 맞히면 참 → 0 이 되면 「송출 지연 3초」(판당 1번 · 설치 뒤 처음 3판은 2번 · 그 사이 GOOD 이상 5번이면 40 으로 복구) → 못 살리면 그 자리에서 스테이지 실패
 //   판정 결과만 읽음 → 판정 창 · 점수 · 등급 · 콤보 · 수습은 그대로 (engine.js 안 건드림 · 이번 주의 곡 서버 재계산과 무관)
 //   DOM 없음 → tools/test_logic.mjs · 시뮬(team/dev/tasks/261129-rhythm-fail/sim/fail_sim.mjs P1 과 같은 값)이 그대로 씀
+/* v0.8.1 값 (시뮬 team/dev/tasks/261130-rhythm-fix/sim/fail_sim2.mjs): MISS 를 키워 손 놓으면 곡 앞쪽에서 반드시 끊기게 · 회복도 같이 키워 자기 난이도 실패율은 그대로
+   손 놓음 실패 시각(30곡): 쉬움 9~19초 · 보통 8~16초 · 어려움 6~12초 / 자기 난이도 실패 평균: 처음 · 쉬움 0.9% · 보통 · 보통 0.2% · 잘함 · 어려움 1.2% */
 export const SIG = {
-  easy: { miss: 4, good: 0, great: 0.55, perfect: 1, sc: 6 },
-  normal: { miss: 4, good: 0, great: 0.55, perfect: 1, sc: 6 },
-  hard: { miss: 5, good: -1, great: 0.55, perfect: 1, sc: 6 },
+  easy: { miss: 10, good: 0, great: 1.3, perfect: 2.4, sc: 6 },
+  normal: { miss: 7, good: 0, great: 1.1, perfect: 2, sc: 6 },
+  hard: { miss: 7, good: -1, great: 1.1, perfect: 2, sc: 6 },
 };
 export const MAX = 100, LOW = 30;
 export const FEVER_UP = 1.5;                       /* 피버 중 PERFECT · GREAT 회복 배수 (벌보다 보너스) */
 export const DELAY = { sec: 3, back: 5, to: 40 };  /* 송출 지연: 초 · 복구에 필요한 맞힘 수 · 복구 값 */
+export const EASY_PLAYS = 3, EASY_DELAYS = 2;    /* 설치 뒤 처음 3판: 송출 지연 2번 (v0.8.1) */
 export const CONT = 50;                            /* 이어하기 뒤 신호 */
 export const SHIELD = 3;                           /* 응원 선물: 처음 MISS 몇 개는 안 깎임 */
 export const CONT_MIN = 0.5;                       /* 이어하기 권유 · 함께한 방송 인정: 곡 이만큼 이상 간 판만 */
 export const CONT_MAX = 2;                         /* 판당 이어하기 상한 */
 
-/* opt: { off: 신호 없음(연습곡) · protect: 0 에서 멈추고 실패 없음(설치 뒤 처음 3판) · shield: 처음 MISS n개 안 깎임 } */
+/* opt: { off: 신호 없음(연습곡) · delays: 송출 지연 횟수(기본 1 · 설치 뒤 처음 3판은 2 — 너그러움은 여기까지, 손 놓으면 반드시 실패) · shield: 처음 MISS n개 안 깎임 }
+   v0.8.1 (대표 11-30 「아무 플레이도 안 하는데 끝까지 가는 건 이상하잖아」): 옛 protect(0 에서 멈추고 실패 없음) 뺌 */
 export class Signal {
   constructor(diff, opt = {}) {
-    this.k = SIG[diff] || SIG.normal; this.off = !!opt.off; this.protect = !!opt.protect; this.shield = opt.shield | 0;
-    this.v = MAX; this.delays = 1; this.delay = null; this.down = false; this.at = 0; this.saved = 0; this.low = false;
+    this.k = SIG[diff] || SIG.normal; this.off = !!opt.off; this.shield = opt.shield | 0;
+    this.v = MAX; this.delays = opt.delays == null ? 1 : opt.delays | 0; this.delay = null; this.down = false; this.at = 0; this.saved = 0; this.low = false;
   }
   /* 판정 하나 (engine 이 낸 이벤트 · 연습 · 리허설 노트는 부르지 않음) · p = 곡 위치(초) · fever 0~1
-     돌려줌: null | 'ok' | 'low'(30 아래로 막 내려감) | 'up'(30 위로 돌아옴) | 'delay'(지연 시작) | 'hit'(지연 중 맞힘) | 'back'(복구) | 'down'(실패) | 'shield' | 'hold'(보호 중 0) */
+     돌려줌: null | 'ok' | 'low'(30 아래로 막 내려감) | 'up'(30 위로 돌아옴) | 'delay'(지연 시작) | 'hit'(지연 중 맞힘) | 'back'(복구) | 'down'(실패) | 'shield' */
   judge(e, p, fever = 0) {
     if (this.off || this.down) return null;
     if (this.delay) {
@@ -37,7 +41,6 @@ export class Signal {
     if (this.v > MAX) this.v = MAX;
     if (this.v <= 0) {
       this.v = 0;
-      if (this.protect) return 'hold';
       if (this.delays > 0) { this.delays--; this.delay = { end: p + DELAY.sec, hit: 0, t0: p }; return 'delay'; }
       return this.fail(p);
     }

@@ -1,17 +1,17 @@
-import { W, BASE_H, setH } from './config.js?v=0.99.126';
-import { audio } from './audio.js?v=0.99.126';
-import { BootScene } from './scenes/Boot.js?v=0.99.126';
-import { HomeScene } from './scenes/Home.js?v=0.99.126';
-import { BoardScene } from './scenes/Board.js?v=0.99.126';
-import { StoryScene } from './scenes/Story.js?v=0.99.126';
-import { SeasonScene } from './scenes/Season.js?v=0.99.126';
-import { ShopScene } from './scenes/Shop.js?v=0.99.126';
-import { AlbumScene } from './scenes/Album.js?v=0.99.126';
-import { MiniScene } from './scenes/Mini.js?v=0.99.126';
-import { installBack } from './oad.js?v=0.99.126';
-import { installNav } from './nav.js?v=0.99.126';
-import { initBM, syncReceipts } from './store.js?v=0.99.126';
-import { bm } from './oad_bm.js?v=0.99.126';
+import { W, BASE_H, setH } from './config.js?v=0.99.127';
+import { audio } from './audio.js?v=0.99.127';
+import { BootScene } from './scenes/Boot.js?v=0.99.127';
+import { HomeScene } from './scenes/Home.js?v=0.99.127';
+import { BoardScene } from './scenes/Board.js?v=0.99.127';
+import { StoryScene } from './scenes/Story.js?v=0.99.127';
+import { SeasonScene } from './scenes/Season.js?v=0.99.127';
+import { ShopScene } from './scenes/Shop.js?v=0.99.127';
+import { AlbumScene } from './scenes/Album.js?v=0.99.127';
+import { MiniScene } from './scenes/Mini.js?v=0.99.127';
+import { installBack } from './oad.js?v=0.99.127';
+import { installNav } from './nav.js?v=0.99.127';
+import { initBM, syncReceipts } from './store.js?v=0.99.127';
+import { bm } from './oad_bm.js?v=0.99.127';
 
 async function start() {
   installNav(); syncReceipts(); initBM();   /* 원어데이 연결 확인(최대 0.8초, 기다리지 않음) — 결과는 화면이 그려질 때 캐시로 봄 */

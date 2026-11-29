@@ -1,12 +1,12 @@
 // 한 판 진행: 오디오 시계 → 엔진(판정) → 그리기 · 손맛(빛 · 소리 · 한마디) — 연출 기준서 docs/FEEL.md
 //   곡 위치 p = A.heard() − t0 − 싱크(초) · 입력은 이벤트가 일어난 순간의 시각으로 판정 (프레임 지연 없음)
 //   순서: 판정(engine) → 타격음(오디오 시계로 바로) → 캔버스 이펙트 등록(fx.js 풀) → 판정 글자 · 콤보 DOM 은 다음 프레임에 한 번에
-import { A } from './audio.js?v=0.99.126';
-import { Session, parseChart, clock, WIN } from './engine.js?v=0.99.126';
-import { makeRenderer, laneAt, laneU, wrongWay } from './render.js?v=0.99.126';
-import { makeFx } from './fx.js?v=0.99.126';
-import { Live } from './live.js?v=0.99.126';
-import { Signal } from './signal.js?v=0.99.126';
+import { A } from './audio.js?v=0.99.127';
+import { Session, parseChart, clock, WIN } from './engine.js?v=0.99.127';
+import { makeRenderer, laneAt, laneU, wrongWay } from './render.js?v=0.99.127';
+import { makeFx } from './fx.js?v=0.99.127';
+import { Live } from './live.js?v=0.99.127';
+import { Signal } from './signal.js?v=0.99.127';
 
 const $ = s => document.querySelector(s);
 const fmt = t => { t = Math.max(0, t); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
@@ -78,7 +78,7 @@ export const Play = {
     /* 사고 수습 (ONAIR_PLAN 6장 · v0.5): 한 판 opt.guards 회 — 머리 MISS 를 콤보만 이어 줌 (점수 · 판정 개수 그대로 · engine 이 보장) */
     this.guardsLeft = opt.guards || 0;
     this.sess.hooks.miss = (n, lane, tail) => { if (!tail && this.guardsLeft > 0) { this.guardsLeft--; return 'guard'; } return null; };
-    /* 송출 신호 (v0.8 · 스테이지 실패): opt.signal = { off · protect · shield } — 판정만 읽음(점수 · 등급 · 수습 그대로) */
+    /* 송출 신호 (v0.8 · 스테이지 실패): opt.signal = { off · delays · shield } — 판정만 읽음(점수 · 등급 · 수습 그대로) */
     this.sig = new Signal(opt.diff, opt.signal || {}); this.failed = false; this.conts = 0; this.sigUI(true);
     this.buildGuide(opt.guides || []);
     /* 화면 채우기 */
@@ -356,7 +356,7 @@ export const Play = {
   sigUI(init = false) {
     const g = this.sig, el = $('#p_sig');
     if (init) {
-      el.className = 'sig' + (g.off ? '' : ' on') + (g.protect ? ' prot' : ''); $('#p_dly').className = 'dly'; $('#p_edge').className = 'edge';
+      el.className = 'sig' + (g.off ? '' : ' on'); $('#p_dly').className = 'dly'; $('#p_edge').className = 'edge';
       this.sigHi = 0; this.txt.sigc = -1;
     }
     const c = g.cells; if (this.txt.sigc === c) return; this.txt.sigc = c;
@@ -382,15 +382,14 @@ export const Play = {
       say(T.bk || '돌아왔어요! 계속 가요!'); Live.queue.push({ text: '복구 실화' }, { text: '살았다!!' }); Live.heart(5);
       if (o.hitsnd !== false) A.fxPlay('chime', o.sfx * 0.6); this.vib(30);
       o.onSig && o.onSig('back');
-    } else if (k === 'hold') $('#p_sig').classList.add('low');
-    else if (k === 'down') this.fail(this.sig.at);
+    } else if (k === 'down') this.fail(this.sig.at);
     void now;
   },
   /* MISS 알림 강화 (v0.8 · 대표 11-29): 신호 칩이 살짝 흔들림(칸 하나가 꺼지는 건 CSS) · '지직' 잡음 · 가벼운 진동 · 판정선 산호빛(fx.js) — 노트 · 레인 위는 가리지 않음
      사고 수습 MISS 는 수습 연출(대사 · 소리 · 진동)이 맡고 여기선 칩 흔들림만 · 잡음은 0.09초 안에 한 번만 (몰아서 놓쳐도 시끄럽지 않게) */
   missFx(e) {
     const g = this.sig, o = this.opt, t = performance.now();
-    if (!g.off && !g.delay && !g.down && !g.protect) { const el = $('#p_sig'); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+    if (!g.off && !g.delay && !g.down) { const el = $('#p_sig'); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
     if (e.guard || t - (this.missSnd || 0) < 90) return;
     this.missSnd = t; if (o.hitsnd !== false) A.fxPlay('static', o.sfx * 0.8); this.vib(15);
   },
