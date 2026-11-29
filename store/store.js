@@ -176,8 +176,8 @@ function debug() {
 function main() {
   wall();
   /* 웹 플레이는 맨 아래 작은 글 링크만 (웹에서는 결제가 아직 안 됨 — 대표 11-29) */
-  const web = $('web'); web.href = webUrl(); web.textContent = env.mob ? '웹에서 먼저 둘러보기' : 'PC에서 먼저 둘러보기';
-  web.addEventListener('click', () => ev('web'));
+  /* 웹 플레이 링크 뺌 (11-30 대표: 웹은 결제가 안 되고 테스트 서버에선 테스트 서버로 감 → 원스토어로만 유도) */
+
   if (env.android) android(); else far();
   if (FB && env.android) { noApp(NOAPP); ev('fb', { how: q.get('no') === '1' ? 'get' : DEBUG ? 'dbg' : 'auto' }); }
   ev('view', { mob: env.mob ? 1 : 0, w: innerWidth });

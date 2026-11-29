@@ -3,7 +3,7 @@
 //   지금: 매장과 같은 코드 3D 툰 모델(화분 · 쟁반 · 행주 · 원두 로스터 · 우산꽂이 · 강아지 물그릇 …)을 작은 그림으로 한 번 그려서 씀 → 그림 = 실제 대상
 //   처음 부를 때 한 번에 그림(작은 렌더러를 잠깐 만들고 버림 · ui.js furnThumbs 와 같은 방식) · 못 그리면 빈 동그라미(글자 없음)
 import * as THREE from 'three';
-import { box, cyl, sph, person, cup, tray, spill, letter, coinPile, FURN_MODEL, STATION, C } from './models.js?v=0.99.124';
+import { box, cyl, sph, person, cup, tray, spill, letter, coinPile, FURN_MODEL, STATION, C } from './models.js?v=0.99.125';
 
 const ICON = new Map();
 const R2 = (o, x = 0, y = 0, z = 0) => { o.rotation.set(x, y, z); return o; };
