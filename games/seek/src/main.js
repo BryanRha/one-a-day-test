@@ -1,18 +1,18 @@
-import { W, BASE_H, setH } from './config.js?v=0.99.112';
-import { audio } from './audio.js?v=0.99.112';
-import { BootScene } from './scenes/Boot.js?v=0.99.112';
-import { LibraryScene } from './scenes/Library.js?v=0.99.112';
-import { StoryScene } from './scenes/Story.js?v=0.99.112';
-import { HuntScene } from './scenes/Hunt.js?v=0.99.112';
-import { EvidenceScene } from './scenes/Evidence.js?v=0.99.112';
-import { ToonScene } from './scenes/Toon.js?v=0.99.112';
-import { CafeScene } from './scenes/Cafe.js?v=0.99.112';
-import { CatHuntScene } from './scenes/CatHunt.js?v=0.99.112';
-import { CatDexScene } from './scenes/CatDex.js?v=0.99.112';
-import { CoordScene } from './scenes/Coord.js?v=0.99.112';
-import { installBack } from './oad.js?v=0.99.112';
-import { installNav } from './nav.js?v=0.99.112';
-import { bm } from './oad_bm.js?v=0.99.112';
+import { W, BASE_H, setH } from './config.js?v=0.99.113';
+import { audio } from './audio.js?v=0.99.113';
+import { BootScene } from './scenes/Boot.js?v=0.99.113';
+import { LibraryScene } from './scenes/Library.js?v=0.99.113';
+import { StoryScene } from './scenes/Story.js?v=0.99.113';
+import { HuntScene } from './scenes/Hunt.js?v=0.99.113';
+import { EvidenceScene } from './scenes/Evidence.js?v=0.99.113';
+import { ToonScene } from './scenes/Toon.js?v=0.99.113';
+import { CafeScene } from './scenes/Cafe.js?v=0.99.113';
+import { CatHuntScene } from './scenes/CatHunt.js?v=0.99.113';
+import { CatDexScene } from './scenes/CatDex.js?v=0.99.113';
+import { CoordScene } from './scenes/Coord.js?v=0.99.113';
+import { installBack } from './oad.js?v=0.99.113';
+import { installNav } from './nav.js?v=0.99.113';
+import { bm } from './oad_bm.js?v=0.99.113';
 
 async function start() {
   installNav();
