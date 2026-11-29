@@ -76,8 +76,13 @@ export function makeSounds(sr) {
   S.cue = mix(perc(sr, { len: 0.1, body: 140, drop: 0.9, bodyAmp: 0.7, bodyDecay: 35, click: 900, q: 1.0, clickAmp: 8, clickDecay: 120, seed: 74, lp: 2200 }), breath(sr, 0.3, 800, 0.7, 0.35, 75, t => Math.min(1, t / 0.02) * Math.exp(-t * 12)));
   /* 페이더 닿음: 밀어 올리는 '쉬익' (대역 중심이 0.55 → 1.1kHz 로 오름) */
   S.reach = (() => { const n = Math.floor(sr * 0.26), R = noise(76), y = new Float32Array(n); let a = [0, 0, 0, 0]; for (let i = 0; i < n; i++) { const t = i / sr, f0 = 550 + 550 * (t / 0.26), w = 2 * Math.PI * f0 / sr, q = 1.2, al = Math.sin(w) / (2 * q), c = Math.cos(w), a0 = 1 + al, x = R(); const v = (al / a0) * x + (-al / a0) * a[1] - (-2 * c / a0) * a[2] - ((1 - al) / a0) * a[3]; a = [x, a[0], v, a[2]]; y[i] = v * 4 * Math.min(1, t / 0.12) * Math.exp(-Math.max(0, t - 0.15) * 25); } return y; })();
+  /* 놓침 '지직' (v0.8 · 대표 11-29 MISS 알림 강화): 방송 잡음 — 대역 잡음을 6ms 조각으로 끊었다 이음(지지직) · 0.14초 · 2kHz 위 적게 · 타격음보다 작게 */
+  S.static = (() => { const n = Math.floor(sr * 0.14), R = noise(81), raw = new Float32Array(n); for (let i = 0; i < n; i++) raw[i] = R();
+    const y = bandpass(raw, sr, 1050, 0.8), G = noise(82), seg = Math.floor(sr * 0.006); let on = 1;
+    for (let i = 0; i < n; i++) { if (i % seg === 0) on = G() > -0.35 ? 0.35 + 0.65 * Math.abs(G()) : 0.05; const t = i / sr; y[i] *= on * Math.min(1, t / 0.003) * Math.exp(-t * 14); }
+    return mix(lowpass(y, sr, 1900), perc(sr, { len: 0.06, body: 110, drop: 0.2, bodyAmp: 0.35, bodyDecay: 60, click: 700, q: 0.8, clickAmp: 0.5, clickDecay: 120, seed: 83, lp: 1200 })); })();
   /* 크기 맞추기: 각 소리 최고값 = 정해 둔 값 (판정이 낮을수록 작게) */
-  const PEAK = { coin: 0.75, cue: 0.85, reach: 0.6, hitP: 0.9, hitG: 0.72, hitD: 0.52, chord: 0.95, tail: 0.7, soft: 0.35, ready: 0.7, go: 0.85, chime: 0.55, fc: 0.85 };
+  const PEAK = { coin: 0.75, cue: 0.85, reach: 0.6, hitP: 0.9, hitG: 0.72, hitD: 0.52, chord: 0.95, tail: 0.7, soft: 0.35, ready: 0.7, go: 0.85, chime: 0.55, fc: 0.85, static: 0.42 };
   for (const [k, x] of Object.entries(S)) { let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); const g = (PEAK[k] || 0.7) / (m || 1); for (let i = 0; i < x.length; i++) x[i] *= g; }
   return S;
 }

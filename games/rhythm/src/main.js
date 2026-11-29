@@ -2,23 +2,25 @@
 //   곡 이용(v0.5.4 · 대표 11-12): 열린 화(오늘까지)의 곡은 누구나 · 모든 난이도 · 몇 번이든 바로 시작 · 새 화는 하루 하나 · 놓친 화는 차례대로 따라잡기 (access.js)
 //   방송 목록: 열린 화마다 난이도 세 칸(기록 · 누르면 바로 시작) · ?dev=1 이면 10곡 전부 · ?day=7 이면 오늘 = 7화 (따라잡기 없이 그 화로 바로)
 //   뒤로가기 = 바로 전 단계 (원어데이 oad:back · CloseWatcher · PC Esc)
-import { A } from './audio.js?v=0.99.125';
-import { Play } from './play.js?v=0.99.125';
-import { SONGS, DAYS, PRACTICE, CHALLENGE, CASTS, PRAISE, CHEER, SEASON, GAME, ROSTER, CARDS, CHANNEL, FACE, AWK, CAST_CHEER, josa, joinStage } from './data.js?v=0.99.125';
-import { S, load, save, today, dayNo, dayRaw, record, pageIn, foil, nextOpen, dayKey, castLog, guidesFor, DEV, EP } from './save.js?v=0.99.125';
-import * as CH from './channel.js?v=0.99.125';
-import { isOpen, nextUp, behind, epKind } from './access.js?v=0.99.125';
-import { installBack, exitToOAD, inOAD, runBack } from './oad.js?v=0.99.125';
-import { bm } from './oad_bm.js?v=0.99.125';
-import { THEMES } from './themes.js?v=0.99.125';
+import { A } from './audio.js?v=0.99.126';
+import { Play } from './play.js?v=0.99.126';
+import { SONGS, DAYS, PRACTICE, CHALLENGE, CASTS, PRAISE, CHEER, SEASON, GAME, ROSTER, CARDS, CHANNEL, FACE, AWK, CAST_CHEER, SIGNAL_TALK, FAIL_CHAT, FAIL_PRAISE, josa, joinStage } from './data.js?v=0.99.126';
+import { CONT_MIN, SHIELD, canContinue } from './signal.js?v=0.99.126';
+import { S, load, save, today, dayNo, dayRaw, record, pageIn, foil, nextOpen, dayKey, castLog, guidesFor, DEV, EP } from './save.js?v=0.99.126';
+import * as CH from './channel.js?v=0.99.126';
+import { isOpen, nextUp, behind, epKind } from './access.js?v=0.99.126';
+import { installBack, exitToOAD, inOAD, runBack } from './oad.js?v=0.99.126';
+import { bm } from './oad_bm.js?v=0.99.126';
+import { THEMES } from './themes.js?v=0.99.126';
 
 const $ = s => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
-const VER = 'v0.7.7';   /* 게임 안 버전 표시 (설정 시트 맨 아래) */
+const VER = 'v0.8.0';   /* 게임 안 버전 표시 (설정 시트 맨 아래) */
 const DIFFS = [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmtT = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
+const fmtF = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;   /* 끊긴 자리 (내림) */
 let charts = {}, entry = null, day = null, song = null, last = null, home = null, encore = null;
 /* 앵콜 방송 (v0.6 · 대표 11-12): 시즌 마지막 화 다음 날부터 열린 화를 1화부터 차례로 '오늘' 자리에 (home 은 마지막 화 그대로 — 열림 규칙은 home 기준) */
 const tonight = () => encore || home;
@@ -56,7 +58,7 @@ const PRAC_HOST = { name: '연습실', en: 'PRACTICE ROOM', face: PRACTICE.hero,
 /* 번외 도전곡 (v0.7.7): 연습곡 화면 · 판 · 결과를 그대로 쓰고 이름 · 안내 글 · 난이도 칸(보통 · 어려움)만 다름 */
 const CHAL_HOST = { name: '도전곡', en: 'BONUS STAGE', face: CHALLENGE.hero, gen: '하루 스튜디오', role: '번외 도전곡' };
 const host = () => (day.challenge ? CHAL_HOST : PRAC_HOST);
-const chalOpen = () => DEV || !!S.book[CHALLENGE.unlock];   /* 30화 피날레를 끝까지 방송하면 열림 · 테스트 빌드 시험 모드는 처음부터 */
+const chalOpen = () => DEV || !!(S.book[CHALLENGE.unlock] && !S.book[CHALLENGE.unlock].peek);   /* 30화 피날레를 끝까지 방송하면 열림 · 테스트 빌드 시험 모드는 처음부터 */
 function renderPractice(ch) {
   const ho = host(), cg = day.challenge;
   $('#today').classList.add('prac');
@@ -302,6 +304,7 @@ function openFace(id) {
 
 function go() {
   A.stopPreview();
+  if (giftDue()) return giftAsk();   /* 연속 실패 응원 선물 (bm-policy 6장): 다음 판을 시작할 때만 */
   if (day.practice) return goPractice();
   const dv = CASTS[day.cast], gid = guestId(), gc = gid ? CASTS[gid] : dv;
   /* 처음 보는 노트 · 첫 판 안내 (한 장) */
@@ -334,6 +337,8 @@ function go() {
     /* 안내 '봤음'은 READY 를 지난 뒤 저장 (안내 중에 나가면 다음 판에 다시 · 검수 C-1) */
     onReady: () => { if (Play.drill) { S.drill = true; S.guide = true; if (drill && drillSc) S.seen.sc = true; save(); trk('tutorial', { step: Play.drill.skipped ? 'skip' : 'done' }); } if (!guides.length) return; if (guides.includes('lane')) S.guide = true; for (const k of guides) S.seen[k] = true; save(); },
     onPause: () => pauseMenu(), onEnd: r => onResult(r),
+    /* 송출 신호 (v0.8): 설치 뒤 처음 3판은 보호(0 에서 멈춤) · 응원 선물이면 처음 MISS 3개 안 깎임 · 캐스트 한마디는 수습하는 캐스트 말투 */
+    signal: sigOpt(), sigTalk: SIGNAL_TALK[gid || day.cast] || null, onFail: f => onFail(f), onSig: k => trk('signal', { k, song: song.id, diff: S.diff }),
   });
   /* 판 시작 기록 (v0.5.4): 곡 · 난이도 · 그 화의 자리(kind) · 그날 몇 번째 판(n) — 다시 하기가 자유로워진 뒤 하루 판 수 = v0.6 하루 상한 자료 */
   const td = today(); td.n++; save();
@@ -354,6 +359,7 @@ function goPractice() {
     live: day.live, subs: day.subs, cheer: {}, scThanks: '', fcWho: { name: day.singer, face: host().face }, fanBand: null, helper: host(), themeLine: '', guestHello: null,
     onReady: () => { if (Play.drill) { S.drill = true; S.guide = true; save(); trk('tutorial', { step: Play.drill.skipped ? 'skip' : 'done' }); } if (!guides.length) return; if (guides.includes('lane')) S.guide = true; for (const k of guides) S.seen[k] = true; save(); },
     onPause: () => pauseMenu(), onEnd: r => onResult(r),
+    signal: day.challenge ? sigOpt() : { off: true }, sigTalk: null, onFail: f => onFail(f), onSig: k => trk('signal', { k, song: song.id, diff: S.diff }),   /* 연습곡은 실패 없음 · 도전곡은 있음 */
   });
   const td = today(); td.n++; save();
   trk('play', { diff: S.diff, day: day.no, song: song.id, past: false, kind: day.challenge ? 'challenge' : 'practice', n: td.n, guest: null });
@@ -377,6 +383,7 @@ function countdown() {
 function onResult(r) {
   r.sc = [Play.scGot, Play.scTotal]; r.scSum = Play.scSum; if (Play.scGot) S.seen.scHit = true;
   /* 연습곡: 최고 기록만 (구독자 · 하루 4판 · 방송 기록 · 첫 달성 보상 · 명예의 전당 없음 — 연습은 부담 없이) */
+  failClear();
   if (day.practice) {
     S.plays++; const nb = record(song.id, S.diff, r);
     rk = null; last = { r, nb, firstClear: false, newPage: false, diff: S.diff, ch: null, full: false, tip: null, dtip: pickDiffTip(r, S.diff), practice: true };
@@ -388,7 +395,7 @@ function onResult(r) {
   /* 공통 랭킹 '이번 주의 곡' (2026-11-27): 수습 · 다시 하기(광고 · 골드) 판도 그대로 오름 · 딱지 없음 (대표 · 사업 bm.md 0-2) — 옛 bm.submitScore 판 'rhythm' 은 서버에 없어 뺌 */
   rkSubmit(r);
   const t = today(); S.plays++;
-  const firstClear = !S.book[day.no];
+  const firstClear = !S.book[day.no] || !!S.book[day.no].peek;   /* 「이야기 먼저 보기」로 채운 칸은 진짜 첫 완주 때 보상 (v0.8) */
   if (!past()) { t.plays++; t.done = true; }
   const nb = record(song.id, S.diff, r);
   /* v0.6 캐스트 채널 정산: 하루 상한 = 그날 끝까지 한 판 수(곡 · 캐스트 무관) 첫 CAP 판 · 앵콜은 그날 첫 완주 1회 · 골드 없음 · 점수 영향 0 (판이 끝난 뒤 계산만) */
@@ -466,7 +473,130 @@ function rkPaint(o) {
   if (e) { if (h) e.outerHTML = h; else if (bestLine()) e.outerHTML = bestLine(); else e.remove(); }
   else if (h) { const old = $('#result .low .best'), anchor = $('#result .low .synch') || $('#result .low .extra'); if (old) old.outerHTML = h; else if (anchor) anchor.insertAdjacentHTML('beforebegin', h); }
 }
+/* ---------- 스테이지 실패 (v0.8 · 대표 11-29 안 1 「송출 신호」 · 시안 team/dev/tasks/261129-rhythm-fail/) ----------
+   끊긴 순간 카드(1d: 얼마나 갔나 · 캐스트 한마디 · 응원 채팅 · 조건이 맞으면 이어하기 8초) → 실패 결과(1e: 등급 자리에 「n% 까지 방송」)
+   실패 판: 등급 · 점수 · 최고 기록 · 이번 주의 곡 순위 · 방송 기록 · 첫 달성 없음 / 곡 절반 이상 간 판만 '함께한 방송'(하루 4판 안)
+   이어하기(bm-policy 2 · 3 · 5장): 광고 한 번 또는 🪙continue → 둘째 🪙continue2 · 판당 2번 · 곡 50% 이상 · 설치 뒤 처음 3판 X · 연습곡 X · 상품이 서버에 없으면 숨김 */
+let fl = null, giftShield = 0;
+const reachCell = (sid, x) => { const v = ((S.reach || {})[sid] || {})[x]; return v ? `<span class="rc">${v}%</span>` : '—'; };
+function sigOpt() { const o = { protect: (S.plays | 0) < 3, shield: giftShield }; giftShield = 0; return o; }
+/* 클리어: 그 곡 · 난이도 연속 실패와 그 화 중단 수를 지움 */
+function failClear() { if (S.failRun) delete S.failRun[`${song.id}:${S.diff}`]; if (S.failEp && !day.practice) delete S.failEp[day.no]; }
+/* 연속 실패 응원 선물 (bm-policy 6장 · 단계형): 같은 곡 · 난이도 3연속 실패(각각 곡 절반 이상) → 다음 판 시작 때 · 하루 2번 · 거절 단추
+   크기 = 처음 MISS 3개가 신호를 안 깎음(신호 12 어치 ≤ 이어하기 1번 50 의 ½) · 판을 살리는 무료 부활 아님 */
+function giftDue() { const k = `${song.id}:${S.diff}`; return ((S.failRun || {})[k] | 0) >= 3 && (today().gift | 0) < 2; }
+function giftAsk() {
+  const k = `${song.id}:${S.diff}`, on = bm.helpOn();
+  trk('help_eligible', { on: on ? 1 : 0, song: song.id, diff: S.diff });
+  S.failRun[k] = 0; save();
+  if (!on) return go();
+  trk('help_offer', { song: song.id, diff: S.diff });
+  modal(`<h3>응원 선물 · 챙겨 드릴게요</h3><p>이 곡을 세 번이나 끝 가까이까지 와 주셨어요. 이번 판은 처음 놓치는 ${SHIELD}개가 신호를 깎지 않아요.</p><button class="main" data-a="take">받을게요</button><button data-a="no">혼자 해 볼게요</button>`, a => {
+    closeModal(); const t = today();
+    if (a === 'take') { t.gift = (t.gift | 0) + 1; giftShield = SHIELD; trk('help_take', { song: song.id, diff: S.diff }); } else trk('help_decline', { song: song.id, diff: S.diff });
+    save(); go();
+  });
+}
+async function onFail(f, force = null) {   /* force: 시험 도구(layout_check)가 이어하기 권유를 켜고 끔 */
+  await bm.hello();
+  const fk = `${song.id}:${S.diff}`, prev = ((S.reach || {})[song.id] || {})[S.diff] || 0, pct = Math.round(f.reach * 100);
+  const item = f.conts ? 'continue2' : 'continue', ads = !!(bm.info.ads && bm.info.ads.reward);
+  const offer = force != null ? force : canContinue({ reach: f.reach, plays: S.plays | 0, practice: !!(day.practice && !day.challenge), used: f.conts, ok: bm.info.ok, price: bm.price(item) });
+  fl = { ...f, fk, prev, pct, item, offer };
+  trk('fail', { song: song.id, diff: S.diff, reach: pct, n: f.conts, kind: kind(), day: day.no });
+  if (offer) trk('continue_offer', { song: song.id, diff: S.diff, reach: pct, n: f.conts });
+  const po = Play.opt || {}, dv = po.helper || po.diva || (day.practice ? host() : CASTS[day.cast]), T = po.sigTalk || SIGNAL_TALK[day.cast] || {}, more = prev && pct > prev ? pct - prev : 0;
+  const chat = [...FAIL_CHAT].sort(() => Math.random() - 0.5).slice(0, 3), NC = ['#9FF0FF', '#FFC46B', '#FF9AD5'];
+  const el = $('#p_fail');
+  el.innerHTML = `<div class="card" role="dialog" aria-label="방송이 잠깐 끊겼어요">
+    <div class="bars"><i style="background:#cfd3e6"></i><i style="background:#f2e6a0"></i><i style="background:#9fe6ee"></i><i style="background:#a6e6a8"></i><i style="background:#e0a6e6"></i><i style="background:#e6a0a0"></i><i style="background:#a6aee6"></i></div>
+    <div class="k">STAND BY</div><h2>방송이 잠깐 끊겼어요</h2>
+    <p>${fmtF(f.p)} 까지 방송했어요${more ? ` · 지난번보다 ${more}% 더 갔어요` : ''}</p>
+    <div class="reach"><i style="width:${pct}%"></i>${prev ? `<u style="left:${prev}%"></u>` : ''}</div>
+    <div class="rl"><span><b>${pct}%</b> 까지</span>${prev ? `<span class="g">지난 최고 ${prev}%</span>` : ''}<span>${fmtF(f.dur)}</span></div>
+    <div class="say2"><div class="av" style="background-image:url(${dv.face})"></div><div class="bub"><i>${esc(dv.en || '')}</i>${esc(T.dn || '괜찮아요. 여기까지 온 것도 진짜예요.')}</div></div>
+    ${offer ? `<div class="cont">${ads ? `<button data-f="ad">▶ 끊긴 데서 이어 가기<small>광고 보고${bm.info.ads.rewardLeft ? ` · 오늘 ${bm.info.ads.rewardLeft}번 남음` : ''}</small></button>` : ''}<button data-f="gold" class="${ads ? 'g2' : ''}">${ads ? `🪙 ${bm.price(item)}<small>골드로</small>` : `▶ 끊긴 데서 이어 가기<small>🪙 ${bm.price(item)}</small>`}</button></div>` : ''}
+    <button class="later" data-f="no">${offer ? '<span class="cd">8</span>괜찮아요, 결과 볼게요' : '결과 보기'}</button>
+  </div><div class="chatf">${chat.map((c, i) => `<div><em style="color:${NC[i]}">${esc(pick(['야간근무중', '701호', '깃발든자', '새벽세시', '옥상구경꾼']))}</em>${esc(c)}</div>`).join('')}</div>`;
+  el.className = 'failc on';
+  /* 카운트다운: 권유가 있으면 8초(bm-policy 5장) · 없으면 3초 뒤 조용히 결과로 */
+  const T0 = Date.now(), LEN = offer ? 8000 : 3200;
+  clearInterval(fl.iv); fl.iv = setInterval(() => { const k = Math.max(0, 1 - (Date.now() - T0) / LEN), c = el.querySelector('.cd'); if (c) { c.textContent = Math.ceil(k * LEN / 1000); c.style.setProperty('--k', (k * 100).toFixed(1) + '%'); } if (k <= 0 && !fl.busy) failDone(); }, 100);
+}
+$('#p_fail').addEventListener('click', async e => {
+  const b = e.target.closest('[data-f]'); if (!b || !fl || fl.busy) return;
+  A.fxPlay('tick', S.sfx * 0.5);
+  if (b.dataset.f === 'no') return failDone();
+  fl.busy = true; clearInterval(fl.iv); $('#p_fail').querySelectorAll('button').forEach(x => { x.disabled = true; });
+  const r = b.dataset.f === 'ad' ? await bm.rewardedAd('continue') : await bm.spend(fl.item);
+  if (r && r.ok) { trk('continue_take', { via: b.dataset.f === 'ad' ? (r.via || 'ad') : 'gold', song: song.id, diff: S.diff, reach: fl.pct, n: fl.conts }); return failGo(); }
+  if (r && r.reason === 'short') toast('골드가 조금 모자라요');
+  else if (r && r.reason === 'login') toast('로그인하면 골드를 쓸 수 있어요');
+  else if (r && r.reason === 'limit') toast('오늘 광고는 다 봤어요');
+  failDone();
+});
+/* 이어 가기: 3 · 2 · 1 뒤 끊긴 자리 한 마디 앞부터 */
+function failGo() {
+  const el = $('#p_fail'); let n = 3;
+  el.innerHTML = `<div class="cdn">3</div>`;
+  const step = () => { if (!fl) return; if (n === 0) { el.className = 'failc'; el.innerHTML = ''; fl = null; Play.revive(); return; } el.querySelector('.cdn').textContent = n; A.fxPlay('tick', S.sfx * 0.6); n--; setTimeout(step, 600); };
+  step();
+}
+/* 이어 가지 않음 → 실패 결과 */
+function failDone() {
+  const f = fl; if (!f || f.done) return; f.done = true; clearInterval(f.iv); fl = null;
+  $('#p_fail').className = 'failc'; $('#p_fail').innerHTML = ''; Play.quit();
+  const r = f.r, t = today(); S.plays = (S.plays | 0) + 1;
+  const rr = ((S.reach ||= {})[song.id] ||= {}); if (f.pct > (rr[S.diff] | 0)) rr[S.diff] = f.pct;
+  (S.failRun ||= {})[f.fk] = f.reach >= CONT_MIN ? ((S.failRun[f.fk] | 0) + 1) : (S.failRun[f.fk] | 0);   /* 응원 선물은 절반 넘게 간 판만 셈 (일부러 지기 방지) */
+  if (!day.practice) (S.failEp ||= {})[day.no] = (S.failEp[day.no] | 0) + 1;
+  rk = null;   /* 실패 판은 이번 주의 곡에 안 올림 (시작만 하고 끝난 판 = 그만하기와 같음) */
+  let chg = null;
+  /* 곡 절반 이상 간 판만 '함께한 방송' (하루 4판 상한 안 · 첫 달성 · 화 첫 완주 · 앵콜 없음) */
+  if (!day.practice && f.reach >= CONT_MIN) {
+    t.cred = (t.cred || 0) + 1;
+    chg = CH.settle(S, { day, guest: guestId(), r: { ...r, rank: null, fc: false }, credited: t.cred <= CH.CAP, epFirst: false, encore: false, fail: true, joinable: isJoinable, cardDefs: CARDS, songId: song.id, diff: S.diff });
+    for (const u of chg.stageUps) trk('cast_stage', { cast: u.cast, stage: u.stage });
+    if (!Object.keys(chg.gain).length) chg = null;
+  }
+  last = { r, fail: { ...f }, diff: S.diff, ch: chg, full: false, tip: null, dtip: null, nb: false, firstClear: false, newPage: false, practice: !!day.practice };
+  save(true);
+  renderResult(); show('result', 'root'); stack = ['today', 'result'];
+}
+function renderFail() {
+  const f = last.fail, r = last.r, dv = day.practice ? host() : CASTS[day.cast], ch = charts[song.id], diff = last.diff;
+  const more = f.prev && f.pct > f.prev ? f.pct - f.prev : 0;
+  const praise = more ? FAIL_PRAISE.more(more) : f.pct >= 75 ? FAIL_PRAISE.far : f.pct >= 50 ? FAIL_PRAISE.mid : FAIL_PRAISE.early;
+  const a = Math.max(0, f.from / f.dur * 100), b = f.p / f.dur * 100, band = b - a >= 1 && b - a < 60;
+  const ds = dfs(day), i = ds.findIndex(([d]) => d === diff), easier = i > 0 ? ds[i - 1] : null;
+  const peek = !day.practice && !S.book[day.no] && ((S.failEp || {})[day.no] | 0) >= 3;
+  $('#result').innerHTML = `
+    <div class="bgcov" style="background-image:url(${day.hero})"></div>
+    <div class="head"><em>${diff.toUpperCase()} · LV.${ch.diffs[diff].lv}</em><b>${esc(song.title)}</b><span>${esc(day.practice ? song.credit : `${song.artist} · 노래 ${singer(day)}`)}</span></div>
+    <div class="off"><span class="pill"><i></i>방송 중단 · 다음 방송에서 다시</span>
+      <h3 class="tnum">${f.pct}%<small>까지 방송</small></h3>
+      <div class="tl">${band ? `<s style="left:${a.toFixed(1)}%;width:${(b - a).toFixed(1)}%"></s>` : ''}<i style="width:${f.pct}%"></i>${f.prev ? `<u style="left:${f.prev}%"></u>` : ''}</div>
+      <div class="tll"><span>0:00</span><span>${band ? `<span class="c">많이 놓친 ${fmtF(f.from)}~${fmtF(f.p)}</span>` : ''}${band && f.prev ? ' · ' : ''}${f.prev ? `<span class="g">지난 최고 ${f.prev}%</span>` : ''}</span><span>${fmtF(f.dur)}</span></div></div>
+    <div class="grid"><div class="p"><em>PERFECT</em><b>${r.count.perfect}</b></div><div class="g"><em>GREAT</em><b>${r.count.great}</b></div><div class="d"><em>GOOD</em><b>${r.count.good}</b></div><div class="m"><em>MISS</em><b>${r.count.miss}</b></div></div>
+    <div class="line2"><span>최고 콤보<b>${r.maxCombo}</b></span><span>FAST<b>${r.fast}</b> · SLOW<b>${r.slow}</b></span></div>
+    <div class="low">
+    <div class="say"><div class="av" style="background-image:url(${dv.face})"></div><div class="bub"><i>${dv.en}</i>${esc(praise)}</div></div>
+    <div class="mute">끝까지 방송하면 ${day.practice ? '등급 · 기록이 남아요' : '등급 · 기록 · 이번 주의 곡 순위에 올라가요'}</div>
+    ${last.ch ? `<div class="extra">${chChip(last.ch, false, null)}</div>` : ''}
+    ${peek ? `<button class="peek" data-n="peek">이 화 이야기 먼저 보기 ›</button>` : ''}
+    </div>
+    <div class="btns">${easier ? `<button class="sec" data-n="again" data-d="${easier[0]}">한 단계 쉽게<small>${easier[1]} · LV.${ch.diffs[easier[0]].lv}</small></button>` : !day.practice ? `<button class="sec" data-n="prac">연습곡으로<small>실패 없이 손 풀기</small></button>` : ''}<button class="pri" data-n="again" data-d="${diff}">다시 방송하기<small>${DNAME[diff]} · 처음부터</small></button></div>`;
+  A.fxPlay('chime', S.sfx * 0.4);
+}
+/* 같은 화 3번째 중단부터: 이야기 먼저 보기 (막힘 0) — 기록 칸은 회색 「사고 방송」 · 합류 · 다음 화 차례는 넘어감 · 각성 · 도전곡 · 첫 완주 보상은 진짜 끝까지 했을 때 */
+function storyPeek() {
+  if (!S.book[day.no]) S.book[day.no] = { rank: null, peek: true, date: dayKey() };
+  trk('story_peek', { day: day.no, n: (S.failEp || {})[day.no] | 0 });
+  save(true); A.fxPlay('tick', S.sfx * 0.5); openStory();
+}
 function renderResult() {
+  $('#result').classList.toggle('failr', !!last.fail);
+  if (last.fail) return renderFail();
   const { r, nb } = last, dv = day.practice ? host() : CASTS[day.cast], b = (S.best[song.id] || {})[last.diff];
   /* 칭찬: 단계 3 · 카드 Lv20 이면 그 캐스트 전용 대사가 가끔 섞임 (v0.6 · 올 퍼펙트 · 풀콤보 · 신기록 칭찬이 먼저) */
   const spc = day.practice ? [] : [...(awake(day.cast) && AWK[day.cast] ? [AWK[day.cast].line] : []), ...(CH.stageOfCast(S, day.cast) >= 3 && CHANNEL[day.cast] ? [CHANNEL[day.cast].res3] : []), ...CH.cardsOf(S, day.cast).filter(c => c.lv >= 20).map(c => cardDef(c.id).lv20)];
@@ -535,7 +665,7 @@ function sparks() { let h = ''; for (let i = 0; i < 14; i++) { const a = i / 14 
 /* 판정이 한쪽으로 쏠리면 싱크 맞추기 권함 (부드럽게) */
 function syncHint(r) { const n = r.fast + r.slow; if (n < 12) return ''; const k = (r.slow - r.fast) / n; return Math.abs(k) > 0.55 ? `<div class="synch">${k > 0 ? '조금 늦게' : '조금 빠르게'} 누르는 편이에요 · 싱크 맞추기를 해 보세요</div>` : ''; }
 /* 결과 「한 번 더」: 난이도 세 칸 — 같은 난이도도 다른 난이도도 한 번에 시작 (v0.5.4 · 의도서 4: 탭 2번 안) */
-$('#result').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; if (b.dataset.n === 'chan') { A.fxPlay('tick', S.sfx * 0.5); return openChannel(b.dataset.c); } if (b.dataset.n === 'rank') { A.fxPlay('tick', S.sfx * 0.5); trk('rank_open', { song: song.id, diff: b.dataset.d }); bm.rank.open(b.dataset.b); return; } if (b.dataset.n === 'story') openStory(); if (b.dataset.n === 'tonight') { A.fxPlay('tick', S.sfx * 0.5); last = null; show('today', 'root'); setDay(upNext()); } if (b.dataset.n === 'again') { if (b.dataset.d) { S.diff = b.dataset.d; if (!day.diffs) delete S.diffBack; save(); } show('today', 'root'); $('#t_start').click(); } });
+$('#result').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; if (b.dataset.n === 'chan') { A.fxPlay('tick', S.sfx * 0.5); return openChannel(b.dataset.c); } if (b.dataset.n === 'rank') { A.fxPlay('tick', S.sfx * 0.5); trk('rank_open', { song: song.id, diff: b.dataset.d }); bm.rank.open(b.dataset.b); return; } if (b.dataset.n === 'story') openStory(); if (b.dataset.n === 'peek') return storyPeek(); if (b.dataset.n === 'prac') { A.fxPlay('tick', S.sfx * 0.5); last = null; show('today', 'root'); setDay(PRACTICE); return; } if (b.dataset.n === 'tonight') { A.fxPlay('tick', S.sfx * 0.5); last = null; show('today', 'root'); setDay(upNext()); } if (b.dataset.n === 'again') { if (b.dataset.d) { S.diff = b.dataset.d; if (!day.diffs) delete S.diffBack; save(); } show('today', 'root'); $('#t_start').click(); } });
 
 /* ---------- ④ 개인 채널 (방송 후 DM · 오늘의 조각) — id 는 v0.3 그대로 #story ---------- */
 let dm = null;
@@ -549,7 +679,7 @@ function bubble(l, D) {
   return `<div class="mb"><i class="av" style="background-image:url(${c.face})"></i><div>${g ? `<small>${esc(c.name)}</small>` : ''}<p>${esc(l.text)}</p></div></div>`;
 }
 function openStory(replay = false) {
-  const D = day.dm, r = last ? last.r : null, pc = D.piece;
+  const D = day.dm, r = last && !last.fail ? last.r : null, pc = D.piece;
   $('#story').className = 'scr dm';
   $('#story').innerHTML = `
     <div class="top"><button class="ic" data-s="back" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="head">${dmHead(D)}</div><span class="ep">${day.no}화</span></div>
@@ -623,7 +753,7 @@ const nextName = no => (no >= DAYS.length ? '앵콜' : `${no + 1}화`);
 let cdT = 0;
 function openBook() {
   const n = Object.keys(S.book).length, tm = home.tomorrow, dv = CASTS[tm.who];
-  const pages = []; for (let k = 1; k <= SEASON.pages; k++) { const pg = S.book[k], d = DAYS[k - 1]; if (pg && d) pages.push(`<button class="pg has f-${foil(pg.rank)}" data-p="${k}" style="background-image:url(${d.cut})"><b>${k}</b><i>${pg.rank}</i></button>`); else if (k === home.no + 1) pages.push(`<div class="pg next"><span>내일</span><b>${k}</b></div>`); else pages.push(`<div class="pg"><b>${k}</b></div>`); }
+  const pages = []; for (let k = 1; k <= SEASON.pages; k++) { const pg = S.book[k], d = DAYS[k - 1]; if (pg && d) pages.push(`<button class="pg has f-${foil(pg.rank)}${pg.peek ? ' peek' : ''}" data-p="${k}" style="background-image:url(${d.cut})"><b>${k}</b><i>${pg.rank || '—'}</i></button>`); else if (k === home.no + 1) pages.push(`<div class="pg next"><span>내일</span><b>${k}</b></div>`); else pages.push(`<div class="pg"><b>${k}</b></div>`); }
   $('#book').innerHTML = `
     <div class="top"><button class="ic" data-b="back" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="logo">방송 기록</div><span style="width:36px"></span></div>
     <div class="ttl"><em>SEASON ${SEASON.no}</em><b>${SEASON.title}</b><span>${GAME.studio} 생방송 ${n} / ${SEASON.pages}회 · S 이상 금색 · A 은색 테두리</span><div class="bar"><i style="width:${n / SEASON.pages * 100}%"></i></div></div>
@@ -665,7 +795,7 @@ async function loadAudio() {
 const openNo = d => isOpen(d.no, home.no, DEV);
 function diffCells(d) {
   const best = S.best[d.song] || {}, ch = charts[d.song];
-  return DIFFS.map(([x, n]) => { const r = best[x]; return `<button data-d="${x}" class="${r ? 'has' : ''} ${r && (r.rank === 'S' || r.rank === 'SS') ? 'gold' : ''}" aria-label="${n}으로 바로 시작"><span>${n}<i>${ch ? `LV.${ch.diffs[x].lv}` : ''}</i></span><b>${r ? r.rank : '—'}${r && (r.ap || r.fc) ? `<em>${r.ap ? 'AP' : 'FC'}</em>` : ''}</b></button>`; }).join('');
+  return DIFFS.map(([x, n]) => { const r = best[x]; return `<button data-d="${x}" class="${r ? 'has' : ''} ${r && (r.rank === 'S' || r.rank === 'SS') ? 'gold' : ''}" aria-label="${n}으로 바로 시작"><span>${n}<i>${ch ? `LV.${ch.diffs[x].lv}` : ''}</i></span><b>${r ? r.rank : reachCell(d.song, x)}${r && (r.ap || r.fc) ? `<em>${r.ap ? 'AP' : 'FC'}</em>` : ''}</b></button>`; }).join('');
 }
 function stageRow(d) {
   const sg = SONGS[d.song], dv = CASTS[d.cast];
@@ -695,7 +825,7 @@ function challengeRow() {
   const sg = SONGS[CHALLENGE.song], ch = charts[sg.id];
   if (!chalOpen()) return `<div class="st lock chal"><div class="cv"><span>✦</span></div><div class="tx"><em>BONUS · 도전곡</em><b>???</b><span>30화 피날레를 끝까지 방송하면 열려요</span></div></div>`;
   const best = S.best[sg.id] || {};
-  const cells = dfs(CHALLENGE).map(([x, n]) => { const r = best[x]; return `<button data-d="${x}" class="${r ? 'has' : ''} ${r && (r.rank === 'S' || r.rank === 'SS') ? 'gold' : ''}" aria-label="${n}으로 바로 시작"><span>${n}<i>${ch ? `LV.${ch.diffs[x].lv}` : ''}</i></span><b>${r ? r.rank : '—'}${r && (r.ap || r.fc) ? `<em>${r.ap ? 'AP' : 'FC'}</em>` : ''}</b></button>`; }).join('');
+  const cells = dfs(CHALLENGE).map(([x, n]) => { const r = best[x]; return `<button data-d="${x}" class="${r ? 'has' : ''} ${r && (r.rank === 'S' || r.rank === 'SS') ? 'gold' : ''}" aria-label="${n}으로 바로 시작"><span>${n}<i>${ch ? `LV.${ch.diffs[x].lv}` : ''}</i></span><b>${r ? r.rank : reachCell(sg.id, x)}${r && (r.ap || r.fc) ? `<em>${r.ap ? 'AP' : 'FC'}</em>` : ''}</b></button>`; }).join('');
   return `<div class="st prac chal" data-s="-1"><button class="main"><div class="cv" style="background-image:url(${CHALLENGE.cut})"></div><div class="tx"><em>BONUS · 도전곡${ch && ch.len ? ` · ${fmtT(ch.len)}` : ''}</em><b>${esc(sg.title)}</b><span>번외 · ${esc(sg.credit)}</span></div></button><div class="dfs">${cells}</div></div>`;
 }
 function openStages() {
@@ -853,7 +983,7 @@ function back() {
   if ($('#modal.on')) { const m = $('#modal'); if (m.querySelector('[data-a=go]')) m.querySelector('[data-a=go]').click(); else if (m.querySelector('.cnt')) { /* 3·2·1 중엔 기다림 */ } else closeModal(); return true; }
   if ($('#sheet.on')) { closeSheet(); return true; }
   const c = cur();
-  if (c === 'play') { pauseMenu(); return true; }
+  if (c === 'play') { if (fl) { if (!fl.busy) failDone(); return true; } if (Play.failed) return true; pauseMenu(); return true; }   /* 끊긴 순간 카드: 뒤로 = 「결과 볼게요」 (광고 · 골드 확인 중엔 기다림) */
   if (c === 'today' && stack.length === 1 && past()) { setDay(tonight()); return true; }   /* 지난 방송을 보다가 뒤로 = 오늘의 방송으로 */
   if (c === 'calib') closeCalib();
   if (c === 'pre') closePre();
@@ -892,5 +1022,9 @@ document.addEventListener('pointerdown', async () => { await A.unlock(); A.setVo
 
 /* 시험용 손잡이 */
 /* 결과 화면 줄 겹침 시험용 (tools/layout_check.mjs): r · 신기록 여부를 넣어 결과를 그림 */
+/* 시험 도구: 실패 결과 · 끊긴 순간 카드 (layout_check) */
+function testFail(f, ch = null) { last = { r: f.r, fail: f, diff: S.diff, ch, full: false, tip: null, dtip: null, nb: false, firstClear: false, newPage: false }; renderResult(); show('result', 'root'); }
+function testFailCard(f, offer) { show('play'); onFail(f, offer); }
+const failStop = () => { if (fl) clearInterval(fl.iv); fl = null; $('#p_fail').className = 'failc'; };
 function testResult(r, nb = false, ch = null, tip = false, dtip = false) { last = { r, nb, firstClear: false, newPage: false, diff: S.diff, ch, full: !!tip, tip: tip ? { k: 'cap', text: TIP_MAX } : null, dtip: dtip ? { k: 'diff', text: '잘했어요! 보통 · 어려움도 있어요 — 누르면 바로' } : null }; renderResult(); show('result', 'root'); }
-window.__ot = { S, Play, testResult, CHALLENGE, chalOpen, set rk(o) { rk = o; }, get rk() { return rk; }, rkStart, weekSong, openCalib, CAL_CLOSE_MS, get cal() { return cal; }, A, show, back, get stack() { return stack; }, get last() { return last; }, get day() { return day; }, get home() { return home; }, days: DAYS, get entry() { return entry; }, openCasts, openChannel, openSheet, CH, get encore() { return encore; }, get tonight() { return tonight(); }, joined, go, openStory, openBook, openStages, setDay, onResult, dayKey };
+window.__ot = { S, Play, testResult, testFail, testFailCard, failStop, CHALLENGE, chalOpen, set rk(o) { rk = o; }, get rk() { return rk; }, rkStart, weekSong, openCalib, CAL_CLOSE_MS, get cal() { return cal; }, A, show, back, get stack() { return stack; }, get last() { return last; }, get day() { return day; }, get home() { return home; }, days: DAYS, get entry() { return entry; }, openCasts, openChannel, openSheet, CH, get encore() { return encore; }, get tonight() { return tonight(); }, joined, go, openStory, openBook, openStages, setDay, onResult, dayKey };

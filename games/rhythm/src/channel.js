@@ -60,6 +60,8 @@ export function settle(st, ctx) {
       for (const cd of cardsOf(st, id)) addExp(st, cd, CARD.play, out);
     }
   }
+  /* 스테이지 실패 판(v0.8 · 곡 절반 이상 간 판만 여기 옴): 함께한 방송만 · 첫 달성 · 앵콜 없음 */
+  if (ctx.fail) return out;
   /* 곡 × 난이도 첫 달성 (한 번씩 · 상한 밖) */
   const key = `${ctx.songId}:${ctx.diff}`, got = (st.ch.first[key] ||= []), to = targetOf(day, guest, ctx.joinable);
   const has = { clear: true, s: r.rank === 'S' || r.rank === 'SS', fc: !!r.fc };
@@ -75,7 +77,7 @@ export function settle(st, ctx) {
 export function retro(st, { days, cardDefs, songs, joinable, daysSince }) {
   const c = ensure(st); if (c.retro) return null;
   const out = { gain: {}, why: [], firsts: [], stageUps: [], levelUps: [], newCard: null };
-  for (const d of days) if (st.book && st.book[d.no]) { grantCard(st, cardDefs.find(x => x.day === d.no)); addSubs(st, d.cast, GAIN.ep, out, 'ep'); }
+  for (const d of days) if (st.book && st.book[d.no] && !st.book[d.no].peek) { grantCard(st, cardDefs.find(x => x.day === d.no)); addSubs(st, d.cast, GAIN.ep, out, 'ep'); }
   const bound = CAP * Math.max(1, daysSince);
   for (const [id, rec] of Object.entries(st.cast || {})) {
     const n = Math.min(rec.plays | 0, bound), sc3 = Math.min(Math.floor((rec.sc | 0) / 3), n);
@@ -106,7 +108,7 @@ export function awkCheck(st, { awk, days, dayNo = 0 }) {
   ensure(st); const out = [];
   for (const [id, a] of Object.entries(awk || {})) {
     const rec = st.ch.casts[id]; if (!rec || rec.awk) continue;
-    if (!days.some(d => d.no === a.ep) || !(st.book || {})[a.ep] || stageOf(rec.subs) < 3) continue;
+    const pg = (st.book || {})[a.ep]; if (!days.some(d => d.no === a.ep) || !pg || pg.peek || stageOf(rec.subs) < 3) continue;   /* 「이야기 먼저 보기」 칸은 끝까지 한 게 아님 (v0.8) */
     rec.awk = { at: dayNo, ep: a.ep }; out.push(id);
   }
   return out;

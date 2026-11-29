@@ -889,3 +889,93 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* 원스토어 앱 안(셸이 html.in-os 를 붙임): 공유 단추 숨김 — 웹뷰가 공유 창을 막음 (대표 11-28) */
 .in-os [data-s="share"], .in-os [data-b="share"] { display: none !important; }
+
+/* ---------- 송출 신호 · 스테이지 실패 (v0.8 · 대표 11-29 · 시안 team/dev/tasks/261129-rhythm-fail/ 1a · 1b_v2 · 1c_v2 · 1d · 1e)
+   원칙(대표 지적): 레인 · 노트 · 판정선 위에는 아무것도 올리지 않음 — 신호 칸 · 송출 지연 칩은 위 HUD 줄, 캐스트 말은 채팅 자리, 위기감은 화면 위쪽 테두리 빛 ---------- */
+#play .sig{position:absolute;top:144px;right:100px;z-index:6;display:flex;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:13px;background:rgba(7,8,22,.55);border:1px solid rgba(255,255,255,.14);opacity:0;transition:opacity .4s,border-color .3s,box-shadow .3s;pointer-events:none}
+#play .sig.on{opacity:1}
+#play .sig em{font:700 9.5px 'Noto Sans KR',sans-serif;font-style:normal;color:var(--sub)}
+#play .sig .cells{display:flex;gap:2px;align-items:flex-end;height:12px}
+#play .sig .cells i{width:3px;border-radius:1.5px;background:linear-gradient(180deg,var(--ice),var(--lav));box-shadow:0 0 4px rgba(159,240,255,.5);transition:background .2s}
+#play .sig .cells i:nth-child(1){height:4px}#play .sig .cells i:nth-child(2){height:5px}#play .sig .cells i:nth-child(3){height:6px}#play .sig .cells i:nth-child(4){height:7px}#play .sig .cells i:nth-child(5){height:8px}
+#play .sig .cells i:nth-child(6){height:9px}#play .sig .cells i:nth-child(7){height:10px}#play .sig .cells i:nth-child(8){height:11px}#play .sig .cells i:nth-child(9){height:12px}#play .sig .cells i:nth-child(10){height:12px}
+#play .sig .cells i.off{background:rgba(255,255,255,.26);box-shadow:none}
+#play .sig small{display:none;font-size:9px;font-weight:700;color:var(--lav)}
+#play .sig.prot small{display:inline}
+#play .sig.low{border-color:rgba(255,156,138,.65);box-shadow:0 0 12px rgba(255,156,138,.35)}
+#play .sig.low em{color:#ff9c8a}
+#play .sig.low .cells i:not(.off){background:linear-gradient(180deg,#ffd0c4,#ff9c8a);box-shadow:0 0 5px rgba(255,156,138,.7)}
+#play .sig.low .cells i.off{background:rgba(255,255,255,.36)}
+/* 송출 지연 칩: 신호 칸 + 정확도 자리를 3초 동안 덮음 (위 HUD 줄 · 레인 밖) */
+#play .dly{position:absolute;top:144px;right:10px;width:182px;height:26px;z-index:8;display:flex;align-items:center;gap:7px;padding:0 10px;border-radius:13px;background:#2a1216;border:1px solid rgba(255,156,138,.8);box-shadow:0 0 14px rgba(255,156,138,.45);overflow:hidden;opacity:0;transform:translateY(-3px);transition:opacity .18s,transform .18s;pointer-events:none}
+#play .dly.on{opacity:1;transform:none;animation:dlyBeat .5s ease-in-out infinite alternate}
+#play .dly em{font:700 10px 'Rajdhani';letter-spacing:1.5px;color:#ff9c8a;font-style:normal}
+#play .dly b{font-size:11px;font-weight:700;color:#fff;white-space:nowrap}
+#play .dly .dots{display:flex;gap:4px;margin-left:auto}
+#play .dly .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22);transition:background .1s,transform .1s}
+#play .dly .dots i.on{background:var(--ice);box-shadow:0 0 6px var(--ice);transform:scale(1.15)}
+#play .dly .t{position:absolute;left:0;bottom:0;height:2.5px;width:100%;background:linear-gradient(90deg,#ff9c8a,#ffd0c4);border-radius:2px}
+@keyframes dlyBeat{from{box-shadow:0 0 8px rgba(255,156,138,.3)}to{box-shadow:0 0 18px rgba(255,156,138,.7)}}
+/* 위기감: 화면 위쪽 테두리 빛만 (아래쪽 레인 · 판정선은 마스크로 빠짐) */
+#play .edge{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .35s;box-shadow:inset 0 0 0 2px rgba(255,140,120,.55),inset 0 0 34px rgba(255,120,100,.38);-webkit-mask:linear-gradient(180deg,#000 0,#000 50%,transparent 72%);mask:linear-gradient(180deg,#000 0,#000 50%,transparent 72%)}
+#play .edge.on{opacity:1}
+#play .edge.soft{box-shadow:inset 0 0 0 1.5px rgba(255,140,120,.35),inset 0 0 26px rgba(255,120,100,.22)}
+#play .edge.on:not(.soft){animation:edgeBeat .5s ease-in-out infinite alternate}
+@keyframes edgeBeat{from{opacity:.65}to{opacity:1}}
+/* 끊긴 뒤: 판이 멈춘 다음에만 화면을 가라앉힘 */
+#play.down #p_cv,#play.down .cov{filter:grayscale(.85) brightness(.6);transition:filter .6s}
+/* 끊긴 순간 카드 (1d) */
+#play .failc{position:absolute;inset:0;z-index:30;display:none;background:rgba(6,7,18,.62);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+#play .failc.on{display:block;animation:fadeIn .35s ease-out both}
+#play .failc .card{position:absolute;left:22px;right:22px;top:176px;border-radius:22px;padding:22px 20px 16px;background:linear-gradient(180deg,rgba(28,26,52,.97),rgba(14,14,32,.98));border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 50px rgba(0,0,0,.6);text-align:center;animation:up .4s .1s both}
+#play .failc .bars{height:40px;border-radius:10px;overflow:hidden;display:flex;margin:0 auto 14px;width:200px;opacity:.85}
+#play .failc .bars i{flex:1}
+#play .failc .k{font:700 11px 'Rajdhani';letter-spacing:5px;color:var(--lav)}
+#play .failc h2{font-size:21px;font-weight:900;margin-top:6px}
+#play .failc p{font-size:12.5px;color:var(--sub);margin-top:6px;line-height:1.5}
+#play .failc .reach{margin:14px 0 4px;position:relative;height:6px;background:rgba(255,255,255,.12);border-radius:3px}
+#play .failc .reach i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,var(--ice),var(--lav));box-shadow:0 0 8px var(--ice)}
+#play .failc .reach u{position:absolute;top:-4px;width:2px;height:14px;background:var(--gold)}
+#play .failc .rl{display:flex;justify-content:space-between;font:600 11px 'Rajdhani';color:var(--sub);letter-spacing:.5px}
+#play .failc .rl b{color:#fff}
+#play .failc .rl .g{color:var(--gold)}
+#play .failc .say2{display:flex;gap:10px;align-items:center;text-align:left;margin-top:14px}
+#play .failc .say2 .av{width:44px;height:44px;border-radius:50%;background:center/cover;box-shadow:0 0 0 2px var(--gold);flex:none}
+#play .failc .say2 .bub{flex:1;font-size:12.5px;line-height:1.45;color:#2a1a10;background:#f6ecd8;border:1.5px solid var(--gold);border-radius:14px;padding:8px 11px}
+#play .failc .say2 .bub i{display:block;font:700 9.5px 'Rajdhani';letter-spacing:1.5px;color:#8a6a3a;font-style:normal}
+#play .failc .cont{margin-top:14px;display:flex;gap:8px}
+#play .failc .cont button{flex:1;min-height:54px;border-radius:15px;font:700 14px 'Noto Sans KR',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#2a1c06;background:linear-gradient(90deg,#ffe6b4,var(--gold));box-shadow:0 0 22px rgba(242,212,154,.35)}
+#play .failc .cont button small{font-size:10.5px;font-weight:500;opacity:.75}
+#play .failc .cont button.g2{flex:0 0 104px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.16);box-shadow:none}
+#play .failc .cont button:disabled{opacity:.5}
+#play .failc .later{margin-top:10px;min-height:44px;width:100%;font-size:12.5px;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:8px}
+#play .failc .later .cd{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 11px 'Rajdhani';color:#fff;background:conic-gradient(var(--lav) 0 var(--k,100%),rgba(255,255,255,.12) 0)}
+#play .failc .chatf{position:absolute;right:12px;left:12px;bottom:24px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#play .failc .chatf div{font-size:10.5px;color:rgba(255,255,255,.9);text-shadow:0 1px 3px #000}
+#play .failc .chatf em{font-style:normal;font-weight:700;font-size:9.5px;margin-right:4px}
+#play .failc .cdn{position:absolute;left:0;right:0;top:360px;text-align:center;font:700 72px 'Rajdhani';color:#fff;text-shadow:0 0 24px rgba(159,240,255,.7)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+/* 실패 결과 창 (1e): 등급 글자 자리에 「얼마나 갔나」 */
+#result .off{position:absolute;top:150px;left:0;right:0;text-align:center;z-index:2;animation:up .5s .2s both}
+#result .off .pill{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 15px;border-radius:16px;background:rgba(195,173,255,.12);border:1px solid rgba(195,173,255,.4);font:700 13.5px 'Noto Sans KR',sans-serif;letter-spacing:0;color:#e6dcff;box-shadow:none}
+#result .off .pill i{width:8px;height:8px;border-radius:50%;background:var(--lav);box-shadow:0 0 8px var(--lav)}
+#result .off h3{font:700 54px/1 'Rajdhani';margin-top:18px;letter-spacing:.5px}
+#result .off h3 small{font:700 15px 'Noto Sans KR',sans-serif;color:var(--sub);margin-left:6px;letter-spacing:0}
+#result .off .tl{margin:16px 34px 0;position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.1)}
+#result .off .tl i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--ice),var(--lav));box-shadow:0 0 10px rgba(159,240,255,.6)}
+#result .off .tl u{position:absolute;top:-5px;width:2px;height:18px;background:var(--gold)}
+#result .off .tl s{position:absolute;top:-5px;height:18px;background:rgba(255,156,138,.32);border-radius:2px}
+#result .off .tll{display:flex;justify-content:space-between;gap:8px;margin:9px 34px 0;font:600 11px 'Rajdhani';color:var(--sub)}
+#result .off .tll .c{color:#ff9c8a}
+#result .off .tll .g{color:var(--gold)}
+#result.failr .score,#result.failr .rank{display:none}
+#result .low .mute{text-align:center;font-size:11.5px;line-height:1.45;color:var(--sub)}
+#result .low .peek{align-self:center;min-height:44px;padding:0 12px;font-size:12px;color:var(--lav);text-decoration:underline;text-underline-offset:3px}
+#result.failr .btns .sec{flex:1}
+#book .pg.peek{filter:grayscale(.8) brightness(.8)}
+#stages .dfs button .rc{font:600 11px 'Rajdhani';color:var(--sub)}
+/* MISS 알림 강화 (v0.8 · 대표 11-29): 신호 칩 살짝 흔들림 + 꺼지는 칸이 산호빛으로 번쩍였다 사라짐 (위 HUD 줄 안에서만) */
+#play .sig.hit{animation:sigHit .26s ease-out}
+@keyframes sigHit{0%{transform:translateX(0)}20%{transform:translateX(-3px)}45%{transform:translateX(2.5px)}70%{transform:translateX(-1.5px)}100%{transform:none}}
+#play .sig .cells i.off{animation:cellOff .35s ease-out}
+@keyframes cellOff{0%{background:#ffb3a3;box-shadow:0 0 8px #ff9c8a;transform:scaleY(1.25)}100%{transform:none}}

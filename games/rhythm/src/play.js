@@ -1,11 +1,12 @@
 // 한 판 진행: 오디오 시계 → 엔진(판정) → 그리기 · 손맛(빛 · 소리 · 한마디) — 연출 기준서 docs/FEEL.md
 //   곡 위치 p = A.heard() − t0 − 싱크(초) · 입력은 이벤트가 일어난 순간의 시각으로 판정 (프레임 지연 없음)
 //   순서: 판정(engine) → 타격음(오디오 시계로 바로) → 캔버스 이펙트 등록(fx.js 풀) → 판정 글자 · 콤보 DOM 은 다음 프레임에 한 번에
-import { A } from './audio.js?v=0.99.125';
-import { Session, parseChart, clock, WIN } from './engine.js?v=0.99.125';
-import { makeRenderer, laneAt, laneU, wrongWay } from './render.js?v=0.99.125';
-import { makeFx } from './fx.js?v=0.99.125';
-import { Live } from './live.js?v=0.99.125';
+import { A } from './audio.js?v=0.99.126';
+import { Session, parseChart, clock, WIN } from './engine.js?v=0.99.126';
+import { makeRenderer, laneAt, laneU, wrongWay } from './render.js?v=0.99.126';
+import { makeFx } from './fx.js?v=0.99.126';
+import { Live } from './live.js?v=0.99.126';
+import { Signal } from './signal.js?v=0.99.126';
 
 const $ = s => document.querySelector(s);
 const fmt = t => { t = Math.max(0, t); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
@@ -77,6 +78,8 @@ export const Play = {
     /* 사고 수습 (ONAIR_PLAN 6장 · v0.5): 한 판 opt.guards 회 — 머리 MISS 를 콤보만 이어 줌 (점수 · 판정 개수 그대로 · engine 이 보장) */
     this.guardsLeft = opt.guards || 0;
     this.sess.hooks.miss = (n, lane, tail) => { if (!tail && this.guardsLeft > 0) { this.guardsLeft--; return 'guard'; } return null; };
+    /* 송출 신호 (v0.8 · 스테이지 실패): opt.signal = { off · protect · shield } — 판정만 읽음(점수 · 등급 · 수습 그대로) */
+    this.sig = new Signal(opt.diff, opt.signal || {}); this.failed = false; this.conts = 0; this.sigUI(true);
     this.buildGuide(opt.guides || []);
     /* 화면 채우기 */
     $('#p_cov').style.backgroundImage = `url(${opt.cover})`; $('#p_thumb').style.backgroundImage = `url(${opt.cover})`;
@@ -157,6 +160,7 @@ export const Play = {
     const o = this.opt, F = this.fxs, now = performance.now() / 1000;
     if (e.practice && e.note.drill) { this.drillFx(e, now); return; }   /* 리허설: 터짐 · 소리 · 칭찬 글만 */
     if (e.practice) { this.practiceFx(e, now); return; }   /* 연습 페이더: 판정 글자 · 콤보 · 채팅 없이 보여 주기만 */
+    if (this.sig && !this.sig.down) { const k = this.sig.judge(e, this.st.p, this.st.fever); if (this.sig.v >= 60) this.sigHi = this.st.p; if (k && k !== 'ok') this.sigEv(k, now); else this.sigUI(); }
     if (e.j !== 'miss') {
       if (e.tail) { if (e.j === 'perfect') { F.tail(e.lane, now); if (o.hitsnd !== false) A.hit('tail', o.sfx); } }
       else {
@@ -168,7 +172,7 @@ export const Play = {
         if (sp === 'sc' && e.j !== 'good') this.superchat(now, e.lane);
         if (sp === 'cue') { F.cue(e.lane, now); if (o.hitsnd !== false) A.fxPlay('cue', o.sfx * 0.8); this.vib(18); }
       }
-    } else F.miss(e.lane);
+    } else { F.miss(e.lane); this.missFx(e); }
     this.pend.push(e);
   },
   /* 슈퍼챗 받음: 금화 + 위쪽 띠(시청자 · 금액) + 캐스트 감사 한마디 · 결과에 「받은 슈퍼챗 n/3」 (점수 영향 없음) */
@@ -347,6 +351,69 @@ export const Play = {
     const line = o.cheer[n];
     if (line && n > this.lastCheer) { this.lastCheer = n; if (n % 100) this.cutin(line); }   /* 100 단위는 '100 COMBO' 띠와 겹치지 않게 말풍선 생략 (재검수 C-4) */
   },
+  /* ---------- 송출 신호 (v0.8 · 대표 11-29 시안 v2: 레인 · 노트 · 판정선 위에는 아무것도 올리지 않음) ----------
+     신호 칸 = LIVE 알약 옆 · 송출 지연 = 위 HUD 줄 칩(복구 5점 + 남은 3초 막대) · 캐스트 말 = 채팅 자리 · 위기감 = 화면 위쪽 테두리 빛 + 소리 + 진동 */
+  sigUI(init = false) {
+    const g = this.sig, el = $('#p_sig');
+    if (init) {
+      el.className = 'sig' + (g.off ? '' : ' on') + (g.protect ? ' prot' : ''); $('#p_dly').className = 'dly'; $('#p_edge').className = 'edge';
+      this.sigHi = 0; this.txt.sigc = -1;
+    }
+    const c = g.cells; if (this.txt.sigc === c) return; this.txt.sigc = c;
+    el.querySelectorAll('.cells i').forEach((x, i) => x.classList.toggle('off', i >= c));
+  },
+  sigEv(k, now) {
+    const o = this.opt, hp = o.helper || o.diva, T = o.sigTalk || {};
+    const say = t => { if (t) Live.push({ cast: true, who: hp.name, text: t }); };
+    this.sigUI();
+    if (k === 'low') { $('#p_sig').classList.add('low'); $('#p_edge').className = 'edge soft on'; Live.push({ cast: true, who: 'ON AIR', text: '신호가 약해요 · 맞히면 돌아와요' }); }
+    else if (k === 'up') { $('#p_sig').classList.remove('low'); $('#p_edge').className = 'edge'; }
+    else if (k === 'delay') {
+      const d = $('#p_dly'); d.querySelectorAll('.dots i').forEach(x => x.classList.remove('on')); d.className = 'dly on'; $('#p_edge').className = 'edge on';
+      say(T.dl || '잠깐, 제가 이어 갈게요. 들어와요!'); if (o.hitsnd !== false) A.fxPlay('soft', o.sfx * 0.8); this.vib(60);
+      o.onSig && o.onSig('delay');
+    } else if (k === 'hit') {
+      const i = this.sig.delay ? this.sig.delay.hit : 0, dots = $('#p_dly').querySelectorAll('.dots i'); if (dots[i - 1]) dots[i - 1].classList.add('on');
+      if (o.hitsnd !== false) A.fxPlay('tick', o.sfx * 0.5); this.vib(10);
+    } else if (k === 'back') {
+      $('#p_dly').querySelectorAll('.dots i').forEach(x => x.classList.add('on'));
+      clearTimeout(this.dlyT); this.dlyT = setTimeout(() => { $('#p_dly').className = 'dly'; }, 450);
+      $('#p_sig').classList.remove('low'); $('#p_edge').className = 'edge';
+      say(T.bk || '돌아왔어요! 계속 가요!'); Live.queue.push({ text: '복구 실화' }, { text: '살았다!!' }); Live.heart(5);
+      if (o.hitsnd !== false) A.fxPlay('chime', o.sfx * 0.6); this.vib(30);
+      o.onSig && o.onSig('back');
+    } else if (k === 'hold') $('#p_sig').classList.add('low');
+    else if (k === 'down') this.fail(this.sig.at);
+    void now;
+  },
+  /* MISS 알림 강화 (v0.8 · 대표 11-29): 신호 칩이 살짝 흔들림(칸 하나가 꺼지는 건 CSS) · '지직' 잡음 · 가벼운 진동 · 판정선 산호빛(fx.js) — 노트 · 레인 위는 가리지 않음
+     사고 수습 MISS 는 수습 연출(대사 · 소리 · 진동)이 맡고 여기선 칩 흔들림만 · 잡음은 0.09초 안에 한 번만 (몰아서 놓쳐도 시끄럽지 않게) */
+  missFx(e) {
+    const g = this.sig, o = this.opt, t = performance.now();
+    if (!g.off && !g.delay && !g.down && !g.protect) { const el = $('#p_sig'); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+    if (e.guard || t - (this.missSnd || 0) < 90) return;
+    this.missSnd = t; if (o.hitsnd !== false) A.fxPlay('static', o.sfx * 0.8); this.vib(15);
+  },
+  /* 스테이지 실패: 노래가 0.6초에 걸쳐 작아지며 멈춤 → 화면이 얼고 흐려짐 → 끊긴 순간 카드는 main.js (opt.onFail) */
+  fail(p) {
+    if (this.failed) return; this.failed = true; this.ended = true;
+    for (let l = 0; l < 4; l++) if (this.sess.held[l]) this.sess.release(l, p);
+    this.ptr.clear(); this.down = [0, 0, 0, 0]; this.st.pressed.fill(false);
+    $('#p_dly').className = 'dly'; $('#p_edge').className = 'edge'; $('#p_cut').classList.remove('on'); $('#p_sc').className = 'scb';
+    $('#play').classList.add('down');
+    A.stop(0.6); this.schedCues(null); if (this.opt.hitsnd !== false) A.fxPlay('soft', this.opt.sfx * 0.7); this.vib(80);
+    const dur = this.opt.entry.dur, reach = Math.max(0, Math.min(1, p / dur));
+    clearTimeout(this.endT); this.endT = setTimeout(() => { this.on = false; cancelAnimationFrame(this.raf); this.opt.onFail && this.opt.onFail({ p, dur, reach, from: Math.max(0, Math.min(this.sigHi || 0, p)), r: this.sess.result(), conts: this.conts }); }, 700);
+  },
+  /* 이어하기 (광고 · 골드는 main.js 가 받은 뒤): 끊긴 자리 한 마디 앞부터 · 신호 50 · 점수 · 판정 개수는 이어서 · 송출 지연은 다시 생기지 않음 */
+  revive() {
+    if (!this.failed) return;
+    const st = this.st, p = this.sig.at, b = st.clk.beatOf(p), from = Math.max(0, st.clk.at(Math.floor(b / 4) * 4 - 4));
+    this.sig.revive(); this.conts++; this.failed = false; this.ended = false; this.paused = false; this.on = true; this.fcShown = this.sess.finished;
+    $('#play').classList.remove('down'); this.txt.sigc = -1; $('#p_sig').classList.remove('low'); this.sigUI();
+    const t0 = A.play(this.opt.entry, from, 0.05); void t0;
+    cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(this.frame);
+  },
   cutin(text, who) { const c = $('#p_cut'), w = who || this.opt.diva; c.querySelector('.face').style.backgroundImage = `url(${w.face})`; c.querySelector('small').textContent = w.en; c.querySelector('span').textContent = text; c.classList.add('on'); clearTimeout(this.cutT); this.cutT = setTimeout(() => c.classList.remove('on'), 1700); },
   shake(px) {
     if (!this.opt.shake || this.fxs.lite) return;
@@ -359,7 +426,7 @@ export const Play = {
   frame: () => {
     const P = Play; if (!P.on) return;
     P.raf = requestAnimationFrame(P.frame);
-    if (P.paused) return;
+    if (P.paused || P.failed) return;   /* 실패 뒤: 화면은 끊긴 그 장면 그대로 (판정 · 그리기 멈춤) */
     A.sample();
     const ms = performance.now(), st = P.st; let p = P.pos(ms);
     /* 안내 카드 자리에 오면 곡 시계를 멈춤: 노래 정지 · READY/GO 예약 취소 → 확인 때 다시 예약 (자동 연주는 확인을 자동으로 누름 · ?gwait=1 이면 기다림) */
@@ -383,6 +450,7 @@ export const Play = {
     if (P.auto) P.autoplay(p, ms);
     const evs = P.sess.update(p);
     for (const e of evs) P.fx(e);
+    if (P.sig.delay) { const k = P.sig.tick(p); if (k) P.sigEv(k, st.now); else { const w = (P.sig.left(p) * 100).toFixed(1); if (P.txt.dly !== w) { P.txt.dly = w; $('#p_dly .t').style.width = w + '%'; } } }
     for (let l = 0; l < 4; l++) { st.held[l] = !!P.sess.held[l]; const away = st.held[l] && st.slideU[l] != null && Math.floor(st.slideU[l]) !== l; if (!st.pressed[l] || away) st.flash[l] = Math.max(0, st.flash[l] - st.dt * 6.5); if (!st.held[l]) { st.slideU[l] = null; st.wrong[l] = false; } else if (P.sess.held[l].reached) st.wrong[l] = false; }
     /* 박 맥동 (박 지도 기준) · 마디 첫 박은 세게 */
     const bf = st.clk.beatOf(p), fb = Math.floor(bf), ph = bf - fb; st.pulse = p > 0 ? Math.pow(1 - ph, 3) * (((fb % 4) + 4) % 4 === 0 ? 1 : 0.62) : 0;
@@ -435,6 +503,7 @@ export const Play = {
   },
   finish() {
     this.ended = true; const r = this.sess.result(); Live.end();
+    this.sig.end(); $('#p_dly').className = 'dly'; $('#p_edge').className = 'edge';   /* 곡이 끝나는 순간 송출 지연 중이면 살아남음 */
     const bn = $('#p_banner');
     if (r.fc) {   /* 풀콤보 장면이 이미 떠 있음 → 배너 대신 장면을 조금 더 보여 주고 결과로 */
       setTimeout(() => { A.stop(1.4); }, 1400);

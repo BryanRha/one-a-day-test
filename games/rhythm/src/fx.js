@@ -7,8 +7,8 @@
 //     판정 색(금 · 장미 · 세이지)은 레인 · 노트 색(얼음 · 라벤더)과 겹치지 않게 · 빛 예산(밝기 상한)으로 판정선이 하얗게 타지 않게
 //   · 색 · 파티클 모양 · 롱노트 불꽃은 테마(themes.js)에서 읽음 → setTheme 로 바꿔 끼움
 //   · 파티클 모양은 판정 색의 진한 쪽(c1)을 주로 칠함 — 모양이 바뀌어도 판정 색 위계가 그대로 (feel_check 가 테마 10개 모두 잼)
-import { GEO, P } from './render.js?v=0.99.125';
-import { THEMES, DEFAULT_THEME } from './themes.js?v=0.99.125';
+import { GEO, P } from './render.js?v=0.99.126';
+import { THEMES, DEFAULT_THEME } from './themes.js?v=0.99.126';
 
 const { L, LW, YJ } = GEO;
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -61,7 +61,7 @@ export function makeFx(themeId = DEFAULT_THEME) {
   const bursts = pool(32), rings = pool(24), parts = pool(384), bands = pool(8);
   const take = arr => { let old = arr[0]; for (const o of arr) { if (!o.on) return o; if (o.t0 < old.t0) old = o; } return old; };
   const lx = l => P(l + 0.5, 0)[0];
-  const st = { lite: false, fever: 0, laneFlash: [0, 0, 0, 0], laneCol: ['perfect', 'perfect', 'perfect', 'perfect'], laneDim: [0, 0, 0, 0], line: 0, lineCol: 'perfect', hold: [0, 0, 0, 0], holdEmit: [0, 0, 0, 0], sideEmit: 0 };
+  const st = { lite: false, fever: 0, laneFlash: [0, 0, 0, 0], laneCol: ['perfect', 'perfect', 'perfect', 'perfect'], laneDim: [0, 0, 0, 0], laneMiss: [0, 0, 0, 0], line: 0, lineCol: 'perfect', hold: [0, 0, 0, 0], holdEmit: [0, 0, 0, 0], sideEmit: 0 };
 
   function particles(x, y, n, col, now, o = {}) {
     if (st.lite) return;
@@ -89,7 +89,7 @@ export function makeFx(themeId = DEFAULT_THEME) {
       if (s.parts) particles(x, YJ - 4, s.parts, s.col, now, { plain: j !== 'perfect' });
       st.laneFlash[lane] = Math.max(st.laneFlash[lane], s.flash); st.laneCol[lane] = s.col;
     },
-    miss(lane) { st.laneDim[lane] = 1; },
+    miss(lane) { st.laneDim[lane] = 1; st.laneMiss[lane] = 1; },
     /* 슈퍼챗(금화): 판정 터짐 위에 금화 분수 + 금빛 고리 (점수는 같음 · 연출만) */
     superchat(lane, now) {
       const x = lx(lane), b = take(bursts); b.on = true; b.t0 = now; b.x = x; b.y = YJ; b.s = { size: 130, life: 0.42, pillar: 0, col: 'coin', core: 0.7, w: 0.2 }; b.kind = 'hit';   /* 동전 빛 — 기둥 없이 둥근 금빛 */
@@ -200,9 +200,13 @@ export function makeFx(themeId = DEFAULT_THEME) {
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       /* MISS: 레인이 잠깐 어두워지고 판정선 아래 짧은 회색 줄 (벌이 아니라 '조용히', 하지만 알 수는 있게 — 검수 B7) */
       for (let l = 0; l < L; l++) { const d = st.laneDim[l]; if (d > 0.02) { const a = P(l, 0), b = P(l + 1, 14), q0 = P(l + 0.2, -0.35), q1 = P(l + 0.8, -0.35); g.fillStyle = `rgba(4,6,18,${0.4 * d})`; g.fillRect(a[0], b[1], b[0] - a[0], a[1] - b[1]); g.fillStyle = `rgba(190,200,220,${0.55 * d})`; g.fillRect(q0[0], q0[1] - 1, q1[0] - q0[0], 2.5); } st.laneDim[l] = Math.max(0, d - dt * 3.5); }
+      /* 놓친 레인 판정선만 0.15초 산호빛 (v0.8 · 대표 11-29 MISS 알림 강화) — 'lighter' 로 더하기만 해서 노트를 덮지 않음 · 판정선 높이 한 줄 */
+      g.globalCompositeOperation = 'lighter';
+      for (let l = 0; l < L; l++) { const k = st.laneMiss[l]; if (k > 0.02) { const a = P(l + 0.04, 0), c = P(l + 0.96, 0); g.fillStyle = `rgba(255,110,90,${0.5 * k})`; g.fillRect(a[0], a[1] - 1.5, c[0] - a[0], 3); g.fillStyle = `rgba(255,120,100,${0.16 * k})`; g.fillRect(a[0], a[1] - 5, c[0] - a[0], 10); } st.laneMiss[l] = Math.max(0, k - dt / 0.15); }
+      g.globalCompositeOperation = 'source-over';
     },
     /* 시험용: 살아 있는 객체 수 */
     alive() { return [bursts, rings, parts, bands].map(a => a.filter(o => o.on).length); },
-    reset() { for (const a of [bursts, rings, parts, bands]) for (const o of a) o.on = false; st.fever = 0; st.line = 0; st.laneFlash.fill(0); st.laneDim.fill(0); },
+    reset() { for (const a of [bursts, rings, parts, bands]) for (const o of a) o.on = false; st.fever = 0; st.line = 0; st.laneFlash.fill(0); st.laneDim.fill(0); st.laneMiss.fill(0); },
   };
 }

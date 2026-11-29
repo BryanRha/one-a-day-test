@@ -139,6 +139,13 @@ export const GAMES = {
     desc: '헤드램프를 켠 수달 대원이 물에 잠긴 창고로 내려가요. 상자를 뒤져 가방을 채우고, 드론과 해골을 작살총으로 막고, 물이 다 차기 전에 출구로! 쓰러지면 가방은 그 자리에 남아요. 건져 온 것으로 은신처 시설을 키우고, 작살총을 개조하고, 옷장에서 수달을 꾸며 보세요. 반려 수달 몽이도 함께해요.',
     path: 'games/salvage/', cover: 'covers/salvage.png', icon: 'covers/salvage_icon.png', time: '4~6분',
   },
+  /* 2026-11-29 플립사이드(가제) 첫 100판 — 테스트 서버만(PROD_LIVE 에 없음) · 표지는 임시(프롤로그 2컷에서 잘라 냄 · 전용 커버 나오면 바꿈) */
+  flipside: {
+    title: '플립사이드', en: 'Flipside', genre: '정렬 퍼즐', color: '#2B3D73',
+    tagline: '정렬 퍼즐인데, 모든 타일 뒷면에 짝 그림이 있다',
+    desc: '같은 그림끼리 한 줄로 모으는 정렬 퍼즐. 그런데 모든 타일 뒷면에 짝 그림이 숨어 있어서, 한 장을 뒤집는 순간 판이 달라져요. 반쯤 돌다 멈춘 세상, 뒤집힌 군도를 따라 장마다 새 장치를 만나는 100판과 날마다 바뀌는 오늘의 물빛까지.',
+    path: 'games/flipside/', cover: 'covers/flipside.png', icon: 'covers/flipside_icon.png', time: '2~4분',
+  },
 };
 // 별빛 궁수(archer)는 2026-10-22 사용자 요청으로 목록에서 내림 (CATALOG 항목·게임 소스는 남겨 둠)
 // 게임 저장 키 (소장하면 계정 클라우드에 저장 · shell/cloud.js) — 끝이 * 면 그 이름으로 시작하는 키 전부
@@ -150,6 +157,7 @@ export const SAVES = {
   bagel: ['marumi_v4', 'marumi_v3', 'marumi_v2', 'marumi_v1', 'marumi_slot_*'],   /* 2026-11-12 마루미 0.5.0 저장 v4 (v3 · v2 · v1 은 게임이 처음 열 때 v4 로 옮김 · 옛 키는 되돌리기용으로 같이 올림) */
   gamsung: ['gamsung_v2', 'gamsung_v1', 'gamsung_slot_*'],   /* 2026-11-10 감성커피 0.2.0 저장 v2 (v1 은 처음 열 때 v2 로 옮김 · 되돌리기용으로 같이 올림) */ pae: ['oad_pae_v1'], camp: ['camp_v1'], diary: ['oad_diary_v1'], fdefense: ['fdefense_v1', 'fdefense_resume_v1'],
   hanson: ['hanson_v1'], rhythm: ['onetrack_v1'],
+  flipside: ['flipside.w1', 'flipside.v1', 'flipside.m2', 'flipside.m3', 'flipside.stats'],   /* 2026-11-29 플립사이드: w1 본편 · v1 설정 + 연습 ① · m2 연습 ② · m3 옛 본편(처음 열 때 w1 로 이어받음) · stats 플레이 기록 */
   salvage: ['salvage_v4'],   /* 2026-11-05 수달 인양단 (v3 · v2 · v1 예전 키는 게임이 처음 열 때 v4 로 옮기므로 계정엔 v4 만) */   /* 2026-11-02 오랜상회 (목록 노출 순서는 총괄이 정함 — DAILY 에는 아직 없음) */
 };
 // 소장과 상관없이 로그인하면 계정에 저장하는 키 (결제 기록 · 뽑기 천장 — 분쟁 · 약속 보호)
@@ -158,7 +166,7 @@ export const SAVES_ALWAYS = { beauty: ['kbeauty_receipts_v1'], dice: ['rune_dice
 //   DAILY = 오늘의 게임으로 하루씩 돌아가며 공개 (컬렉션 번호 #1… 는 이 순서, 바뀌지 않음) — 브랜드 게임도 같은 규칙 (2026-10-28 대표)
 //   BRAND = 브랜드 콜라보 표시 + 라이브러리 '브랜드관'에 늘 노출 · 골드 규칙은 일반 게임과 같음(2026-11-09 대표 · 전체 소장에는 안 넣음 — 브랜드 매출 따로 집계)
 //   ORDER = 지금 목록에 올라 있는 게임 전부 · 여기 없는 게임(내린 게임)은 라이브러리 · 컬렉션에서 숨김(소장했으면 '잠시 쉬는 중')
-export const DAILY = ['witch', 'ocean', 'racer', 'blocks', 'dice', 'war', 'seek', 'beauty', 'farm', 'bagel', 'gamsung', 'pae', 'camp', 'diary', 'fdefense', 'hanson', 'salvage', 'rhythm'];   /* 2026-11-05 salvage 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-29 camp 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-28 대표: 애쉬 블레이드(blade)는 게임성 보강 전까지 목록에서 빼고 보관 → RETIRED */
+export const DAILY = ['witch', 'ocean', 'racer', 'blocks', 'dice', 'war', 'seek', 'beauty', 'farm', 'bagel', 'gamsung', 'pae', 'camp', 'diary', 'fdefense', 'hanson', 'salvage', 'rhythm', 'flipside'];   /* 2026-11-29 flipside 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림 → 실서버 순환 · #번호 그대로) · 2026-11-05 salvage 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-29 camp 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-28 대표: 애쉬 블레이드(blade)는 게임성 보강 전까지 목록에서 빼고 보관 → RETIRED */
 export const BRAND = ['bagel', 'gamsung'];
 export const ORDER = DAILY.slice();
 // 게임은 한 번 서비스하면 목록에서 내리지 않음 (2026-10-28 대표). 꼭 내려야 하면 DAILY 에서 빼고 여기에 넣음:
@@ -202,6 +210,7 @@ export const TEASE = {
   gamsung: '원두 볶는 소리, 마음이 쉬어 가는 카페',
   pae: '열두 달 꽃패, 오늘의 패로 넘길 수 있을까요',
   rhythm: '방송 3초 전, 캐스트가 무대 위에서 신호를 기다려요',
+  flipside: '반쯤 돌다 멈춘 타일 한 장, 뒷면에는 뭐가 있을까요',
 };
 
 // 그날 점쟁이가 오늘의 게임을 한 줄로 소개 (메인 B · 2026-10-28 사업 안 A) — 점쟁이 말투(반말 · 짧게) · “오늘은 ○○의 날.” 뒤에 붙음 · 새 게임을 올리면 한 줄 추가
@@ -225,4 +234,5 @@ export const PICK = {
   hanson: '말과 물건이 어긋나는 곳, 거기에 진실이 있다.',
   salvage: '욕심은 가방만큼만. 들고 나와야 네 것이다.',
   rhythm: '박자는 거짓말을 안 해. 귀를 믿고 눌러.',
+  flipside: '앞만 보지 마. 뒤집으면 짝이 보인다.',
 };
