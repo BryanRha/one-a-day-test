@@ -1,13 +1,13 @@
 // 하루 목표 3개 → 시즌 점수 → 월간 시즌 보상 (무료 줄 · 프리미엄 줄은 결제가 열리면)
-import { W, H } from '../config.js?v=0.99.113';
-import { T, R, C, TS, btn, toast, sheet, rbox, chips, stamp, firstTip, helpBtn } from '../ui.js?v=0.99.113';
-import { audio } from '../audio.js?v=0.99.113';
-import { load, save } from '../save.js?v=0.99.113';
-import { goPrev } from '../nav.js?v=0.99.113';
-import { screen } from '../hud.js?v=0.99.113';
-import { daily, season, claimGoal, giveReward, SEASON } from '../state.js?v=0.99.113';
-import { storeOpen } from '../store.js?v=0.99.113';
-import { ACHIEVE, REWARD, tierOf, achClaim, achReady, title } from '../achieve.js?v=0.99.113';
+import { W, H } from '../config.js?v=0.99.114';
+import { T, R, C, TS, btn, toast, sheet, rbox, chips, stamp, firstTip, helpBtn } from '../ui.js?v=0.99.114';
+import { audio } from '../audio.js?v=0.99.114';
+import { load, save } from '../save.js?v=0.99.114';
+import { goPrev } from '../nav.js?v=0.99.114';
+import { screen } from '../hud.js?v=0.99.114';
+import { daily, season, claimGoal, giveReward, SEASON } from '../state.js?v=0.99.114';
+import { storeOpen } from '../store.js?v=0.99.114';
+import { ACHIEVE, REWARD, tierOf, achClaim, achReady, title } from '../achieve.js?v=0.99.114';
 
 export class SeasonScene extends Phaser.Scene {
   constructor() { super('Season'); }

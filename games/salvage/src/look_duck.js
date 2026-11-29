@@ -1,4 +1,5 @@
-// 시안용 (2026-11-10 · 대표 승인 전): 배경 · 지도 표현을 덕코프 방식으로 — 주소에 ?look=duck 일 때만 켜짐 (끄면 v0.9.0 그대로)
+// 배경 · 지도 표현 덕코프 방식 — 2026-11-29 대표 승인으로 **기본 화면** (시안 ?look=duck 그대로 · 예전 v0.9 모습은 ?look=old 로만)
+//   11-10 시안 때 만든 그대로: 폭 14m · 미니맵 켬 · 벽 1.4m · 각 68° · 세로 시야 42° (주소 옵션 cam · ang · vfov · mini=0 도 그대로)
 //   방향 문서: team/dev/tasks/261110-salvage-readability/DIRECTION.md · 클린룸(원리만 — 그림 · UI 배치 · 색 복제 X)
 //   ① 시야: 원뿔 밖 = 흐리게(30~40%) + 색 빼기 · 벽에 막혀 그림자 쐐기 (검게 덮지 않음)
 //   ② 걷는 판: 바닥 밝게 · 바닥 밖(지도 밖 물) 확실히 어둡게
@@ -8,17 +9,21 @@
 //   ⑥ 카메라 약 68° · 세로 시야 42° (위 끝 47°) · 가로 폭 ?cam= (기본 14m)
 //   ⑦ UI 얇게(css .duck) · ⑧ 급할 때 길잡이(바닥 점선 · 가장자리 표시 하나) · ⑨ 방 칸 미니맵(?mini=0 끔)
 import * as THREE from 'three';
-import { RS, COLS, ROWS } from './plan.js?v=0.99.113';
-import { COLD, TOXIC } from './data/weather.js?v=0.99.113';
-import { V } from './view.js?v=0.99.113';
+import { RS, COLS, ROWS } from './plan.js?v=0.99.114';
+import { COLD, TOXIC } from './data/weather.js?v=0.99.114';
+import { V } from './view.js?v=0.99.114';
 
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
-export const DUCK = { on: Q.get('look') === 'duck', ang: +(Q.get('ang') || 68), vfov: +(Q.get('vfov') || 42), mini: Q.get('mini') !== '0', fogAdd: 0, dist: 0 };
+export const DUCK = { on: Q.get('look') !== 'old', ang: +(Q.get('ang') || 68), vfov: +(Q.get('vfov') || 42), mini: Q.get('mini') !== '0', fogAdd: 0, dist: 0 };
 /* 지도별 톤 (art.md 4장) — 벽 윗면 띠 · 빛 재질(정전에도 보임) · 실내 벽 높이 m */
 export const TONE = {
   ware: { band: 0xeadfc4, wallH: 1.4 }, harbor: { band: 0xf4f1e8, wallH: 1.4, fenceH: 1.1, contH: 1.5 }, tunnel: { band: 0xffd25a, wallH: 1.4 },
   factory: { band: 0xf2c230, stripe: true, wallH: 1.4 }, lab: { band: 0x1e3a4a, wallH: 1.4 }, gate: { band: 0xf4f1e8, wallH: 1.3 },
 };
+/* 터널 정전만 (대표 11-29 '고칠 것 ①' — 길 · 출구 · 적이 안 읽힘): 시안 규칙(바닥 밝게 · 바깥 어둡게 · 시야)은 그대로, 세기만 덜 어둡게
+ *  light = 정전 빛 배수(시안 0.72) · dim = 원뿔 밖 흐림 상한(시안 정전 0.6) · desat = 원뿔 밖 색 빼기(시안 0.85 — 비상등 노랑 띠 · 문턱 색이 회색으로 바래던 것) */
+export const TUNNEL_DARK = { light: 1.45, dim: 0.4, desat: 0.5 };
+export const tunnelDark = R => R?.map === 'tunnel' && R.dark > 0;
 /* 문턱 색 규칙 (모든 지도 같음) */
 export const DOOR_C = { open: 0x6fe39a, power: 0xff8a3d, vault: 0xffc94a, flood: 0x5fc7d0, key: 0x9aa4aa };
 export const doorColor = d => d.lock === 'vault' ? DOOR_C.vault : d.lock === 'power' ? DOOR_C.power : d.lock ? DOOR_C.key : d.gate === 'flood' ? DOOR_C.flood : DOOR_C.open;
@@ -103,10 +108,10 @@ export function duckVeil(ui, R, cam) {
     tv.set(ox + dx * L, 0.2, oz + dz * L).project(cam); PX[i * 2] = (tv.x * 0.5 + 0.5) * W; PX[i * 2 + 1] = (-tv.y * 0.5 + 0.5) * H;
   }
   /* 밝기: 낮 32% · 밤 43% · 정전 54% 흐림 (형태는 보임) · 색은 원뿔 밖에서 85% 빠짐 */
-  const dim = Math.min(0.6, 0.32 + Math.max(0, VP.dark - 0.62) * 0.9) * (R.flash > 0 ? 0.3 : 1);
+  const td = tunnelDark(R); const dim = Math.min(td ? TUNNEL_DARK.dim : 0.6, 0.32 + Math.max(0, VP.dark - 0.62) * 0.9) * (R.flash > 0 ? 0.3 : 1);
   const poly = (ctx) => { ctx.beginPath(); ctx.moveTo(PX[0], PX[1]); for (let i = 1; i < NR; i++) ctx.lineTo(PX[i * 2], PX[i * 2 + 1]); ctx.closePath(); ctx.fill(); };
   const q0 = tv; const pr = (w, z) => { q0.set(w, 0.3, z).project(cam); return [(q0.x * 0.5 + 0.5) * W, (-q0.y * 0.5 + 0.5) * H]; };
-  for (const [ctx, col] of [[x, `rgba(4,10,16,${dim})`], [x2, 'rgba(128,128,128,0.85)']]) {
+  for (const [ctx, col] of [[x, `rgba(4,10,16,${dim})`], [x2, `rgba(128,128,128,${td ? TUNNEL_DARK.desat : 0.85})`]]) {
     ctx.fillStyle = col; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'destination-out'; ctx.filter = 'blur(3px)'; ctx.fillStyle = '#000'; poly(ctx); ctx.filter = 'none';
     for (const P of VP.pools) { if (Math.abs(P.x - ox) > 24 || Math.abs(P.z - oz) > 32) continue; const [cx, cy] = pr(P.x, P.z); const [ex] = pr(P.x + P.r, P.z); const rr = Math.max(8, Math.abs(ex - cx));
