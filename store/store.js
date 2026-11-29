@@ -45,7 +45,7 @@ export const LINKS = {
   scheme: `onestore://common/oneplay/webgame/detail/${PID}`,
   intent: (pkg, back) => `intent://common/oneplay/webgame/detail/${PID}#Intent;scheme=onestore;${pkg ? `package=${pkg};` : ''}${back ? `S.browser_fallback_url=${encodeURIComponent(back)};` : ''}end`,
   short: `https://onesto.re/oneplay/${PID}`,
-  search: 'onestore://common/search/' + encodeURIComponent('One A Day'),
+  search: 'https://onesto.re/oneplay/0001013449',   /* 11-29 대표 폰: 검색 주소는 %20 을 그대로 검색해 결과 없음 → 설치한 뒤에는 짧은 주소가 상품 상세로 바로 감 */
 };
 
 /* ── 기록 (track.js 와 같은 받는 곳 · 같은 기기 번호 — 다만 앱 열기(open)로 세지 않게 따로 보냄) ── */
