@@ -1,9 +1,9 @@
 // 봇 — 순찰 생성기(시작 순찰) · 도둑 봇(계획 따라가기 · 사람처럼 · 무작위 · 수배 탈출)
 // 도둑 봇은 화면에 보이는 것(경찰 위치 · 시야 · 털 곳 · 탈출선)만 쓴다.
-import * as M from './map.js?v=0.99.137';
-import { walkField, flowNext, flowField, nearLoot, nearKeyCar, allBars, inShade } from './sim.js?v=0.99.137';
-import { PERIOD, HZ, LIMITS, snapBarricade, snapCamera, barRect } from './patrol.js?v=0.99.137';
-import { inPoly } from './vision.js?v=0.99.137';
+import * as M from './map.js?v=0.99.138';
+import { walkField, flowNext, flowField, nearLoot, nearKeyCar, allBars, inShade } from './sim.js?v=0.99.138';
+import { PERIOD, HZ, LIMITS, snapBarricade, snapCamera, barRect } from './patrol.js?v=0.99.138';
+import { inPoly } from './vision.js?v=0.99.138';
 
 export function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
 
@@ -16,24 +16,29 @@ const GUARD_SPOTS = [
 export function walkPath(from, to, speed) {
   const f = walkField(to[0], to[1]); const out = []; let x = from[0], y = from[1], a = 0;
   for (let i = 0; i < 600; i++) {
-    const n = flowNext(f, x, y, 2); if (!n) break;
+    const n = flowNext(f, x, y, 1); if (!n) break; /* 한 칸 앞만 봄: 두 칸 앞을 보면 건물 모서리를 가로질러 벽 속을 걷는 길이 생김 */
     const tx = n.d <= 1 ? to[0] : n.x, ty = n.d <= 1 ? to[1] : n.y, d = Math.hypot(tx - x, ty - y);
     if (Math.hypot(to[0] - x, to[1] - y) < speed / HZ) { x = to[0]; y = to[1]; out.push([x, y, a]); break; }
     a = Math.atan2(ty - y, tx - x); const st = Math.min(d, speed / HZ); x += Math.cos(a) * st; y += Math.sin(a) * st; out.push([x, y, a]);
   }
   return out;
 }
-export function genGuard(R, around) {
-  const spots = GUARD_SPOTS.filter(s => !around || Math.hypot(s[0] - around[0], s[1] - around[1]) < 520);
+/* 털 곳 안쪽 자리(단계 2~3 경비가 들름) — 보석상 바닥 · 사무실 바닥 */
+const INNER = { store: [[352, 600], [460, 520], [400, 640], [340, 488]], office: [[400, 1110], [440, 1230], [380, 1236], [500, 1180]] };
+export function genGuard(R, around, lv = 1, inner = null) {
+  let spots = GUARD_SPOTS.filter(s => !around || Math.hypot(s[0] - around[0], s[1] - around[1]) < 520);
+  if (inner) spots = spots.filter(s => Math.hypot(s[0] - inner[0][0], s[1] - inner[0][1]) < 420);
   for (let tries = 0; tries < 20; tries++) {
     const k = 2 + Math.floor(R() * 3), wp = [];
     for (let i = 0; i < k; i++) wp.push(spots[Math.floor(R() * spots.length)]);
-    const speed = 50 + R() * 25, path = [];
+    if (inner) wp[Math.floor(R() * k)] = inner[Math.floor(R() * inner.length)];
+    /* 단계: 0 느리고 오래 섬 · 3 빠르고 짧게 섬 */
+    const speed = [44, 50, 58, 66][lv] + R() * 14, path = [];
     let a = R() * 6.28;
     for (let i = 0; i < k; i++) {
       const seg = walkPath(wp[i], wp[(i + 1) % k], speed);
       /* 서서 둘러보기 */
-      const stand = Math.floor((1 + R() * 2.5) * HZ), turn = (R() - 0.5) * 3;
+      const stand = Math.floor(([2.2, 1, 0.8, 0.5][lv] + R() * [3, 2.5, 2, 1.5][lv]) * HZ), turn = (R() - 0.5) * 3;
       const last = path.length ? path[path.length - 1] : [wp[i][0], wp[i][1], a];
       for (let j = 0; j < stand; j++) path.push([last[0], last[1], last[2] + turn * Math.sin(j / stand * Math.PI)]);
       path.push(...seg);
@@ -47,18 +52,19 @@ export function genGuard(R, around) {
 const ADJ = ['기우뚱한', '느긋한', '깐깐한', '졸린', '꼼꼼한', '변덕스런', '늦깎이', '부지런한', '조용한', '수상한'];
 const NOUN = ['야간조', '순찰대', '경비반', '골목지기', '부엉이', '등대지기', '초병', '문지기', '파수꾼', '밤손님 사냥꾼'];
 export function patrolName(R) { return ADJ[Math.floor(R() * ADJ.length)] + ' ' + NOUN[Math.floor(R() * NOUN.length)]; }
-export function genPatrol(seed) {
+/* lv: 0 입문(경비 하나 · 느림 · 카메라 드묾) ~ 3 어려움(경비 둘이 털 곳 안을 들름 · 빠름 · 카메라가 털 곳 곁) */
+export function genPatrol(seed, lv = 1) {
   const R = rng(seed);
   let route = RECTS[Math.floor(R() * RECTS.length)].slice(); if (R() < 0.5) route.reverse();
   const guards = [];
-  const g1 = genGuard(R, [400, 600]); if (g1) guards.push(g1);
-  if (R() < 0.8) { const g2 = genGuard(R, R() < 0.5 ? [440, 1150] : [700, 900]); if (g2) guards.push(g2); }
+  const g1 = genGuard(R, [400, 600], lv, lv >= 2 ? INNER.store : null); if (g1) guards.push(g1);
+  if (R() < [0, 0.6, 0.9, 1][lv]) { const off = lv >= 3 || R() < 0.5; const g2 = genGuard(R, off ? [440, 1150] : [700, 900], lv, lv >= 3 && off ? INNER.office : null); if (g2) guards.push(g2); }
   const cams = [];
-  if (R() < 0.85) for (let t = 0; t < 30; t++) { const c = snapCamera(250 + R() * 400, 380 + R() * 900); if (c) { cams.push(c); break; } }
+  if (R() < [0.3, 0.8, 0.95, 1][lv]) for (let t = 0; t < 40; t++) { const near = lv >= 2 ? (R() < 0.5 ? [320, 470, 180, 230] : [340, 1060, 200, 220]) : [250, 380, 400, 900]; const c = snapCamera(near[0] + R() * near[2], near[1] + R() * near[3]); if (c) { cams.push(c); break; } }
   const bars = [];
   const nb = Math.floor(R() * 3);
   for (let t = 0; t < 40 && bars.length < nb; t++) { const b = snapBarricade(R() * M.W, R() * M.H); if (b && !bars.some(o => Math.hypot(o.x - b.x, o.y - b.y) < 200)) bars.push(b); }
-  return { id: 'bot' + seed, name: patrolName(R), author: 'bot', car: { route }, guards, cams, bars, seed };
+  return { id: 'bot' + seed, name: patrolName(R), author: 'bot', car: { route }, guards, cams, bars, seed, lv };
 }
 
 /* ── 도둑 봇 ─────────────────────────────── */

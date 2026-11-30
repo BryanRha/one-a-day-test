@@ -1,5 +1,5 @@
 // One a Day 연동 (원어데이 공통 규칙을 이 게임 구조에 맞춤)
-// · 뒤로가기: 앱이 { type: 'oad:back' } 를 보내면 → 열린 창 닫기 → 화면별 처리 → 첫 화면이면 handled: false (앱이 게임을 닫음)
+// · 뒤로가기: 앱이 { type: 'oad:back' } 를 보내면 → 열린 창 닫기 → 화면별 처리 → 본 화면이면 「나갈까요?」 확인 창 · handled: true (0.7.4 · 나가기는 창의 단추로만)
 // · 원어데이로 버튼: exitToOAD()
 export const inOAD = (() => { try { return window.parent !== window; } catch { return true; } })();
 export const exitToOAD = () => { try { window.parent.postMessage({ type: 'oad:exit' }, '*'); } catch { /* */ } };

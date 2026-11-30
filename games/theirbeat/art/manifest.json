@@ -1,0 +1,136 @@
+{
+ "version": 2,
+ "note": "모든 그림은 2배 해상도 · 앞 = 오른쪽(각도 0) · 그릴 때 월드 크기 = 칸 크기 / 2",
+ "cars": {
+  "file": "cars.png",
+  "cell": [
+   148,
+   76
+  ],
+  "world": [
+   74,
+   38
+  ],
+  "cols": [
+   "mine_teal",
+   "police",
+   "sedan_grey",
+   "van"
+  ],
+  "rows": [
+   "off",
+   "on_red",
+   "on_blue"
+  ],
+  "use": "순찰차 수배 중: 0.1초마다 1행 ↔ 2행 · 다른 차는 달릴 때 1행"
+ },
+ "people": {
+  "file": "people.png",
+  "cell": [
+   48,
+   72
+  ],
+  "world": [
+   24,
+   36
+  ],
+  "anchor": [
+   0.5,
+   0.97
+  ],
+  "rows": [
+   "thief",
+   "guard",
+   "police"
+  ],
+  "cols": [
+   "stand",
+   "step_l",
+   "step_r"
+  ],
+  "use": "15도 카메라: 돌리지 말고 서 있는 그대로(발 = anchor) · 왼쪽으로 갈 때 좌우 뒤집기 · 보는 방향은 시야 빛이 알려 줌 · 걸을 때 1 → 0 → 2 → 0 · 숙이면 세로 0.8배"
+ },
+ "icons": {
+  "dir": "icons/",
+  "size": 48,
+  "format": "svg + png(48 · 96)",
+  "color": "흰색 선 · currentColor (svg)"
+ },
+ "bg15": {
+  "dir": "bg15/",
+  "spec": "team/dev/inbox/261130-art-theirbeat-tilt15.md"
+ },
+ "sprites8": {
+  "thief": {
+   "file": "thief.png",
+   "cell": [
+    64,
+    64
+   ],
+   "world": [
+    32,
+    32
+   ],
+   "anchor": [
+    32,
+    56
+   ],
+   "dirs": 8,
+   "dir_order": "0 = 오른쪽, 화면 시계 방향 45도씩",
+   "anims": {
+    "stand": [
+     0,
+     1
+    ],
+    "walk": [
+     1,
+     6
+    ],
+    "run": [
+     7,
+     6
+    ],
+    "crouch": [
+     13,
+     2
+    ],
+    "loot": [
+     15,
+     2
+    ]
+   }
+  },
+  "guard": {
+   "file": "guard.png",
+   "cell": [
+    64,
+    64
+   ],
+   "world": [
+    32,
+    32
+   ],
+   "anchor": [
+    32,
+    56
+   ],
+   "dirs": 8,
+   "dir_order": "0 = 오른쪽, 화면 시계 방향 45도씩",
+   "anims": {
+    "stand": [
+     0,
+     1
+    ],
+    "walk": [
+     1,
+     6
+    ],
+    "torch": [
+     7,
+     1
+    ]
+   }
+  }
+ },
+ "sprites8_note": "Blender 미니어처 인형(생성 비용 0) · 카메라 40도 정사영(배경 15도보다 눕혀 몸이 읽히게) · 발밑 그림자 포함 · 손전등 빛은 코드"
+}

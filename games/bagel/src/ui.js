@@ -1,14 +1,15 @@
 // 화면 정보와 창: 돈 · 지점 진행 · 쿠폰 · 광고 ×2 · 미션 · 지점 지도 · 설정 · 열기 칸 글자 · +돈 글자 · 조이스틱
 import * as THREE from 'three';
-import { OUT_ZONE, BRAND, GAME, BRANCHES, COUPON, MENU, UPGRADES, UP_MAX, upCost, BRANCH_INFO, FINISHED_RATE, STAFF, STAFF_UP, DECO, REGULARS, FAVOR, MASTERY, MASTERY_K, josa, BRANCH_MENU, OUTFITS, SHOP_ITEMS, FX, AD_REWARDS, AD_DAY, GIFT, TIER_AT, TIER_NAME, tierOf } from './data.js?v=0.99.137';
-import { starOf, favLv, fxOn, stLv, stName, L as LV } from './game.js?v=0.99.137';
-import { S, save, couponReady, claimCoupon, missionsNow, missionReady, claimMission, mult, today, KEY, resetAll, mission } from './state.js?v=0.99.137';
-import { sfx, setAudio } from './audio.js?v=0.99.137';
-import { pushBack, inOAD, exitToOAD } from './oad.js?v=0.99.137';
-import { bm } from './oad_bm.js?v=0.99.137';
+import { OUT_ZONE, BRAND, GAME, BRANCHES, COUPON, MENU, UPGRADES, UP_MAX, upCost, BRANCH_INFO, FINISHED_RATE, STAFF, STAFF_UP, DECO, REGULARS, FAVOR, MASTERY, MASTERY_K, josa, BRANCH_MENU, OUTFITS, SHOP_ITEMS, FX, AD_REWARDS, AD_DAY, GIFT, TIER_AT, TIER_NAME, tierOf } from './data.js?v=0.99.138';
+import { starOf, favLv, fxOn, stLv, stName, L as LV } from './game.js?v=0.99.138';
+import { S, save, couponReady, claimCoupon, missionsNow, missionReady, claimMission, mult, today, KEY, resetAll, mission } from './state.js?v=0.99.138';
+import { sfx, setAudio } from './audio.js?v=0.99.138';
+import { pushBack, inOAD, exitToOAD } from './oad.js?v=0.99.138';
+import { bm } from './oad_bm.js?v=0.99.138';
 /* 실서버 주소인가 (oneaday.kr · www — test.oneaday.kr 은 아님): 테스트 도구는 실서버에서 안 보이게 */
 const PROD_HOST = /(^|\.)oneaday\.kr$/i.test(location.hostname) && !/^test\./i.test(location.hostname);
 
+const EDGE = 20;   /* 끌기 시작을 받지 않는 화면 좌우 끝 폭(px) */
 const $ = s => document.querySelector(s), fmt = n => Math.round(n).toLocaleString('en-US');
 export const IN = { x: 0, y: 0 };
 const MOVE_HELP = '👆 화면 어디든 끌어서 걸어가요';   /* 첫 이동 안내 줄 (봇 G 시험이 이 글을 찾음) */
@@ -31,7 +32,7 @@ export class UI {
     this.tags = $('#tags'); this.floats = $('#floats');
     $('#scent').onclick = () => this.decoShop();
     $('#bAd').onclick = () => this.adPick(); $('#bUp').onclick = () => this.upgrades(); $('#bMs').onclick = () => this.missions(); $('#bMap').onclick = () => this.map(); $('#bSet').onclick = () => this.settings(); $('#cp').onclick = () => this.coupon();
-    if ($('#bExit')) $('#bExit').onclick = () => exitToOAD();
+    if ($('#bExit')) $('#bExit').onclick = () => this.exitAsk();   /* 0.7.4 바로 나가지 않고 확인 창 (QA 11-30 R1) */
     this.cpOn = false; this.cpUi(); this.joy(); this.progress();
     bm.hello().then(() => this.adUi()); bm.couponOn().then(on => { this.cpOn = !!(COUPON.on && on); this.cpUi(); this.progress(); });   /* 0.7.3 쿠폰: data.js COUPON.on 과 원어데이 hello().coupon 이 둘 다 켜졌을 때만 보임 (그 전엔 처음부터 숨김) */   /* 원어데이 그룹 A(광고 꺼짐)면 광고 버튼을 숨김 */
   }
@@ -40,7 +41,8 @@ export class UI {
     /* 꾸미기 자리 고르기: 끈 만큼 그림자가 바닥을 따라 움직임 (손가락이 가리지 않게 상대 이동) */ let pg = null;
     /* 0.7.3 탭 알아보기: 누른 뒤 거의 안 움직이고 짧게 뗌 = 탭 (설비를 눌러 쓰려는 새 사용자) → 「끌어서 가까이」 안내 */ let t0 = 0, far = 0, skip = false;
     const down = e => { skip = !!this.app.game.focus; if (this.app.game.focus) this.app.game.focus = null;   /* 단계 연출 중 누르면 카메라가 바로 돌아옴 */
-      if (e.target.closest('button, .modal, .cp, .scent, .regcard, .placebar')) return; const t = e.changedTouches ? e.changedTouches[0] : e; id = e.changedTouches ? t.identifier : 'm'; cx = t.clientX; cy = t.clientY; t0 = performance.now(); far = 0;
+      if (e.target.closest('button, .modal, .cp, .scent, .regcard, .placebar')) return; const t = e.changedTouches ? e.changedTouches[0] : e;
+      if (e.changedTouches && (t.clientX < EDGE || t.clientX > innerWidth - EDGE)) return;   /* 0.7.4 화면 좌우 끝에서 시작한 끌기는 쓰지 않음 (안드로이드 제스처 뒤로가기와 겹침 · QA 11-30) */ id = e.changedTouches ? t.identifier : 'm'; cx = t.clientX; cy = t.clientY; t0 = performance.now(); far = 0;
       const g = this.app.game; if (g.placing) { const h = this.groundAt(cx, cy); pg = h && { h, x: g.placing.x, z: g.placing.z }; return; } base.style.left = cx + 'px'; base.style.top = cy + 'px'; base.classList.add('on'); };
     const move = e => { if (id === null) return; const t = e.changedTouches ? [...e.changedTouches].find(q => q.identifier === id) : e; if (!t) return;
       const g = this.app.game; if (g.placing) { if (pg) { const h = this.groundAt(t.clientX, t.clientY); if (h) { g.movePlace(pg.x + h.x - pg.h.x, pg.z + h.z - pg.h.z); this.placeUi(); } } e.cancelable && e.preventDefault(); return; }
@@ -313,6 +315,9 @@ export class UI {
     $('#o1').onclick = () => this.close();
     const o2 = $('#o2'); if (o2) o2.onclick = async () => { if (this._adBusy) return; got = true; this.close();
       const ok = await this.ad('offline', () => { S.coins += v * 2; save(); this.toast(`+${fmt(v * 2)}`); }); if (!ok) this.offline(v); }; }
+  /* 0.7.4 원어데이로 나가기 확인 (뒤로가기 · 「↩ 원어데이」 · QA 11-30 R1): 창이 떠 있을 때 뒤로가기 = 계속하기 · 나가기는 단추로만 · 나가기 직전에 저장 */
+  exitAsk() { this.modal(`<h3>🥯 원어데이로 나갈까요?</h3><p>진행은 저장돼요.<br>다음에 오면 이 가게 그대로 이어서 구워요.</p><div class="btns"><button class="btn ghost" id="exGo">나가기</button><button class="btn" id="exStay">계속 굽기</button></div>`);
+    $('#exStay').onclick = () => this.close(); $('#exGo').onclick = () => { try { this.app.game.snap(); } catch { /* 진열 저장 실패해도 나가기는 함 */ } save(true); this.close(); exitToOAD(); }; }
   settings() { const m = this.modal(`<h3>⚙ 설정</h3><div class="tg"><button data-k="sfx" class="${S.set.sfx ? 'on' : ''}">효과음</button><button data-k="bgm" class="${S.set.bgm ? 'on' : ''}">배경음</button></div><p class="sm">${GAME.title} v${GAME.ver} · ${BRAND.name} 공식 게임<br>“${BRAND.slogan}”<br>메뉴·매장·사진 ${BRAND.name} 제공</p><a class="btn ghost" href="${BRAND.insta}" target="_blank" rel="noopener">📷 인스타그램 보기</a>
       <div class="dev"><b>🧪 테스트 도구 (출시 전에만)</b>${[1, 2, 3].map(n => { const v = slotInfo(n); return `<div class="slot"><span>슬롯 ${n}<small>${v || '비어 있음'}</small></span><button class="btn sm" data-sv="${n}">저장</button><button class="btn sm ${v ? '' : 'off'}" data-ld="${n}">불러오기</button></div>`; }).join('')}
       <div class="btns"><button class="btn sm" id="dvMoney">돈 +10,000</button><button class="btn sm danger" id="dvReset">처음부터</button></div></div><button class="btn ghost" id="mOk">닫기</button>`);

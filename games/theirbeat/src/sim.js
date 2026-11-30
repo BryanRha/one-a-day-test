@@ -1,16 +1,25 @@
 // 도둑 판 시뮬레이션 — 결정적(같은 입력 = 같은 결과). 게임 화면 · 검증 봇 · 회귀 봇이 모두 이 코드를 쓴다.
-import * as M from './map.js?v=0.99.137';
-import { cone, inPoly, los, VIEW } from './vision.js?v=0.99.137';
-import { carAt, guardAt, camAngle, barRect, PERIOD } from './patrol.js?v=0.99.137';
+import * as M from './map.js?v=0.99.138';
+import { cone, inPoly, los, ray, VIEW } from './vision.js?v=0.99.138';
+import { carAt, guardAt, camAngle, barRect, PERIOD } from './patrol.js?v=0.99.138';
 
 export const DT = 1 / 60;
+/* 판정 버전: sim · 지도 · 순찰 규칙이 바뀌면 올림 — 서버가 다른 버전의 기록은 받지 않음(다시 돌리면 결과가 달라지므로) */
+export const SIM_VER = 2;
 export const TUNE = {
   walk: 80, run: 132, crouch: 44, bagSlow: 0.07, bodyR: 8,
   carMax: 262, carBoost: 410, boostTime: 1.3, boosts: 3,
-  notice: { near: 2.6, far: 0.9, lamp: 0.5, decay: 0.42 },
+  notice: { near: 2.3, far: 0.75, lamp: 0.5, decay: 0.5 }, /* 11-30 처음 하는 사람 손맛: 가장자리를 스칠 때 덜 억울하게(2.6 · 0.9 · 0.42 → ) */
   oosDown: 4, seenUp: 3, lampSee: 260,
   guardChase: 104, guardSearch: 82, copCar: [0, 175, 218, 238],
   par: 150,
+};
+/* 도둑 도구(판 시작 전에 하나 고름 · 걸어 다닐 때만 씀) — 남이 짠 순찰을 '잠깐' 흔드는 것까지만, 판정은 그대로 그려 보임
+   jam  전파 방해기: 가까운(300px) 카메라를 8초 끔(시야가 사라짐) · 1번
+   lure 소리 미끼: 바라보는 쪽 140px(벽에서 멈춤)에 동전을 던짐 → 260px 안에서 그 자리가 보이는(벽에 안 막힌) 경비가 가 보고 2초 둘러본 뒤 제 순찰로 돌아감 · 2번 */
+export const TOOLS = {
+  jam: { name: '전파 방해기', uses: 1, range: 300, time: 8 },
+  lure: { name: '소리 미끼', uses: 2, throw: 140, hear: 260, time: 7 },
 };
 
 /* 걷기 칸 · 경찰 도로 칸(흐름장 길찾기) */
@@ -99,6 +108,7 @@ export function createSim(patrol, opts = {}) {
     notice: 0, wanted: 0, seenT: 0, oos: 0, lastSeen: null, maxWanted: 0, seenNow: false, seenBy: [], exposed: false, hidden: false,
     caughtT: 0, boosts: TUNE.boosts, boostT: 0, events: [], skids: [], frames: [], frameT: 0, snaps: [], snapT: 0,
     reinf: 0, rewinds: 0, firstSeenAt: -1,
+    tool: TOOLS[opts.tool] ? opts.tool : null, toolLeft: TOOLS[opts.tool] ? TOOLS[opts.tool].uses : 0, lure: null,
   };
   M.KEY_CARS.forEach((k, i) => s.cars.push({ id: i, kind: 'key', x: k.x, y: k.y, a: k.a, v: 0, vl: 0, stuck: 0, rev: 0, last: [k.x, k.y] }));
   M.PARKED.forEach((k, i) => s.cars.push({ id: 100 + i, kind: 'parked', x: k.x, y: k.y, a: k.a, v: 0, vl: 0, look: k.kind }));
@@ -123,7 +133,7 @@ function placeCops(s, force) {
 function addEvent(s, type, extra) { s.events.push({ t: s.t, type, x: s.p.x, y: s.p.y, ...extra }); }
 
 /* ── 한 걸음 ─────────────────────────────── */
-/* inp: { mx, my, act(누르고 있음), sec(눌림), boost(눌림), tap:{x,y} } */
+/* inp: { mx, my, act(누르고 있음), sec(눌림), boost(눌림), tool(눌림), tap:{x,y} } */
 export function step(s, inp) {
   if (s.over) { s.overT += DT; return; }
   s.t += DT;
@@ -138,6 +148,7 @@ export function step(s, inp) {
     else { const tx = nx.d <= 1 ? p.auto.x : nx.x, ty = nx.d <= 1 ? p.auto.y : nx.y, l = Math.hypot(tx - p.x, ty - p.y) || 1; mx = (tx - p.x) / l * 0.7; my = (ty - p.y) / l * 0.7; }
   }
   if (inp.sec) secondary(s);
+  if (inp.tool) useTool(s);
   if (p.mode === 'foot') footStep(s, mx, my, inp.act); else carStep(s, s.cars[p.car], mx, my, !!inp.boost);
   copsStep(s);
   updateVision(s);
@@ -146,6 +157,20 @@ export function step(s, inp) {
   record(s);
 }
 
+function useTool(s) {
+  const p = s.p, T = TOOLS[s.tool];
+  if (!T || s.toolLeft <= 0 || p.mode !== 'foot') { addEvent(s, 'toolNo'); return; }
+  if (s.tool === 'jam') {
+    const hit = s.cops.filter(c => c.type === 'cam' && Math.hypot(c.x - p.x, c.y - p.y) < T.range);
+    if (!hit.length) { addEvent(s, 'toolNo', { why: 'far' }); return; }
+    for (const c of hit) c.off = s.t + T.time;
+  } else {
+    const d = ray(p.x, p.y, p.a, T.throw), lx = p.x + Math.cos(p.a) * Math.max(0, d - 8), ly = p.y + Math.sin(p.a) * Math.max(0, d - 8);
+    s.lure = { x: lx, y: ly, t: s.t };
+    if (s.wanted === 0) for (const c of s.cops) if (c.type === 'guard' && (c.mode === 'patrol' || c.mode === 'return' || c.mode === 'lure') && Math.hypot(c.x - lx, c.y - ly) < T.hear && los(c.x, c.y, lx, ly)) { c.mode = 'lure'; c.lure = { x: lx, y: ly, until: s.t + T.time }; c.f = null; }
+  }
+  s.toolLeft--; addEvent(s, 'tool', { tool: s.tool });
+}
 function secondary(s) {
   const p = s.p;
   if (p.mode === 'car') { exitCar(s); return; }
@@ -291,6 +316,7 @@ function copsStep(s) {
   s.cops = s.cops.filter(c => !c.gone);
 }
 function targetFor(s, cop) {
+  if (cop.mode === 'lure') return cop.lure;
   if (cop.mode === 'return') { const q = scheduled(s, cop, s.t); return q; }
   if (cop.mode === 'leave') return M.SPAWNS[cop.spawn];
   return s.seenNow ? { x: s.p.x, y: s.p.y } : s.lastSeen;
@@ -301,8 +327,9 @@ function guardAI(s, cop) {
   const key = Math.floor(tg.x / 16) + ',' + Math.floor(tg.y / 16);
   if (!cop.f || cop.fk !== key || s.t - cop.ft > 1.2) { cop.f = walkField(tg.x, tg.y); cop.fk = key; cop.ft = s.t; }
   const d = Math.hypot(tg.x - cop.x, tg.y - cop.y);
-  const sp = cop.mode === 'return' ? 90 : s.seenNow ? TUNE.guardChase - (s.wanted <= 1 ? 10 : 0) : TUNE.guardSearch;
-  if (cop.mode === 'return' && d < 8) { cop.mode = 'patrol'; return; }
+  if (cop.mode === 'lure' && s.t > cop.lure.until) { cop.mode = 'return'; cop.f = null; return; }
+  const sp = cop.mode === 'return' ? 90 : cop.mode === 'lure' ? 72 : s.seenNow ? TUNE.guardChase - (s.wanted <= 1 ? 10 : 0) : TUNE.guardSearch;
+  if (cop.mode === 'return' && d < 14) { cop.mode = 'patrol'; return; } /* 14: 아래 '둘러보기(10 안)'보다 넓어야 제 자리 곁에서 맴돌다 못 돌아가는 막힘이 없음 */
   if (d < 10) { cop.a += 2.2 * DT; return; }   /* 마지막 목격 지점: 둘러봄 */
   const nx = flowNext(cop.f, cop.x, cop.y, 2);
   const tx = !nx || nx.d <= 1 ? tg.x : nx.x, ty = !nx || nx.d <= 1 ? tg.y : nx.y;
@@ -360,7 +387,7 @@ export function copView(cop) {
   return { ...VIEW.car, x: cop.x + Math.cos(cop.a) * 34, y: cop.y + Math.sin(cop.a) * 34 };
 }
 export function updateVision(s) {
-  for (const cop of s.cops) { const v = copView(cop); cop.poly = cone(v.x, v.y, cop.a, v.fov, v.range, v.n); }
+  for (const cop of s.cops) { if (cop.off > s.t) { cop.poly = []; continue; } const v = copView(cop); cop.poly = cone(v.x, v.y, cop.a, v.fov, v.range, v.n); }
 }
 export function inShade(x, y) { return M.SHADE.some(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h); }
 export function inLamp(x, y) { return M.LAMPS.some(l => Math.hypot(l.x - x, l.y - y) < M.LAMP_R); }

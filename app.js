@@ -1,42 +1,42 @@
 // One a Day 앱 화면: 아래 탭 [오늘 · 점방 · 너랑 · 보관함] + 설정 시트(머리줄 톱니) + 게임 실행(iframe) + 잠금 해제(테스트 광고)
 //   2026-10-30 대표 A안 확정 (lab/story-mock/oad.html) — 예전 탭 오늘 · 라이브러리 · 컬렉션 · 설정은 게임 · 보관함 칸 · 설정 시트로 옮김
 //   2026-11-04 대표 '오늘 허브'(lab/home-hub/b 4칸 안): 첫 탭 = 오늘 허브(게임 · 점방 · 너랑 카드) + 그 아래 이번 주 게임(달력 · 진열장) — hub.js
-import * as OS from './onestore.js?v=0.99.137';   /* 원스토어 앱 안이면 SDK 를 불러 초기화 (OS.ready) — 밖에서는 아무것도 안 함 */
-import * as PV from './provider.js?v=0.99.137';
-import { PLANNED, TEASE } from './catalog.js?v=0.99.137';
-import * as R from './rules.js?v=0.99.137';
-import * as I from './install.js?v=0.99.137';
-import * as T from './track.js?v=0.99.137';
-import * as P from './pay.js?v=0.99.137';
-import * as A from './account.js?v=0.99.137';
-import * as C from './cloud.js?v=0.99.137';
-import * as SY from './sync.js?v=0.99.137';   /* 계정 기준 앱 상태 (2026-11-27): 링 · 출석 · 게임 기록 · 하루 열기 · 이용권 · 화면 모드 · (동의하면) 점방 내 정보 */
-import * as BM from './bm.js?v=0.99.137';
-import * as HUB from './hub.js?v=0.99.137';
-import * as O from './operator.js?v=0.99.137';
-import * as LK from './oslinks.js?v=0.99.137';   /* 원스토어 앱 안 링크 지킴이 (11-28): 새 창 링크가 원스토어 틀을 벗기지 않게 */
-import * as RS from './rank.js?v=0.99.137';   /* 공통 랭킹 (2026-11-27): 순위표 · 이름 · 전광판 · 상세 줄 · 점방 대박 · 너랑 많이 본 작품 · 받기 · 오프라인 보관 */
-import { ic, coin, ring, ringReset } from './ui.js?v=0.99.137';   /* 2026-11-26 시안 3 피트니스: 선 아이콘 · 골드 동전 · 진행 링 */
+import * as OS from './onestore.js?v=0.99.138';   /* 원스토어 앱 안이면 SDK 를 불러 초기화 (OS.ready) — 밖에서는 아무것도 안 함 */
+import * as PV from './provider.js?v=0.99.138';
+import { PLANNED, TEASE } from './catalog.js?v=0.99.138';
+import * as R from './rules.js?v=0.99.138';
+import * as I from './install.js?v=0.99.138';
+import * as T from './track.js?v=0.99.138';
+import * as P from './pay.js?v=0.99.138';
+import * as A from './account.js?v=0.99.138';
+import * as C from './cloud.js?v=0.99.138';
+import * as SY from './sync.js?v=0.99.138';   /* 계정 기준 앱 상태 (2026-11-27): 링 · 출석 · 게임 기록 · 하루 열기 · 이용권 · 화면 모드 · (동의하면) 점방 내 정보 */
+import * as BM from './bm.js?v=0.99.138';
+import * as HUB from './hub.js?v=0.99.138';
+import * as O from './operator.js?v=0.99.138';
+import * as LK from './oslinks.js?v=0.99.138';   /* 원스토어 앱 안 링크 지킴이 (11-28): 새 창 링크가 원스토어 틀을 벗기지 않게 */
+import * as RS from './rank.js?v=0.99.138';   /* 공통 랭킹 (2026-11-27): 순위표 · 이름 · 전광판 · 상세 줄 · 점방 대박 · 너랑 많이 본 작품 · 받기 · 오프라인 보관 */
+import { ic, coin, ring, ringReset } from './ui.js?v=0.99.138';   /* 2026-11-26 시안 3 피트니스: 선 아이콘 · 골드 동전 · 진행 링 */
 /* 원스토어 안(다른 주소가 감쌈)이면 처음부터 '원스토어 모드' (11-27 QA A1 · C4): SDK 준비 전 · 연결 실패 때도 웹 공급자(토스 결제창 · 원어데이 테스트 광고 · 구글 로그인 · 크롬으로 열기)로 가지 않음
    준비가 끝나면 아래 OS.ready 에서 진짜 원스토어 공급자로 바꿈 · 안 되면 이 '기다림' 공급자가 그대로 남아 '다시 연결' 안내만 */
 if (OS.looks) PV.use({ name: 'onestore', reward: async () => ({ ok: false, reason: 'off' }), inter: async () => false, canReward: () => false, canInter: () => false, canBuy: () => false, buy: async () => ({ ok: false, reason: 'off', msg: OS.failText() }) });
 // 오늘의 운세: 엔진(330KB)은 처음 볼 때만 불러옴
-let FT = null; const ft = () => FT ? Promise.resolve(FT) : import('./fortune/fortune.js?v=0.99.137').then(m => (FT = m));
+let FT = null; const ft = () => FT ? Promise.resolve(FT) : import('./fortune/fortune.js?v=0.99.138').then(m => (FT = m));
 /* 운세 덧붙이기(2026-10-28 과제 F): 오늘의 타로 · 사주 유형 · AI 상담 실험 — 새 파일로 나눠 두고 여기선 연결만 */
-let EX = null; const ex = () => EX ? Promise.resolve(EX) : Promise.all([ft(), import('./fortune/tarot.js?v=0.99.137'), import('./fortune/types.js?v=0.99.137'), import('./fortune/chat.js?v=0.99.137'), import('./fortune/oneword-ui.js?v=0.99.137')]).then(([, tarot, types, chat, ow]) => (EX = { tarot, types, chat, ow }));
+let EX = null; const ex = () => EX ? Promise.resolve(EX) : Promise.all([ft(), import('./fortune/tarot.js?v=0.99.138'), import('./fortune/types.js?v=0.99.138'), import('./fortune/chat.js?v=0.99.138'), import('./fortune/oneword-ui.js?v=0.99.138')]).then(([, tarot, types, chat, ow]) => (EX = { tarot, types, chat, ow }));
 const XC = () => ({ H, $, ft, R, T, P, A, won, fwon, face, openSheet: fSheet, closeSheet, sdClose, toast, go, paidPage, partnerForm, fortuneForm, shareLink, saveImage, shareBase, needLogin, goldOf, gnum, rewardAd: label => PV.reward('app', label).then(x => { if (!x.ok) adFail(x); return x.ok; }) });
 /* 「AI 가 본 나, 한 단어」 (2026-11-02 대표 확정 B안 · fortune/oneword-ui.js): 운세 탭 진입 카드 → 겹 화면 · 닫으면 진입 카드만 다시 그림 */
 let owF = null;
 const owOpen = (from, pair = null) => ex().then(E => E.ow.open({ ...XC(), onClose: () => { const el = $('.owentry'); if (el && tab === 'fortune') el.outerHTML = E.ow.entry(XC(), owF); if (tab === 'today') hubRedraw(); } }, from, pair)).catch(er => { console.error(er); toast('잠시 뒤 다시 열어 주세요'); });
 /* 한 단어 모듈만 (홈 카드 · 게임 뒤 띠 — 2026-11-30 · 테스트 서버만): 운세 엔진 없이 오늘 주제 · 받은 단어를 읽음 · 겹 화면은 위 owOpen(ex) 이 엶 */
-let OWM = null; const owLoad = () => OWM ? Promise.resolve(OWM) : import('./fortune/oneword-ui.js?v=0.99.137').then(m => (OWM = m));
+let OWM = null; const owLoad = () => OWM ? Promise.resolve(OWM) : import('./fortune/oneword-ui.js?v=0.99.138').then(m => (OWM = m));
 const owShare = from => owLoad().then(m => m.shareToday(XC(), from)).catch(er => { console.error(er); toast('잠시 뒤 다시 눌러 주세요'); });
 /* 공유 링크로 들어온 사람 (2026-11-02): ?type=<유형>[&from=share] · ?from=compat — 첫 화면에서 그 안내를 먼저 띄우고 소개 · 설치 제안은 이번엔 쉼 */
 const LAND = (() => { const q = new URLSearchParams(location.search), type = q.get('type'), from = q.get('from'); return type || from === 'share' || from === 'compat' || from === 'oneword' ? { type, from: from || 'link', g: q.get('g') || '', f: /^f\d{3}$/.test(q.get('f') || '') ? q.get('f') : '', sp: q } : null; })();   /* 한 단어 v2(2026-11-03): sp 에 친구 비교 정보(r · d · q · a · g · m) */
 
 const $ = s => document.querySelector(s);
 const view = $('#view');
-const VERSION = '0.99.137';
+const VERSION = '0.99.138';
 window.OAD_VERSION = VERSION;
 /* 광고 · 결제 공급자 (provider.js): 일반 브라우저 = 원어데이 테스트 광고 · 토스 / 원스토어 안 = 원스토어 광고 · 인앱결제 */
 PV.setWeb({ reward: (g, label) => fakeAd(label, true).then(ok => ok ? { ok: true, via: 'test' } : { ok: false, reason: 'cancel' }), inter: (g, label) => fakeAd(label, false).then(() => true) , canReward: () => !R.PROD, canInter: () => !R.PROD });   /* 실서버 웹(원스토어 밖)은 진짜 광고망이 없음 → 광고 단추 없음 · 시험 광고 창으로 공짜로 열리지 않게 (대표 11-28 실서버 제보) */
@@ -98,6 +98,7 @@ function go(t, via, seg) {
   if (t === 'library' || t === 'collection') { seg = t === 'collection' ? 'coll' : 'game'; t = 'box'; }
   if (!RENDER[t]) t = 'today';
   if (via !== 'back' && via !== 'oneword' && via !== 'open' && !tbSkip && player.hidden && t !== tab) {   /* open: 앱을 처음 열 때(새로 고침 — 지금 칸 그대로) */   /* 탭을 옮길 때: 이 탭에 쌓인 칸(시트 · 접어 둔 단계 · 한 단어 · 너랑 시안 안 · 받침)을 먼저 한 번에 되돌림 (탭 뒤로가기 아래 설명) */
+    if (eatN) { eatGo = [t, via, seg]; return; }   /* 앱이 되돌리는 중: 지금 칸 번호(lvl)는 아직 옛 칸 → 그대로 세면 한 칸 더 되돌려 셸 밖으로 나감(2026-11-30 느린 되돌리기 시험) · 다 도착한 뒤 옮김 */
     const goal = tab === 'today' ? tabLvl : t === 'today' ? (tbPushed ? tbLvl - 1 : tabLvl) : tbBase() || tabLvl, sp = spare && tab === 'today' ? 1 : 0;   /* 게임 탭의 막 닫은 시트 칸은 받침 칸으로 다시 씀 */
     const k = (tab === 'neorang' ? nrDepth() : 0) + Math.max(0, lvl() - goal - sp);
     if (k > 0) { layersOff(); return tbLeave(k, t, via, seg); }
@@ -528,12 +529,19 @@ function sdClose(how) { const el = $('#sd'); if (el) el.remove(); const was = sd
 /* 운세 전체 화면에서 시트로 넘어갈 때(사주 고치기 · 그 사람 정보 · 달력 · 결제 확인 등): 전체 화면은 그 칸에 접어 두고 시트는 새 칸 → 뒤로가기 = 전체 화면 */
 function sdOff() { if (sdOpen && $('#sd')) park(); else sdClose(); }
 /* 뒤로가기 한 번 = 맨 위 한 단계 (2026-11-04 대표 '뒤로가기는 모든 곳에서 바로 전 단계로')
-   순서: 앱이 스스로 되돌린 칸(eat) → 탭 옮기기 중 → 시트 → 한 단어 겹 화면(oneword-ui onPop) → 운세 전체 화면(#sd) → 접어 둔 단계 되살리기 → 받침 아래면 게임 탭 */
+   처리기는 이것 하나 (2026-11-30 마루미 '플레이 중 강제로 나가짐' — 예전엔 게임 쪽 처리기가 따로 돌아, 앱이 스스로 되돌린 칸의 popstate 가 다음 게임이 열린 뒤 늦게 오면 게임에 뒤로가기를 보내 닫음)
+   순서: 앱이 스스로 되돌린 칸(eat · 탭 옮기기 포함) → 탭 옮기기 중 → 게임 중(게임에게 묻기) → 시트 → 한 단어 겹 화면(oneword-ui onPop) → 운세 전체 화면(#sd) → 접어 둔 단계 되살리기 → 받침 아래면 게임 탭 */
 addEventListener('popstate', () => {
-  if (eatN) { eatN--; if (!eatN) { if ($('#player').hidden) unparkHere(); const f = eatAfter.splice(0); f.forEach(x => { try { x(); } catch (er) { console.error(er); } }); } if ($('#player').hidden) setHash(); return; }
-  if (tbGoing) { tbArrive(); return; }   /* 다른 탭 · 게임 탭으로: 쌓인 기록을 다 되돌림 */
-  if (!sheet.hidden) { closeSheet(true); if ($('#player').hidden) { unparkHere(); setHash(); } return; }
-  if (!$('#player').hidden) return;   /* 게임 중: 아래 게임 뒤로가기(askGame)가 받음 */
+  if (eatN && Date.now() - eatAt > EAT_MS) { eatN = 0; eatDone(); }   /* 끝내 안 온 되돌리기(갈 칸이 없던 go 등): 그 뒤 popstate 는 사람이 누른 것 */
+  if (eatN) {
+    eatN--;
+    if (!eatN) eatDone();
+    if ($('#player').hidden && !tbGoing) setHash();
+    return;
+  }
+  if (tbGoing) { tbArrive(); return; }
+  if (!$('#player').hidden) { gamePop(); return; }   /* 게임 중: 게임에게 묻기 (게임 안 시트가 있으면 시트 먼저 — askGame) */
+  if (!sheet.hidden) { closeSheet(true); unparkHere(); setHash(); return; }
   spare = false; clearTimeout(spareT);
   if (EX && EX.ow.onPop && EX.ow.onPop()) return;   /* 한 단어 겹 화면: 뒤로가기 = 이전 단계 (fortune/oneword-ui.js onPop) */
   if (sdOpen) { sdClose('pop'); unparkHere(); setHash(); return; }
@@ -666,7 +674,7 @@ async function paidPage(id = 'cheating') {
   /* 이 기기엔 없지만 계정에 산 기록이 있으면(다른 기기 · 다른 브라우저에서 산 것) 계정에서 영수증을 다시 받아 옴 */
   if (!rc && P.ON && acctHas(id)) { try { const r = await A.call({ act: 'restore', product: id, me: m.toInput(me), partner: m.toInput(pt) }); P.keepReceipt(r.receipt, m.toInput(me), m.toInput(pt)); rc = P.receiptFor(id, m.toInput(me), m.toInput(pt)); T.track('receipt_restore', { how: 'account', product: id }); } catch { /* 다른 사람 정보로 산 것 → 미리보기 그대로 */ } }
   if (rc) { try { rp = await P.report(rc, m.toInput(me), m.toInput(pt)); paid = true; } catch (e) { toast(e.message); } }
-  const pk = paid ? null : (await import('./fortune/peek.js?v=0.99.137')).peek(id, rp, me, pt, m);   /* 궁금증 설계: 개인화 부제 · 첫 문장 앞부분 · 절벽 (fortune/peek.js) */
+  const pk = paid ? null : (await import('./fortune/peek.js?v=0.99.138')).peek(id, rp, me, pt, m);   /* 궁금증 설계: 개인화 부제 · 첫 문장 앞부분 · 절벽 (fortune/peek.js) */
   let lk = 0;
   const lvlCol = PR.cols[rp.grade.level], locked = rp.sections.filter(s => !s.free).length, gold = gnum(PR.price / 10), life = rp.line === 'life', paidGold = PR.price > 3900, prWon = fwon(id, PR.price);
   /* 가려진 시기: 미리보기엔 ██ · 결제 후 서버가 계산한 같은 값 */
@@ -1003,7 +1011,7 @@ function nrBar() {
   const h = RS.nrHTML(id => NRW.find(w => w.id === id)); slot.innerHTML = h; $('.nrtab').classList.toggle('withbar', !!h);
 }
 let NRWP = null;
-const nrWorks = () => NRWP || (NRWP = Promise.all([import('./neorang/works.js?v=0.99.137'), import('./neorang/works2.js?v=0.99.137').catch(() => ({ WORKS2: [] }))]).then(([m, m2]) => { NRW = [...(m2.WORKS2 || []), ...(m.WORKS || [])]; return NRW; }).catch(() => (NRW = [])));   /* works2 가 같은 id 의 새 판 (hub.js 와 같은 순서) */
+const nrWorks = () => NRWP || (NRWP = Promise.all([import('./neorang/works.js?v=0.99.138'), import('./neorang/works2.js?v=0.99.138').catch(() => ({ WORKS2: [] }))]).then(([m, m2]) => { NRW = [...(m2.WORKS2 || []), ...(m.WORKS || [])]; return NRW; }).catch(() => (NRW = [])));   /* works2 가 같은 id 의 새 판 (hub.js 와 같은 순서) */
 function openWork(id) {
   if (R.NR_OFF) return;
   const fr = $('#nrframe');
@@ -1083,7 +1091,7 @@ function tabBack() {
 /* 기록 k 칸을 한 번에 되돌린 뒤 그 탭으로 (popstate 에서 tbArrive · 안 오면 0.8초 뒤) */
 function tbLeave(k, t, via, seg) {
   tbGoing = { t, via, seg }; clearTimeout(tbTimer); tbTimer = setTimeout(tbArrive, 800);
-  history.go(-k);
+  owe(); history.go(-k);   /* 이 popstate 도 앱이 먹음 — 0.8초 뒤 먼저 탭을 옮겨도 늦게 온 것은 먹음 (예전엔 게임을 막 연 뒤 도착하면 게임이 닫힘 · 2026-11-30) */
 }
 function tbArrive() { clearTimeout(tbTimer); const g = tbGoing; tbGoing = null; if (!g) return; tbSkip = true; try { go(g.t, g.via || 'tab', g.seg); } finally { tbSkip = false; } }   /* 한 번 되돌린 뒤에는 다시 되돌리지 않음 (기록이 어긋나도 헛돌지 않게) */
 
@@ -1283,10 +1291,23 @@ $('#sheet > .dim').onclick = () => closeSheet();
 //   hpush: 누른 순간 한 칸 (막 닫은 화면의 남은 칸이 있으면 그 칸을 다시 씀) · hdrop: n 칸 되돌리고 그 popstate 는 앱이 먹음
 //   park: 맨 위 화면(시트 → 없으면 운세 전체 화면)을 그 칸째 접어 둠(DOM 그대로 보관) → 새 화면은 위 칸 · 뒤로가기로 그 칸에 오면 그대로 되살림(unpark)
 const lvl = () => (history.state && history.state.n) || 0;
-let eatN = 0, spareT = 0; const eatAfter = [], PARK = new Map(); let parkSeq = 0, parkTop = 0;
+let eatN = 0, eatAt = 0, eatTm = 0, eatGo = null, spareT = 0; const eatAfter = [], PARK = new Map();
+/* 앱이 부른 되돌리기의 popstate 를 기다리는 한도: 원스토어 WebView 는 무거운 게임이 준비하는 3~5초 동안 popstate 가 줄 서 있다 들어옴 → 넉넉히 · 그래도 안 오면(갈 칸 없음) 그 뒤는 사람이 누른 것 */
+const EAT_MS = 12000;
+/* 앱이 되돌리기를 부름: 그 popstate 하나를 먹을 몫 · 한도까지 안 오면 없던 것으로 */
+function owe() { eatN++; eatAt = Date.now(); clearTimeout(eatTm); eatTm = setTimeout(() => { if (eatN && Date.now() - eatAt >= EAT_MS) { eatN = 0; eatDone(); } }, EAT_MS + 50); }
+/* 앱이 부른 되돌리기가 다 도착함: 도착한 칸에 할 일(hrep · 접어 둔 단계) → 탭 옮기기 마무리 → 기다리던 탭 이동 → 게임 중이면 게임 칸 다시 채움 */
+function eatDone() {
+  clearTimeout(eatTm);
+  if ($('#player').hidden && !tbGoing) unparkHere();
+  const f = eatAfter.splice(0); f.forEach(x => { try { x(); } catch (er) { console.error(er); } });
+  if (tbGoing) tbArrive();   /* 다른 탭 · 게임 탭으로: 쌓인 기록을 다 되돌림 */
+  if (eatGo && $('#player').hidden) { const a = eatGo; eatGo = null; go(...a); } else eatGo = null;
+  if (!$('#player').hidden) rearm();   /* 게임 중에 도착: 게임에게는 묻지 않고 게임 칸만 다시 채움 (기록이 게임 칸 아래로 내려갔을 수 있음) */
+} let parkSeq = 0, parkTop = 0;
 function hpush(st) { if (spare) { spare = false; clearTimeout(spareT); if (!eatN) eatAfter.length = 0; history.replaceState({ ...st, n: lvl() }, ''); } else history.pushState({ ...st, n: lvl() + 1 }, ''); }
 function hrep(st) { if (eatN || spare) eatAfter.push(() => history.replaceState({ ...st, n: lvl() }, '')); else history.replaceState({ ...st, n: lvl() }, ''); }   /* 되돌리는 중이면 도착한 칸에 */
-function hdrop(k, after) { if (after) eatAfter.push(after); if (k <= 0) { if (!eatN) eatAfter.splice(0).forEach(x => x()); return; } eatN++; history.go(-k); }
+function hdrop(k, after) { if (after) eatAfter.push(after); if (k <= 0) { if (!eatN) eatAfter.splice(0).forEach(x => x()); return; } owe(); history.go(-k); }
 function markSpare() { spare = true; clearTimeout(spareT); spareT = setTimeout(() => { if (spare && $('#player').hidden) { spare = false; hdrop(1); } }, 0); }
 function park() {
   let it = null;
@@ -1469,8 +1490,11 @@ function play(id, synced) {
   // 게임용 기록 여러 칸을 '누른 순간', 게임 화면(iframe)을 넣기 '전에' 만들어 둠
   //   · 폰 크롬은 터치 없이 만든 기록을 뒤로가기 때 건너뛰어 앱이 꺼짐 → 터치 순간에 미리 쌓고, 하나씩 씀
   //   · iframe 을 먼저 넣으면 게임이 불러와지면서 방금 만든 기록이 사라질 수 있음
-  hpush({ game: id, g: 1 });   /* 막 닫은 시트(계정 기록 확인 등)의 남은 칸을 게임 칸으로 — 게임을 닫은 뒤 헛도는 칸이 남지 않게 */
-  frame = document.createElement('iframe'); backReady = false;
+  /* 앱이 스스로 되돌리는 중(게임 닫기 hdrop · 시트 남은 칸 markSpare · 탭 옮기기 tbLeave · 너랑 안 칸)이면 그 popstate 가 다 온 뒤 게임 칸을 쌓음 (popstate 처리기 → rearm)
+     먼저 쌓으면 늦게 온 되돌리기가 게임 칸을 지움 · 막 닫은 시트의 남은 칸은 그 되돌리기 아래로 사라지므로 다시 쓰지 않음 */
+  if (eatN) { spare = false; clearTimeout(spareT); needArm = true; }
+  else hpush({ game: id, g: 1 });   /* 막 닫은 시트(계정 기록 확인 등)의 남은 칸을 게임 칸으로 — 게임을 닫은 뒤 헛도는 칸이 남지 않게 */
+  frame = document.createElement('iframe'); backReady = false; gReady = false;
   frame.id = 'frame'; frame.title = G(id).title; frame.allow = 'autoplay; fullscreen; vibrate';
   frame.src = `${G(id).path}${G(id).path.includes('?') ? '&' : '?'}v=${VERSION}`;
   player.prepend(frame); lockFrame(true);
@@ -1504,9 +1528,11 @@ function lockFrame(on) {
 }
 addEventListener('resize', () => { if (!player.hidden) lockFrame(true); });
 window.visualViewport && visualViewport.addEventListener('resize', () => { if (!player.hidden) lockFrame(true); });
-function closeGame() {
+/* via: 어떻게 끝났나 — os(원스토어 백키) · pop(방문 기록 뒤로) · cw(CloseWatcher 뒤로) · 뒤에 _t 가 붙으면 게임이 답하지 않아 시간 초과 · _n 은 게임 창 없음
+        game(게임 안 「원어데이로」 oad:exit) · button(시트의 나가기 단추) · home(원어데이 로고) · other · ready: 게임 준비 신호(oad:ready)를 받았나 (2026-11-30 — 다음엔 기록만 보고 가림) */
+function closeGame(via) {
   const was = playing && playing.id, sec = playing ? Math.round((Date.now() - playing.t) / 1000) : 0;
-  if (playing) { T.track('game_end', { game: playing.id, sec }); playing = null; }
+  if (playing) { T.track('game_end', { game: playing.id, sec, via: via || 'other', ready: gReady ? 1 : 0 }); playing = null; }
   if (was) owBand(sec);
   player.hidden = true; lockFrame(false); recede();
   if (frame) { frame.remove(); frame = null; }
@@ -1541,7 +1567,9 @@ function owBand(sec) {
 function owBandOff(b, what) { if (!b || !b.isConnected) return; clearTimeout(b._t); b.classList.add('off'); setTimeout(() => b.remove(), 260); if (what !== 'go') T.track('oneword_band', { what }); }
 document.addEventListener('click', e => { const t = e.target.closest('[data-owband]'); if (!t) return; const b = t.closest('.owband'), go1 = t.dataset.owband === 'go'; owBandOff(b, go1 ? 'go' : 'close'); if (go1) owOpen('game'); });
 // 뒤로가기: 먼저 게임에게 물어봄 (팝업 닫기 · 이전 화면 · 일시정지) → 게임이 처리하면 다시 막아 두고, 게임 첫 화면이면 원어데이로
-let backWait = null, backReady = false;   // backReady: 게임이 뒤로가기를 직접 처리한다고 알려 옴
+let backWait = null, backReady = false, gReady = false, backVia = '';   // backReady: 게임이 뒤로가기를 직접 처리한다고 알려 옴 · gReady: 준비 신호(oad:ready)가 옴 · backVia: 지금 묻는 뒤로가기가 어디서 왔나
+/* 준비 신호 전: 게임에 뒤로가기 처리기가 아직 없음 → 물으면 답이 없어 셸이 닫던 길. 원스토어 백키 · 방문 기록 뒤로는 무시(8초 넘게 안 오면 옛 게임으로 보고 그대로 닫음) */
+const READY_MS = 8000, notReady = () => !!playing && !gReady && Date.now() - playing.t < READY_MS;
 // 뒤로가기 받기 두 가지:
 //  ① CloseWatcher (안드로이드 크롬 120+ 등): 폰의 뒤로가기를 방문 기록보다 먼저 받음 → 기록을 쓰지 않으니 앱이 꺼질 일이 없음
 //  ② 방문 기록 한 칸 (그 밖의 브라우저): 폰 크롬은 터치 없이 만든 기록을 건너뛰므로, 기록은 '터치가 있을 때만' 다시 채움
@@ -1551,35 +1579,41 @@ const active = () => !navigator.userActivation || navigator.userActivation.isAct
 /* 칸을 지금 넣어도 되나: 터치 중이거나, 크롬 계열이 아님 (터치 없이 넣은 칸의 아래 칸을 건너뛰는 건 크롬 · 삼성 인터넷 · 앱 속 브라우저(WebView) — 사파리 · 아이폰은 그대로 넣는 게 나음) */
 const CHROMIUM = /Chrome\/\d/.test(navigator.userAgent) && !/CriOS|EdgiOS|FxiOS/.test(navigator.userAgent);
 const canPush = () => active() || !CHROMIUM;
-function watch() { if (!('CloseWatcher' in window) || player.hidden) return; try { if (cw) cw.destroy(); cw = new CloseWatcher(); cw.onclose = () => { cw = null; askGame(); }; } catch { cw = null; } }
-function rearm() { if (player.hidden) return; if (!active()) { needArm = true; return; } needArm = false; if (!cw) watch(); if (gDepth() < DEPTH) hpush({ game: true, g: gDepth() + 1 }); }
+function watch() { if (!('CloseWatcher' in window) || player.hidden) return; try { if (cw) cw.destroy(); cw = new CloseWatcher(); cw.onclose = () => { cw = null; askGame('cw'); }; } catch { cw = null; } }
+function rearm() { if (player.hidden) return; if (eatN) { needArm = true; return; }   /* 앱이 되돌리는 중: 그 popstate 가 다 온 뒤 (popstate 처리기가 다시 부름) */
+  if (!active()) { needArm = true; return; } needArm = false; if (!cw) watch(); if (gDepth() < DEPTH) hpush({ game: true, g: gDepth() + 1 }); }
 // 게임을 만지면(터치 활성) 비어 있던 받침을 다시 채움
 setInterval(() => { if (!player.hidden && (needArm || !cw && 'CloseWatcher' in window) && navigator.userActivation && navigator.userActivation.isActive) rearm(); }, 250);
 // 게임 닫기: 받침 정리 · 남은 게임 기록을 되돌려 원어데이 첫 기록으로
-function leaveGame() { const g = gDepth(); if (cw) { const c = cw; cw = null; c.onclose = null; try { c.destroy(); } catch { /* */ } } needArm = false; closeGame(); if (g) hdrop(g); }
-function exitGame() { leaveGame(); }
-function goHome() { if (!sheet.hidden) closeSheet(); if (!player.hidden) exitGame(); go('today', 'tab'); try { window.scrollTo(0, 0); } catch { /* */ } }
+function leaveGame(via) { const g = eatN ? 0 : gDepth();   /* 되돌리는 중에 연 게임은 게임 칸을 아직 안 쌓음(play) — 지금 칸은 옛 게임 칸이라 세면 한 칸 더 되돌림 */ if (cw) { const c = cw; cw = null; c.onclose = null; try { c.destroy(); } catch { /* */ } } needArm = false; clearTimeout(backWait); backWait = null; closeGame(via); if (g) hdrop(g); }
+function exitGame(via) { leaveGame(via || 'other'); }
+function goHome() { if (!sheet.hidden) closeSheet(); if (!player.hidden) exitGame('home'); go('today', 'tab'); try { window.scrollTo(0, 0); } catch { /* */ } }
 // 뒤로가기 한 번: 확인 창 → 게임에게 묻기(팝업 닫기 · 이전 화면) → 게임 첫 화면이면 원어데이로
-function askGame() {
+function askGame(via) {
   if (player.hidden) return;
   if (!$('#sheet').hidden) { closeSheet(); watch(); rearm(); return; }
-  if (!frame || !frame.contentWindow) return leaveGame();
-  clearTimeout(backWait);
-  backWait = setTimeout(() => { backWait = null; leaveGame(); }, backReady ? 3000 : 450);   // 응답 없는 게임(옛 버전)은 바로 닫음 · 처리하는 게임은 넉넉히 기다림
+  if (!frame || !frame.contentWindow) return leaveGame(via + '_n');
+  clearTimeout(backWait); backVia = via || 'other';
+  backWait = setTimeout(() => { backWait = null; leaveGame(backVia + '_t'); }, backReady ? 3000 : 450);   // 응답 없는 게임(옛 버전)은 바로 닫음 · 처리하는 게임은 넉넉히 기다림
   frame.contentWindow.postMessage({ type: 'oad:back' }, '*');
 }
-addEventListener('popstate', () => { if (!player.hidden) askGame(); });
+/* 게임 중 방문 기록 뒤로(앱이 먹을 칸이 아닌 것): 준비 신호 전이면 무시하고 게임 칸만 다시 (원스토어 안은 백키가 기록을 쓰지 않으니 이때 온 것은 늘 늦게 온 되돌리기 ·
+   그 밖에는 칸을 바로 다시 넣을 수 있을 때만 — 못 넣는데 무시하면 다음 뒤로가기가 앱을 나감) */
+function gamePop() {
+  if (notReady() && (OS.on || canPush())) { rearm(); return; }
+  askGame('pop');
+}
 // 게임 쪽에서 보내는 메시지: { type: 'oad:exit' } → 원어데이로 · { type: 'oad:reset' } → 처음부터(계정 저장도 새 판) · { type: 'oad:back-result', handled } → 뒤로가기 처리 결과
 addEventListener('message', e => {
   const d = e.data; if (!d || player.hidden) return;
   if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return;   // 지금 띄운 우리 게임이 보낸 것만
   if (d.type === 'oad:req' && playing) return gameReq(playing.id, d);
-  if (d.type === 'oad:exit') exitGame();
-  else if (d.type === 'oad:ready') backReady = !!d.back;
+  if (d.type === 'oad:exit') exitGame('game');
+  else if (d.type === 'oad:ready') { backReady = !!d.back; gReady = true; }
   else if (d.type === 'oad:reset' && playing) C.markReset(playing.id);   /* 게임 설정의 「처음부터」 → 계정 저장도 새 판으로 (cloud.js markReset) */
   else if (d.type === 'oad:error' && playing) T.trackError('game:' + playing.id, d.msg);
   else if (d.type === 'oad:track' && playing && typeof d.name === 'string') T.track('g_' + d.name.slice(0, 20), { game: playing.id, ...(d.p && typeof d.p === 'object' ? d.p : {}) });
-  else if (d.type === 'oad:back-result' && backWait) { clearTimeout(backWait); backWait = null; if (d.handled) { watch(); rearm(); } else leaveGame(); }
+  else if (d.type === 'oad:back-result' && backWait) { clearTimeout(backWait); backWait = null; if (d.handled) { watch(); rearm(); } else leaveGame(backVia); }
 });
 
 // ── 게임 안 BM: 게임(iframe)의 요청 → 확인 · 광고 · 골드 → 결과를 돌려줌 (게임 혼자서는 골드가 빠지지 않음) ──
@@ -1742,7 +1776,7 @@ document.addEventListener('click', e => {
   else if (d.ad) watchAd(d.ad);
   else if ('close' in d) closeSheet();
   else if ('home' in d) { e.preventDefault(); goHome(); }   /* 원어데이 로고 = 어디서든 오늘 허브 맨 위 */
-  else if ('exit' in d) { closeSheet(); if (!player.hidden) exitGame(); else history.back(); }
+  else if ('exit' in d) { closeSheet(); if (!player.hidden) exitGame('button'); else history.back(); }
   else if ('intro' in d) intro();
   else if ('install' in d) { closeSheet(); doInstall(iwhere); }
   else if ('idiag' in d) I.ui().then(UI => UI.openDiag()).catch(() => toast('잠시 뒤 다시 해 주세요'));
@@ -1857,7 +1891,7 @@ if (OS.looks) OS.ready.then(on => { if (!on) { refreshSettings(); return; }
   OS.handle({
     back() {
       if (!sheet.hidden) { closeSheet(); return true; }
-      if (!player.hidden) { if (OS.backInto(frame) !== true) leaveGame(); return true; }
+      if (!player.hidden) { if (notReady()) { toast('게임을 불러오고 있어요'); return true; } const r = OS.backInto(frame); if (r !== true) leaveGame(r === false ? 'os' : 'os_t'); return true; }   /* 준비 신호 전: 게임에 처리기가 없어 물으면 바로 닫힘 → 무시 (2026-11-30) */
       if (sdOpen) { sdClose(); return true; }
       if (tab === 'neorang') { try { const fr = $('#nrframe'), h = fr.contentWindow.location.hash.replace(/^#/, ''), bs = fr.contentDocument.querySelectorAll('[data-back]');
         if (bs.length && (nrDepth() > 0 || !/^(home|ob(\/1)?)?$/.test(h))) { bs[bs.length - 1].click(); return true; } } catch { /* */ } }   /* 너랑 안: 너랑의 ← (창 · 바로 전 화면) — 너랑 첫 화면(홈 · 첫 안내 1)이면 오늘 탭으로 */

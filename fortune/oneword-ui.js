@@ -638,9 +638,12 @@ export function landing(c, sp) {
   }
   c.T.track('oneword_land', { r: P ? P.r : '', same: sameDay ? 1 : 0 });
   if (sameDay) c.T.track('oneword_pair', { what: 'land' });
-  c.openSheet(`<div class="intro owland"><h2>친구는 오늘 <em>${name ? esc(name) : '한 단어'}</em>${x ? '래요' : fl ? '이래요' : ''}</h2>
+  /* 받침 따라 '이래요 / 래요' (11-30 흐름 점검: '영화 한 편래요') · 오늘 이미 받은 사람은 질문 없이 바로 나란히 */
+  const ends = w => { const k = String(w).charCodeAt(String(w).length - 1) - 0xAC00; return k >= 0 && k <= 11171 && k % 28 ? '이래요' : '래요'; };
+  const have = !!todayRec(c);
+  c.openSheet(`<div class="intro owland"><h2>친구는 오늘 <em>${name ? esc(name) : '한 단어'}</em>${name ? ends(name) : ''}</h2>
     ${x ? `<div class="owlf"><span class="owemo big">${x.e}</span><p data-owpl>${esc(x.l)}</p></div>` : fl ? `<div class="owlf">${flowerSvg(fl.hex, 96)}<p>꽃말 · ${esc(fl.m)}</p></div>` : ''}
-    <p class="fsub">${sameDay ? '친구가 받은 질문 5개에 똑같이 답하면 두 카드를 나란히 놓고 오늘의 합을 보여 줘요 (30초 · 무료)' : '질문 다섯 개면 오늘의 나는 어떤 장면인지 카드로 받아요 (30초 · 무료)'}</p>
-    <div class="stack"><button class="btn" data-ow-open data-ow-pair="${sameDay ? esc(JSON.stringify(P)) : ''}">${sameDay ? '같은 질문으로 나랑 비교하기' : '내 한 단어 받기'}</button><button class="btn ghost" data-close>나중에</button></div></div>`);
+    <p class="fsub">${sameDay ? (have ? '내 오늘 카드와 나란히 놓고 오늘의 합을 보여 줘요' : '친구가 받은 질문 5개에 나도 답하면, 두 카드를 나란히 놓고 오늘의 합을 보여 줘요 (30초 · 무료)') : '질문 다섯 개면 오늘의 나는 어떤 장면인지 카드로 받아요 (30초 · 무료)'}</p>
+    <div class="stack"><button class="btn" data-ow-open data-ow-pair="${sameDay ? esc(JSON.stringify(P)) : ''}">${sameDay ? (have ? '내 카드와 나란히 보기' : '같은 질문으로 나랑 비교하기') : have ? '내 카드 보기' : '내 한 단어 받기'}</button><button class="btn ghost" data-close>나중에</button></div></div>`);
   if (x && P) pairLine(P).then(l => { const el = document.querySelector('#sheet [data-owpl]'); if (l && el) el.textContent = l; });
 }
