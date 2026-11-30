@@ -1,9 +1,9 @@
 // 판 밖 이야기: 덱 등록 · 오늘의 패(화투점) · 칭찬 · 판 끝 독설 한 줄 · 도감 기록 · 응원 부적 조건
-import { DECK as HWATU } from './deck/hwatu.js?v=0.99.131';
-import { makeRules } from './core/rules.js?v=0.99.131';
-import { hash, kstDay, Rng } from './core/rng.js?v=0.99.131';
-import { DAILY_POOL } from './core/charms.js?v=0.99.131';
-import { load, save } from './save.js?v=0.99.131';
+import { DECK as HWATU } from './deck/hwatu.js?v=0.99.132';
+import { makeRules } from './core/rules.js?v=0.99.132';
+import { hash, kstDay, Rng } from './core/rng.js?v=0.99.132';
+import { DAILY_POOL } from './core/charms.js?v=0.99.132';
+import { load, save } from './save.js?v=0.99.132';
 
 // 덱 등록: 다른 꽃패(원어데이 고유 덱 등)를 만들면 여기에 한 줄 추가 — 엔진 코드는 그대로
 export const DECKS_DEF = { hwatu: HWATU };
