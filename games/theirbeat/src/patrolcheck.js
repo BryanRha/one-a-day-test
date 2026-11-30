@@ -1,7 +1,7 @@
 // 올린 순찰 정리 · 모양 검사 — 서버가 받은 그대로 믿지 않는다(벽 통과 경비 · 순간 이동 · 한도 넘기 · 엉뚱한 자리 카메라를 막음).
 // 통과하면 정리된 순찰(우리가 아는 필드만)을 돌려준다. 그다음 validate.js 3단계를 서버에서 다시 돌린다.
-import * as M from './map.js?v=0.99.138';
-import { PERIOD, HZ, LIMITS, snapBarricade, snapCamera } from './patrol.js?v=0.99.138';
+import * as M from './map.js?v=0.99.139';
+import { PERIOD, HZ, LIMITS, snapBarricade, snapCamera } from './patrol.js?v=0.99.139';
 
 const STEP_MAX = 78 / HZ * 1.25 + 1; /* 녹화 걸음(78px/초) 한 칸 최대 + 여유 */
 /* 벽 안쪽 깊이 들어감(가장자리에 붙어 걷는 건 됨 — sim 이 몸 반지름만큼 밀어냄) */

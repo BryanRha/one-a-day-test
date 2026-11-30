@@ -1,13 +1,13 @@
 // 경비 판 — 도면 위에 순찰차 경로 · 도보 경비(손가락으로 걸려 녹화) · 카메라 · 바리케이드를 두고, 검증 봇 3단계를 통과하면 저장
-import * as M from './map.js?v=0.99.138';
-import { G, show, night, store, title, saveReplay, size } from './main.js?v=0.99.138';
-import { blueprint, drawPatrolBP, drawConeBP, drawBarBP, drawCar, drawPerson, COL, fmt, tag } from './render.js?v=0.99.138';
-import { PERIOD, HZ, LIMITS, carPath, snapBarricade, snapCamera, expandRoute } from './patrol.js?v=0.99.138';
-import { copsAt, validate, runBot } from './validate.js?v=0.99.138';
-import { walkPath, patrolName, rng, humanBot } from './bots.js?v=0.99.138';
-import { sfx } from './audio.js?v=0.99.138';
-import * as NET from './net.js?v=0.99.138';
-import { t, displayName, whyText, trKo, escapeName } from './i18n.js?v=0.99.138';
+import * as M from './map.js?v=0.99.139';
+import { G, show, night, store, title, saveReplay, size } from './main.js?v=0.99.139';
+import { blueprint, drawPatrolBP, drawConeBP, drawBarBP, drawCar, drawPerson, COL, fmt, tag } from './render.js?v=0.99.139';
+import { PERIOD, HZ, LIMITS, carPath, snapBarricade, snapCamera, expandRoute } from './patrol.js?v=0.99.139';
+import { copsAt, validate, runBot } from './validate.js?v=0.99.139';
+import { walkPath, patrolName, rng, humanBot } from './bots.js?v=0.99.139';
+import { sfx } from './audio.js?v=0.99.139';
+import * as NET from './net.js?v=0.99.139';
+import { t, displayName, whyText, trKo, escapeName } from './i18n.js?v=0.99.139';
 
 const cv = document.getElementById('cv'), scr = document.getElementById('scr'), app = document.getElementById('app');
 let P, tool, cam, ui, tPrev = 0, playing = false, rec = null, marks = [], trans = 0, drag = null, lastResult = null;
@@ -172,7 +172,7 @@ function clean(p) {
 function showPlan(pat, res) {
   const A = res.stages.find(s => s.id === 'A');
   if (!A.sim) return;
-  import('./replay.js?v=0.99.138').then(m => m.openReplay({ kind: 'plan', name: t('ed.planName'), patrolData: pat, frames: A.sim.frames, events: A.sim.events.map(e => ({ t: e.t, type: e.type, x: e.x, y: e.y })), over: A.sim.over, t: Math.round(A.sim.frames.slice(-1)[0][0]) }, () => openEditor(P)));
+  import('./replay.js?v=0.99.139').then(m => m.openReplay({ kind: 'plan', name: t('ed.planName'), patrolData: pat, frames: A.sim.frames, events: A.sim.events.map(e => ({ t: e.t, type: e.type, x: e.x, y: e.y })), over: A.sim.over, t: Math.round(A.sim.frames.slice(-1)[0][0]) }, () => openEditor(P)));
 }
 /* 올리기: 내 순찰 목록 + 봇 도둑 10명이 바로 도전 → 잡힌 장면 · 뚫린 장면 */
 function publish(pat, res) {
@@ -195,7 +195,7 @@ function publish(pat, res) {
     mine.unshift(pat); while (mine.length > 8) mine.pop(); store.set('mine', mine); store.set('draft', null);
     el.querySelector('#bo').innerHTML = `<div class="kv"><span>${t('ed.thieves')}</span><b>${t('ed.pubResult', { n: caught })}</b></div><p class="note" id="srv">${t('ed.uploading')}</p><p class="note">${t('ed.pubNote')}</p>
       <button class="big amber" id="rp">${t('ed.watchCaught')}</button><button class="bpb small big" id="hm">${t('ed.home')}</button>`;
-    el.querySelector('#rp').onclick = () => { G.frame = null; import('./replay.js?v=0.99.138').then(m => m.openReplays('guard')); };
+    el.querySelector('#rp').onclick = () => { G.frame = null; import('./replay.js?v=0.99.139').then(m => m.openReplays('guard')); };
     el.querySelector('#hm').onclick = () => { G.frame = null; title(); };
   };
   setTimeout(tick, 60);

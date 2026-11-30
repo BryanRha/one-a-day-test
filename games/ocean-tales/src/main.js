@@ -1,13 +1,13 @@
-import { W, BASE_H, setH } from './config.js?v=0.99.138';
-import { audio } from './audio.js?v=0.99.138';
-import { BootScene } from './scenes/Boot.js?v=0.99.138';
-import { TitleScene } from './scenes/Title.js?v=0.99.138';
-import { MapScene } from './scenes/Map.js?v=0.99.138';
-import { GameScene } from './scenes/Game.js?v=0.99.138';
-import { WorldClearScene } from './scenes/WorldClear.js?v=0.99.138';
-import { ReefScene } from './scenes/Reef.js?v=0.99.138';
-import { installBack } from './oad.js?v=0.99.138';
-import { initBM } from './bmflow.js?v=0.99.138';
+import { W, BASE_H, setH } from './config.js?v=0.99.139';
+import { audio } from './audio.js?v=0.99.139';
+import { BootScene } from './scenes/Boot.js?v=0.99.139';
+import { TitleScene } from './scenes/Title.js?v=0.99.139';
+import { MapScene } from './scenes/Map.js?v=0.99.139';
+import { GameScene } from './scenes/Game.js?v=0.99.139';
+import { WorldClearScene } from './scenes/WorldClear.js?v=0.99.139';
+import { ReefScene } from './scenes/Reef.js?v=0.99.139';
+import { installBack } from './oad.js?v=0.99.139';
+import { initBM } from './bmflow.js?v=0.99.139';
 
 async function start() {
   try { await document.fonts.load('48px Jua'); } catch { /* 폰트 실패 시 기본 폰트 */ }

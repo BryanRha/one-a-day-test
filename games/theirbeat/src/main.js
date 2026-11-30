@@ -1,18 +1,18 @@
 // 남의 순찰 — 화면 흐름 · 입력 · 도둑 판 진행. 경비 판은 editor.js · 다시 보기는 replay.js
-import * as M from './map.js?v=0.99.138';
-import { createSim, step, DT, nearLoot, nearKeyCar, score, rewind, TUNE, TOOLS } from './sim.js?v=0.99.138';
-import { newLog, logStep, quantInput } from './inputlog.js?v=0.99.138';
-import { Night, loadArt, fmt, blueprint, resetBlueprint } from './render.js?v=0.99.138';
-import { unsafeRaster, STEPS, CELLS } from './validate.js?v=0.99.138';
-import { PERIOD, carAt } from './patrol.js?v=0.99.138';
-import { audioInit, audioFrame, audioQuiet, sfx, setSound, setVolume } from './audio.js?v=0.99.138';
-import * as PF from './platform.js?v=0.99.138';
-import { BOT_PATROLS } from '../data/bot_patrols.js?v=0.99.138';
-import { openEditor } from './editor.js?v=0.99.138';
-import { openReplays, openReplay } from './replay.js?v=0.99.138';
-import { humanBot } from './bots.js?v=0.99.138';
-import * as NET from './net.js?v=0.99.138';
-import { t, getLang, setLang, onLangChange, applyDoc, displayName, whyText, escapeName, lootName } from './i18n.js?v=0.99.138';
+import * as M from './map.js?v=0.99.139';
+import { createSim, step, DT, nearLoot, nearKeyCar, score, rewind, TUNE, TOOLS } from './sim.js?v=0.99.139';
+import { newLog, logStep, quantInput } from './inputlog.js?v=0.99.139';
+import { Night, loadArt, fmt, blueprint, resetBlueprint } from './render.js?v=0.99.139';
+import { unsafeRaster, STEPS, CELLS } from './validate.js?v=0.99.139';
+import { PERIOD, carAt } from './patrol.js?v=0.99.139';
+import { audioInit, audioFrame, audioQuiet, sfx, setSound, setVolume } from './audio.js?v=0.99.139';
+import * as PF from './platform.js?v=0.99.139';
+import { BOT_PATROLS } from '../data/bot_patrols.js?v=0.99.139';
+import { openEditor } from './editor.js?v=0.99.139';
+import { openReplays, openReplay } from './replay.js?v=0.99.139';
+import { humanBot } from './bots.js?v=0.99.139';
+import * as NET from './net.js?v=0.99.139';
+import { t, getLang, setLang, onLangChange, applyDoc, displayName, whyText, escapeName, lootName } from './i18n.js?v=0.99.139';
 
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('cv'), scr = $('scr'), hud = $('hud');
