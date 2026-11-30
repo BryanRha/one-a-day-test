@@ -1,13 +1,13 @@
-import { W, BASE_H, setH } from './config.js?v=0.99.141';
-import { audio } from './audio.js?v=0.99.141';
-import { BootScene } from './scenes/Boot.js?v=0.99.141';
-import { TitleScene } from './scenes/Title.js?v=0.99.141';
-import { LobbyScene } from './scenes/Lobby.js?v=0.99.141';
-import { PlayScene } from './scenes/Play.js?v=0.99.141';
-import { ResultScene } from './scenes/Result.js?v=0.99.141';
-import { WindFX } from './fx.js?v=0.99.141';
-import { installBack } from './oad.js?v=0.99.141';
-import { bm } from './oad_bm.js?v=0.99.141';
+import { W, BASE_H, setH } from './config.js?v=0.99.142';
+import { audio } from './audio.js?v=0.99.142';
+import { BootScene } from './scenes/Boot.js?v=0.99.142';
+import { TitleScene } from './scenes/Title.js?v=0.99.142';
+import { LobbyScene } from './scenes/Lobby.js?v=0.99.142';
+import { PlayScene } from './scenes/Play.js?v=0.99.142';
+import { ResultScene } from './scenes/Result.js?v=0.99.142';
+import { WindFX } from './fx.js?v=0.99.142';
+import { installBack } from './oad.js?v=0.99.142';
+import { bm } from './oad_bm.js?v=0.99.142';
 
 async function start() {
   try { await document.fonts.load('48px Jua'); } catch { /* 기본 폰트 */ }

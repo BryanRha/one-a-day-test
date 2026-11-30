@@ -1,10 +1,10 @@
 // 고양이 도감 24마리: 만난 고양이는 사진 · 못 만난 고양이는 실루엣 + 좋아하는 것 힌트
-import { goPrev } from '../nav.js?v=0.99.141';
-import { W, H } from '../config.js?v=0.99.141';
-import { T, C, btn, iconBtn, popup } from '../ui.js?v=0.99.141';
-import { CATS, POSES, likeText } from '../cafe/data.js?v=0.99.141';
-import { cafeData } from '../cafe/state.js?v=0.99.141';
-import { loadCafe } from '../cafe/room.js?v=0.99.141';
+import { goPrev } from '../nav.js?v=0.99.142';
+import { W, H } from '../config.js?v=0.99.142';
+import { T, C, btn, iconBtn, popup } from '../ui.js?v=0.99.142';
+import { CATS, POSES, likeText } from '../cafe/data.js?v=0.99.142';
+import { cafeData } from '../cafe/state.js?v=0.99.142';
+import { loadCafe } from '../cafe/room.js?v=0.99.142';
 
 export class CatDexScene extends Phaser.Scene {
   constructor() { super('CatDex'); }

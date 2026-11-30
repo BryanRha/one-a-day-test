@@ -1,6 +1,6 @@
 // 언어 — 화면 글은 모두 t(키) 로. 표는 strings.js 한 곳(번역가용). 판정 코드(sim · validate · patrolcheck · map · bots)는 한국어 원문 그대로 두고, 보일 때만 여기서 바꿈
-import { STRINGS } from './strings.js?v=0.99.141';
-import { LEVEL } from './map.js?v=0.99.141';
+import { STRINGS } from './strings.js?v=0.99.142';
+import { LEVEL } from './map.js?v=0.99.142';
 
 export const LANGS = ['ko', 'en'];
 const KEY = 'tb.lang';

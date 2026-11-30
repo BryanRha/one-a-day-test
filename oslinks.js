@@ -4,7 +4,8 @@
 //   막는 법(한 곳): 원스토어 안(OS.looks)이면 셸 문서와 같은 주소 iframe(게임 · 너랑 · 안내 창) 안에서 틀을 벗기는 링크(새 창 · 최상위 창) 누름을 여기서 받음
 //     우리 주소 페이지(약관 · 환불 · 고객센터 …) → 앱 안에 덮는 창(iframe)으로 엶 · 바깥 주소 → 이동하지 않고 주소를 복사해 알려 줌 · 같은 페이지 #해시는 그대로
 //   window.open 은 바꾸지 않음(원스토어 SDK 가 쓸 수 있음) — 우리 코드가 바깥 주소를 열 때는 openOut() 을 씀 (전광판 링크 등)
-import * as OS from './onestore.js?v=0.99.141';
+import * as OS from './onestore.js?v=0.99.142';
+import { copyText } from './install.js?v=0.99.142';
 
 const S = { on: false, toast: null };
 const sameSite = u => u.origin === location.origin;
@@ -23,7 +24,8 @@ export function openGuide(href) {
   el.hidden = false; el.querySelector('iframe').src = u.pathname + u.search + u.hash;
 }
 async function copyOut(href) {
-  try { await navigator.clipboard.writeText(href); say('원스토어 앱 안에서는 바깥 주소를 열 수 없어 주소를 복사했어요'); } catch { say('원스토어 앱 안에서는 바깥 주소를 열 수 없어요'); }
+  /* 12-01: 틀 속 iframe 은 clipboard API 가 막힘 → 옛 복사(execCommand)까지 (install.copyText) */
+  if (await copyText(href)) say('원스토어 앱 안에서는 바깥 주소를 열 수 없어 주소를 복사했어요'); else say('원스토어 앱 안에서는 바깥 주소를 열 수 없어요');
 }
 /* 링크 하나를 어떻게 할지: null = 그대로(같은 문서 안 이동) */
 function route(a, doc) {
