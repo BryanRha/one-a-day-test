@@ -2,20 +2,20 @@
 //   곡 이용(v0.5.4 · 대표 11-12): 열린 화(오늘까지)의 곡은 누구나 · 모든 난이도 · 몇 번이든 바로 시작 · 새 화는 하루 하나 · 놓친 화는 차례대로 따라잡기 (access.js)
 //   방송 목록: 열린 화마다 난이도 세 칸(기록 · 누르면 바로 시작) · ?dev=1 이면 10곡 전부 · ?day=7 이면 오늘 = 7화 (따라잡기 없이 그 화로 바로)
 //   뒤로가기 = 바로 전 단계 (원어데이 oad:back · CloseWatcher · PC Esc)
-import { A } from './audio.js?v=0.99.133';
-import { Play } from './play.js?v=0.99.133';
-import { SONGS, DAYS, PRACTICE, CHALLENGE, CASTS, PRAISE, CHEER, SEASON, GAME, ROSTER, CARDS, CHANNEL, FACE, AWK, CAST_CHEER, SIGNAL_TALK, FAIL_CHAT, FAIL_PRAISE, josa, joinStage } from './data.js?v=0.99.133';
-import { CONT_MIN, SHIELD, EASY_PLAYS, EASY_DELAYS, canContinue } from './signal.js?v=0.99.133';
-import { S, load, save, today, dayNo, dayRaw, record, pageIn, foil, nextOpen, dayKey, castLog, guidesFor, DEV, EP } from './save.js?v=0.99.133';
-import * as CH from './channel.js?v=0.99.133';
-import { isOpen, nextUp, behind, epKind } from './access.js?v=0.99.133';
-import { installBack, exitToOAD, inOAD, runBack } from './oad.js?v=0.99.133';
-import { bm } from './oad_bm.js?v=0.99.133';
-import { THEMES } from './themes.js?v=0.99.133';
+import { A } from './audio.js?v=0.99.134';
+import { Play } from './play.js?v=0.99.134';
+import { SONGS, DAYS, PRACTICE, CHALLENGE, CASTS, PRAISE, CHEER, SEASON, GAME, ROSTER, CARDS, CHANNEL, FACE, AWK, CAST_CHEER, SIGNAL_TALK, FAIL_CHAT, FAIL_PRAISE, josa, joinStage } from './data.js?v=0.99.134';
+import { CONT_MIN, SHIELD, EASY_PLAYS, EASY_DELAYS, canContinue } from './signal.js?v=0.99.134';
+import { S, load, save, today, dayNo, dayRaw, record, pageIn, foil, nextOpen, dayKey, castLog, guidesFor, DEV, EP } from './save.js?v=0.99.134';
+import * as CH from './channel.js?v=0.99.134';
+import { isOpen, nextUp, behind, epKind } from './access.js?v=0.99.134';
+import { installBack, exitToOAD, inOAD, runBack } from './oad.js?v=0.99.134';
+import { bm } from './oad_bm.js?v=0.99.134';
+import { THEMES } from './themes.js?v=0.99.134';
 
 const $ = s => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
-const VER = 'v0.8.1';   /* 게임 안 버전 표시 (설정 시트 맨 아래) */
+const VER = 'v0.8.2';   /* 게임 안 버전 표시 (설정 시트 맨 아래) */
 const DIFFS = [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -79,8 +79,11 @@ function renderPractice(ch) {
   const st = $('#t_start'); st.className = 'start onair';
   st.innerHTML = `<b><i class="lamp"></i>${cg ? '도전 시작' : '연습 시작'}</b><span>${DNAME[S.diff]} · 몇 번이든</span>`;
   $('#t_list').classList.remove('dot');
+  loadMark();
   if (entry && A.ac && A.ac.state === 'running' && !A.pv && !Play.on) A.preview(entry, ...song.preview);
 }
+/* 곡(채보 · 음원)을 받는 동안 시작 단추에 「곡을 받는 중」 (v0.8.2 · 느린 망에서 눌러도 반응이 없어 보이던 것) */
+function loadMark() { const st = $('#t_start'), w = !entry; st.classList.toggle('load', w); if (w) { const sp = st.querySelector('span'); if (sp) sp.textContent = '곡을 받는 중…'; } }
 function renderToday() {
   const t = today(), ch = charts[song.id];
   if (!ch) return;
@@ -120,6 +123,7 @@ function renderToday() {
   else st.innerHTML = `<b><i class="lamp"></i>한 번 더 방송</b><span>${DNAME[S.diff]} · 몇 번이든</span>`;
   $('#t_list').classList.toggle('dot', (k === 'tonight' || k === 'encore') && (!t.plays || late > 0));
   $('#t_cast').classList.toggle('dot', castDot());
+  loadMark();
   if (entry && A.ac && A.ac.state === 'running' && !A.pv && !Play.on) A.preview(entry, ...song.preview);
 }
 $('#t_diff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.diff = b.dataset.d; if (!day.diffs) delete S.diffBack; save(); A.fxPlay('tick', S.sfx * 0.5); renderToday(); });
@@ -132,10 +136,12 @@ $('#t_cast').addEventListener('click', () => openCasts());
 $('#t_sync').addEventListener('click', () => openSheet());
 /* 시작: 열린 화는 값 · 확인 창 없이 바로 (v0.5.4 — 오늘 화 · 놓친 화 · 지난 화 모두 같음) */
 $('#t_start').addEventListener('click', async () => {
-  await A.unlock();
+  if (!(await A.unlock())) return noSound('start');
   if (!entry) { toast('음악을 불러오는 중이에요'); return; }
   startBroadcast();
 });
+/* 소리를 켰는데 오디오 시계가 안 흐르면 판을 시작하지 않음 (v0.8.2 · 시작하면 노트 없이 제목 카드에서 멈춤) */
+function noSound(where) { toast('소리가 나오지 않아요. 다른 앱이 소리를 쓰는지, 이어폰 연결을 확인하고 다시 눌러 주세요', 3600); trk('audio_stall', { where, state: A.ac ? A.ac.state : 'none', song: song && song.id }); }
 /* 방송 시작: 그 화의 '방송 전' 장면을 처음 한 번 보여 주고(놓친 화를 따라잡을 때도 첫 방송이면 나옴 · 다시 하기는 바로) 생방송으로 */
 function startBroadcast() { if (Q.get('nopre') !== '1' && !S.pre[day.no] && day.pre) openPre(); else go(); }   /* ?nopre=1 : 시험 도구용(측정 · 연속 판) */
 
@@ -336,7 +342,7 @@ function go() {
     guestHello: gid && gid !== day.cast && rosterOf(gid).guest ? { name: gc.name, text: rosterOf(gid).guest } : null,
     /* 안내 '봤음'은 READY 를 지난 뒤 저장 (안내 중에 나가면 다음 판에 다시 · 검수 C-1) */
     onReady: () => { if (Play.drill) { S.drill = true; S.guide = true; if (drill && drillSc) S.seen.sc = true; save(); trk('tutorial', { step: Play.drill.skipped ? 'skip' : 'done' }); } if (!guides.length) return; if (guides.includes('lane')) S.guide = true; for (const k of guides) S.seen[k] = true; save(); },
-    onPause: () => pauseMenu(), onEnd: r => onResult(r),
+    onPause: () => pauseMenu(), onStall: i => stallMenu(i), onEnd: r => onResult(r),
     /* 송출 신호 (v0.8): 설치 뒤 처음 3판은 송출 지연 2번(v0.8.1 · 실패는 있음) · 응원 선물이면 처음 MISS 3개 안 깎임 · 캐스트 한마디는 수습하는 캐스트 말투 */
     signal: sigOpt(), sigTalk: SIGNAL_TALK[gid || day.cast] || null, onFail: f => onFail(f), onSig: k => trk('signal', { k, song: song.id, diff: S.diff }),
   });
@@ -358,7 +364,7 @@ function goPractice() {
     guards: 0, firstSc: false, fan: [], burst: false, cover: day.hero, diva: { name: day.singer, en: host().en, face: host().face }, chapter: day.chapter, chapNote: day.challenge ? ' · 기록만 남는 번외 도전이에요' : ' · 기록만 남는 연습이에요', subLine: song.credit,
     live: day.live, subs: day.subs, cheer: {}, scThanks: '', fcWho: { name: day.singer, face: host().face }, fanBand: null, helper: host(), themeLine: '', guestHello: null,
     onReady: () => { if (Play.drill) { S.drill = true; S.guide = true; save(); trk('tutorial', { step: Play.drill.skipped ? 'skip' : 'done' }); } if (!guides.length) return; if (guides.includes('lane')) S.guide = true; for (const k of guides) S.seen[k] = true; save(); },
-    onPause: () => pauseMenu(), onEnd: r => onResult(r),
+    onPause: () => pauseMenu(), onStall: i => stallMenu(i), onEnd: r => onResult(r),
     signal: day.challenge ? sigOpt() : { off: true }, sigTalk: null, onFail: f => onFail(f), onSig: k => trk('signal', { k, song: song.id, diff: S.diff }),   /* 연습곡은 실패 없음 · 도전곡은 있음 */
   });
   const td = today(); td.n++; save();
@@ -372,6 +378,18 @@ function pauseMenu() {
     if (a === 'again') { closeModal(); Play.quit(); go(); stack.pop(); }
     if (a === 'quit') { closeModal(); Play.quit(); show('today', 'root'); }
   });
+}
+/* 소리 멈춤 카드 (v0.8.2 · 대표 11-30 「노트가 안 나온다」): 폰 소리 출력이 멈춰 곡 시계가 안 흐르면 판이 스스로 멈추고 이 카드
+   「이어서 하기」 = 누른 순간 오디오를 새로 켜고(시계가 흐르는지 확인) 그 자리부터 3 · 2 · 1 · 안 켜지면 카드에 남아 안내 · 기록 audio_stall */
+function stallMenu(info) {
+  trk('audio_stall', { ...info, song: song.id, diff: S.diff, kind: day.challenge ? 'challenge' : kind() });
+  const box = (msg = '') => modal(`<h3>소리가 멈췄어요</h3><p>폰 소리 출력이 잠깐 끊겨 방송을 멈췄어요.<br>누르면 소리를 다시 켜고 이 자리부터 이어 가요.</p>${msg ? `<p class="warn">${msg}</p>` : ''}<button class="main" data-a="go">이어서 하기</button><button data-a="again">처음부터</button><button data-a="quit">그만하기</button>`, async a => {
+    if (busy) return;
+    if (a === 'go') { busy = true; const ok = await Play.recover(); busy = false; trk('audio_revive', { ok: ok ? 1 : 0, song: song.id }); if (!ok) return box('아직 소리가 나오지 않아요. 다른 앱이 소리를 쓰고 있거나 이어폰 연결이 바뀌었는지 확인하고 한 번 더 눌러 주세요.'); closeModal(); countdown(); }
+    if (a === 'again') { busy = true; const ok = await A.unlock(true); busy = false; if (!ok) return box('아직 소리가 나오지 않아요. 잠시 뒤 다시 눌러 주세요.'); closeModal(); Play.quit(); go(); stack.pop(); }
+    if (a === 'quit') { closeModal(); Play.quit(); show('today', 'root'); }
+  });
+  let busy = false; box();
 }
 /* 다시 이어서: 3 · 2 · 1 뒤에 소리 다시 켬 */
 function countdown() {
@@ -777,6 +795,7 @@ $('#book').addEventListener('click', e => {
 let seq = 0;
 async function setDay(d, audio = true) {
   const my = ++seq; day = d; song = SONGS[d.song]; entry = null; A.stopPreview();
+  loadMark();
   /* 도전곡(쉬움 없음)에 들어오면 보통으로 · 다른 곡으로 돌아가면 원래 난이도로 (v0.7.7 · 쉬움을 고른 사람이 도전곡을 들렀다 와도 그대로) */
   if (d.diffs && !d.diffs.includes(S.diff)) { S.diffBack = S.diff; S.diff = d.diffs[0]; save(); } else if (!d.diffs && S.diffBack) { S.diff = S.diffBack; delete S.diffBack; save(); }
   if (!charts[song.id]) { try { charts[song.id] = await (await fetch(song.chart)).json(); } catch (e) { console.warn(e); toast('채보를 불러오지 못했어요', 3000); return; } }
@@ -849,9 +868,10 @@ $('#stages').addEventListener('click', async e => {
   const d = b.dataset.s === '0' ? PRACTICE : b.dataset.s === '-1' ? CHALLENGE : DAYS[+b.dataset.s - 1]; if (!d || (!d.practice && !openNo(d)) || (d.challenge && !chalOpen())) return;
   const cell = e.target.closest('[data-d]');
   A.fxPlay('tick', S.sfx * 0.5);
-  if (cell) { await A.unlock(); S.diff = cell.dataset.d; if (!d.diffs) delete S.diffBack; save(); }
+  let snd = true;
+  if (cell) { snd = await A.unlock(); S.diff = cell.dataset.d; if (!d.diffs) delete S.diffBack; save(); }
   last = null; show('today', 'root'); await setDay(d);
-  if (cell && day === d && entry && cur() === 'today') startBroadcast();   /* 난이도 칸 = 바로 시작 (늦게 온 응답 · 다른 화면으로 옮긴 뒤면 시작 안 함) */
+  if (cell && day === d && entry && cur() === 'today') { if (snd) startBroadcast(); else noSound('list'); }   /* 난이도 칸 = 바로 시작 (늦게 온 응답 · 다른 화면으로 옮긴 뒤면 시작 안 함) */
 });
 
 /* ---------- ⑥ 설정 시트 · 싱크 맞추기 ---------- */

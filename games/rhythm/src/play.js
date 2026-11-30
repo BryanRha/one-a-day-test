@@ -1,12 +1,12 @@
 // 한 판 진행: 오디오 시계 → 엔진(판정) → 그리기 · 손맛(빛 · 소리 · 한마디) — 연출 기준서 docs/FEEL.md
 //   곡 위치 p = A.heard() − t0 − 싱크(초) · 입력은 이벤트가 일어난 순간의 시각으로 판정 (프레임 지연 없음)
 //   순서: 판정(engine) → 타격음(오디오 시계로 바로) → 캔버스 이펙트 등록(fx.js 풀) → 판정 글자 · 콤보 DOM 은 다음 프레임에 한 번에
-import { A } from './audio.js?v=0.99.133';
-import { Session, parseChart, clock, WIN } from './engine.js?v=0.99.133';
-import { makeRenderer, laneAt, laneU, wrongWay } from './render.js?v=0.99.133';
-import { makeFx } from './fx.js?v=0.99.133';
-import { Live } from './live.js?v=0.99.133';
-import { Signal } from './signal.js?v=0.99.133';
+import { A } from './audio.js?v=0.99.134';
+import { Session, parseChart, clock, WIN } from './engine.js?v=0.99.134';
+import { makeRenderer, laneAt, laneU, wrongWay } from './render.js?v=0.99.134';
+import { makeFx } from './fx.js?v=0.99.134';
+import { Live } from './live.js?v=0.99.134';
+import { Signal } from './signal.js?v=0.99.134';
 
 const $ = s => document.querySelector(s);
 const fmt = t => { t = Math.max(0, t); return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
@@ -80,6 +80,7 @@ export const Play = {
     this.sess.hooks.miss = (n, lane, tail) => { if (!tail && this.guardsLeft > 0) { this.guardsLeft--; return 'guard'; } return null; };
     /* 송출 신호 (v0.8 · 스테이지 실패): opt.signal = { off · delays · shield } — 판정만 읽음(점수 · 등급 · 수습 그대로) */
     this.sig = new Signal(opt.diff, opt.signal || {}); this.failed = false; this.conts = 0; this.sigUI(true);
+    this.ctLast = -1; this.ctAt = performance.now(); this.replay = false; this.stalls = 0;   /* 오디오 시계 감시 (v0.8.2 · 아래 frame) */
     this.buildGuide(opt.guides || []);
     /* 화면 채우기 */
     $('#p_cov').style.backgroundImage = `url(${opt.cover})`; $('#p_thumb').style.backgroundImage = `url(${opt.cover})`;
@@ -410,7 +411,7 @@ export const Play = {
     const st = this.st, p = this.sig.at, b = st.clk.beatOf(p), from = Math.max(0, st.clk.at(Math.floor(b / 4) * 4 - 4));
     this.sig.revive(); this.conts++; this.failed = false; this.ended = false; this.paused = false; this.on = true; this.fcShown = this.sess.finished;
     $('#play').classList.remove('down'); this.txt.sigc = -1; $('#p_sig').classList.remove('low'); this.sigUI();
-    const t0 = A.play(this.opt.entry, from, 0.05); void t0;
+    const t0 = A.play(this.opt.entry, from, 0.05); void t0; this.ctLast = -1; this.ctAt = performance.now();   /* 오디오 시계 감시 새로 (광고 뒤 소리가 안 켜졌으면 「소리가 멈췄어요」 카드) */
     cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(this.frame);
   },
   cutin(text, who) { const c = $('#p_cut'), w = who || this.opt.diva; c.querySelector('.face').style.backgroundImage = `url(${w.face})`; c.querySelector('small').textContent = w.en; c.querySelector('span').textContent = text; c.classList.add('on'); clearTimeout(this.cutT); this.cutT = setTimeout(() => c.classList.remove('on'), 1700); },
@@ -428,6 +429,9 @@ export const Play = {
     if (P.paused || P.failed) return;   /* 실패 뒤: 화면은 끊긴 그 장면 그대로 (판정 · 그리기 멈춤) */
     A.sample();
     const ms = performance.now(), st = P.st; let p = P.pos(ms);
+    /* 오디오 시계 감시 (v0.8.2 · 대표 11-30 「노트가 안 나온다」): 곡 위치 = 오디오 시계라, 폰 소리 출력이 멈추면(시계가 안 흐름) 판이 제목 카드에서 그대로 멈춤
+       → 0.9초 넘게 시계가 그대로면 판을 멈추고 「소리가 멈췄어요」 카드 (누르면 소리를 다시 켜고 그 자리부터) · 멈춤 · 안내 대기 · 끝난 뒤는 안 봄 */
+    { const ct = A.ac ? A.ac.currentTime : -1; if (ct !== P.ctLast) { P.ctLast = ct; P.ctAt = ms; } else if (!P.ended && ms - P.ctAt > 900) { P.stall(p); return; } }
     /* 안내 카드 자리에 오면 곡 시계를 멈춤: 노래 정지 · READY/GO 예약 취소 → 확인 때 다시 예약 (자동 연주는 확인을 자동으로 누름 · ?gwait=1 이면 기다림) */
     if (P.waiting) { if (!P.frozen && p >= P.pHold) { P.frozen = true; A.stop(); P.schedCues(null); if (P.auto && !P.auto.wait) P.autoOk = setTimeout(() => { while (P.waiting) { const g = P.gPage; P.confirm(); if (P.gPage === g && P.waiting) break; } }, 400); } if (P.frozen) p = P.pHold; }
     st.dt = Math.min(0.05, Math.max(0.001, ms / 1000 - st.now)); st.p = p; st.now = ms / 1000;
@@ -517,7 +521,24 @@ export const Play = {
     clearTimeout(this.endT); this.endT = setTimeout(() => { this.on = false; cancelAnimationFrame(this.raf); this.opt.onEnd(r); }, 2300);
   },
   async pause() { if (!this.on || this.paused || this.ended) return; this.paused = true; for (let l = 0; l < 4; l++) { this.down[l] = 1; this.release(l, performance.now()); } this.ptr.clear(); await A.suspend(); },
-  async resume() { if (!this.paused) return; await A.resume(); this.paused = false; },
+  async resume() {
+    if (!this.paused) return;
+    if (this.replay) {   /* 오디오를 새로 만든 뒤: 멈춘 그 곡 위치부터 다시 틂 (READY · GO 는 아직 안 지났을 때만 · 리허설 똑딱은 곡 앞일 때만) */
+      this.replay = false; const p = this.st.p, t0 = A.play(this.opt.entry, p, 0.08);
+      this.schedCues(p < READY_AT - 0.1 ? t0 : null); this.drillTicks(p < 0 ? t0 : null);
+    } else await A.resume();
+    this.ctLast = -1; this.ctAt = performance.now(); this.paused = false;
+  },
+  /* 소리 멈춤 (v0.8.2): 판을 멈추고 카드(opt.onStall · 없으면 멈춤 메뉴) · 손가락은 모두 뗀 것으로 */
+  stall(p) {
+    if (this.paused || this.ended) return;
+    this.stalls++; this.paused = true; for (let l = 0; l < 4; l++) { this.down[l] = 1; this.release(l, performance.now()); } this.ptr.clear();
+    A.stop(); this.schedCues(null); this.drillTicks(null);
+    const info = { p: Math.round(p * 10) / 10, state: A.ac ? A.ac.state : 'none', n: this.stalls };
+    (this.opt.onStall || this.opt.onPause)(info);
+  },
+  /* 멈춤 카드의 「이어서」 (누른 순간): 오디오를 새로 만들어 시계가 흐르면 참 → 다음 resume() 이 그 자리부터 곡을 다시 틂 */
+  async recover() { const ok = await A.unlock(true); if (ok) this.replay = true; return ok; },
   quit() { clearTimeout(this.autoOk); this.drillTicks(null); this.schedCues(null); this.waiting = false; Live.stop(); $('#p_guide').className = 'guide'; this.on = false; this.ended = true; this.paused = false; cancelAnimationFrame(this.raf); clearTimeout(this.endT); A.stop(0.3); A.resume(); },
 
   /* 봇 · 자동 연주 (시험용): auto = { jitter: ms, miss: 확률 } — 실제 입력 길(press/release)을 그대로 씀 */

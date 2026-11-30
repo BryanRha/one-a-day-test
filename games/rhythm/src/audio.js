@@ -2,7 +2,9 @@
 //   시계 원칙: 노트 위치와 판정은 모두 '스피커에서 지금 나오는 소리의 오디오 시계 시각'(heard) 기준
 //   heard = getOutputTimestamp().contextTime (출력 지연 포함) 을 performance.now() 로 부드럽게 이음
 //   지원 안 하는 브라우저는 currentTime − outputLatency(baseLatency)
-import { makeSounds } from './sfx.js?v=0.99.133';
+import { makeSounds } from './sfx.js?v=0.99.134';
+/* 약속이 안 끝나도 ms 뒤엔 넘어감 (소리 출력이 막힌 폰에서 resume() 이 끝나지 않는 경우) */
+const within = (pr, ms = 1200) => Promise.race([Promise.resolve(pr).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
 
 export const A = {
   ac: null, master: null, music: null, sfx: null, bufs: {}, src: null, t0: 0, off: null, vol: { music: 0.9, sfx: 0.55 },
@@ -16,7 +18,34 @@ export const A = {
     this.makeSfx(); this.loadPerc();
     return this.ac;
   },
-  async unlock() { this.ensure(); if (this.ac.state !== 'running') { try { await this.ac.resume(); } catch { /* */ } } },
+  /* 소리 켜기 (누른 순간에 부름): 켠 뒤 오디오 시계가 실제로 흐르는지까지 봄 → 안 흐르면 오디오를 새로 만들어 한 번 더 · 돌려주는 값 = 흐름 여부
+     (v0.8.2 · 대표 11-30 「노트가 안 나온다」: 폰 소리 출력이 멈춘 동안 시계가 안 흘러 판이 제목 카드에서 멈춤 — 시계가 곧 곡 위치라 노트가 하나도 안 내려옴)
+     force = 지금 오디오를 버리고 새로 (멈춤 카드의 「처음부터」) */
+  unlock(force = false) {   /* 같은 탭에서 여러 곳이 동시에 불러도 한 번만 (먼저 시작한 것을 같이 기다림) */
+    if (!force && this.ul) return this.ul;
+    const pr = this.unlock1(force); this.ul = pr; pr.finally(() => { if (this.ul === pr) this.ul = null; });
+    return pr;
+  },
+  async unlock1(force) {
+    this.ensure();
+    if (!force) { if (this.ac.state !== 'running') await within(this.ac.resume()); if (await this.ticking()) return true; }
+    this.revive(); await within(this.ac.resume());
+    return this.ticking();
+  },
+  /* 오디오 시계가 흐르나: 최대 ms 동안 currentTime 이 한 번이라도 바뀌면 참 (보통 한 프레임 안) */
+  async ticking(ms = 360) {
+    const ac = this.ac; if (!ac || ac.state === 'closed') return false;
+    const c0 = ac.currentTime, t0 = performance.now();
+    while (performance.now() - t0 < ms) { await new Promise(r => setTimeout(r, 15)); if (ac.currentTime !== c0) return true; }
+    return false;
+  },
+  /* 오디오 새로 만들기: 옛 것은 닫고 같은 크기 · 효과음으로 다시 (받아 둔 곡 버퍼는 그대로 씀) · gen 이 바뀌면 재생 중이던 곡은 다시 틀어야 함 */
+  revive() {
+    const old = this.ac; this.ac = null; this.src = null; this.srcGain = null; this.pv = null; this.off = null;
+    try { if (old && old.state !== 'closed') old.close(); } catch { /* */ }
+    this.gen = (this.gen | 0) + 1; this.revived = (this.revived | 0) + 1;
+    return this.ensure();
+  },
   setVol(k, v) { this.vol[k] = v; if (this.ac) this[k].gain.setTargetAtTime(v, this.ac.currentTime, 0.02); },
 
   /* 곡 불러오기: 여러 형식 중 되는 것 (m4a → ogg) · 앞 무음 길이 재서 돌려줌 */
