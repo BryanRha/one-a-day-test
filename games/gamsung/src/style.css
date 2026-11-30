@@ -335,3 +335,12 @@ img.gi { display: block; width: 100%; height: 100%; object-fit: contain; pointer
 #toast img.gi.t { display: inline-block; width: 22px; height: 22px; vertical-align: -6px; } .fi i img.gi { width: 100%; height: 100%; }
 .bb span img.gi { width: 30px; height: 30px; margin: -2px auto 0; } .sb span img.gi { width: 24px; height: 24px; } .minis .sb span img.gi { width: 23px; height: 23px; } .sb.ad span img.gi { filter: drop-shadow(0 0 1px #fff8); }
 .chip.dirty img.gi { width: 22px; height: 22px; }
+
+/* 12-01 이용자 의견 「글자가 잘려 보여요」 (tools/clip_check.mjs)
+   · PC: 옛 0.1 레일 규칙(body.wide .rail 줄바꿈)이 아래 판 안 레일에도 걸려 주문표가 한 줄에 하나씩 쌓이며 판이 매장을 덮던 것 → 판 안에서는 한 줄 · 옆으로 밀기
+   · 안내 줄: 한 줄 말줄임(「… 화면을 끌…」) → 두 줄까지 · 동선 카드: 세계 위 표시를 덮으면 옅게(ui2 ocardUi) · 루프탑 층 단추 한 줄 */
+body.wide .dock .rail { flex-wrap: nowrap; max-width: none; overflow-x: auto; overflow-y: hidden; align-content: normal; }
+.hint { white-space: normal; text-overflow: clip; text-align: center; width: max-content; line-height: 1.4; }
+body.wide .hint { width: auto; text-align: left; }
+.ocard { transition: opacity .2s; } .ocard.thin { opacity: .28; pointer-events: none !important; }
+.fb .rt { font-size: 13px; letter-spacing: -0.5px; white-space: nowrap; }

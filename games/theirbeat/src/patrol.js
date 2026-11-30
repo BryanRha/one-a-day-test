@@ -1,5 +1,5 @@
 // 순찰 — 사람이 짠 배치(순찰차 경로 · 도보 경비 녹화 · 카메라 · 바리케이드). 40초마다 똑같이 되풀이(결정적).
-import { NODES, nodeNeighbors, T, tileAtPx, SOLID_WALK, LANES, ROADS, onLevel, BAR_SPOTS, CAM_SPOTS, LIMITS_LV } from './map.js?v=0.99.142';
+import { NODES, nodeNeighbors, T, tileAtPx, SOLID_WALK, LANES, ROADS, onLevel, BAR_SPOTS, CAM_SPOTS, LIMITS_LV } from './map.js?v=0.99.143';
 
 export const PERIOD = 40;
 export const HZ = 10;

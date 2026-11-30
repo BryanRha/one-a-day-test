@@ -3,16 +3,16 @@
 //   원칙 (마루미 0.3.1): 방 창 = 할 일 하나 큰 카드 + 더 보기 · 설명 한 줄 · 팝업은 한 번에 하나 · 날아가는 물건은 3초 안에 도착 · 광고 종이는 그 자리에 고정
 //   UI.prototype 에 섞어 씀 (ui.js 끝)
 import * as THREE from 'three';
-import { MENU, STAFF, STAFF_UP, STORES, STORE_TMP, OWNER, OWNER_JOBS, AD_DAY, AD_PLACES, GOLD, VIP, IDLE, CHAIN, THEME_SETS, APRONS, SEASON, TRUCK, BRAND, FURN, REGULARS, MACHINES } from './data.js?v=0.99.142';
-import { S, ST, save, today, now } from './state.js?v=0.99.142';
-import { fmt, storeMult, priceMult, vipOn, machineCount, cx, cz } from './game.js?v=0.99.142';
-import { BRANCHES, FLOORS, FDX, hms, instGold, floorOfX, FINISHED } from './layout.js?v=0.99.142';
-import { areaBox } from './world.js?v=0.99.142';
-import { bm } from './oad_bm.js?v=0.99.142';
-import { sfx } from './audio.js?v=0.99.142';
-import { ico, jobIcon } from './icons.js?v=0.99.142';
-import { pushBack, inOAD, track, toOAD } from './oad.js?v=0.99.142';
-import { pic } from './ui.js?v=0.99.142';
+import { MENU, STAFF, STAFF_UP, STORES, STORE_TMP, OWNER, OWNER_JOBS, AD_DAY, AD_PLACES, GOLD, VIP, IDLE, CHAIN, THEME_SETS, APRONS, SEASON, TRUCK, BRAND, FURN, REGULARS, MACHINES } from './data.js?v=0.99.143';
+import { S, ST, save, today, now } from './state.js?v=0.99.143';
+import { fmt, storeMult, priceMult, vipOn, machineCount, cx, cz } from './game.js?v=0.99.143';
+import { BRANCHES, FLOORS, FDX, hms, instGold, floorOfX, FINISHED } from './layout.js?v=0.99.143';
+import { areaBox } from './world.js?v=0.99.143';
+import { bm } from './oad_bm.js?v=0.99.143';
+import { sfx } from './audio.js?v=0.99.143';
+import { ico, jobIcon } from './icons.js?v=0.99.143';
+import { pushBack, inOAD, track, toOAD } from './oad.js?v=0.99.143';
+import { pic } from './ui.js?v=0.99.143';
 
 const $ = s => document.querySelector(s);
 const mmss = s => s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -71,13 +71,15 @@ export const UI2 = {
   /* 층 버튼: 열린 층만 · 지금 층 진하게 · 일감 있는 층에 빨간 수 */
   floorsUi(g) { const el = $('#floors'); const fl = [0, 1, 2, 3].filter(f => g.B.areas.some(a => a.floor === f && g.areaOpen(a.id))); if (fl.length < 2) { if (el.innerHTML) el.innerHTML = ''; return; }
     const cnt = f => g.jobList().filter(j => floorOfX(cx(j.cell[0])) === f).length + g.cust.filter(c => floorOfX(c.pos.x) === f && c.reserved && !c.taken).length * 0;
-    const html = fl.slice().reverse().map(f => { const n = f === g.view.f ? 0 : cnt(f); return `<button class="fb ${f === g.view.f ? 'on' : ''}" data-f="${f}">${f === 3 ? '루프<br><small>탑</small>' : FLOORS[f]}${n ? `<i>${n}</i>` : ''}${floorOfX(g.owner.pos.x) === f ? '<u></u>' : ''}</button>`; }).join('');
+    const html = fl.slice().reverse().map(f => { const n = f === g.view.f ? 0 : cnt(f); return `<button class="fb ${f === g.view.f ? 'on' : ''}" data-f="${f}">${f === 3 ? '<span class="rt">루프탑</span>' : FLOORS[f]}${n ? `<i>${n}</i>` : ''}${floorOfX(g.owner.pos.x) === f ? '<u></u>' : ''}</button>`; }).join('');
     if (el._h !== html) { el.innerHTML = html; el._h = html; el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { sfx('tap', { vol: 0.35 }); this.setFloor(+b.dataset.f); }); } },
   setFloor(f, init) { const g = this.app.game; if (init && g.view.f === f) { this.app.floor && (g.view.set = false, this.app.floor(f)); return; } if (this.app.floor) this.app.floor(f); g.view.f = f; g.applySun(); this.floorsUi(g); this.progress(); },
   /* 동선 카드 (시안 01 왼쪽 위): 동선 이어가기 ×N · 딱 맞춤 안내 */
   ocardUi(g) { const o = g.owner, el = $('#ocard'), out = o.out; let html = '';
     if (out && o.mode !== 'bar') { const left = out.deadline ? Math.ceil(out.deadline - g.t) : 0; html = `<b>동선 이어가기 <em>×${Math.max(1, Math.min(out.n, OWNER.chainMax))}</em></b><span>${left > 0 ? `잔이 나오기 전에 카운터로 돌아오면<br>「딱 맞춤」 팁 +15% · <em>${mmss(left)}</em>` : out.n ? '카운터로 돌아가면 한꺼번에 받아요' : '홀 일을 이어서 해 보세요'}</span>`; }
-    if (el._h !== html) { el.innerHTML = html; el._h = html; el.classList.toggle('on', !!html); } },
+    if (el._h !== html) { el.innerHTML = html; el._h = html; el.classList.toggle('on', !!html); }
+    /* 카드 아래 로스터 · 오븐 · 동료 표시가 가려지던 것 (12-01 · tools/clip_check.mjs): 글자 있는 세계 위 표시와 겹치면 옅게 + 누름은 아래 표시로 */
+    let thin = false; if (html) { const r = el.getBoundingClientRect(); for (const d of $('#tags').children) { if (d.style.display === 'none' || !/[가-힣]/.test(d.textContent)) continue; const q = d.getBoundingClientRect(); if (q.width && q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom) { thin = true; break; } } } el.classList.toggle('thin', thin); },
   /* 사장님 길 (빨간 점선 · 시안 01) */
   pathDots(g) { const o = g.owner; if (!this.dotG) { this.dotG = new THREE.Group(); g.sc.add(this.dotG); const geo = new THREE.CircleGeometry(7, 10).rotateX(-Math.PI / 2), mat = new THREE.MeshBasicMaterial({ color: BRAND.redHex, transparent: true, opacity: 0.85 }); for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(geo, mat); m.visible = false; this.dotG.add(m); } }
     if (this.dotG.parent !== g.sc) g.sc.add(this.dotG); const pts = []; if (o.route && o.route.length && !g.deco) { let px = o.pos.x, pz = o.pos.z; for (const [x, z] of o.route) { if (Math.abs(x - px) > FDX / 2) break; const L = Math.hypot(x - px, z - pz); for (let u = 30; u < L && pts.length < 26; u += 45) pts.push([px + (x - px) * u / L, pz + (z - pz) * u / L]); px = x; pz = z; if (pts.length >= 26) break; } }
@@ -139,7 +141,8 @@ export const UI2 = {
   poemFlyUi(g) { const el = $('#ofly'); if (!el) return; const t = g.t; this._pfT ??= t + 70;
     if (!this._pf && t > this._pfT && !g.deco && !$('#modal').firstChild && this.slotOk('poem_fly') && S.fg >= 3 && floorOfX(g.owner.pos.x) === g.view.f) { const o = g.owner; const fo = floorOfX(o.pos.x) * FDX; this._pf = { t0: t, x: fo + Math.max(-500, Math.min(400, o.pos.x - fo + (Math.random() < 0.5 ? -200 : 200))), z: Math.max(-250, Math.min(450, o.pos.z + 260)) };   /* 사장님 앞쪽(화면 가운데) · 나타난 자리에 고정 */ el.innerHTML = '<i>📜</i><b>바람에 날려 온 시 한 장</b>'; el.classList.add('on'); el.onclick = () => this.poemFlyOpen(); }
     if (this._pf) { if (t - this._pf.t0 > 15 || $('#modal').firstChild && !$('#pfm')) { this._pf = null; this._pfT = t + 120 + Math.random() * 60; el.classList.remove('on'); return; }
-      const v = new THREE.Vector3(this._pf.x, 200, this._pf.z).project(this.app.cam), k = window.__k || 1; el.style.transform = `translate(${(v.x + 1) / 2 * innerWidth / k}px,${(1 - v.y) / 2 * innerHeight / k}px) translate(-50%,-50%)`; } },
+      const v = new THREE.Vector3(this._pf.x, 200, this._pf.z).project(this.app.cam), k = window.__k || 1, w = el.offsetWidth / 2 + 8, h = el.offsetHeight / 2 + 6, W = innerWidth / k, top = ($('#minis')?.getBoundingClientRect().bottom || 100) / k + h, bot = (($('#dock')?.getBoundingClientRect().top || innerHeight - 190) / k) - h;
+      const x = Math.max(w, Math.min(W - w, (v.x + 1) / 2 * W)), y = Math.max(top, Math.min(Math.max(top, bot), (1 - v.y) / 2 * innerHeight / k)); el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; } },   /* 화면 밖에 생기던 것 → 가장자리 안으로 (12-01 · tools/clip_check.mjs) */
   poemFlyOpen() { const g = this.app.game, el = $('#ofly'); el.classList.remove('on'); this._pf = null; this._pfT = g.t + 150; const v = Math.round(g.minuteValue() * 10);
     const m = this.modal(`<div id="pfm"></div><h2>📜 바람에 날려 온 시 한 장</h2><p class="sub">하나를 골라요 · 광고 1편</p><div class="uplist"><button class="upr pickr" data-k="rush"><i>👥</i><div><b>손님 두 배 · 3분</b></div><em>📺</em></button><button class="upr pickr" data-k="tip"><i>☕</i><div><b>정성 팁 2배 · 3분</b></div><em>📺</em></button><button class="upr pickr" data-k="coin"><i>💰</i><div><b>10분치 돈 +${fmt(v)}</b></div><em>📺</em></button></div><button class="btn ghost" id="mOk">그냥 둘게요</button>`);
     $('#mOk').onclick = () => this.close(); m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; this.close(); this.ad('poem', () => { if (k === 'rush') { S.boostUntil = now() + 180000; this.toast('3분 동안 손님 두 배!'); } else if (k === 'tip') { g.tipUntil = g.t + 180; S.boss.tipX = 1; this.toast('3분 동안 정성 팁 2배!'); } else { g.earn(v); this.toast(`+${fmt(v)}`); } g.addPoem(null, 3); save(); this.progress(); }, 'poem_fly', '시 한 장 보상'); }); },
