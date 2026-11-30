@@ -1,6 +1,6 @@
 // 플랫폼 층 — 폰 세로판과 PC(스팀) 가로판이 같은 시뮬레이션을 쓰고, 여기서만 갈린다.
 // 가로 배치 판정 · 키 바꾸기 · 게임패드 · 메뉴 초점 이동(패드 · 방향키) · 데스크톱(Electron) 다리 · 스팀 연동 자리
-import { t } from './i18n.js?v=0.99.139';
+import { t } from './i18n.js?v=0.99.140';
 const LS = 'tb.';
 const load = (k, d) => { try { const v = localStorage.getItem(LS + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* 저장 공간 부족은 무시 */ } };
@@ -27,8 +27,8 @@ export const SIDE = () => isWide() ? Math.round(Math.min(360, Math.max(280, inne
 
 /* ── 키 바꾸기 ── */
 /* [동작, 글 키(strings.js 'act.*')] */
-export const ACTIONS = ['up', 'down', 'left', 'right', 'run', 'sneak', 'act', 'sec', 'tool', 'pause'].map(a => [a, 'act.' + a]);
-export const DEFAULT_KEYS = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], run: ['ShiftLeft', 'ShiftRight'], sneak: ['KeyC', 'ControlLeft'], act: ['Space', 'KeyF'], sec: ['KeyE', 'KeyQ'], tool: ['KeyR', 'KeyG'], pause: ['Escape', 'KeyP'] };
+export const ACTIONS = ['up', 'down', 'left', 'right', 'run', 'sneak', 'act', 'sec', 'tool', 'drop', 'pause'].map(a => [a, 'act.' + a]);
+export const DEFAULT_KEYS = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], run: ['ShiftLeft', 'ShiftRight'], sneak: ['KeyC', 'ControlLeft'], act: ['Space', 'KeyF'], sec: ['KeyE', 'KeyQ'], tool: ['KeyR', 'KeyG'], drop: ['KeyX', 'KeyZ'], pause: ['Escape', 'KeyP'] };
 export const keymap = Object.assign(JSON.parse(JSON.stringify(DEFAULT_KEYS)), load('keys', {}));
 for (const a in DEFAULT_KEYS) if (!Array.isArray(keymap[a])) keymap[a] = DEFAULT_KEYS[a].slice(); /* 예전 저장에 없는 동작 */
 export function bindKey(action, slot, code) {

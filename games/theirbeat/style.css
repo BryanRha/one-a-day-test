@@ -189,8 +189,14 @@ body.pc .rec { left: calc(50% - var(--side) / 2); top: 24px; }
 .btn3.dim { filter: saturate(.2) brightness(.6); }
 body.pc #hud .btn3 { bottom: 86px; height: 48px; width: auto; border-radius: 14px; padding: 0 14px 0 8px; flex-direction: row; gap: 8px; font-size: 14px; right: calc(50% + var(--side) / 2 + 130px); }
 body.pc #hud .btn3 small { font-size: 12px; }
+/* 내려놓기(가방 규칙이 있는 지도 · 든 게 있을 때만) */
+.btn4 { position: absolute; right: 190px; bottom: 192px; min-width: 50px; padding: 0 9px; white-space: nowrap; height: 50px; border-radius: 18px; background: var(--glass); border: 1px solid rgba(242,182,90,.55); color: #f2b65a; font-size: 11px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.btn4 small { font: 600 10px var(--mono); opacity: .8; }
+body.pc #hud .btn4 { bottom: 86px; height: 48px; width: auto; border-radius: 14px; padding: 0 14px 0 8px; flex-direction: row; gap: 8px; font-size: 14px; right: calc(50% + var(--side) / 2 + 270px); }
+.lvtabs { display: flex; gap: 6px; margin: 4px 0 10px; } .lvtabs button { flex: 1; height: 38px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: inherit; font-size: 13px; font-weight: 600; } .lvtabs button.on { border-color: rgba(242,182,90,.8); color: #f2b65a; background: rgba(242,182,90,.1); }
 .news { margin: -10px 0 18px; font-size: 13px; color: #cfe; background: rgba(98,227,203,.08); border: 1px solid rgba(98,227,203,.3); border-radius: 12px; padding: 8px 12px; }
 .news b { color: var(--me); }
 .srv { color: #bfe6f7; }
 /* 촬영용 화면 글 숨김(스토어 스크린샷) */
 body.clean #hud > *, body.clean #fps { display: none !important; }
+.kv > span { white-space: nowrap; margin-right: 10px; }

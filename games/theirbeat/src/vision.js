@@ -1,8 +1,9 @@
 // 시야 — 벽에 잘린 부채꼴 다각형. 화면에 그리는 다각형과 판정 다각형은 이 함수 하나에서 나온다(그림 = 판정).
-import { T, COLS, ROWS, GRID, BLOCK_VIEW } from './map.js?v=0.99.139';
+import { T, COLS, ROWS, GRID, BLOCK_VIEW, onLevel } from './map.js?v=0.99.140';
 
-const VB = new Uint8Array(COLS * ROWS);
-for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) VB[r * COLS + c] = BLOCK_VIEW.has(GRID[r][c]) ? 1 : 0;
+/* 시야 막는 칸 — 지도가 바뀌면 다시 */
+let VB;
+onLevel(() => { VB = new Uint8Array(COLS * ROWS); for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) VB[r * COLS + c] = BLOCK_VIEW.has(GRID[r][c]) ? 1 : 0; });
 const blocked = (c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? false : VB[r * COLS + c] === 1;
 
 /* 칸 단위 광선 — 벽까지 거리 (max 까지) */
@@ -53,4 +54,10 @@ export const VIEW = {
   guard: { fov: 1.22, range: 150, n: 22 },
   car: { fov: 0.86, range: 210, n: 18 },
   cam: { fov: 0.9, range: 165, n: 18 },
+};
+/* 낮 시야(장소 시간표가 있는 지도의 낮 · 해 질 녘): 경비 · 순찰차 100° · 240px · 카메라는 밤 값 ×1.3 */
+export const VIEW_DAY = {
+  guard: { fov: 1.745, range: 240, n: 26 },
+  car: { fov: 1.745, range: 240, n: 26 },
+  cam: { fov: VIEW.cam.fov, range: VIEW.cam.range * 1.3, n: 20 },
 };

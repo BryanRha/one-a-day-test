@@ -57,6 +57,8 @@ export const sfx = {
   jam: () => { noise(0.35, 0.08, 4000, 0, 'bandpass'); tone(1200, 0.25, 'square', 0.03, 0, 0.3); },
   lure: () => { tone(2600, 0.05, 'triangle', 0.08, 0.25); tone(3100, 0.08, 'triangle', 0.06, 0.32); tone(2400, 0.06, 'triangle', 0.04, 0.4); },
   crouch: () => noise(0.06, 0.05, 1200),
+  rope: () => { noise(0.18, 0.1, 2600, 0, 'bandpass'); tone(320, 0.3, 'sawtooth', 0.04, 0.05, 2.4); },
+  ir: on => tone(on ? 1760 : 990, 0.09, 'sine', 0.06),
   rewind: () => { tone(400, 0.4, 'sine', 0.1, 0, 0.3); noise(0.4, 0.05, 2000); },
   validate: ok => ok ? [660, 880, 1175].forEach((f, i) => tone(f, 0.2, 'sine', 0.12, i * 0.1)) : [330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.1, i * 0.14)),
 };

@@ -25,7 +25,7 @@ export const toNine = () => hms(next9() - now());
 const localOpen = () => Math.max(0, Math.min(12, Math.round((Date.parse(period()) - Date.parse('2026-11-02')) / 864e5) + 1));
 const A = p => (p ? 'neorang/img/' + String(p).replace(/^\.?\/?(img\/)?/, '') : '');
 
-import { ic, coin, rings } from './ui.js?v=0.99.139';
+import { ic, coin, rings } from './ui.js?v=0.99.140';
 /* ── 새 화면 체계 (2026-11-26 시안 3 피트니스 · lab/ui-apple/3): 칭찬 + 링 세 겹 → 연속 기록 → 다음 할 일(안 닫힌 링부터) → 이번 주 링 7개 → 내일도 여기서 ── */
 const KB = 'role="button" tabindex="0"';
 const img = (X, src, cls = '', extra = '') => (src ? `<img class="${cls}" src="${X.webp ? X.webp(src) : src}" data-png="${src}" alt="" ${extra}>` : '');
@@ -148,12 +148,11 @@ function lunchStrip(N) {
   return `<article class="u-card u-todo u-row2 u-press" data-hub="lunch" data-hst="new" data-nr="lunch" ${KB}>${av ? `<div class="u-av u-ph"><img src="${av}" alt=""></div>` : ''}<div class="u-lt"><span class="u-eb n">${esc(w.ch.short)}의 점심 쪽지</span><b class="u-q">${txt}</b><span>답장 ${LUNCH_MAX}번</span></div></article>`;
 }
 
-/* ── 오늘의 한 단어 (2026-11-30 대표 "운세 안에 넣으니까 묻혀" → 테스트 서버만 · 실서버는 대표 결정 뒤 — oneword-ui.js eligible 과 같은 잠금)
+/* ── 오늘의 한 단어 (2026-11-30 대표 "운세 안에 넣으니까 묻혀" → 11-30 대표 "켜" · 실서버도)
    링 · 칭찬 바로 아래 한 장 · 링 셈(게임 · 점방 · 너랑)에는 넣지 않음 · 빨간 점 없음
    받기 전: 오늘 주제 + 받기 · 받은 뒤: 오늘 단어 · 희귀 · '친구랑 비교' (카드를 누르면 오늘 카드 다시 보기)
    상태는 운세 탭 입구와 같은 기록(oad_oneword) · 주제 · 이름은 한 단어 모듈(X.OW — 늦게 옴)이 오면 채움 — 그 전엔 같은 크기의 글만 */
 function owCard(X) {
-  if (X.PROD) return '';
   const M = X.OW && X.OW(), rec = ls('oad_oneword'), got = !!(rec && rec.day === X.R.keyOf(X.R.now()) && rec.res);
   const t = M ? M.today(X) : null, I = t && t.I;
   if (t ? t.done : got) {
@@ -289,7 +288,7 @@ export function load(X, redraw) {
   if (!X.PROD && X.OW && !X.OW()) X.owLoad().then(redraw).catch(() => {});   /* 오늘의 한 단어 카드: 주제 · 받은 단어 (테스트 서버만) */
   attLoad(redraw);
   if (X.NR_OFF) return;
-  if (!NR.works) Promise.all([import('./neorang/works.js?v=0.99.139'), import('./neorang/works2.js?v=0.99.139').catch(() => ({ WORKS2: [] }))]).then(([m, m2]) => { const ids = new Set((m2.WORKS2 || []).map(x => x.id)); NR.works = [...m.WORKS.filter(w => !ids.has(w.id)), ...(m2.WORKS2 || [])]; NR.soon = m.SOON; redraw(); }).catch(() => { NR.works = []; });
+  if (!NR.works) Promise.all([import('./neorang/works.js?v=0.99.140'), import('./neorang/works2.js?v=0.99.140').catch(() => ({ WORKS2: [] }))]).then(([m, m2]) => { const ids = new Set((m2.WORKS2 || []).map(x => x.id)); NR.works = [...m.WORKS.filter(w => !ids.has(w.id)), ...(m2.WORKS2 || [])]; NR.soon = m.SOON; redraw(); }).catch(() => { NR.works = []; });
   if (!NR.artAsked) { NR.artAsked = 1; fetch('neorang/img/manifest.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).then(m => { if (m && typeof m === 'object') { NR.art = m; redraw(); } }).catch(() => {}); }
   /* 서버 home: 1분에 한 번 · 밤 9시를 지나면 다시 */
   if (!NR.busy && (!NR.home || Date.now() - NR.at > 60e3 || (NR_SERIAL && now() >= NR.home.next9))) {

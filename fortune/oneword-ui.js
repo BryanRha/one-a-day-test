@@ -22,7 +22,7 @@ let C = null, S = null;   /* C = 앱이 넘겨 준 도구(XC) · S = 지금 흐�
 
 /* ── 오늘 · 나이대 · 내 유형 ── */
 const dayOf = c => c.R.keyOf(c.R.now());
-export const eligible = c => !c.R.PROD;   /* 서버가 테스트 전용 → 지금은 테스트에서만 보임 (실서버는 대표 지시 때) */
+export const eligible = () => true;   /* 2026-11-30 대표 "켜" — 실서버도 보임 (그 전엔 테스트 서버만) */
 /* 운세에 넣은 생년(기기에만) → 나이대 · 없으면 고른 나이대 · 그것도 없으면 '' (고르기 화면) */
 function birthAge(c) { const me = jget('oad_fortune_me', null); return me && me.y ? V.ageOf(me.y, c.R.now()) : ''; }
 export const myAge = c => birthAge(c) || (V.okAge(sget(AKEY)) ? sget(AKEY) : '');

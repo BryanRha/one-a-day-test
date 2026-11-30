@@ -1,12 +1,13 @@
 // 다시 보기 — 도면 위에 도둑의 길과 순찰을 시간대로 재생. 내 순찰에 잡힌 장면 · 뚫린 장면 · 내 도둑 판
-import * as M from './map.js?v=0.99.139';
-import { G, show, night, store, title, size, clampCam } from './main.js?v=0.99.139';
-import { blueprint, drawPatrolBP, drawConeBP, drawCar, drawPerson, COL, fmt, tag } from './render.js?v=0.99.139';
-import { cone } from './vision.js?v=0.99.139';
-import { copView } from './sim.js?v=0.99.139';
-import { BOT_PATROLS } from '../data/bot_patrols.js?v=0.99.139';
-import { sfx } from './audio.js?v=0.99.139';
-import { t as tr, has, displayName } from './i18n.js?v=0.99.139';
+import * as M from './map.js?v=0.99.140';
+import { G, show, night, store, title, size, clampCam } from './main.js?v=0.99.140';
+import { blueprint, drawPatrolBP, drawConeBP, drawCar, drawPerson, COL, fmt, tag } from './render.js?v=0.99.140';
+import { cone } from './vision.js?v=0.99.140';
+import { copView } from './sim.js?v=0.99.140';
+import { BOT_PATROLS } from '../data/bot_patrols.js?v=0.99.140';
+import { sfx } from './audio.js?v=0.99.140';
+import { t as tr, has, displayName } from './i18n.js?v=0.99.140';
+import { blockOf, useLevel, usePatrolLevel } from '../levels/index.js?v=0.99.140';
 
 let R, t = 0, speed = 2, playing = true, cam, back;
 const findPatrol = r => r.patrolData || BOT_PATROLS.find(p => p.id === r.patrol) || store.get('mine', []).find(p => p.id === r.patrol);
@@ -25,6 +26,7 @@ export function openReplays(tab = 'thief') {
 export function openReplay(r, onBack) {
   if (!r || !r.frames || !r.frames.length) return;
   R = r; R.pat = findPatrol(r); back = onBack; t = 0; playing = true; speed = 2;
+  if (R.pat && (!r.block || r.block === blockOf(R.pat))) usePatrolLevel(R.pat); else useLevel(r.block || blockOf(R.pat)); /* 기록의 지도(보물 자리를 고른 플랜은 바뀐 지도 · 예전 기록은 순찰에서 · 없으면 b1) */
   G.screen = 'replay'; document.getElementById('hud').classList.add('hide');
   const sz = size(); cam = { x: M.W / 2, y: R.frames[0][2], z: G.wide ? Math.max(0.6, sz.height / 1000) : sz.width / M.W * 1.6 };
   const end = R.frames[R.frames.length - 1][0];

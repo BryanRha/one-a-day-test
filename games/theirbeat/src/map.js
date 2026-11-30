@@ -1,105 +1,85 @@
-// 블록 지도 — 판정의 원본. 배경 그림(생성) · 도면 · 검증 봇이 모두 이 배치에서 나온다.
-// 한 칸 32px · 40 × 54 칸 (1280 × 1728)
-export const T = 32;
-export const COLS = 40, ROWS = 54;
-export const W = COLS * T, H = ROWS * T;
+// 지도 — 판정의 원본. 지금 켜진 지도(levels/<id>.js 데이터)를 아래 이름들로 내보낸다(ES 모듈 live binding).
+// setLevel(def) 로 바꾸면 값이 다시 계산되고, onLevel(fn) 으로 등록한 모듈(시야 · sim · 검증 · 봇 · 그리기)이 파생 표를 다시 만든다.
+// 처음에는 b1 이 켜져 있다(예전 호출 그대로).
+import b1 from '../levels/b1.js?v=0.99.140';
 
-/* 칸 종류
-   # 건물(벽 · 시야 막음)  w 실내 벽(시야 막음)  ~ 물  | 다리 난간  = 차도  . 보도
-   a 골목(걸어서만 · 숨기)  g 차고(숨기 · 내 차 들어감)  f 실내 바닥  d 문  p 주차장  s 계단(탈출) */
-function build() {
-  const g = [];
-  for (let r = 0; r < ROWS; r++) g.push(new Array(COLS).fill('#'));
-  const fill = (c0, r0, c1, r1, ch) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) g[r][c] = ch; };
-  fill(0, 0, 39, 4, '~'); fill(18, 0, 21, 4, '='); fill(17, 0, 17, 4, '|'); fill(22, 0, 22, 4, '|');
-  fill(1, 5, 38, 5, '.');
-  fill(1, 5, 1, 50, '.'); fill(38, 5, 38, 50, '.'); fill(1, 50, 38, 50, '.');
-  /* 블록 넷: 둘레 보도 · 안은 건물 */
-  for (const [c0, r0] of [[6, 10], [22, 10], [6, 30], [22, 30]]) { fill(c0, r0, c0 + 11, r0 + 15, '.'); fill(c0 + 1, r0 + 1, c0 + 10, r0 + 14, '#'); }
-  /* 차도 */
-  fill(2, 6, 37, 9, '='); fill(2, 26, 37, 29, '='); fill(2, 46, 39, 49, '=');
-  fill(2, 6, 5, 49, '='); fill(18, 0, 21, 49, '='); fill(34, 6, 37, 49, '=');
-  fill(0, 37, 0, 39, 's');
-  /* 북서: 보석상(털 곳 A) */
-  fill(8, 11, 8, 24, 'a'); fill(8, 22, 16, 22, 'a');
-  fill(9, 14, 15, 21, 'w'); fill(10, 15, 14, 20, 'f'); g[17][9] = 'd'; g[21][12] = 'd';
-  /* 북동: 골목 · 차고 */
-  fill(23, 17, 32, 17, 'a'); fill(29, 21, 32, 24, 'g');
-  /* 남서: 사무실 금고(털 곳 B) */
-  fill(7, 32, 16, 32, 'a'); fill(8, 33, 8, 44, 'a');
-  fill(10, 33, 16, 39, 'w'); fill(11, 34, 15, 38, 'f'); g[33][13] = 'd'; g[36][16] = 'd';
-  /* 남동: 주차장 · 골목 · 차고 */
-  fill(23, 31, 28, 36, 'p'); fill(30, 31, 30, 44, 'a'); fill(23, 41, 26, 44, 'g');
-  return g.map(r => r.join(''));
-}
-export const GRID = build();
-export const tileAt = (c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? '#' : GRID[r][c];
-export const tileAtPx = (x, y) => tileAt(Math.floor(x / T), Math.floor(y / T));
+export const T = 32;
 
 /* 성질 */
-export const SOLID_WALK = new Set(['#', 'w', '~', '|']);
-export const SOLID_CAR = new Set(['#', 'w', '~', '|', 'a', 'f', 'd', 's']);
-export const BLOCK_VIEW = new Set(['#', 'w']);
+/* 칸 종류 더함(파리 회색 상자): G 유리(걷기 막음 · 시야 통과) · V 서 있는 큰 차 상자(관광버스 — 걷기 · 차 · 시야 막음)
+   t 테라스 길 · k 아래 강가 산책로 · b 나무 다리 · x 계단(모두 걷기만) — 이 글자가 없는 지도(b1)는 예전 그대로 */
+export const SOLID_WALK = new Set(['#', 'w', '~', '|', 'G', 'V']);
+export const SOLID_CAR = new Set(['#', 'w', '~', '|', 'a', 'f', 'd', 's', 'G', 'V', 't', 'k', 'b', 'x']);
+export const BLOCK_VIEW = new Set(['#', 'w', 'V']);
 export const POLICE_ROAD = new Set(['=']);
 export const HIDE_TILE = new Set(['a', 'g']);
-
-/* 가구(걸어서 못 지나감 · 시야는 안 막음) — px 사각형 */
-export const FURNITURE = [
-  { x: 348, y: 500, w: 30, h: 62, kind: 'case' },
-  { x: 418, y: 584, w: 52, h: 26, kind: 'case' },
-  { x: 404, y: 490, w: 66, h: 16, kind: 'counter' },
-  { x: 468, y: 1094, w: 32, h: 32, kind: 'safe' },
-  { x: 368, y: 1180, w: 62, h: 28, kind: 'desk' },
-];
-/* 털 곳(가구에 붙음) — 반경 안에서 길게 누름 */
-export const LOOT = [
-  { id: 0, x: 363, y: 531, r: 44, value: 1200, name: '진열장', hold: 1.2 },
-  { id: 1, x: 444, y: 597, r: 44, value: 1500, name: '진열장', hold: 1.2 },
-  { id: 2, x: 484, y: 1110, r: 44, value: 3000, name: '금고', hold: 1.8 },
-];
-/* 그늘(숨는 곳) — 그려진 모양 = 판정 */
-export const SHADE = [
-  { x: 256, y: 576, w: 32, h: 96 },
-  { x: 800, y: 544, w: 96, h: 32 },
-  { x: 256, y: 1280, w: 32, h: 128 },
-  { x: 960, y: 1152, w: 32, h: 128 },
-];
-/* 가로등: 빛 원 = 드러나는 곳 */
-export const LAMP_R = 58;
-export const LAMPS = [[17, 10], [6, 25], [22, 10], [33, 25], [17, 30], [6, 45], [22, 45], [33, 30], [13, 5], [26, 5], [1, 20], [1, 43], [38, 20], [38, 36]]
-  .map(([c, r]) => ({ x: c * T + T / 2, y: r * T + T / 2 }));
-/* 탈출선 */
-export const ESCAPES = [
-  { id: 'bridge', name: '다리', x: 576, y: 0, w: 128, h: 64, car: true },
-  { id: 'east', name: '동쪽 큰길', x: 1216, y: 1472, w: 64, h: 128, car: true },
-  { id: 'stairs', name: '서쪽 계단', x: 0, y: 1184, w: 32, h: 96, car: false },
-];
-export const START = { x: 80, y: 176 };
-/* 열쇠 꽂힌 차 · 서 있는 차(장식 · 부딪힘) */
-export const KEY_CARS = [
-  { x: 176, y: 690, a: -Math.PI / 2 },
-  { x: 800, y: 1056, a: 0 },
-];
-export const PARKED = [
-  { x: 300, y: 214, a: Math.PI, kind: 1 },
-  { x: 470, y: 214, a: Math.PI, kind: 2 },
-  { x: 1194, y: 600, a: Math.PI / 2, kind: 1 },
-  { x: 860, y: 1580, a: 0, kind: 3 },
-  { x: 864, y: 1120, a: 0, kind: 2 },
-  { x: 86, y: 1300, a: -Math.PI / 2, kind: 3 },
-];
 export const CAR_W = 38, CAR_L = 74;
-
-/* 교차로(순찰차 경로의 마디) */
-export const NODES = [];
-for (const y of [256, 896, 1536]) for (const x of [128, 640, 1152]) NODES.push({ x, y });
-export const NODE_LINKS = [[0, 1], [1, 2], [3, 4], [4, 5], [6, 7], [7, 8], [0, 3], [3, 6], [1, 4], [4, 7], [2, 5], [5, 8]];
-export const nodeNeighbors = i => NODE_LINKS.filter(l => l[0] === i || l[1] === i).map(l => l[0] === i ? l[1] : l[0]);
-/* 지원 순찰차가 들어오는 곳 */
-export const SPAWNS = [{ x: 624, y: 60, a: Math.PI / 2 }, { x: 1240, y: 1520, a: Math.PI }];
-
 /* 검증 봇 · 길찾기용 16px 칸 */
-export const C = 16, GC = W / C, GR = H / C;
+export const C = 16;
+
+/* 지금 지도(setLevel 이 채움)
+   LEVEL 지도 데이터 · GRID 칸 글자 줄 · COLS/ROWS 칸 수 · W/H px · GC/GR 16px 칸 수
+   FURNITURE 가구 · LOOT 털 곳 · SHADE 그늘 · LAMPS 가로등(px) · LAMP_R · ESCAPES 탈출선 · START 출발점
+   KEY_CARS 열쇠 차 · PARKED 서 있는 차 · NODES 교차로(LANES × ROADS) · NODE_LINKS · SPAWNS 지원 순찰차
+   EXTRA_BAR 수배 3단계 바리케이드 · STAND_B 검증 ㉡ 시작 자리 · BOT 순찰 생성 자리 · BP 도면 · ART 그림 · VIEWS 화면 카메라 */
+export let LEVEL = null, GRID, COLS, ROWS, W, H, GC, GR;
+export let FURNITURE, LOOT, SHADE, LAMPS, LAMP_R, ESCAPES, START, KEY_CARS, PARKED;
+export let LANES, ROADS, NODES, NODE_LINKS, SPAWNS, EXTRA_BAR, STAND_B, BOT, BP, ART, VIEWS;
+/* 파리부터 쓰는 일반 필드(없으면 빈 값 → b1 은 예전 그대로)
+   STARTS 출발점 목록(첫째 = START) · SCHED 장소 시간표 · ZONE 16px 칸 구역(0 공개 · 1 늘 닫힘 · 2 SCHED.close 에 닫힘)
+   FLOOR 16px 칸 바닥 재질 번호 · FLOOR_MUL 큰 홀 배율(×10) · MATS 재질 [이름, 걷기, 뛰기] · DAY_SHADE [1단계, 2단계] 낮 그림자 px 사각형
+   CROWDS 인파 무리 · LIGHT_GROUPS 불 켜지는 순서 안(A/B/C) · NEED 의뢰 필수 털 곳 id(없으면 []) · PAR 별 시간
+   LIMITS_LV 경비 판 한도 · GUARD_DOORS 경비 문 · CAM_SPOTS 카메라 후보 · BAR_SPOTS 바리케이드 후보 · BAG 가방 규칙
+   ANCHORS 밧줄 걸 자리 쌍 [{ id, a: [x, y], b: [x, y] }] · ROOM 지표용 표적 방(칸 사각형 · 들어가는 문 칸) · PLAN 방어 플랜 후보 칸(보물 · 출동 문 · 봉쇄 · 탐조등 · 경보) */
+export let STARTS, SCHED, ZONE, FLOOR, FLOOR_MUL, MATS, DAY_SHADE, CROWDS, LIGHT_GROUPS, NEED, PAR, LIMITS_LV, GUARD_DOORS, CAM_SPOTS, BAR_SPOTS, BAG, ANCHORS, ROOM, PLAN;
+
+const hooks = [];
+/* 지도가 바뀌면 부름(등록할 때 지도가 이미 켜져 있으면 바로 한 번 부름 — import 때 파생 표 만들기) */
+export function onLevel(fn) { hooks.push(fn); if (LEVEL) fn(LEVEL); }
+export function setLevel(def) {
+  const grid = typeof def.grid === 'function' ? def.grid() : def.grid;
+  if (!Array.isArray(grid) || grid.length !== def.rows || grid.some(r => typeof r !== 'string' || r.length !== def.cols)) throw new Error('level ' + def.id + ': grid 크기가 cols × rows 와 다름');
+  /* 털 곳: id = 순서 · 여섯까지(검증 ㉠ 길찾기가 필수 털 곳 묶음을 비트로 담음 · 2^6 = 64 묶음) */
+  if (!Array.isArray(def.loot) || !def.loot.length || def.loot.length > 6 || def.loot.some((l, i) => l.id !== i)) throw new Error('level ' + def.id + ': loot 는 1~6개 · id 는 0부터 차례로');
+  if (!Array.isArray(def.escapes) || !def.escapes.length || !def.start) throw new Error('level ' + def.id + ': escapes · start 필요');
+  LEVEL = def; GRID = grid; COLS = def.cols; ROWS = def.rows; W = COLS * T; H = ROWS * T; GC = W / C; GR = H / C;
+  FURNITURE = def.furniture || []; LOOT = def.loot; SHADE = def.shade || []; LAMP_R = def.lampR || 58;
+  /* 빛: 예전 가로등([열, 행] · 반지름 LAMP_R · 늘 켜짐) + 새 빛({x, y, r, g 켜지는 무리}) */
+  LAMPS = (def.lamps || []).map(([c, r]) => ({ x: c * T + T / 2, y: r * T + T / 2, r: LAMP_R }));
+  for (const l of def.lights || []) LAMPS.push({ x: l.x, y: l.y, r: l.r, g: l.g });
+  ESCAPES = def.escapes; START = def.start; KEY_CARS = def.keyCars || []; PARKED = def.parked || [];
+  LANES = def.lanes || []; ROADS = def.roads || [];
+  NODES = []; if (def.nodes) for (const [x, y] of def.nodes) NODES.push({ x, y }); else for (const y of ROADS) for (const x of LANES) NODES.push({ x, y });
+  NODE_LINKS = def.nodeLinks || []; SPAWNS = def.spawns || [];
+  EXTRA_BAR = def.extraBar || null; STAND_B = def.standB || []; BOT = def.bot || null;
+  BP = def.blueprint || { water: 0, lines: [], labels: [] }; ART = def.art || {};
+  VIEWS = def.views || { attract: { x: W / 2, y: H / 2, z: 0.9 }, preview: { y0: 300, dy: Math.max(0, H - 968) } };
+  STARTS = def.starts || [{ id: 'S1', ...def.start }]; SCHED = def.schedule || null; CROWDS = def.crowds || []; LIGHT_GROUPS = def.lightOrders || null;
+  NEED = def.mission && def.mission.need || []; PAR = def.par || 0; LIMITS_LV = def.limits || null; GUARD_DOORS = def.guardDoors || []; CAM_SPOTS = def.camSpots || null; BAR_SPOTS = def.barSpots || null; BAG = def.bag || null;
+  DAY_SHADE = def.dayShade || null; ANCHORS = def.anchors || []; ROOM = def.room || null; PLAN = def.plan || null;
+  /* 16px 칸 겹: 구역 · 바닥 재질(칸 좌표 사각형 [c0, r0, c1, r1, 값] · 뒤에 적은 것이 이김) */
+  const cellRects = (rects, put) => { for (const q of rects || []) for (let r = q[1] * 2; r <= q[3] * 2 + 1; r++) for (let c = q[0] * 2; c <= q[2] * 2 + 1; c++) if (c >= 0 && r >= 0 && c < GC && r < GR) put(r * GC + c, q); };
+  ZONE = def.zones ? new Uint8Array(GC * GR) : null; cellRects(def.zones, (i, q) => { ZONE[i] = q[4]; });
+  MATS = def.floors ? Object.entries(def.floors.mats).map(([k, v]) => [k, v[0], v[1]]) : null;
+  FLOOR = MATS ? new Uint8Array(GC * GR).fill(MATS.findIndex(m => m[0] === def.floors.base)) : null; FLOOR_MUL = MATS ? new Uint8Array(GC * GR).fill(10) : null;
+  if (MATS) cellRects(def.floors.rects, (i, q) => { FLOOR[i] = MATS.findIndex(m => m[0] === q[4]); FLOOR_MUL[i] = Math.round((q[5] || 1) * 10); });
+  for (const fn of hooks) fn(def);
+  return def;
+}
+
+export const tileAt = (c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? '#' : GRID[r][c];
+export const tileAtPx = (x, y) => tileAt(Math.floor(x / T), Math.floor(y / T));
+const cellIdx = (x, y) => { const c = Math.floor(x / C), r = Math.floor(y / C); return c < 0 || r < 0 || c >= GC || r >= GR ? -1 : r * GC + c; };
+/* 구역: 그 자리가 시각 t 에 닫혀 있나(1 늘 · 2 는 SCHED.close 뒤) — 구역 겹이 없는 지도는 늘 false */
+export const zoneAt = (x, y) => { if (!ZONE) return 0; const i = cellIdx(x, y); return i < 0 ? 0 : ZONE[i]; };
+export const closedAt = (x, y, t) => { const z = zoneAt(x, y); return z === 1 || (z === 2 && !!SCHED && t >= SCHED.close); };
+/* 바닥 소리 반경(px): 걷기 · 뛰기 — 재질 겹이 없는 지도는 0 */
+export const floorNoise = (x, y, run) => { if (!MATS) return 0; const i = cellIdx(x, y); if (i < 0) return 0; const m = MATS[FLOOR[i]]; return (run ? m[2] : m[1]) * FLOOR_MUL[i] / 10; };
+export const matAt = (x, y) => { if (!MATS) return null; const i = cellIdx(x, y); return i < 0 ? null : MATS[FLOOR[i]][0]; };
+export const nodeNeighbors = i => NODE_LINKS.filter(l => l[0] === i || l[1] === i).map(l => l[0] === i ? l[1] : l[0]);
+/* 탈출선이 붙은 지도 가장자리(표시 · 이름표 자리용) */
+export const escSide = e => e.side ? e.side : e.y <= 0 ? 'top' : e.x + e.w >= W ? 'right' : e.y + e.h >= H ? 'bottom' : 'left';
+
 export function buildWalkGrid() {
   const g = new Uint8Array(GC * GR);
   for (let r = 0; r < GR; r++) for (let c = 0; c < GC; c++) {
@@ -112,7 +92,7 @@ export function buildWalkGrid() {
   return g;
 }
 
-/* 빌드 검사: 걸어서 모든 털 곳 · 탈출선이 이어지는가, 탈출선이 둘 이상인가 */
+/* 빌드 검사(지금 지도): 걸어서 모든 털 곳 · 탈출선이 이어지는가, 탈출선이 둘 이상인가 */
 export function checkMap() {
   const g = buildWalkGrid(), seen = new Uint8Array(GC * GR), q = [];
   const s = Math.floor(START.y / C) * GC + Math.floor(START.x / C);
@@ -125,3 +105,5 @@ export function checkMap() {
   if (ESCAPES.length < 2) bad.push('탈출선 둘 미만');
   return bad;
 }
+
+setLevel(b1);

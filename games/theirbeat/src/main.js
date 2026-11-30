@@ -1,18 +1,21 @@
 // 남의 순찰 — 화면 흐름 · 입력 · 도둑 판 진행. 경비 판은 editor.js · 다시 보기는 replay.js
-import * as M from './map.js?v=0.99.139';
-import { createSim, step, DT, nearLoot, nearKeyCar, score, rewind, TUNE, TOOLS } from './sim.js?v=0.99.139';
-import { newLog, logStep, quantInput } from './inputlog.js?v=0.99.139';
-import { Night, loadArt, fmt, blueprint, resetBlueprint } from './render.js?v=0.99.139';
-import { unsafeRaster, STEPS, CELLS } from './validate.js?v=0.99.139';
-import { PERIOD, carAt } from './patrol.js?v=0.99.139';
-import { audioInit, audioFrame, audioQuiet, sfx, setSound, setVolume } from './audio.js?v=0.99.139';
-import * as PF from './platform.js?v=0.99.139';
-import { BOT_PATROLS } from '../data/bot_patrols.js?v=0.99.139';
-import { openEditor } from './editor.js?v=0.99.139';
-import { openReplays, openReplay } from './replay.js?v=0.99.139';
-import { humanBot } from './bots.js?v=0.99.139';
-import * as NET from './net.js?v=0.99.139';
-import { t, getLang, setLang, onLangChange, applyDoc, displayName, whyText, escapeName, lootName } from './i18n.js?v=0.99.139';
+import * as M from './map.js?v=0.99.140';
+import { createSim, step, DT, nearLoot, nearKeyCar, nearDropped, nearAnchor, score, rewind, TUNE, TOOLS, phaseAt, taken } from './sim.js?v=0.99.140';
+import { newLog, logStep, quantInput } from './inputlog.js?v=0.99.140';
+import { newMeter, meterStep, meterEnd, tierOf } from './metrics.js?v=0.99.140';
+import { Night, loadArt, fmt, blueprint, resetBlueprint } from './render.js?v=0.99.140';
+import { unsafeRaster, STEPS, CELLS, ABS_TIME, DTV } from './validate.js?v=0.99.140';
+import { PERIOD, carAt } from './patrol.js?v=0.99.140';
+import { audioInit, audioFrame, audioQuiet, sfx, setSound, setVolume } from './audio.js?v=0.99.140';
+import * as PF from './platform.js?v=0.99.140';
+import { BOT_PATROLS } from '../data/bot_patrols.js?v=0.99.140';
+import { PARIS_PATROLS } from '../data/paris_patrols.js?v=0.99.140';
+import { LEVELS, blockOf, useLevel, usePatrolLevel } from '../levels/index.js?v=0.99.140';
+import { openEditor, editorPick } from './editor.js?v=0.99.140';
+import { openReplays, openReplay } from './replay.js?v=0.99.140';
+import { humanBot } from './bots.js?v=0.99.140';
+import * as NET from './net.js?v=0.99.140';
+import { t, getLang, setLang, onLangChange, applyDoc, displayName, whyText, escapeName, lootName, lk } from './i18n.js?v=0.99.140';
 
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('cv'), scr = $('scr'), hud = $('hud');
@@ -21,7 +24,7 @@ export const store = {
   set(k, v) { try { localStorage.setItem('tb.' + k, JSON.stringify(v)); } catch (e) { /* 저장 공간 부족: 오래된 다시 보기부터 지움 */ const r = store.get('replays', []); if (r.length > 2) { r.splice(0, 3); localStorage.setItem('tb.replays', JSON.stringify(r)); } } cloudSoon(); },
 };
 /* 데스크톱: 저장을 스팀 클라우드 폴더 파일에도(1.5초 묶음) · 시작할 때 파일 쪽이 더 새것이면 가져옴 */
-const SAVE_KEYS = ['mine', 'best', 'replays', 'settings', 'keys', 'draft', 'stats'];
+const SAVE_KEYS = ['mine', 'best', 'replays', 'settings', 'keys', 'draft', 'draft.paris', 'stats', 'metrics'];
 let cloudT = 0;
 function cloudSoon() { if (!PF.desktop) return; clearTimeout(cloudT); cloudT = setTimeout(() => { const all = { v: 1, at: Date.now() }; for (const k of SAVE_KEYS) all[k] = store.get(k, null); try { localStorage.setItem('tb.savedAt', JSON.stringify(all.at)); } catch (e) { /* 무시 */ } PF.cloudSave(all); }, 1500); }
 (function cloudHydrate() {
@@ -34,7 +37,7 @@ export const settings = Object.assign({ fx: 'high', bright: 1, sound: true, tap:
 export const night = new Night(cv);
 night.fx = settings.fx; night.bright = settings.bright;
 setSound(settings.sound); setVolume(settings.vol); PF.setRumble(settings.rumble);
-export const G = { tool: store.get('tool', null), screen: 'title', sim: null, patrol: null, cam: { x: 640, y: 600, z: 1 }, paused: false, U: null, frame: null, rewindsLeft: 2, attract: null };
+export const G = { level: store.get('level', 'b1'), start: 0, tool: store.get('tool', null), screen: 'title', sim: null, patrol: null, cam: { x: M.W / 2, y: 600, z: 1 }, paused: false, U: null, frame: null, rewindsLeft: 2, attract: null };
 window.__G = G;
 
 /* ── 화면 크기 ── */
@@ -48,7 +51,8 @@ export function size() {
 window.addEventListener('resize', size);
 
 /* ── 순찰 목록 ── */
-export const allPatrols = () => [...store.get('mine', []), ...BOT_PATROLS];
+export const allPatrols = () => [...store.get('mine', []), ...BOT_PATROLS, ...PARIS_PATROLS];
+if (!LEVELS[G.level]) G.level = 'b1';
 const stars = (n) => '<span class="stars">' + [0, 1, 2].map(i => i < n ? '★' : '<span class="off">★</span>').join('') + '</span>';
 const diffName = d => t('diff.' + (d < 0.15 ? 0 : d < 0.3 ? 1 : d < 0.45 ? 2 : d < 0.6 ? 3 : 4));
 
@@ -72,7 +76,7 @@ function title() {
   });
   if (PF.device() === 'pad' || PF.device() === 'kb') el.querySelector('#go').focus();
   el.querySelector('#go').onclick = () => { audioInit(); sfx.tap(); list(); };
-  el.querySelector('#ed').onclick = () => { audioInit(); sfx.tap(); stopAttract(); openEditor(); };
+  el.querySelector('#ed').onclick = () => { audioInit(); sfx.tap(); editorPick(); }; /* 지도 고르기 → 경비 판 */
   el.querySelector('#rp').onclick = () => { audioInit(); sfx.tap(); stopAttract(); openReplays(); };
   el.querySelector('#sk').onclick = () => { audioInit(); sfx.tap(); skins(); };
   el.querySelector('#st').onclick = () => { audioInit(); sfx.tap(); settingsScreen(); };
@@ -81,16 +85,20 @@ export { title };
 function list() {
   G.screen = 'list';
   const best = store.get('best', {});
-  const items = allPatrols().map((p, i) => {
+  const items = allPatrols().map((p, i) => [p, i]).filter(([p]) => blockOf(p) === G.level).map(([p, i]) => {
     const st = p.stats || {}, mine = p.author === 'me';
     return `<button class="item" data-i="${i}"><div><div class="nm">${displayName(p.name)}${mine ? '' : `<span class="diff">${diffName(st.diff ?? 0.5)}</span>`}</div>
       <div class="meta">${mine ? t('c.byMe') : t('c.byBot')} · ${st.tests ? t('list.tests', { tests: st.tests, caught: st.caught }) : t('list.noTests')}${st.room != null ? ' · ' + t('list.room', { v: t(st.room > 0.8 ? 'room.wide' : st.room > 0.45 ? 'room.mid' : 'room.tight') }) : ''}</div></div>
       <div class="rt">${stars(best[p.id] || 0)}</div></button>`;
   }).join('');
-  const el = show(`<div class="sheet"><h2>${t('list.h')}</h2><p class="sub">${t('list.sub')}</p>
+  const lvTabs = `<div class="lvtabs">${Object.keys(LEVELS).map(id => `<button data-lv="${id}" class="${G.level === id ? 'on' : ''}">${t('lv.' + id)}</button>`).join('')}</div>`;
+  const el = show(`<div class="sheet"><h2>${t('list.h')}</h2>${lvTabs}<p class="sub">${G.level === 'b1' ? t('list.sub') : t('list.sub.' + G.level)}</p>
     ${NET.net.on ? `<button class="big bpb" id="other">${t('list.other')} <small>${t('list.otherSub')}</small></button><p class="note" id="otherMsg"></p>` : ''}
     <div class="list">${items}</div><button class="ghost small big" id="bk">${t('c.back')}</button></div>`);
   el.querySelectorAll('.item').forEach(b => b.onclick = () => { sfx.tap(); G.run = null; intro(allPatrols()[+b.dataset.i]); });
+  /* 키보드 · 패드: 지도 탭이 아니라 첫 순찰에 초점(탭은 위로 올라가면 닿음) */
+  if ((PF.device() === 'pad' || PF.device() === 'kb') && el.querySelector('.item')) el.querySelector('.item').focus();
+  el.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { sfx.tap(); G.level = b.dataset.lv; store.set('level', G.level); G.start = 0; startAttract(); list(); const f = scr.querySelector(`[data-lv="${G.level}"]`); if (f && PF.device() !== 'touch') f.focus(); });
   const ot = el.querySelector('#other');
   if (ot) ot.onclick = async () => {
     sfx.tap(); ot.disabled = true; el.querySelector('#otherMsg').textContent = t('list.fetching');
@@ -104,28 +112,39 @@ function list() {
 /* 도둑 도구 해금(사업 11-30: 팔지 않음 · 플레이로만): 미끼는 처음부터 · 방해기는 탈출 3번 뒤 */
 const JAM_AT = 3;
 const jamOpen = () => (store.get('stats', {}).escapes || 0) >= JAM_AT;
+/* 도구 이름 · 설명 글 키(밧줄은 걸 자리가 있는 지도만 · 안경 · 밧줄은 회색 상자 시험이라 처음부터 열림 — 해금은 캠페인 붙을 때) */
+const toolKey = (k, full) => 'tool.' + k + (full ? 'Full' : '');
+const toolsHere = () => ['lure', 'jam', ...(M.ANCHORS.length ? ['rope'] : []), 'ir'];
 function intro(patrol) {
   if (G.tool === 'jam' && !jamOpen()) G.tool = null;
+  G.test = null; usePatrolLevel(patrol); if (G.tool && !toolsHere().includes(G.tool)) G.tool = null;
   G.screen = 'intro'; G.patrol = patrol;
+  usePatrolLevel(patrol); if (G.attract && blockOf(G.attract.patrol) !== M.LEVEL.id) { G.attract = createSim(patrol); G.attractBot = humanBot(3, { careful: 1, greed: 0.9 }); } /* 소개 글 · 시작 자리는 그 순찰의 지도 */
+  if (G.start >= M.STARTS.length) G.start = 0;
   const st = patrol.stats || {};
+  const startSeg = M.STARTS.length > 1 ? `<div class="set"><div>${t('intro.start')}<small>${t('start.' + M.STARTS[G.start].id + 'd')}</small></div><div class="seg" id="sp">${M.STARTS.map((q, i) => `<button data-s="${i}" class="${G.start === i ? 'on' : ''}">${q.id} ${t('start.' + q.id)}</button>`).join('')}</div></div>` : '';
   const el = show(`<div class="sheet"><h2>${displayName(patrol.name)}</h2>
     <p class="sub">${patrol.author === 'me' ? t('c.byMe') : patrol.author === 'other' ? t('c.byOther') : t('c.byBot')} · ${t('intro.meta', { car: patrol.car ? 1 : 0, guards: patrol.guards.length, cams: patrol.cams.length, bars: patrol.bars.length })}</p>
-    <div class="kv"><span>${t('intro.targets')}</span><b>${t('intro.targetsV')}</b></div>
-    <div class="kv"><span>${t('intro.exits')}</span><b>${t('intro.exitsV')}</b></div>
-    <div class="kv"><span>${t('intro.stars')}</span><b>${t('intro.starsV', { par: fmt(TUNE.par) })}</b></div>
-    <p class="note">${t('intro.note')}</p>
-    <div class="set"><div>${t('intro.tool')}<small>${!jamOpen() ? t('intro.jamLocked', { n: JAM_AT, now: (store.get('stats', {}).escapes || 0) }) : ''}${G.tool === 'jam' ? t('intro.jamDesc') : G.tool === 'lure' ? t('intro.lureDesc') : t('intro.noneDesc')}</small></div><div class="seg" id="tl">${[['', t('tool.none')], ['lure', t('tool.lure')], ['jam', t('tool.jam')]].map(([v, l]) => `<button data-v="${v}" class="${(G.tool || '') === v ? 'on' : ''}" ${v === 'jam' && !jamOpen() ? 'disabled style="opacity:.4"' : ''}>${v === 'jam' && !jamOpen() ? '🔒 ' : ''}${l}</button>`).join('')}</div></div>
+    <div class="kv"><span>${t('intro.targets')}</span><b>${lk('intro.targetsV')}</b></div>
+    <div class="kv"><span>${t('intro.exits')}</span><b>${lk('intro.exitsV')}</b></div>
+    <div class="kv"><span>${t('intro.stars')}</span><b>${t('intro.starsV', { par: fmt(M.PAR || TUNE.par) })}</b></div>
+    <p class="note">${lk('intro.note')}</p>${M.SCHED ? `<p class="note">${t('line.legend', { ebb: t('line.ebb'), close: t('line.close'), lights: t('line.lights') })}</p>` : ''}${startSeg}
+    <div class="set" style="flex-wrap:wrap"><div>${t('intro.tool')}<small>${!jamOpen() ? t('intro.jamLocked', { n: JAM_AT, now: (store.get('stats', {}).escapes || 0) }) : ''}${t(G.tool ? 'intro.' + G.tool + 'Desc' : 'intro.noneDesc')}</small></div><div class="seg" id="tl" style="flex-wrap:wrap;width:100%;margin-top:8px">${[['', t('tool.none')], ...toolsHere().map(k => [k, t(toolKey(k))])].map(([v, l]) => `<button data-v="${v}" class="${(G.tool || '') === v ? 'on' : ''}" ${v === 'jam' && !jamOpen() ? 'disabled style="opacity:.4"' : ''}>${v === 'jam' && !jamOpen() ? '🔒 ' : ''}${l}</button>`).join('')}</div></div>
     <button class="big amber" id="go">${t('intro.go')}</button>
     <div class="row"><button class="ghost small" id="now">${t('intro.now')}</button><button class="ghost small" id="bk">${t('c.otherPatrol')}</button></div></div>`);
   el.querySelector('#go').onclick = () => { sfx.tap(); begin(patrol, true); };
   el.querySelectorAll('#tl button').forEach(b => b.onclick = () => { sfx.tap(); G.tool = b.dataset.v || null; store.set('tool', G.tool); intro(patrol); const f = scr.querySelector(`#tl [data-v="${b.dataset.v}"]`); if (f && PF.device() !== 'touch') f.focus(); });
   el.querySelector('#now').onclick = () => { sfx.tap(); begin(patrol, false); };
+  el.querySelectorAll('#sp button').forEach(b => b.onclick = () => { sfx.tap(); G.start = +b.dataset.s; intro(patrol); const f = scr.querySelector(`#sp [data-s="${b.dataset.s}"]`); if (f && PF.device() !== 'touch') f.focus(); });
   el.querySelector('#bk').onclick = () => { sfx.tap(); list(); };
 }
+/* 시험 침투(방어 플랜 편집기): 내 플랜을 내가 털어 봄 — 결과 · 다시 보기 · 별 · 통계 · 시험 기록 · 서버 어디에도 안 남김 · 끝나면 back(편집기) */
+export function testRun(patrol, back) { stopAttract(); G.run = null; G.test = { back }; if (G.start >= M.STARTS.length) G.start = 0; if (G.tool && !toolsHere().includes(G.tool)) G.tool = null; begin(patrol, false); }
 /* 판 시작: 창밖에서 순찰 한 바퀴 훑기(빨리 감기) → 잠입 */
 function begin(patrol, preview) {
   stopAttract();
-  G.patrol = patrol; G.sim = createSim(patrol, { tool: G.tool }); G.log = newLog(G.tool); G.rwFlag = false; G.rewindsLeft = 2; G.paused = false; night.trail = [];
+  G.patrol = patrol; G.sim = createSim(patrol, { tool: G.tool, start: G.start }); G.log = newLog(G.tool, M.STARTS.length > 1 ? G.start : 0); G.rwFlag = false; G.rewindsLeft = 2; G.paused = false; night.trail = [];
+  G.meter = G.test ? null : newMeter(); G.runId = Date.now() + '-' + Math.floor(Math.random() * 1e4); /* 시험 기록(지표) — 되감기해도 같은 판 */
   G.U = null; setTimeout(() => { G.U = unsafeRaster(patrol); }, 30);
   scr.innerHTML = '';
   if (preview) {
@@ -144,29 +163,58 @@ function play() {
 }
 /* PC 오른쪽 판 머리: 순찰 이름 · 구성 */
 function sideTitle() { if (!G.patrol) return; $('sName').textContent = displayName(G.patrol.name); $('sMeta').textContent = t('play.sideMeta', { who: G.patrol.author === 'me' ? t('c.byMe') : t('c.byBot'), car: G.patrol.car ? 1 : 0, guards: G.patrol.guards.length, cams: G.patrol.cams.length }); }
+/* 시험 기록(tb.metrics · 기획서 4-3): 판마다 요약 한 줄 + 입력 기록(30KB 안이면 — 도구가 다시 돌려 다시 셈) · 되감기하면 같은 줄을 고침 · 200판까지 */
+const METRICS_MAX = 200;
+function metricsSave(extra) {
+  const all = store.get('metrics', []), k = all.findIndex(r => r.id === G.runId);
+  if (k < 0 && !G.sim) return;
+  const prev = k >= 0 ? all[k] : null, s = G.sim;
+  const runIdx = prev ? prev.runIdx : 1 + all.filter(r => r.block === M.LEVEL.id).length;
+  const firstTry = prev ? prev.firstTry : !all.some(r => r.patrol === G.patrol.id);
+  const logStr = JSON.stringify(G.log);
+  const row = { ...(prev || {}), ...meterEnd({ ...G.meter, rope: 0, ir: 0 }, s), id: G.runId, at: Date.now(), patrol: G.patrol.id, author: G.patrol.author, diff: G.patrol.stats ? G.patrol.stats.diff ?? null : null, tier: tierOf(G.patrol.stats ? G.patrol.stats.diff : null), runIdx, firstTry, log: logStr.length < 30000 ? G.log : null, patrolData: G.patrol.author === 'bot' ? null : G.patrol, ...extra };
+  if (k >= 0) all[k] = row; else all.push(row);
+  while (all.length > METRICS_MAX) all.shift();
+  store.set('metrics', all);
+}
 function result() {
   const s = G.sim, sc = score(s), ok = s.over === 'escaped';
-  saveReplay(s, 'thief');
+  if (G.test) return testResult(s, sc, ok);
+  saveReplay(s, 'thief'); metricsSave(); G.resultAt = performance.now();
   if (ok) { const best = store.get('best', {}); best[G.patrol.id] = Math.max(best[G.patrol.id] || 0, sc.n); store.set('best', best); }
   steamResult(s, sc, ok);
   if (ok) finishRun();
   G.screen = 'result'; hud.classList.add('hide'); audioQuiet();
   const close = s.p.bag.length > 0 ? t('res.closeBag') : t('res.closeRead');
+  /* 가방 규칙이 있는 지도: 들고 나온 것 / 두고 온 것 */
+  const names = a => a.length ? a.map(b => lootName(b.id)).join(' · ') : t('res.none');
+  const bagRows = M.BAG ? `<div class="kv"><span>${t('res.kept')}</span><b>${names(s.p.bag)}</b></div><div class="kv"><span>${t('res.left')}</span><b>${names(s.dropped || [])}</b></div>` : '';
   const el = show(ok ? `<div class="sheet result"><h2>${t('res.escaped')}</h2><p class="sub">${t('res.via', { exit: escapeName(s.escape), time: fmt(s.t) })}</p>
-      <div class="bigstars"><div class="${sc.stars[0] ? 'on' : ''}"><b>★</b>${t('res.starAll')}</div><div class="${sc.stars[1] ? 'on' : ''}"><b>★</b>${t('res.starUnseen')}</div><div class="${sc.stars[2] ? 'on' : ''}"><b>★</b>${t('res.starPar', { par: fmt(TUNE.par) })}</div></div>
-      <div class="kv"><span>${t('res.haul')}</span><b>${sc.loot.toLocaleString()}</b></div><div class="kv"><span>${t('res.peak')}</span><b>${t('res.level', { n: s.maxWanted })}</b></div>
+      <div class="bigstars"><div class="${sc.stars[0] ? 'on' : ''}"><b>★</b>${t('res.starAll')}</div><div class="${sc.stars[1] ? 'on' : ''}"><b>★</b>${t('res.starUnseen')}</div><div class="${sc.stars[2] ? 'on' : ''}"><b>★</b>${t('res.starPar', { par: fmt(M.PAR || TUNE.par) })}</div></div>
+      ${bagRows}<div class="kv"><span>${t('res.haul')}</span><b>${sc.loot.toLocaleString()}</b></div><div class="kv"><span>${t('res.peak')}</span><b>${t('res.level', { n: s.maxWanted })}</b></div>
       <button class="big amber" id="next">${t('res.next')}</button><div class="row"><button class="ghost small" id="again">${t('res.again')}</button><button class="ghost small" id="rp">${t('c.replays')}</button></div></div>`
-    : `<div class="sheet result"><h2>${t('res.caught')}</h2><p class="sub">${close} ${t('res.lasted', { time: fmt(s.t), bag: s.p.bag.length })}</p>
+    : `<div class="sheet result"><h2>${t('res.caught')}</h2><p class="sub">${close} ${t('res.lasted', { time: fmt(s.t), bag: s.p.bag.length, all: M.LOOT.length })}</p>
       <button class="big amber" id="rw" ${G.rewindsLeft > 0 && s.snaps.length ? '' : 'disabled style="opacity:.4"'}>${t('res.rewind')} <small>${t('res.rewindLeft', { n: G.rewindsLeft })}</small></button>
       <div class="row"><button class="ghost small" id="again">${t('res.restartFree')}</button><button class="ghost small" id="rp">${t('c.replays')}</button></div>
       <button class="ghost small big" id="next">${t('c.otherPatrol')}</button>
       <p class="note">${t('res.rewindNote')}</p></div>`, 'result');
-  el.querySelector('#again').onclick = () => { sfx.tap(); finishRun(); begin(G.patrol, false); };
-  el.querySelector('#next').onclick = () => { sfx.tap(); finishRun(); list(); };
+  const again = () => metricsSave({ again: performance.now() - G.resultAt < 5000 }); /* 스스로 '한 판 더'(5초 안) */
+  el.querySelector('#again').onclick = () => { sfx.tap(); again(); finishRun(); begin(G.patrol, false); };
+  el.querySelector('#next').onclick = () => { sfx.tap(); again(); finishRun(); list(); };
   if (G.runMsg) el.querySelector('h2').insertAdjacentHTML('afterend', `<p class="note srv">${G.runMsg}</p>`);
   el.querySelector('#rp').onclick = () => { sfx.tap(); openReplay(store.get('replays', []).slice(-1)[0], () => result()); };
   const rw = el.querySelector('#rw');
   if (rw) rw.onclick = () => { if (G.rewindsLeft <= 0) return; G.rewindsLeft--; rewind(G.sim); G.rwFlag = true; sfx.rewind(); night.trail = []; play(); };
+}
+/* 시험 침투 결과: 저장 없이 — 다시(되감기 포함) · 플랜으로 돌아가기 */
+function testResult(s, sc, ok) {
+  G.screen = 'result'; hud.classList.add('hide'); audioQuiet();
+  const el = show(`<div class="sheet result"><h2>${t(ok ? 'res.escaped' : 'res.caught')}</h2><p class="sub">${t('test.sub', { time: fmt(s.t), w: s.maxWanted })}</p>
+    ${!ok ? `<button class="big amber" id="rw" ${G.rewindsLeft > 0 && s.snaps.length ? '' : 'disabled style="opacity:.4"'}>${t('res.rewind')} <small>${t('res.rewindLeft', { n: G.rewindsLeft })}</small></button>` : ''}
+    <button class="big ${ok ? 'amber' : 'bpb'}" id="bp">${t('test.back')}</button><div class="row"><button class="ghost small" id="again">${t('res.again')}</button></div><p class="note">${t('test.note')}</p></div>`, 'result');
+  el.querySelector('#bp').onclick = () => { sfx.tap(); const b = G.test.back; G.test = null; b(); };
+  el.querySelector('#again').onclick = () => { sfx.tap(); begin(G.patrol, false); };
+  const rw = el.querySelector('#rw'); if (rw) rw.onclick = () => { if (G.rewindsLeft <= 0) return; G.rewindsLeft--; rewind(G.sim); G.rwFlag = true; sfx.rewind(); night.trail = []; play(); };
 }
 /* 스팀 업적 · 통계 · 순위표(계정이 없으면 아무 일도 안 함 · 이름표는 docs/steam.md) */
 function steamResult(s, sc, ok) {
@@ -177,7 +225,7 @@ function steamResult(s, sc, ok) {
   if (ok) {
     PF.steam.achieve('ESCAPE_FIRST');
     if (sc.n === 3) PF.steam.achieve('THREE_STARS');
-    if (s.maxWanted === 0 && s.p.bag.length === 3) PF.steam.achieve('GHOST');
+    if (s.maxWanted === 0 && s.p.bag.length === M.LOOT.length) PF.steam.achieve('GHOST');
     if (s.maxWanted === 3) PF.steam.achieve('ESCAPE_WANTED3');
     if (s.rewinds === 0 && s.escape === 'stairs') PF.steam.achieve('STAIRS');
     if (st.escapes >= 25) PF.steam.achieve('ESCAPE_25');
@@ -197,7 +245,7 @@ function finishRun() {
 export function saveReplay(s, kind, extra = {}) {
   const r = store.get('replays', []);
   const fr = s.frames.filter((f, i) => i % 2 === 0 || i === s.frames.length - 1);
-  r.push({ id: Date.now() + '' + Math.floor(Math.random() * 1000), kind, patrol: s.patrol.id, name: s.patrol.name, over: s.over, t: Math.round(s.t), bag: s.p.bag.length, date: Date.now(), frames: fr, events: s.events.filter(e => ['spotted', 'loot', 'caught', 'escaped', 'enter', 'exit', 'wantedUp'].includes(e.type)).map(e => ({ t: Math.round(e.t * 10) / 10, type: e.type, x: Math.round(e.x), y: Math.round(e.y), w: e.w })), patrolData: s.patrol.author === 'bot' ? null : s.patrol, ...extra });
+  r.push({ id: Date.now() + '' + Math.floor(Math.random() * 1000), kind, block: M.LEVEL.id, patrol: s.patrol.id, name: s.patrol.name, over: s.over, t: Math.round(s.t), bag: s.p.bag.length, date: Date.now(), frames: fr, events: s.events.filter(e => ['spotted', 'loot', 'caught', 'escaped', 'enter', 'exit', 'wantedUp'].includes(e.type)).map(e => ({ t: Math.round(e.t * 10) / 10, type: e.type, x: Math.round(e.x), y: Math.round(e.y), w: e.w })), patrolData: s.patrol.author === 'bot' ? null : s.patrol, ...extra });
   while (r.length > 14) r.shift();
   store.set('replays', r);
 }
@@ -219,7 +267,8 @@ function settingsScreen(back = title) {
       <div class="set"><div>${t('set.scale')}<small>${t('set.scaleSub')}</small></div>${seg('scale', [[1, '100%'], [0.75, '75%'], [0.5, '50%']])}</div>
       <div class="set"><div>${t('set.fx')}<small>${t('set.fxSub')}</small></div>${seg('fx', [['high', t('set.high')], ['low', t('set.low')]])}</div>
       <div class="set"><div>${t('set.bright')}<small>${t('set.brightSub')}</small></div>${seg('bright', [[1, t('set.normal')], [1.25, t('set.brighter')], [1.5, t('set.brightest')]])}</div>
-      <div class="set"><div>${t('set.ui')}<small>${t('set.uiSub')}</small></div>${seg('ui', [['full', t('set.normal')], ['clean', t('set.uiClean')]])}</div>`;
+      <div class="set"><div>${t('set.ui')}<small>${t('set.uiSub')}</small></div>${seg('ui', [['full', t('set.normal')], ['clean', t('set.uiClean')]])}</div>
+      <div class="set"><div>${t('set.testLog')}<small>${t('set.testLogSub', { n: store.get('metrics', []).length })}</small></div><div class="seg"><button id="mx">${t('set.testExport')}</button><button id="mc">${t('set.testClear')}</button></div></div>`;
   } else if (setTab === 'sound') {
     body += `<div class="set"><div>${t('set.sound')}</div>${seg('sound', [[true, t('c.on')], [false, t('c.off')]])}</div>` + slider('master', t('set.master')) + slider('music', t('set.music')) + slider('sfx', t('set.sfx'));
   } else {
@@ -250,7 +299,16 @@ function settingsScreen(back = title) {
     PF.captureKey(code => { if (code !== 'Escape' || b.dataset.a === 'pause') PF.bindKey(b.dataset.a, +b.dataset.i, code); sfx.tap(); again(); });
   });
   const kr = el.querySelector('#kreset'); if (kr) kr.onclick = () => { PF.resetKeys(); sfx.tap(); again(); };
+  /* 시험 기록 내보내기: 클립보드 + 파일(tools/metrics.mjs --from 파일 로 요약) · 지우기는 두 번 눌러야 */
+  const mx = el.querySelector('#mx'); if (mx) mx.onclick = () => { sfx.tap(); const n = exportMetrics(); mx.textContent = t('set.testDone', { n }); };
+  const mc = el.querySelector('#mc'); if (mc) mc.onclick = () => { sfx.tap(); if (mc.dataset.sure) { store.set('metrics', []); again(); } else { mc.dataset.sure = 1; mc.textContent = t('set.testClearSure'); } };
   el.querySelector('#bk').onclick = () => { sfx.tap(); back(); };
+}
+export function exportMetrics() {
+  const runs = store.get('metrics', []), body = JSON.stringify({ v: 1, kind: 'theirbeat-metrics', at: new Date().toISOString(), lang: getLang(), runs });
+  try { navigator.clipboard && navigator.clipboard.writeText(body).catch(() => {}); } catch (e) { /* 클립보드 막힘: 파일로만 */ }
+  try { const a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' })); a.download = `theirbeat-metrics-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); } catch (e) { /* 내려받기 막힘 */ }
+  return runs.length;
 }
 function skins() {
   /* 꾸미기는 플레이로만 열림(사업 11-30: 상점 · 결제 자리 없음) */
@@ -267,14 +325,14 @@ function pauseMenu() {
   el.querySelector('#o').onclick = () => { sfx.tap(); settingsScreen(pauseMenu); };
   el.querySelector('#c').onclick = () => { scr.innerHTML = ''; G.paused = false; keyActWas = true; };
   el.querySelector('#r').onclick = () => { begin(G.patrol, false); };
-  el.querySelector('#q').onclick = () => { G.paused = false; title(); };
+  el.querySelector('#q').onclick = () => { G.paused = false; if (G.test) { const b = G.test.back; G.test = null; b(); } else title(); };
   setTimeout(() => { const c = el.querySelector('#c'); if (c && PF.device() !== 'touch') c.focus(); }, 0);
 }
 
 /* ── 입력 ──
    폰: 왼손 아무 데나 대고 밀기(가상 스틱) · 짧게 톡 = 그 자리까지 걷기 · 털기/숨기 버튼
    PC: 키보드(바꿀 수 있음) · 마우스(누른 채 끌면 커서 쪽으로 · 짧게 누르면 그 자리까지 · 오른쪽 = 숨기/타기) · 게임패드 */
-const inp = { mx: 0, my: 0, act: false, sec: false, boost: false, tool: false, tap: null };
+const inp = { mx: 0, my: 0, act: false, sec: false, boost: false, tool: false, drop: false, tap: null };
 const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0, t0: 0, on: false };
 const mouse = { down: false, x: 0, y: 0, t0: 0, ox: 0, oy: 0, follow: false };
 const touch = $('touch'), stickEl = $('stick'), knob = stickEl.querySelector('.knob');
@@ -311,13 +369,15 @@ const endStick = e => {
 };
 touch.addEventListener('pointerup', endStick); touch.addEventListener('pointercancel', endStick);
 const bPri = $('bPri'), bSec = $('bSec');
-const denyRob = () => { if (G.sim && G.sim.p.mode === 'foot' && !nearLoot(G.sim) && nearKeyCar(G.sim) < 0) { toast(t('hud.denyRob')); sfx.deny(); } };
+const denyRob = () => { if (G.sim && G.sim.p.mode === 'foot' && !nearLoot(G.sim) && nearKeyCar(G.sim) < 0 && nearDropped(G.sim) < 0) { toast(t('hud.denyRob')); sfx.deny(); } };
 bPri.addEventListener('pointerdown', e => { e.preventDefault(); audioInit(); inp.act = true; bPri.classList.add('press'); if (G.sim && G.sim.p.mode === 'car') inp.boost = true; else denyRob(); });
 const priUp = () => { inp.act = false; bPri.classList.remove('press'); };
 bPri.addEventListener('pointerup', priUp); bPri.addEventListener('pointerleave', priUp); bPri.addEventListener('pointercancel', priUp);
 bSec.addEventListener('pointerdown', e => { e.preventDefault(); audioInit(); inp.sec = true; });
 const bTool = $('bTool');
 bTool.addEventListener('pointerdown', e => { e.preventDefault(); audioInit(); inp.tool = true; });
+const bDrop = $('bDrop');
+bDrop.addEventListener('pointerdown', e => { e.preventDefault(); audioInit(); inp.drop = true; });
 $('bPause').onclick = () => { if (G.screen === 'play') pauseMenu(); };
 window.addEventListener('keydown', () => audioInit());
 /* 한 프레임 입력 모음: 터치 스틱 > 마우스 > 키보드 · 패드 */
@@ -338,8 +398,9 @@ function readInput(s) {
   const boost = inp.boost || car && (PF.hit('act') || PF.hit('run') || PF.padHit(PF.PAD.act) || PF.padHit(PF.PAD.rt));
   const sec = inp.sec || PF.hit('sec') || PF.padHit(PF.PAD.sec) || PF.padHit(PF.PAD.back);
   const tool = inp.tool || PF.hit('tool') || PF.padHit(PF.PAD.alt);
-  keyActWas = keyAct; inp.tool = false;
-  return { mx, my, act: inp.act || keyAct, sec, boost, tool, tap: inp.tap };
+  const drop = inp.drop || PF.hit('drop') || PF.padHit(PF.PAD.lb);
+  keyActWas = keyAct; inp.tool = false; inp.drop = false;
+  return { mx, my, act: inp.act || keyAct, sec, boost, tool, drop, tap: inp.tap };
 }
 /* 봇이 조종(회귀 · 화면 확인용): window.__bot = s => 입력 */
 
@@ -354,36 +415,44 @@ function hudUpdate(s) {
   if (toastT && now > toastT) { $('hToast').classList.add('hide'); toastT = 0; }
   if (bannerT && now > bannerT) { $('hBanner').classList.add('hide'); bannerT = 0; }
   const loot = nearLoot(s), kc = nearKeyCar(s), car = s.p.mode === 'car';
-  const left = TUNE.par - s.t;
-  const key = [s.p.bag.length, s.wanted, Math.floor(left), !!loot, kc, car, s.p.crouch, s.boosts, s.boostT > 0, G.wide, PF.device(), s.tool, s.toolLeft, getLang()].join('|');
+  const left = (M.PAR || TUNE.par) - s.t;
+  const na = s.tool === 'rope' && !car && !s.rope ? !!nearAnchor(s) : false;
+  const key = [s.p.bag.length, s.dropped ? s.dropped.length : 0, s.wanted, Math.floor(left), !!loot, kc, car, s.p.crouch, s.boosts, s.boostT > 0, G.wide, PF.device(), s.tool, s.toolLeft, getLang(), na, !!s.rope, s.irOn, Math.ceil(s.irLeft || 0)].join('|');
   if (key !== lastHud) {
     lastHud = key;
-    $('hLoot').querySelector('b').textContent = s.p.bag.length + '/3';
+    $('hLoot').querySelector('b').textContent = s.p.bag.length + '/' + M.LOOT.length;
     $('hWanted').querySelectorAll('i').forEach((el, i) => { el.className = i < s.wanted ? 'on ' + (i % 2 ? 'b' : 'r') : ''; });
     $('hTime').querySelector('b').textContent = left >= 0 ? fmt(left) : '+' + fmt(-left); $('hTime').classList.toggle('over', left < 0);
     const kp = G.wide ? `<kbd>${glyph('act')}</kbd>` : '', ks = G.wide ? `<kbd>${glyph('sec')}</kbd>` : '';
     if (car) { bPri.innerHTML = `${kp}<b>${t('hud.boost')}</b><small>${t('hud.left', { n: s.boosts })}</small>`; bPri.classList.toggle('dim', s.boosts <= 0); bSec.innerHTML = ks + `<span>${t('hud.getOut')}</span>`; bSec.classList.remove('me'); }
     else { bPri.innerHTML = `${kp}<b>${t('hud.steal')}</b><small>${t('hud.hold')}</small>`; bPri.classList.toggle('dim', !loot); bSec.innerHTML = ks + '<span>' + t(kc >= 0 ? 'hud.getIn' : s.p.crouch ? 'hud.stand' : 'hud.hide') + '</span>'; bSec.classList.toggle('me', kc >= 0 || s.p.crouch); }
-    bTool.classList.toggle('hide', !s.tool); bTool.classList.toggle('dim', !s.toolLeft || car);
-    if (s.tool) bTool.innerHTML = (G.wide ? `<kbd>${glyph('tool')}</kbd>` : '') + `<span>${t(s.tool === 'jam' ? 'tool.jam' : 'tool.lure')}</span><small>${s.toolLeft}</small>`;
+    bTool.classList.toggle('hide', !s.tool); bTool.classList.toggle('dim', s.tool === 'ir' ? !s.irOn && !(s.irLeft > 0) : !s.toolLeft || car || (s.tool === 'rope' && !na)); bTool.classList.toggle('me', !!s.irOn);
+    bDrop.classList.toggle('hide', !M.BAG || !s.p.bag.length || car);
+    if (M.BAG && s.p.bag.length) bDrop.innerHTML = (G.wide ? `<kbd>${glyph('drop')}</kbd>` : '') + `<span>${t('hud.drop')}</span>`;
+    if (s.tool) bTool.innerHTML = (G.wide ? `<kbd>${glyph('tool')}</kbd>` : '') + `<span>${t(toolKey(s.tool))}</span><small>${s.tool === 'ir' ? (s.irOn ? 'ON · ' : '') + Math.ceil(s.irLeft) + 's' : s.toolLeft}</small>`;
     if (G.wide) sideKeys(s);
   }
 }
 function events(s, from) {
   for (let i = from; i < s.events.length; i++) {
     const e = s.events[i];
-    if (e.type === 'loot') { sfx.loot(); toast(t('ev.loot', { v: M.LOOT[e.id].value.toLocaleString(), n: s.p.bag.length, done: s.p.bag.length === 3 ? t('ev.lootAll') : '' })); vibrate(25); }
+    if (e.type === 'loot') { sfx.loot(); toast(t('ev.loot', { v: M.LOOT[e.id].value.toLocaleString(), n: s.p.bag.length, all: M.LOOT.length, done: s.p.bag.length === M.LOOT.length ? t('ev.lootAll') : M.LOOT[e.id].twoHand ? t('ev.twoHand') : '' })); vibrate(25); }
+    if (e.type === 'drop') { sfx.tap(); toast(t('ev.drop', { name: lootName(e.id) })); }
+    if (e.type === 'pick') { sfx.loot(); toast(t('ev.pick', { name: lootName(e.id) })); }
+    if (e.type === 'dropNo') { sfx.deny(); toast(t('ev.dropNo')); }
     if (e.type === 'spotted') { sfx.spotted(); vibrate([40, 40, 40]); }
     if (e.type === 'wantedUp') { sfx.wantedUp(); banner(t('ev.wantedUp', { w: e.w, txt: wantTxt(e.w), s: TUNE.oosDown })); }
     if (e.type === 'wantedDown') { sfx.wantedDown(); banner(e.w ? t('ev.wantedDown', { w: e.w }) : t('ev.lost'), true, 2200); }
-    if (e.type === 'needLoot') { toast(t('ev.needLoot')); sfx.deny(); }
+    if (e.type === 'needLoot') { toast(M.NEED.length ? t('ev.needTarget', { name: lootName(M.NEED[0]) }) : t('ev.needLoot')); sfx.deny(); }
     if (e.type === 'exitBlocked') { toast(t('ev.exitBlocked')); sfx.deny(); }
     if (e.type === 'autoReverse') toast(t('ev.autoReverse'), 1200);
     if (e.type === 'enter' || e.type === 'exit') sfx.door();
     if (e.type === 'bump') { sfx.bump(e.k); G.shake = Math.max(G.shake || 0, e.k * 5); }
     if (e.type === 'boost') sfx.boost();
-    if (e.type === 'tool') { if (e.tool === 'jam') { sfx.jam(); toast(t('ev.jam')); } else { sfx.lure(); toast(t('ev.lure'), 1600); } }
-    if (e.type === 'toolNo') { sfx.deny(); toast(t(e.why === 'far' ? 'ev.toolFar' : s.p.mode === 'car' ? 'ev.toolCar' : 'ev.toolNone')); }
+    if (e.type === 'tool') { if (e.tool === 'jam') { sfx.jam(); toast(t('ev.jam')); } else if (e.tool === 'rope') { sfx.rope(); toast(t('ev.rope'), 1400); vibrate(30); } else if (e.tool === 'ir') { sfx.ir(e.on); toast(t(e.on ? 'ev.irOn' : 'ev.irOff'), 1400); } else { sfx.lure(); toast(t('ev.lure'), 1600); } }
+    if (e.type === 'ropeEnd') sfx.door();
+    if (e.type === 'irOff') { sfx.ir(false); toast(t('ev.irEmpty')); }
+    if (e.type === 'toolNo') { sfx.deny(); toast(t(e.why === 'far' ? 'ev.toolFar' : e.why === 'anchor' ? 'ev.toolAnchor' : e.why === 'battery' ? 'ev.irEmpty' : s.p.mode === 'car' ? 'ev.toolCar' : 'ev.toolNone')); }
     if (e.type === 'crouch' || e.type === 'stand') sfx.crouch();
     if (e.type === 'caught') { sfx.caught(); vibrate(200); }
     if (e.type === 'escaped') sfx.escaped();
@@ -396,6 +465,7 @@ export const glyph = a => PF.device() === 'pad' ? PADG[a] : PF.keyOf(a);
 
 /* ── PC 오른쪽 판: 순찰 이름 · 작은 도면 지도(시야 · 경찰 · 나) · 지금 쓸 수 있는 조작 ── */
 let miniBase = null, miniT = 0;
+M.onLevel(() => { miniBase = null; }); /* 지도가 바뀌면 작은 도면도 다시 */
 function miniCanvas() {
   const cv2 = $('mini'), w = Math.max(160, G.side - 36), h = Math.round(w * M.H / M.W), d = Math.min(2, window.devicePixelRatio || 1);
   if (cv2.width !== Math.round(w * d)) { cv2.width = Math.round(w * d); cv2.height = Math.round(h * d); cv2.style.width = w + 'px'; cv2.style.height = h + 'px'; miniBase = null; }
@@ -411,7 +481,7 @@ function sideUpdate(s, dt) {
   x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 2 / k * 0.6; x.strokeRect(vx, vy, vw, vh);
   for (const e of M.ESCAPES) { x.fillStyle = 'rgba(98,227,203,.35)'; x.fillRect(e.x, e.y, e.w, e.h); }
   for (const cop of s.cops) if (cop.poly && cop.poly.length) { x.beginPath(); x.moveTo(cop.poly[0], cop.poly[1]); for (let i = 2; i < cop.poly.length; i += 2) x.lineTo(cop.poly[i], cop.poly[i + 1]); x.closePath(); x.fillStyle = cop.type === 'guard' || cop.type === 'cam' ? 'rgba(255,190,92,.38)' : 'rgba(235,240,255,.28)'; x.fill(); }
-  for (const l of M.LOOT) { const done = s.p.bag.includes(l.id); x.fillStyle = done ? 'rgba(242,182,90,.35)' : '#f2b65a'; x.beginPath(); x.arc(l.x, l.y, 14, 0, 7); x.fill(); }
+  for (const l of M.LOOT) { const done = taken(s, l.id); x.fillStyle = done ? 'rgba(242,182,90,.35)' : '#f2b65a'; x.beginPath(); x.arc(l.x, l.y, 14, 0, 7); x.fill(); }
   for (const cop of s.cops) { const ch = cop.type === 'car' || cop.type === 'reinf'; x.fillStyle = s.wanted && ch ? (Math.sin(s.t * 14) > 0 ? '#ff4d5e' : '#4f8bff') : cop.type === 'cam' ? '#ffbe5c' : '#ffffff'; x.beginPath(); x.arc(cop.x, cop.y, ch ? 22 : 14, 0, 7); x.fill(); }
   x.fillStyle = '#62e3cb'; x.shadowColor = '#62e3cb'; x.shadowBlur = 12; x.beginPath(); x.arc(s.p.x, s.p.y, 20, 0, 7); x.fill(); x.shadowBlur = 0;
 }
@@ -421,7 +491,8 @@ function sideKeys(s) {
   const mv = pad ? t('side.lstick') : `${PF.keyOf('up')}${PF.keyOf('left')}${PF.keyOf('down')}${PF.keyOf('right')}`;
   const rows = car ? [[mv, t('side.steer')], [glyph('act') + (pad ? ' · RT' : ' · ' + glyph('run')), t('side.boost', { n: s.boosts }), s.boosts > 0], [glyph('sec'), t('side.getOut')]]
     : [[mv, pad ? t('side.padRun') : t('side.walk')], [pad ? t('side.lstickFull') : glyph('run'), t('side.run')], [glyph('sneak'), t('side.sneak')], [glyph('act'), t('side.steal'), !!loot], [glyph('sec'), t(kc >= 0 ? 'side.getIn' : s.p.crouch ? 'side.stand' : 'side.hide'), kc >= 0], [pad ? '' : t('side.mouse'), pad ? '' : t('side.mouseDesc')]];
-  if (s.tool && !car) rows.push([glyph('tool'), t('side.tool', { tool: t(s.tool === 'jam' ? 'tool.jamFull' : 'tool.lureFull'), n: s.toolLeft }), s.toolLeft > 0]);
+  if (M.BAG && !car && s.p.bag.length) rows.push([glyph('drop'), t('act.drop'), false]);
+  if (s.tool && (!car || s.tool === 'ir')) rows.push([glyph('tool'), s.tool === 'ir' ? t('side.toolIr', { tool: t(toolKey('ir', true)), n: Math.ceil(s.irLeft) }) : t('side.tool', { tool: t(toolKey(s.tool, true)), n: s.toolLeft }), s.tool === 'ir' ? s.irLeft > 0 : s.tool === 'rope' ? s.toolLeft > 0 && !!nearAnchor(s) : s.toolLeft > 0]);
   rows.push([glyph('pause'), t('side.pause')]);
   const html = rows.filter(r => r[0]).map(r => `<div class="${r[2] ? 'hot' : ''}"><kbd>${r[0]}</kbd><span>${r[1]}</span></div>`).join('');
   if (html !== keysHtml) { keysHtml = html; $('sKeys').innerHTML = html; }
@@ -432,6 +503,7 @@ let lineK = -1;
 function timeline(s) {
   const k = Math.floor(s.t * 4);
   if (k === lineK) return; lineK = k;
+  if (ABS_TIME) return timelineAbs(s);
   const W = lineCv.width, H = lineCv.height, ph = (s.t % PERIOD) / PERIOD;
   lx.clearRect(0, 0, W, H);
   lx.fillStyle = 'rgba(255,255,255,.12)'; lx.fillRect(0, H / 2 - 2, W, 4);
@@ -445,8 +517,28 @@ function timeline(s) {
   $('lineT').textContent = fmt(s.t % PERIOD) + ' / 0:40';
 }
 
+/* 장소 시간표 지도: 판 시각 4분 막대 · 시간대 색(낮 · 해 질 녘 · 밤) · 썰물 · 폐관 · 불 표시 · 40초 순찰 눈금 · 지금 자리가 보이게 되는 때(붉게) */
+function timelineAbs(s) {
+  const W = lineCv.width, H = lineCv.height, S = M.SCHED, END = S.end, X = v => v / END * W;
+  lx.clearRect(0, 0, W, H);
+  lx.fillStyle = 'rgba(255,236,190,.22)'; lx.fillRect(0, H / 2 - 3, X(S.dusk[0]), 6);
+  lx.fillStyle = 'rgba(255,170,90,.35)'; lx.fillRect(X(S.dusk[0]), H / 2 - 3, X(S.dusk[1] - S.dusk[0]), 6);
+  lx.fillStyle = 'rgba(80,110,200,.35)'; lx.fillRect(X(S.dusk[1]), H / 2 - 3, W - X(S.dusk[1]), 6);
+  lx.fillStyle = 'rgba(255,255,255,.35)'; for (let q = 40; q < END; q += 40) lx.fillRect(X(q) - 0.5, H / 2 + 4, 1, 4);
+  if (G.U && s.wanted === 0) {
+    const cell = Math.floor(s.p.y / M.C) * M.GC + Math.floor(s.p.x / M.C);
+    lx.fillStyle = 'rgba(255,77,94,.85)';
+    for (let i = 0; i < STEPS; i++) if (G.U[i * CELLS + cell] & 1) lx.fillRect(i / STEPS * W, H / 2 - 6, W / STEPS + 0.5, 12);
+  }
+  /* 장소 시간표 표시(글 대신 색 눈금 — 시간줄 캔버스가 폰에서 납작해짐): 썰물 하늘 · 폐관 빨강 · 불 주황 */
+  for (const [v, col] of [[S.ebb, '#7cc8ff'], [S.close, '#ff6b6b'], [S.dusk[0], '#ffb547']]) { lx.fillStyle = col; lx.fillRect(X(v) - 2, 0, 4, H); }
+  lx.fillStyle = '#fff'; lx.fillRect(X(Math.min(END, s.t)) - 1.5, 2, 3, H - 4);
+  $('lineT').textContent = t('phase.' + phaseAt(s.t)) + ' ' + fmt(s.t) + ' / ' + fmt(END);
+}
+
 /* ── 타이틀 뒤 화면: 봇 도둑이 봇 순찰을 터는 장면 ── */
-function startAttract() { G.attract = createSim(BOT_PATROLS[0]); G.attractBot = humanBot(3, { careful: 1, greed: 0.9 }); G.cam = { x: 420, y: 520, z: 0.9 }; }
+const attractPatrols = () => G.level === 'b1' ? BOT_PATROLS : allPatrols().filter(p => blockOf(p) === G.level && p.author === 'bot');
+function startAttract() { G.attract = createSim(attractPatrols()[0]); G.attractBot = humanBot(3, { careful: 1, greed: 0.9 }); G.cam = { ...M.VIEWS.attract }; }
 function stopAttract() { G.attract = null; }
 
 /* ── 루프 ── */
@@ -470,16 +562,16 @@ function frame(dtReal) {
   else if (sc === 'preview' && (PF.padHit(PF.PAD.act) || PF.padHit(PF.PAD.back) || PF.hit('pause') || PF.hit('act'))) { play(); return; }
   if (sc === 'play' && !G.paused && !G.sim.over && (PF.hit('pause') || PF.padHit(PF.PAD.start))) { pauseMenu(); return; }
   if (sc === 'editor' || sc === 'replay' || sc === 'replays') { if (G.frame) G.frame(dtReal); return; }
-  if (sc === 'title' || sc === 'list' || sc === 'intro' || sc === 'settings') {
+  if (sc === 'title' || sc === 'list' || sc === 'intro' || sc === 'settings' || sc === 'edpick') {
     const s = G.attract;
-    if (s) { for (let i = 0; i < 2; i++) { if (s.over) { G.attract = createSim(BOT_PATROLS[(Math.random() * BOT_PATROLS.length) | 0]); G.attractBot = humanBot((Math.random() * 1e6) | 0, { careful: 1 }); break; } step(s, G.attractBot(s)); } follow(s, dtReal, (G.wide ? 1.2 : 0.85) * baseZoom(), true); night.begin(G.cam); night.draw(s, { labels: false }); night.post(s); }
+    if (s) { if (M.LEVEL.id !== blockOf(s.patrol)) useLevel(blockOf(s.patrol)); for (let i = 0; i < 2; i++) { if (s.over || s.t > 200) { const ap = attractPatrols(); G.attract = createSim(ap[(Math.random() * ap.length) | 0]); G.attractBot = humanBot((Math.random() * 1e6) | 0, { careful: 1 }); break; } step(s, G.attractBot(s)); } follow(s, dtReal, (G.wide ? 1.2 : 0.85) * baseZoom(), true); night.begin(G.cam); night.draw(s, { labels: false }); night.post(s); }
     return;
   }
   if (sc === 'preview') {
     const s = G.sim; G.prevT += dtReal; const t = Math.min(PERIOD, G.prevT * 8);
     const view = createPreviewState(s, t);
     if (G.wide) { const z = Math.min((night.w - G.side - 60) / M.W, (night.h - 40) / M.H) * (1 + Math.min(1, G.prevT / 5) * 0.12); G.cam = { x: M.W / 2 + G.side / 2 / z, y: M.H / 2, z }; }
-    else { const z = night.w / M.W * 1.05; G.cam = { x: M.W / 2, y: 140 + Math.min(1, G.prevT / 5) * 760 + 160, z: Math.max(z, 0.32) }; }
+    else { const z = night.w / M.W * 1.05; G.cam = { x: M.W / 2, y: M.VIEWS.preview.y0 + Math.min(1, G.prevT / 5) * M.VIEWS.preview.dy, z: Math.max(z, 0.32) }; }
     night.begin(G.cam); night.draw(view, { labels: false }); night.post(view);
     if (G.prevT > 5) play();
     return;
@@ -494,9 +586,9 @@ function frame(dtReal) {
         acc -= DT;
         let i;
         if (window.__bot) i = window.__bot(s) || {};
-        else { i = { ...human }; human.sec = false; human.boost = false; human.tool = false; human.tap = null; }
+        else { i = { ...human }; human.sec = false; human.boost = false; human.tool = false; human.drop = false; human.tap = null; }
         i = quantInput(i); logStep(G.log, i, G.rwFlag); G.rwFlag = false; /* 서버가 같은 입력으로 다시 돌려 확인 */
-        step(s, i);
+        step(s, i); if (G.meter) meterStep(G.meter, s);
         inp.sec = false; inp.boost = false; inp.tap = null;
         if (s.over) break;
       }
@@ -538,7 +630,7 @@ const CAM_MUL = Math.max(0.5, Math.min(4, +(new URLSearchParams(location.search)
 const baseZoom = () => (G.wide ? Math.max(0.6, night.h / 820) : 1) * CAM_MUL;
 /* 훑어보기: 시각 t 의 순찰 모습만 */
 function createPreviewState(s, t) {
-  const v = createSim(s.patrol);
+  const v = createSim(s.patrol, { start: G.start });
   v.t = t; for (let i = 0; i < 1; i++) step(v, {});
   return v;
 }

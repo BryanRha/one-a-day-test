@@ -1,9 +1,11 @@
 // 순찰 — 사람이 짠 배치(순찰차 경로 · 도보 경비 녹화 · 카메라 · 바리케이드). 40초마다 똑같이 되풀이(결정적).
-import { NODES, nodeNeighbors, T, tileAtPx, SOLID_WALK } from './map.js?v=0.99.139';
+import { NODES, nodeNeighbors, T, tileAtPx, SOLID_WALK, LANES, ROADS, onLevel, BAR_SPOTS, CAM_SPOTS, LIMITS_LV } from './map.js?v=0.99.140';
 
 export const PERIOD = 40;
 export const HZ = 10;
 export const LIMITS = { car: 1, guards: 2, cams: 1, bars: 2 };
+/* 지금 지도의 한도(지도에 limits 가 있으면 그것 · 파리는 경비 3 · 카메라 2) */
+export const limits = () => LIMITS_LV || LIMITS;
 
 /* 교차로 목록 사이를 도로 마디 그래프 최단 길로 이음 */
 export function nodePath(a, b) {
@@ -22,7 +24,8 @@ export function expandRoute(route) {
 }
 
 /* 순찰차 길: 오른쪽 차선(중앙에서 32px) · 모서리를 부드럽게 · 길이로 매개 */
-const cache = new WeakMap();
+let cache = new WeakMap();
+onLevel(() => { cache = new WeakMap(); }); /* 교차로 자리가 바뀌므로 */
 export function carPath(car) {
   if (cache.has(car)) return cache.get(car);
   const nodes = expandRoute(car.route);
@@ -73,13 +76,17 @@ export const camAngle = (c, t) => c.a + Math.sin(t / CAM_PERIOD * Math.PI * 2) *
 export function barRect(b) { return b.horiz ? { x: b.x - 64, y: b.y - 7, w: 128, h: 14 } : { x: b.x - 7, y: b.y - 64, w: 14, h: 128 }; }
 /* 도로 위 한 점에서 바리케이드 자리 잡기 — 직선 구간만(교차로 X) */
 export function snapBarricade(x, y) {
-  const lanes = [128, 640, 1152], rows = [256, 896, 1536];
+  /* 후보 자리가 정해진 지도(파리 B1 · B3): 가장 가까운 후보(96px 안) */
+  if (BAR_SPOTS) { let b = null, bd = 96; for (const q of BAR_SPOTS) { const d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; b = q; } } return b && { x: b.x, y: b.y, horiz: b.horiz }; }
+  const lanes = LANES, rows = ROADS;
   for (const cx of lanes) if (Math.abs(x - cx) < 64) { if (rows.some(ry => Math.abs(y - ry) < 100)) return null; if (tileAtPx(cx, y) !== '=') return null; return { x: cx, y: Math.round(y / 16) * 16, horiz: true }; }
   for (const ry of rows) if (Math.abs(y - ry) < 64) { if (lanes.some(cx => Math.abs(x - cx) < 100)) return null; if (tileAtPx(x, ry) !== '=') return null; return { x: Math.round(x / 16) * 16, y: ry, horiz: false }; }
   return null;
 }
 /* 카메라: 벽에 붙은 걷는 칸에서 벽 반대쪽을 봄 */
 export function snapCamera(x, y) {
+  /* 후보 자리가 정해진 지도(파리 K1~K5): 가장 가까운 후보(80px 안) · 기본 방향 */
+  if (CAM_SPOTS) { let b = null, bd = 80; for (const q of CAM_SPOTS) { const d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; b = q; } } return b && { x: b.x, y: b.y, a: b.a }; }
   const c = Math.floor(x / T), r = Math.floor(y / T);
   if (SOLID_WALK.has(tileAtPx(x, y))) return null;
   const dirs = [[0, -1, Math.PI / 2], [0, 1, -Math.PI / 2], [-1, 0, 0], [1, 0, Math.PI]];

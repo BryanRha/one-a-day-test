@@ -1,5 +1,6 @@
 // 언어 — 화면 글은 모두 t(키) 로. 표는 strings.js 한 곳(번역가용). 판정 코드(sim · validate · patrolcheck · map · bots)는 한국어 원문 그대로 두고, 보일 때만 여기서 바꿈
-import { STRINGS } from './strings.js?v=0.99.139';
+import { STRINGS } from './strings.js?v=0.99.140';
+import { LEVEL } from './map.js?v=0.99.140';
 
 export const LANGS = ['ko', 'en'];
 const KEY = 'tb.lang';
@@ -42,7 +43,10 @@ export function applyDoc() {
 }
 
 /* 지도 이름: map.js 의 LOOT · ESCAPES 는 한국어 name 그대로 → id 로 찾아 보임 */
-export const lootName = id => t('loot.' + id);
+/* 털 곳 이름: 지도별 키(loot.<지도>.<id>)가 있으면 그것 · 없으면 블록 1 키(loot.<id>) */
+export const lootName = id => LEVEL && has('loot.' + LEVEL.id + '.' + id) ? t('loot.' + LEVEL.id + '.' + id) : t('loot.' + id);
+/* 지도별 글: 키.<지도> 가 있으면 그것 */
+export const lk = key => LEVEL && has(key + '.' + LEVEL.id) ? t(key + '.' + LEVEL.id) : t(key);
 export const escapeName = id => t('esc.' + id);
 
 /* 순찰 이름: 저장 · 서버에는 bots.js patrolName 의 한국어('수상한 문지기')가 남음 → 보일 때 낱말별로 바꿈.
