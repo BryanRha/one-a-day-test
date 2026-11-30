@@ -163,6 +163,30 @@ export function today(c) {
   const day = dayOf(c), th = V.dayTheme(day), rec = todayRec(c), I = rec && info(rec);
   return { day, th, T: V.THEMES[th], nature: th === 'nature', done: !!I, I: I || null, stat: I && !I.nature ? V.statLine({ ...rec, rare: I.rare, stat: rec.res.stat }) : '' };
 }
+/* 링크 주인 표 (2026-11-30 대표 제보: 내 카드 링크를 내 폰에서 열었더니 나와 나를 비교) — 기기 번호 · 계정 id 의 짧은 해시만 링크에 실음(원문 X)
+   o = 기기 · u = 로그인 계정 · 받는 쪽이 자기 값과 같으면 '내 카드' 화면으로 (비교로 보내지 않음) */
+const tag = (k, v) => (v ? OW.fnv(k + '|' + v).toString(36) : '');
+const acctId = c => { try { const A = c && c.A, u = A && A.current && A.current(); return u && u.id ? String(u.id) : ''; } catch { return ''; } };
+const myTags = c => ({ o: tag('owo', did()), u: tag('owu', acctId(c)) });
+/* 이 링크가 내 카드인가: 주인 표가 같으면 · (주인 표가 없는 옛 링크) 오늘 내 기록과 날짜 · 결과 · 답 · 질문 세트 · 나이대가 모두 같으면 */
+export function isMine(c, P) {
+  if (!P) return false;
+  const T = myTags(c);
+  if (P.o || P.u) return !!((P.o && P.o === T.o) || (P.u && T.u && P.u === T.u));
+  const rec = todayRec(c); if (!rec || !rec.res || P.d !== rec.day) return false;
+  const id = rec.res.th === 'nature' ? rec.res.f : rec.res.r;
+  return id === P.r && P.q === rec.qa && P.g === rec.age && Array.isArray(P.a) && (rec.a || []).join('') === P.a.join('');
+}
+/* 친구 카드 풀이 한 줄 (2026-11-30 대표 제보: 같은 단어 · 같은 답인데 두 카드 풀이가 다름 — 친구 카드는 결과 기본 문장(fr.l)을, 내 카드는 서버가 쓴 문장을 보여 줬음)
+   → 친구가 받은 입력(날짜 · 나이대 · 질문 세트 · 답)으로 서버 캐시를 찾아 친구가 본 그 문장을 씀 · 서버 결과가 링크의 결과와 다르면(못 찾음) 기본 문장 */
+const PL = new Map();
+export function pairLine(P) {
+  if (!P || !P.d || !Array.isArray(P.a) || P.a.length !== 5) return Promise.resolve('');
+  const k = [P.d, P.g, P.q, P.a.join(''), P.r].join('|');
+  if (!PL.has(k)) PL.set(k, fetch(`/api/oneword?ln=1&day=${P.d}&age=${P.g}&qa=${P.q}&a=${P.a.join('')}`).then(r => (r.ok ? r.json() : null)).then(j => (j && j.id === P.r ? j.line || '' : '')).catch(() => ''));
+  return PL.get(k);
+}
+
 /* 홈 카드의 '친구랑 비교': 겹 화면을 열지 않고 오늘 카드 링크를 바로 공유 */
 export async function shareToday(c, from = 'home') {
   const rec = todayRec(c), I = rec && info(rec); if (!I) return;
@@ -214,18 +238,21 @@ export function onPop() {
 export function discard() { parked = null; if (document.getElementById('ow')) { const c = C; document.getElementById('ow').remove(); document.body.style.overflow = ''; S = null; stk = []; if (c && c.onClose) c.onClose(); } }
 /* how: 'tab' · 'land' · 'pair'(친구 비교 링크) · pair = { r, a, g, m, q } */
 export function open(c, how = 'tab', pair = null) {
+  if (pair && isMine(c, pair)) { pair = null; how = 'land'; }   /* 내 카드 링크 → 비교 X (내 카드 다시 보기) */
   C = c; const day = dayOf(c), rec = todayRec(c);
   if (FROM[how]) c.T.track('oneword_entry', { from: FROM[how], done: rec ? 1 : 0 });   /* 입구별 진입 (운영실 '한 단어 입구' 표) */
-  if (rec) { S = { ...rec, scr: pair ? 'cmp' : 'result', pair }; if (rec.v1) dexAdd(rec.res, rec.day); draw(); return first(); }
+  if (rec) { S = { ...rec, scr: pair ? 'cmp' : 'result', pair }; if (rec.v1) dexAdd(rec.res, rec.day); draw(); loadPairLine(); return first(); }
   const age = myAge(c);
   S = { day, age: age || 'all', qa: pair && V.okAge(pair.q) ? pair.q : age || 'all', th: V.dayTheme(day), a: [], scr: age ? 'q1' : 'age', pair, how };
-  S.qs = V.dayQuestions(day, S.qa);
+  S.qs = V.dayQuestions(day, S.qa); loadPairLine();
   c.T.track('oneword_start', { from: how, th: S.th });
   if (age) { c.T.track('oneword_age', { src: birthAge(c) ? 'fortune' : 'pick', age }); stats(); }
   draw(); first();
 }
 /* 첫 칸: 새로 열면 한 칸 · 이미 열린 겹 화면에서 다시 시작(오늘 카드 다시 받기)이면 쌓인 칸을 첫 칸만 남기고 되돌림 */
 function first() { parked = null; if (!stk.length) return step(); const n = stk.length - 1, k = snap(); stk = [k]; C.H.drop(n, () => C.H.rep({ ow: k })); }
+/* 친구 카드 풀이를 받아 두고 비교 화면이면 다시 그림 */
+function loadPairLine() { const P = S && S.pair; if (!P || S.pairLn != null) return; pairLine(P).then(l => { if (!S || S.pair !== P) return; S.pairLn = l; if (S.scr === 'cmp') draw(); }); }
 function stats() {   /* 밸런스 '오늘 같은 쪽 n%' (표본 50 이상일 때만 보임) */
   fetch(`/api/oneword?st=1&day=${S.day}&qa=${S.qa}`).then(r => r.ok ? r.json() : null).then(j => { if (S && j && j.n >= V.STAT_MIN) S.st = j; }).catch(() => {});
 }
@@ -329,7 +356,7 @@ function compare() {
   const P = S.pair, mine = info(S), fr = P && P.r && (/^f\d{3}$/.test(P.r) ? null : V.resultById(P.r));
   if (!P || !mine) { S.scr = 'result'; return result(); }
   const sameSet = P.q === S.qa && Array.isArray(P.a) && P.a.length === 5 && S.a.length === 5;
-  const fRec = { day: S.day, age: V.okAge(P.g) ? P.g : 'all', tint: '' }, fRes = fr ? { th: fr.theme === 'trend' ? 'trend' : fr.theme, r: fr.id, line: fr.l, rare: fr.rare } : { th: 'nature', f: P.r, c: P.c, w: P.w, line: '' };
+  const fRec = { day: S.day, age: V.okAge(P.g) ? P.g : 'all', tint: '' }, fRes = fr ? { th: fr.theme === 'trend' ? 'trend' : fr.theme, r: fr.id, line: S.pairLn || fr.l, rare: fr.rare } : { th: 'nature', f: P.r, c: P.c, w: P.w, line: '' };
   const fI = info(fRec, fRes);
   const H = V.hap(S.a.length ? S.a : [0, 0, 0, 0, 0], sameSet ? P.a : [9, 9, 9, 9, 9], mine.x ? mine.x.t : [], fr ? fr.t : [], S.day + (P.r || ''));
   const tp = V.typePair(myType(), V.okType(P.m) ? P.m : '');
@@ -465,7 +492,7 @@ async function pairBlob() {
   const P = S.pair, fr = V.resultById(P.r), mine = info(S);
   const panel = async (rec, res, left) => { const c2 = document.createElement('canvas'); c2.width = 450; c2.height = 800; const y = c2.getContext('2d'), I = info(rec, res); if (I.nature) await drawNature(y, rec, I, 4.5); else drawV2(y, rec, res, 4.5, 450, 800); x.save(); x.shadowColor = 'rgba(80,50,30,.25)'; x.shadowBlur = 30; x.drawImage(c2, left, 150); x.restore(); };
   await panel(S, S.res, 70);
-  if (fr) await panel({ day: S.day, age: V.okAge(P.g) ? P.g : 'all' }, { th: fr.theme, r: fr.id, line: fr.l, rare: fr.rare }, 560);
+  if (fr) await panel({ day: S.day, age: V.okAge(P.g) ? P.g : 'all' }, { th: fr.theme, r: fr.id, line: S.pairLn || fr.l, rare: fr.rare }, 560);
   const H = V.hap(S.a, P.q === S.qa ? P.a : [9, 9, 9, 9, 9], mine.x ? mine.x.t : [], fr ? fr.t : [], S.day + P.r);
   x.fillStyle = '#23201D'; x.textAlign = 'center'; x.font = `500 26px ${MONO}`; x.fillText('HOW AI SEES US — TODAY · ' + dateDot(S.day), 540, 100);
   x.font = `800 40px ${SERIF}`; x.fillText('×', 540, 560);
@@ -480,6 +507,7 @@ async function pairBlob() {
 function shareUrl(res, rec = S, c = C) {
   const id = res.th === 'nature' ? res.f : res.r, q = new URLSearchParams({ r: id, d: rec.day.replace(/-/g, ''), q: rec.qa, a: (rec.a || []).join(''), g: rec.age });
   if (myType()) q.set('m', myType());
+  const T = myTags(c); if (T.o) q.set('o', T.o); if (T.u) q.set('u', T.u);
   if (res.th === 'nature') { q.set('c', res.c); q.set('w', res.w); }
   return `${c.shareBase()}s/w/${res.th === 'nature' ? id : 't-' + res.th}.html?${q}`;
 }
@@ -488,6 +516,7 @@ export function parsePair(sp) {
   const r = sp.get('r') || sp.get('f') || '', d = sp.get('d') || '', a = sp.get('a') || '';
   if (!V.KNOWN(r)) return null;
   return { r, d: /^\d{8}$/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : '', q: V.okAge(sp.get('q')) ? sp.get('q') : 'all', a: /^[0-4]{5}$/.test(a) ? a.split('').map(Number) : null, g: V.okAge(sp.get('g')) ? sp.get('g') : 'all', m: V.okType(sp.get('m')) ? sp.get('m') : '',
+    o: /^[0-9a-z]{1,8}$/.test(sp.get('o') || '') ? sp.get('o') : '', u: /^[0-9a-z]{1,8}$/.test(sp.get('u') || '') ? sp.get('u') : '',
     c: /^c\d{3}$/.test(sp.get('c') || '') ? sp.get('c') : OW.COLORS[0].id, w: /^w\d{3}$/.test(sp.get('w') || '') ? sp.get('w') : OW.WEATHERS[0].id };
 }
 
@@ -599,10 +628,19 @@ export function landing(c, sp) {
   /* 실서버(한 단어 꺼짐)에서는 카드를 열지 않고 무료 운세로 안내 (2026-11-02 대표 '실서버 적용 전 고칠 것') */
   if (!eligible(c)) { c.T.track('oneword_land', { r: P ? P.r : '', off: 1 }); return c.openSheet(`<div class="intro owland"><h2>친구는 오늘 <em>${name ? esc(name) : '한 단어'}</em></h2>${x ? `<div class="owlf"><span class="owemo big">${x.e}</span><p>${esc(x.l)}</p></div>` : ''}
     <p class="fsub">원어데이에서는 생년월일만 넣으면 오늘의 운세를 무료로 볼 수 있어요</p><div class="stack"><button class="btn" data-tab-go="fortune">오늘의 운세 무료로 보기</button><button class="btn ghost" data-close>나중에</button></div></div>`); }
+  if (isMine(c, P)) {   /* 내 카드 링크를 내가 엶 → 비교 X · 친구에게 보내기 */
+    const rec = todayRec(c), mineToday = !!rec && P.d === day;
+    c.T.track('oneword_land', { r: P.r, own: 1 });
+    return c.openSheet(`<div class="intro owland"><h2>${mineToday ? '오늘 내 카드예요' : '내가 보냈던 카드예요'}</h2>
+      ${x ? `<div class="owlf"><span class="owemo big">${x.e}</span><p>${esc(name)}</p></div>` : fl ? `<div class="owlf">${flowerSvg(fl.hex, 96)}<p>${esc(name)}</p></div>` : ''}
+      <p class="fsub">${mineToday ? '친구가 이 링크를 열고 같은 질문 5개에 답하면, 두 카드를 나란히 놓고 오늘의 합을 보여 줘요' : '지난 날 카드예요 · 오늘 카드는 오늘의 질문 5개로 새로 받아요'}</p>
+      <div class="stack">${mineToday ? '<button class="btn" data-ow-sendmine>친구에게 보내기</button><button class="btn ghost" data-ow-open>내 카드 보기</button>' : '<button class="btn" data-ow-open>오늘 카드 받기</button><button class="btn ghost" data-close>나중에</button>'}</div></div>`);
+  }
   c.T.track('oneword_land', { r: P ? P.r : '', same: sameDay ? 1 : 0 });
   if (sameDay) c.T.track('oneword_pair', { what: 'land' });
   c.openSheet(`<div class="intro owland"><h2>친구는 오늘 <em>${name ? esc(name) : '한 단어'}</em>${x ? '래요' : fl ? '이래요' : ''}</h2>
-    ${x ? `<div class="owlf"><span class="owemo big">${x.e}</span><p>${esc(x.l)}</p></div>` : fl ? `<div class="owlf">${flowerSvg(fl.hex, 96)}<p>꽃말 · ${esc(fl.m)}</p></div>` : ''}
+    ${x ? `<div class="owlf"><span class="owemo big">${x.e}</span><p data-owpl>${esc(x.l)}</p></div>` : fl ? `<div class="owlf">${flowerSvg(fl.hex, 96)}<p>꽃말 · ${esc(fl.m)}</p></div>` : ''}
     <p class="fsub">${sameDay ? '친구가 받은 질문 5개에 똑같이 답하면 두 카드를 나란히 놓고 오늘의 합을 보여 줘요 (30초 · 무료)' : '질문 다섯 개면 오늘의 나는 어떤 장면인지 카드로 받아요 (30초 · 무료)'}</p>
     <div class="stack"><button class="btn" data-ow-open data-ow-pair="${sameDay ? esc(JSON.stringify(P)) : ''}">${sameDay ? '같은 질문으로 나랑 비교하기' : '내 한 단어 받기'}</button><button class="btn ghost" data-close>나중에</button></div></div>`);
+  if (x && P) pairLine(P).then(l => { const el = document.querySelector('#sheet [data-owpl]'); if (l && el) el.textContent = l; });
 }
