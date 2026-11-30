@@ -26,6 +26,9 @@ env.mob = env.android || env.ios || /Mobi/i.test(UA);
 const OS = env.android ? 'android' : env.ios ? 'ios' : /Windows/.test(UA) ? 'win' : /Mac/.test(UA) ? 'mac' : 'etc';
 const BR = env.kakao ? 'kakao' : env.inapp ? 'inapp' : /SamsungBrowser/i.test(UA) ? 'samsung' : /Whale/i.test(UA) ? 'whale' : /Edg\//.test(UA) ? 'edge' : /Firefox|FxiOS/.test(UA) ? 'firefox' : /Chrome|CriOS/.test(UA) ? 'chrome' : /Safari/.test(UA) ? 'safari' : 'etc';
 const DEBUG = q.get('debug') === '1', FB = q.get('fb') === '1';
+/* 11-30 기록: 크롬만 짧은 주소를 원스토어 앱에 넘김(앱 링크) · 삼성 인터넷 10명 중 앱 열림 0 → 크롬이 아닌 안드로이드 브라우저는 같은 짧은 주소를 intent(패키지 없이 · 앱 링크로)로 넘김 */
+const NAV = /NAVER\(inapp/i.test(UA) ? 'naver' : '';
+const VIA = env.android && BR === 'chrome' && !env.inapp ? 'short' : 'intent';
 
 /* ── 주소 ── */
 const UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
@@ -104,11 +107,13 @@ const OPENING = '원스토어 앱을 여는 중이에요…', NOAPP = '이 폰�
 /* 안드로이드: 주 단추 「원스토어에서 열기」 = 원스토어 앱 상세 (앱 없으면 ?fb=1&no=1 로 돌아옴) */
 function android() {
   $('andAct').hidden = false;
-  const a = $('get'); a.href = LINKS.short;   /* 11-29 대표 폰 시험: 크롬에서 상품 상세까지 가는 건 짧은 주소뿐(앱 직접 부르기는 '정보 조회 실패 응답코드 1') — 예전 메모: 상품 상세까지 가는 건 짧은 주소뿐(원스토어 중계 페이지가 앱에 필요한 값을 붙여 줌) · 앱 없으면 원스토어 설치 안내 */
+  const a = $('get'); a.href = VIA === 'short' ? LINKS.short : LINKS.appLinkAny;   /* 11-30 테스트 기록: 삼성 인터넷은 짧은 주소 ✗ · 패키지 지정(⑦ · ②) ✗ · 패키지 없이 앱 링크로(⑧) ✓ → 크롬이 아닌 곳은 ⑧ */   /* 11-29 대표 폰 시험: 크롬에서 상품 상세까지 가는 건 짧은 주소뿐(앱 직접 부르기는 '정보 조회 실패 응답코드 1') — 예전 메모: 상품 상세까지 가는 건 짧은 주소뿐(원스토어 중계 페이지가 앱에 필요한 값을 붙여 줌) · 앱 없으면 원스토어 설치 안내 */
   a.addEventListener('click', () => {
-    ev('get'); say(OPENING);
-    watch((ok, ms) => { ev(ok ? 'opened' : 'stay', { how: 'get', ms }); if (ok) say(''); else noApp(STAY); });
+    ev('get', { via: VIA, nav: NAV }); say(OPENING);
+    watch((ok, ms) => { ev(ok ? 'opened' : 'stay', { how: 'get', via: VIA, nav: NAV, ms }); if (ok) say(''); else noApp(STAY); });
   });
+  $('stuck').addEventListener('click', () => { ev('stuck', { via: VIA, nav: NAV }); $('help').hidden = false; $('stuck').hidden = true; });
+  $('install2').addEventListener('click', () => ev('install', { from: 'help' }));
   $('install').addEventListener('click', () => ev('install'));
   const sr = $('search'); sr.href = LINKS.search;
   sr.addEventListener('click', () => { ev('search'); watch((ok, ms) => ev(ok ? 'opened' : 'stay', { how: 'search', ms })); });

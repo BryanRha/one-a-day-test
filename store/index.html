@@ -42,6 +42,7 @@ h1 b{color:#ffd56b}
 .btn:active{transform:scale(.98)}
 .note{margin:8px 2px 0;font-size:13px;color:#b9aee0;line-height:1.6}
 .note a{color:#ffd56b}
+.stuckBtn{display:block;margin:10px auto 0;padding:10px 14px;min-height:44px;background:none;border:0;color:#b9aee0;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 .far{margin:26px 0 0;padding:18px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
 .far .acts{margin-top:14px}
 .farT{margin:0;font-size:19px;font-weight:800}
@@ -87,6 +88,12 @@ footer a{color:#b9aee0;text-decoration:none;margin:0 6px}
     <!-- 원스토어 우선 (대표 11-29 "웹에서는 지금 결제가 안 됨 · 원스토어 실서버 버전으로 유도") — 웹 플레이는 맨 아래 작은 글 링크만 -->
     <div class="acts" id="andAct" hidden>
       <a class="btn" id="get" href="#">원스토어에서 열기</a>
+      <button type="button" class="stuckBtn" id="stuck">원스토어가 안 열려요</button>
+    </div>
+    <!-- 11-30: 안 열린 사람의 브라우저 · 단계를 기록 + 다른 길 (사용자는 자기 브라우저를 모름 → 고르게 하지 않고 단추만) -->
+    <div class="acts" id="help" hidden>
+      <a class="btn os" id="install2" href="https://m.onestore.co.kr/mobilepoc/etc/downloadGuide.omp" rel="noopener">원스토어 앱 설치하기</a>
+      <p class="note">원스토어가 있는데도 안 열리면: 휴대폰 <b>설정 › 애플리케이션 › 원스토어 › 기본으로 설정 › 지원되는 링크 열기</b>를 켠 뒤 다시 눌러 주세요.</p>
     </div>
     <div class="acts" id="noApp" hidden>
       <a class="btn" id="install" href="https://m.onestore.co.kr/mobilepoc/etc/downloadGuide.omp" rel="noopener">원스토어 앱 설치하기</a>
