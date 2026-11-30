@@ -1,12 +1,12 @@
 // 결과: 도달 웨이브 · 처치 · 보스 · 최고 눈 · 받은 수정 · 새 해금
-import { W, H } from '../config.js?v=0.99.144';
-import { T, C, fmt, panel, btn, iconBtn, rewardBlock, toast } from '../pui.js?v=0.99.144';
-import { audio } from '../audio.js?v=0.99.144';
-import { load } from '../save.js?v=0.99.144';
-import * as M from '../meta.js?v=0.99.144';
-import * as BM from '../bmflow.js?v=0.99.144';
-import { RUNES } from '../core/sim.js?v=0.99.144';
-import { rankScore } from '../core/daily.js?v=0.99.144';
+import { W, H } from '../config.js?v=0.99.145';
+import { T, C, fmt, panel, btn, iconBtn, rewardBlock, toast } from '../pui.js?v=0.99.145';
+import { audio } from '../audio.js?v=0.99.145';
+import { load } from '../save.js?v=0.99.145';
+import * as M from '../meta.js?v=0.99.145';
+import * as BM from '../bmflow.js?v=0.99.145';
+import { RUNES } from '../core/sim.js?v=0.99.145';
+import { rankScore } from '../core/daily.js?v=0.99.145';
 
 export class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }
