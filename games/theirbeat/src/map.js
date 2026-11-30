@@ -1,7 +1,7 @@
 // 지도 — 판정의 원본. 지금 켜진 지도(levels/<id>.js 데이터)를 아래 이름들로 내보낸다(ES 모듈 live binding).
 // setLevel(def) 로 바꾸면 값이 다시 계산되고, onLevel(fn) 으로 등록한 모듈(시야 · sim · 검증 · 봇 · 그리기)이 파생 표를 다시 만든다.
 // 처음에는 b1 이 켜져 있다(예전 호출 그대로).
-import b1 from '../levels/b1.js?v=0.99.140';
+import b1 from '../levels/b1.js?v=0.99.141';
 
 export const T = 32;
 

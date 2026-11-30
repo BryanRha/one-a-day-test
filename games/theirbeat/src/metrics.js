@@ -1,7 +1,7 @@
 // 지표(기획서 4-3) — 한 판을 걸음마다 지켜보며 센다. 게임(내 판 기록 tb.metrics) · 도구(tools/metrics.mjs: 봇 판 · 내보낸 기록 다시 돌리기)가 같은 코드를 쓴다.
 // 판정에는 손대지 않는다(읽기만). 판 하나 = 요약 한 줄 { 아슬아슬 횟수 · 들킴 · 탈출 · 탈출선 · 들어간 문 · 낮 판정을 써 봤나 … }
-import * as M from './map.js?v=0.99.140';
-import { DT, phaseAt } from './sim.js?v=0.99.140';
+import * as M from './map.js?v=0.99.141';
+import { DT, phaseAt } from './sim.js?v=0.99.141';
 
 /* 아슬아슬: 수배 없이 눈치가 HI 를 넘었다가 LO 아래로 내려오면 한 번(그사이 수배가 붙으면 안 셈) */
 export const CLOSE = { hi: 0.7, lo: 0.5 };
