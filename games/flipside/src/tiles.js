@@ -102,7 +102,11 @@
     const hid = f < 0, buried = !!o.buried;
     let s = '';
     if (hid) {
-      if (o.fam != null) {
+      if (o.soot) {
+        /* 짙은 그을음(1막 온실): 숯빛 유리 · 색 없음 · 결 무늬만 */
+        const r = rng(11);
+        s += `<path d="${FACE}" fill="#151a22"/><g clip-path="url(#cf)" opacity=".55">${[0, 1, 2, 3, 4, 5].map(() => `<ellipse cx="${10 + r() * 80}" cy="${20 + r() * 80}" rx="${14 + r() * 20}" ry="${6 + r() * 8}" fill="#2a2f38" transform="rotate(${-20 + r() * 40} 50 54)"/>`).join('')}</g>`;
+      } else if (o.fam != null) {
         const a = COL[o.fam][1], b = COL[o.fam + 1][1];
         s += `<path d="${FACE}" fill="url(#smoke)"/><g clip-path="url(#cf)"><path d="M-10 -10H118L-10 122Z" fill="${mix(a, '#222f3c', .42)}"/><path d="M118 -10V122H-10Z" fill="${mix(b, '#222f3c', .42)}"/></g>`;
       } else {
@@ -139,6 +143,7 @@
     job('p' + f, face(f, { plain: 1 }), 160, 160 * FH / FW); job('m' + f, badge(f), 64, 64);
   }
   for (const f of [0, 1]) job('F' + f, face(f), BIG, BIG * FH / FW);
+  job('hs', face(-1, { soot: 1 }), FWpx, FWpx * FH / FW); job('hsb', face(-1, { soot: 1, buried: 1 }), FWpx, FWpx * FH / FW);
   job('h', face(-1), FWpx, FWpx * FH / FW); job('hb', face(-1, { buried: 1 }), FWpx, FWpx * FH / FW); job('ph', face(-1, { plain: 1 }), 160, 160 * FH / FW);
   for (const a of [0, 2, 4, 6, 8]) { job('hf' + a, face(-1, { fam: a }), FWpx, FWpx * FH / FW); job('hfb' + a, face(-1, { fam: a, buried: 1 }), FWpx, FWpx * FH / FW); }
 
@@ -166,7 +171,7 @@
 
   const one = (k, cls) => `<img data-tk="${k}" class="${cls || ''}" src="${url(k)}" alt="" draggable="false">`;
   /* 타일 앞면 = 끝 타일용 + 묻힌 타일용 두 장(CSS 가 .t.buried 로 하나만 보임) */
-  const faceImgs = (f, fam, big) => f < 0 ? (fam != null ? one('hf' + fam, 'tt') + one('hfb' + fam, 'tb') : one('h', 'tt') + one('hb', 'tb'))
+  const faceImgs = (f, fam, big) => f === -2 ? one('hs', 'tt') + one('hsb', 'tb') : f < 0 ? (fam != null ? one('hf' + fam, 'tt') + one('hfb' + fam, 'tb') : one('h', 'tt') + one('hb', 'tb'))
     : one((big && (f === 0 || f === 1) ? 'F' : 'f') + f, 'tt') + one('fb' + f, 'tb');
   /* 옆면(두께) 배경: 앞 켜(제 색) · 이음 빛 · 뒤 켜(짝 색) — 위 절반은 앞면 뒤에 숨음 */
   function edge(f, b, hid) {

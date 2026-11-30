@@ -157,7 +157,7 @@ export const SAVES = {
   bagel: ['marumi_v4', 'marumi_v3', 'marumi_v2', 'marumi_v1', 'marumi_slot_*'],   /* 2026-11-12 마루미 0.5.0 저장 v4 (v3 · v2 · v1 은 게임이 처음 열 때 v4 로 옮김 · 옛 키는 되돌리기용으로 같이 올림) */
   gamsung: ['gamsung_v2', 'gamsung_v1', 'gamsung_slot_*'],   /* 2026-11-10 감성커피 0.2.0 저장 v2 (v1 은 처음 열 때 v2 로 옮김 · 되돌리기용으로 같이 올림) */ pae: ['oad_pae_v1'], camp: ['camp_v1'], diary: ['oad_diary_v1'], fdefense: ['fdefense_v1', 'fdefense_resume_v1'],
   hanson: ['hanson_v1'], rhythm: ['onetrack_v1'],
-  flipside: ['flipside.w1', 'flipside.v1', 'flipside.m2', 'flipside.m3', 'flipside.stats'],   /* 2026-11-29 플립사이드: w1 본편 · v1 설정 + 연습 ① · m2 연습 ② · m3 옛 본편(처음 열 때 w1 로 이어받음) · stats 플레이 기록 */
+  flipside: ['flipside.a1', 'flipside.w1', 'flipside.v1', 'flipside.m2', 'flipside.m3', 'flipside.stats'],   /* 2026-11-30 a1 = 1막 '세 물가' 본편(w1 에서 이어받음) · 2026-11-29 플립사이드: w1 본편 · v1 설정 + 연습 ① · m2 연습 ② · m3 옛 본편(처음 열 때 w1 로 이어받음) · stats 플레이 기록 */
   salvage: ['salvage_v4'],   /* 2026-11-05 수달 인양단 (v3 · v2 · v1 예전 키는 게임이 처음 열 때 v4 로 옮기므로 계정엔 v4 만) */   /* 2026-11-02 오랜상회 (목록 노출 순서는 총괄이 정함 — DAILY 에는 아직 없음) */
 };
 // 소장과 상관없이 로그인하면 계정에 저장하는 키 (결제 기록 · 뽑기 천장 — 분쟁 · 약속 보호)

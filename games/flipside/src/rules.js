@@ -1,7 +1,9 @@
 /* 플립사이드 규칙 · 판 만들기 · 해결기 — 화면과 봇 · 생성기가 같은 이 파일을 쓴다(그림 = 판정)
    줄 = 배열(안쪽 → 끝). 끝(배열 마지막)이 엄지 쪽 · 집을 수 있는 타일.
    타일 = { id, f: 면(0~9), h: 가려짐 }. 짝 = f ^ 1 (해0↔달1 · 불2↔물3 · 꽃4↔눈5 · 새6↔물고기7 · 새싹8↔낙엽9)
-   한 줄이 같은 면 H 장(= 줄 높이)으로 차고 모두 보이면 닫혀 사라진다 → 같은 가로줄의 가장 가까운 양옆 줄 '?' 공개 */
+   한 줄이 같은 면 H 장(= 줄 높이)으로 차고 모두 보이면 닫혀 사라진다 → 같은 가로줄의 가장 가까운 양옆 줄 '?' 공개
+   (1막 호수 2026-11-30) 얼음 수면 = flips(판의 뒤집기 횟수 · flipLimit) · 물안개 fog 1 = '?' 에 집안 색만 비침(화면 · 보기)
+                         비치지 않는 짐 = 타일 글 끝 'o'(예 '3o' · '?3o') — 뒤집을 수 없음 */
 (function (root) {
   'use strict';
 
@@ -53,7 +55,9 @@
         const src = filled[fi++];
         cols[c] = src.map((f, i) => ({ id: id++, f, h: i < Math.min(L.hid || 0, src.length - 1) }));
       }
-      const s = { cols, H, closed: 0, total: K, moves: 0, flips: 0, flipLimit: L.flips || 0, nextId: id };
+      const s = { cols, H, closed: 0, total: K, moves: 0, flips: 0, flipLimit: L.flips || 0, nextId: id, fog: L.fog ? 1 : 0 };
+      /* 비치지 않는 짐: 아무 타일 중 L.one 장(끝에 둘 때 고정점이 되게 보이는 타일 우선) */
+      if (L.one) { const vis = []; cols.forEach(c => c.forEach(t => { if (!t.h) vis.push(t); })); shuffle(vis, r).slice(0, L.one).forEach(t => { t.o = 1; }); }
       return s;
     }
     throw new Error('판 만들기 실패');
@@ -62,14 +66,22 @@
   /* levels.js 의 판 한 개 → 상태 */
   function fromLevel(lv) {
     let id = 0;
-    const cols = lv.cols.map(str => str ? str.split(' ').map(x => ({ id: id++, f: +x.replace('?', ''), h: x[0] === '?' })) : []);
-    return { cols, H: lv.H, closed: 0, total: lv.pairs * 2, moves: 0, flips: 0, flipLimit: lv.flips || 0, nextId: id };
+    const cols = lv.cols.map(str => str ? str.split(' ').map(x => { const t = { id: id++, f: +x.replace(/[?o]/g, ''), h: x[0] === '?' }; if (/o$/.test(x)) t.o = 1; return t; }) : []);
+    return { cols, H: lv.H, closed: 0, total: lv.pairs * 2, moves: 0, flips: 0, flipLimit: lv.flips || 0, nextId: id, fog: lv.fog ? 1 : 0 };
   }
+  /* 판 → 글(생성기) */
+  function toLevelCols(s) { return s.cols.map(c => c.map(t => (t.h ? '?' : '') + t.f + (t.o ? 'o' : '')).join(' ')); }
 
   function clone(s) {
-    return { cols: s.cols.map(c => c.map(t => ({ id: t.id, f: t.f, h: t.h }))), H: s.H, closed: s.closed, total: s.total,
-      moves: s.moves, flips: s.flips, flipLimit: s.flipLimit, nextId: s.nextId };
+    const x = { cols: s.cols.map(c => c.map(t => (t.o ? { id: t.id, f: t.f, h: t.h, o: 1 } : { id: t.id, f: t.f, h: t.h }))), H: s.H, closed: s.closed, total: s.total,
+      moves: s.moves, flips: s.flips, flipLimit: s.flipLimit, nextId: s.nextId, fog: s.fog };
+    if (s.cap) { x.cap = s.cap; x.nBase = s.nBase; }
+    return x;
   }
+  /* 부표(사업 11-30 '한 칸 더' · 얼음 없는 호수 판 · 추리 판): 판 끝에 한 장짜리 빈 줄 하나 — 닫히지 않고 이웃 공개도 없음(가로줄 계산은 원래 줄 수로) */
+  const capOf = (s, c) => (s.cap ? s.cap[c] : s.H);
+  const rowS = (s, c) => (s.nBase != null && c >= s.nBase ? -1 - c : rowOf(s.nBase != null ? s.nBase : s.cols.length, c));
+  function addBuoy(s) { const x = clone(s); const n = x.cols.length; x.nBase = s.nBase != null ? s.nBase : n; x.cap = (s.cap || Array(n).fill(s.H)).concat([1]); x.cols.push([]); return x; }
 
   function top(c) { return c.length ? c[c.length - 1] : null; }
   function runLen(c) {
@@ -86,15 +98,17 @@
     if (from === to) return false;
     const a = s.cols[from], b = s.cols[to];
     const t = top(a); if (!t || t.h) return false;
-    if (b.length >= s.H) return false;
+    if (b.length >= capOf(s, to)) return false;
     if (!b.length) return true;
     const u = top(b); return !u.h && u.f === t.f;
   }
-  function canFlip(s, c) { const t = top(s.cols[c]); return !!t && !t.h && flipsLeft(s) > 0; }
+  function canFlip(s, c) { const t = top(s.cols[c]); return !!t && !t.h && !t.o && flipsLeft(s) > 0; }
   /* 거절 이유(짧게 · 화면에 띄움) */
   function whyNot(s, from, to) {
     const b = s.cols[to];
-    if (b.length >= s.H) return '이 줄은 꽉 찼어요';
+    if (b.length >= capOf(s, to)) return s.cap && capOf(s, to) === 1 ? '부표에는 한 장만 맡길 수 있어요' : '이 줄은 꽉 찼어요';
+    const t = from >= 0 ? top(s.cols[from]) : null;
+    if (t && t.o) return '테두리가 굵은 짐은 물에 비치지 않아요 · 그대로 놓을 곳을 찾아요';
     return '같은 그림 위나 빈 줄에만 놓을 수 있어요';
   }
 
@@ -115,11 +129,11 @@
         ev.push({ k: 'close', c, ids: col.map(t => t.id), f: col[0].f, step });
         s.cols[c] = []; s.closed++;
         /* 이웃 공개: 같은 가로줄에서 가장 가까운 안 빈 줄 양쪽 */
-        const row = rowOf(n, c);
+        const row = rowS(s, c);
         for (const d of [-1, 1]) {
           let nb = c + d;
-          while (nb >= 0 && nb < n && rowOf(n, nb) === row && !s.cols[nb].length) nb += d;
-          if (nb < 0 || nb >= n || rowOf(n, nb) !== row) continue;
+          while (nb >= 0 && nb < n && rowS(s, nb) === row && !s.cols[nb].length) nb += d;
+          if (nb < 0 || nb >= n || rowS(s, nb) !== row) continue;
           const ids = [];
           for (const t of s.cols[nb]) if (t.h) { t.h = false; ids.push(t.id); }
           if (ids.length) ev.push({ k: 'reveal', c: nb, ids, step, why: 'nb' });
@@ -142,7 +156,7 @@
     }
     const from = m.from, to = m.to;
     const a = s.cols[from], b = s.cols[to];
-    const cnt = Math.min(runLen(a), s.H - b.length);
+    const cnt = Math.min(runLen(a), capOf(s, to) - b.length);
     const moved = a.splice(a.length - cnt, cnt);
     b.push(...moved); s.moves++;
     ev.push({ k: 'move', from, to, ids: moved.map(t => t.id), step: 0 });
@@ -186,8 +200,8 @@
   /* ---------- 판세 점수 ---------- */
   function key(s) {
     let k = '';
-    for (const c of s.cols) { for (const t of c) k += (t.h ? '?' : '') + t.f + ','; k += '|'; }
-    return k + (s.flipLimit ? '#' + s.flips : '');
+    for (const c of s.cols) { for (const t of c) k += (t.h ? '?' : '') + t.f + (t.o ? 'o' : '') + ','; k += '|'; }
+    return k + (s.flipLimit ? '#' + s.flips : '') + (s.cap ? '#b' : '');
   }
   function evalState(s) {
     let v = s.closed * 200;
@@ -208,14 +222,17 @@
 
   /* ---------- 해결기: 가려진 것까지 알고 빔 탐색 → 가장 짧은 풀이 근사 ----------
      돌려줌: { path: [수...] } 또는 null(이 폭으로 못 찾음) */
-  function solve(s0, width, maxDepth) {
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  function solve(s0, width, maxDepth, opt) {
     width = width || 400; maxDepth = maxDepth || 220;
+    const t0 = opt && opt.ms ? now() : 0;
     if (won(s0)) return { path: [] };
     /* 노드는 부모 고리만 들고 있음(풀이를 통째로 복사하지 않아 메모리 작게) */
     const back = n => { const p = []; for (let x = n; x.m; x = x.up) p.push(x.m); return p.reverse(); };
     let beam = [{ s: s0, up: null, m: null }];
     const seen = new Set([key(s0)]);
     for (let d = 0; d < maxDepth && beam.length; d++) {
+      if (t0 && now() - t0 > opt.ms) return opt.timeout ? { timeout: true } : null;
       const next = [];
       for (const node of beam) {
         for (const m of moves(node.s)) {
@@ -234,6 +251,16 @@
     return null;
   }
 
+  /* '한 칸 더'(호수): 얼음 판은 뒤집기 +2 · 얼음 없는 판은 권유 안 함 — 지금 자리에서 풀리나(시간 상한 안에서만) */
+  function solvableWithExtra(s, ms, kind) {
+    if (kind === 'buoy' && s.cap) return { ok: false, ms: 0 };
+    if (kind !== 'buoy' && !s.flipLimit) return { ok: false, ms: 0 };
+    const x = kind === 'buoy' ? addBuoy(s) : clone(s); if (kind !== 'buoy') x.flipLimit += 2; const t0 = now();
+    const r = solve(x, 60, 220, { ms: ms || 50 });
+    return { ok: !!(r && r.path), ms: Math.round(now() - t0) };
+  }
+  /* 진행률: 닫은 줄 ÷ 닫을 줄 수 */
+  function progress(s) { return s.closed / s.total; }
   /* 보이는 것만 아는 보기(가려진 타일 면 = -1) */
   function view(s) { const v = clone(s); for (const c of v.cols) for (const t of c) if (t.h) t.f = -1; return v; }
 
@@ -270,6 +297,6 @@
     return { win: won(s), moves: s.moves };
   }
 
-  const API = { rng, deal, fromLevel, clone, top, runLen, won, flipsLeft, canPlace, canFlip, whyNot, apply, moves, isStuck, key, evalState, solve, view, playBot, perRow, rowOf };
+  const API = { addBuoy, capOf, toLevelCols, solvableWithExtra, progress, rng, deal, fromLevel, clone, top, runLen, won, flipsLeft, canPlace, canFlip, whyNot, apply, moves, isStuck, key, evalState, solve, view, playBot, perRow, rowOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.FS = API;
 })(typeof window !== 'undefined' ? window : globalThis);

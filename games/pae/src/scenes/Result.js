@@ -1,13 +1,13 @@
 // 판 끝: 이번 판에 얻은 것부터(꽃잎 · 도감) → 기록 → 독설 한 줄 → 꽃잎 2배(광고/골드) → 다시
-import { W, H, C } from '../config.js?v=0.99.128';
-import { load, save } from '../save.js?v=0.99.128';
-import { audio } from '../audio.js?v=0.99.128';
-import { txt, button, toast, boxTex, fmt } from '../ui.js?v=0.99.128';
-import { burst } from '../fx.js?v=0.99.128';
-import { endLine, tipLine, rules } from '../meta.js?v=0.99.128';
-import { Run } from '../core/run.js?v=0.99.128';
-import { GOD } from '../core/gods.js?v=0.99.128';
-import { bm, bmOn, owned, price, adLeft, dblUsed, noteDbl, afterRound, track } from '../bmflow.js?v=0.99.128';
+import { W, H, C } from '../config.js?v=0.99.129';
+import { load, save } from '../save.js?v=0.99.129';
+import { audio } from '../audio.js?v=0.99.129';
+import { txt, button, toast, boxTex, fmt } from '../ui.js?v=0.99.129';
+import { burst } from '../fx.js?v=0.99.129';
+import { endLine, tipLine, rules } from '../meta.js?v=0.99.129';
+import { Run } from '../core/run.js?v=0.99.129';
+import { GOD } from '../core/gods.js?v=0.99.129';
+import { bm, bmOn, owned, price, adLeft, dblUsed, noteDbl, afterRound, track } from '../bmflow.js?v=0.99.129';
 
 export class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }

@@ -3,6 +3,8 @@
                타일 글 '?4B~' = ? 가림 · 4 그림 · B 큰 짐(D3 · 손 2칸을 차지하고 같은 그림 '두 장 몫'으로 셈 — 시뮬에서 '2칸만 차지'로는
                최적 풀이가 큰 짐을 손에 한 번도 안 올려(0/90) 장치가 죽어서 바꿈 · 큰 짐 + 한 장 = 터짐) · ~ 바로 위 타일과 밧줄(D2 · 함께만 움직임 · 손에 실으면 풀림)
                flips 손 칸 안에서 뒤집기 횟수(9장 · 수 { k:'hf', f }) · fam 1 = '?' 에 집안 색(10장 · 짝 두 그림 중 하나)
+               (1막 2026-11-30) lock [[줄, 척]] 닻 내린 섬 — 배가 n척(닫힘 + 터짐) 떠나기 전엔 그 줄에서 꺼내지도 놓지도 못함
+                                order [그림…] 출항 순서 — 깃발 차례가 아닌 그림이 떠나게(손 3장 · 줄 닫힘) 되는 수는 둘 수 없음(못 둠 · 총괄 11-30 · simR 과 같음)
    공통 규칙: 줄 끝 타일(같은 그림 덩어리)을 같은 그림 위나 빈 줄로 · 손(기본 3칸)에 맡김 · 손에 같은 그림 3장 = 터짐
               한 줄이 그 그림의 '남은 장수 전부'로 차면(다 보이고 손에 같은 그림 없음) 닫힘 · '?' 는 끝에 드러날 때 열림
    수: { k:'m', from, to } 줄→줄 · { k:'tin', from } 줄→손 · { k:'tout', f, to } 손(그림 f)→줄 · { k:'hf', f } 손의 f 한 장 뒤집기
@@ -27,6 +29,7 @@
     const buoy = Array(n).fill(0); for (const b of L.buoy || []) { buoy[b] = 1; cap[b] = 1; }
     return { cols, H: L.H, cap, buoy, faces: L.faces.slice(), tray: [], rem, closed: 0, bursts: 0, total: closeable(cols, L), moves: 0,
       tsize: L.tray || TRAY, flips: L.flips || 0, flipMax: L.flips || 0, fam: L.fam ? 1 : 0,
+      lock: L.lock ? L.lock.map(([c, need]) => ({ c, need })) : null, order: L.order ? { seq: L.order.slice(), idx: 0 } : null,
       tide: L.tide ? { n: L.tide.n, left: L.tide.n, ids: new Set(L.tide.ids) } : null };
   }
   /* 닫힘 막대 수(진행률 분모): 그림 종류 수(그림마다 한 번 닫히거나 터져서 사라짐) */
@@ -86,6 +89,9 @@
         const flat = []; cols.forEach(c => c.forEach(t => { if (t.r == null) flat.push(t); }));
         shuffle(flat, r); flat.slice(0, L.big).forEach(t => { t.w = 2; });
       }
+      /* 닻(anchor = 척 수): 차 있는 줄 하나 · 출항 순서(orderK): 그림 순서를 섞어 앞 k개 */
+      if (L.anchor) { const fi2 = cols.map((c, i) => c.length ? i : -1).filter(i => i >= 0); Lx.lock = [[fi2[Math.floor(r() * fi2.length)], L.anchor]]; }
+      if (L.orderK) Lx.order = shuffle(L.faces.slice(), r).slice(0, L.orderK);
       const s = mk(cols, Lx);
       return s;
     }
@@ -99,8 +105,15 @@
     const rem = Object.assign({}, s.rem);
     return { cols: s.cols.map(c => c.map(t => ({ id: t.id, f: t.f, h: t.h, w: t.w, r: t.r, fam: t.fam }))), H: s.H, cap: s.cap, buoy: s.buoy, faces: s.faces,
       tray: s.tray.map(t => ({ id: t.id, f: t.f, h: false, w: t.w })), rem, closed: s.closed, bursts: s.bursts, total: s.total, moves: s.moves,
-      tsize: s.tsize, flips: s.flips, flipMax: s.flipMax, fam: s.fam, tide: s.tide ? { n: s.tide.n, left: s.tide.left, ids: s.tide.ids } : null };
+      tsize: s.tsize, flips: s.flips, flipMax: s.flipMax, fam: s.fam, lock: s.lock, order: s.order ? { seq: s.order.seq, idx: s.order.idx } : null,
+      tide: s.tide ? { n: s.tide.n, left: s.tide.left, ids: s.tide.ids } : null };
   }
+  /* 닻: 떠난 배(닫힘 + 터짐) 수가 모자란 줄 · 출항 순서: 지금 떠날 수 있는 그림인가 */
+  const sent = s => s.closed + s.bursts;
+  function locked(s, c) { if (!s.lock) return false; for (const L of s.lock) if (L.c === c && sent(s) < L.need) return true; return false; }
+  function lockLeft(s, c) { if (!s.lock) return 0; for (const L of s.lock) if (L.c === c) return Math.max(0, L.need - sent(s)); return 0; }
+  function mayGo(s, f) { const o = s.order; return !o || o.idx >= o.seq.length || o.seq[o.idx] === f; }
+  const turnF = s => (s.order && s.order.idx < s.order.seq.length ? s.order.seq[s.order.idx] : null);
   function top(c) { return c.length ? c[c.length - 1] : null; }
   const capOf = (s, c) => s.cap[c];
   const trayW = s => { let w = 0; for (const t of s.tray) w += t.w || 1; return w; };
@@ -120,6 +133,7 @@
   /* from → to 로 실제로 옮겨지는 장수(0 = 못 옮김) */
   function segLen(s, from, to) {
     if (from === to) return 0;
+    if (locked(s, from) || locked(s, to)) return 0;
     const a = s.cols[from], b = s.cols[to];
     const u = unitLen(a); if (!u) return 0;
     const room = capOf(s, to) - b.length; if (room <= 0) return 0;
@@ -133,7 +147,15 @@
     return !u2.h && u2.f === bot.f ? cnt : 0;
   }
   function won(s) { return s.cols.every(c => !c.length) && !s.tray.length; }
-  function canPlace(s, from, to) { return segLen(s, from, to) > 0; }
+  /* 출항 순서(못 둠): 이 수를 두면 일어나는 떠남(닫힘 · 터짐)이 깃발 차례대로인가 — 순서를 끄고 둬 본 뒤 사건 차례를 셈 */
+  function orderOK(s, m) {
+    const o = s.order; if (!o || o.idx >= o.seq.length) return true;
+    const x = clone(s); x.order = null; let idx = o.idx;
+    for (const e of apply(x, m)) if (e.k === 'close' || e.k === 'burst') { if (idx < o.seq.length) { if (e.f !== o.seq[idx]) return false; idx++; } }
+    return true;
+  }
+  function canPlace0(s, from, to) { return segLen(s, from, to) > 0; }
+  const canPlace = (s, from, to) => canPlace0(s, from, to) && orderOK(s, { k: 'm', from, to });
   /* 손에 맡기는 묶음: 끝 타일 하나(밧줄이면 둘 — 손에 실으면 풀림) */
   function tinIds(s, from) {
     const c = s.cols[from], t = top(c); if (!t || t.h) return null;
@@ -141,19 +163,32 @@
     if (t.r != null && below && below.id === t.r) { if (below.h) return null; return [below, t]; }
     return [t];
   }
-  function canTrayIn(s, from) {
+  const canTrayIn = (s, from) => canTrayIn0(s, from) && orderOK(s, { k: 'tin', from });
+  function canTrayIn0(s, from) {
+    if (locked(s, from)) return false;
     const g = tinIds(s, from); if (!g) return false;
     let w = 0; for (const t of g) w += t.w || 1;
     return trayW(s) + w <= s.tsize;
   }
-  function canTrayOut(s, f, to) {
+  const canTrayOut = (s, f, to) => canTrayOut0(s, f, to) && orderOK(s, { k: 'tout', f, to });
+  function canTrayOut0(s, f, to) {
     if (!s.tray.some(t => t.f === f)) return false;
+    if (locked(s, to)) return false;
     const b = s.cols[to]; if (b.length >= capOf(s, to)) return false;
     if (!b.length) return true;
     const u = top(b); return !u.h && u.f === f;
   }
-  function canHandFlip(s, f) { return s.flips > 0 && s.tray.some(t => t.f === f); }
+  function canHandFlip(s, f) { return s.flips > 0 && s.tray.some(t => t.f === f) && orderOK(s, { k: 'hf', f }); }
+  /* 둘 수 없는 이유가 깃발 차례면 한 줄(화면) */
+  function whyOrder(s, m) {
+    const ok0 = m.k === 'm' ? canPlace0(s, m.from, m.to) : m.k === 'tin' ? canTrayIn0(s, m.from) : m.k === 'tout' ? canTrayOut0(s, m.f, m.to) : true;
+    if (!ok0 || orderOK(s, m)) return '';
+    const NM = ['해', '달', '불', '물', '꽃', '눈', '새', '물고기', '새싹', '낙엽'], f = s.order.seq[s.order.idx];
+    return `깃발 차례가 아니에요 · 지금은 ${NM[f]} 차례`;
+  }
   function whyNot(s, from, to) {
+    const wo = from >= 0 ? whyOrder(s, { k: 'm', from, to }) : ''; if (wo) return wo;
+    if (locked(s, to) || (from >= 0 && locked(s, from))) { const c = locked(s, to) ? to : from, k = lockLeft(s, c); return `닻 내린 섬이에요 · 배 ${k}척이 더 떠나면 풀려요`; }
     if (s.cols[to].length >= capOf(s, to)) return s.buoy[to] ? '부표에는 한 장만 맡길 수 있어요' : '이 줄은 꽉 찼어요';
     if (from >= 0) {
       const a = s.cols[from], u = unitLen(a), r = runLen(a);
@@ -169,21 +204,28 @@
       changed = false;
       /* 손에 같은 그림 3장(큰 짐은 두 장 몫) → 터짐 */
       const cnt = {}; for (const t of s.tray) cnt[t.f] = (cnt[t.f] || 0) + (t.w || 1);
-      for (const f in cnt) if (cnt[f] >= 3) {
+      for (const f in cnt) if (cnt[f] >= 3 && mayGo(s, +f)) {
         const ids = []; let wsum = 0;
         for (const t of s.tray) if (t.f === +f && wsum < 3) { ids.push(t.id); wsum += t.w || 1; }
         s.tray = s.tray.filter(t => !ids.includes(t.id)); s.rem[f] -= wsum; s.bursts++; step++;
-        ev.push({ k: 'burst', f: +f, ids, step }); changed = true;
+        ev.push({ k: 'burst', f: +f, ids, step }); changed = true; goNext(s, +f, ev, step);
+        break;
       }
       for (let c = 0; c < s.cols.length; c++) {
         const col = s.cols[c];
         if (!col.length || col.some(t => t.h || t.f !== col[0].f)) continue;
         const f = col[0].f; let cw = 0; for (const t of col) cw += t.w || 1;
         if (cw !== s.rem[f] || s.tray.some(t => t.f === f)) continue;
+        if (!mayGo(s, f)) continue;
         step++; ev.push({ k: 'close', c, ids: col.map(t => t.id), f, step });
-        s.cols[c] = []; s.rem[f] = 0; s.closed++; changed = true;
+        s.cols[c] = []; s.rem[f] = 0; s.closed++; changed = true; goNext(s, f, ev, step);
       }
     }
+  }
+  /* 출항 순서: 차례 그림이 떠나면 깃발 하나 넘어감 · 닻: 떠난 배 수가 닻 척 수에 닿으면 풀림 사건 */
+  function goNext(s, f, ev, step) {
+    if (s.order && s.order.idx < s.order.seq.length && s.order.seq[s.order.idx] === f) { s.order.idx++; ev.push({ k: 'flag', idx: s.order.idx, f, step }); }
+    for (const L of s.lock || []) if (sent(s) === L.need && !ev.some(e => e.k === 'unlock' && e.c === L.c)) ev.push({ k: 'unlock', c: L.c, step });
   }
   function apply(s, m) {
     const ev = [];
@@ -229,33 +271,33 @@
       const a = s.cols[i], t = top(a); if (!t || t.h) continue;
       const u = unitLen(a);
       for (let j = 0; j < n; j++) {
-        if (!canPlace(s, i, j)) continue;
+        if (!canPlace0(s, i, j)) continue;
         if (!s.cols[j].length && u === a.length && !opt.all && !s.buoy[j] && !s.buoy[i]) continue;
         out.push({ k: 'm', from: i, to: j });
       }
-      if (canTrayIn(s, i)) out.push({ k: 'tin', from: i });
+      if (canTrayIn0(s, i)) out.push({ k: 'tin', from: i });
     }
     const seen = new Set();
     for (const t of s.tray) {
       if (seen.has(t.f)) continue; seen.add(t.f);
       let emptyDone = false;
       for (let j = 0; j < n; j++) {
-        if (!canTrayOut(s, t.f, j)) continue;
+        if (!canTrayOut0(s, t.f, j)) continue;
         if (!s.cols[j].length && !s.buoy[j]) { if (emptyDone && !opt.all) continue; emptyDone = true; }
         out.push({ k: 'tout', f: t.f, to: j });
       }
       if (s.flips > 0) out.push({ k: 'hf', f: t.f });
     }
-    return out;
+    return s.order && s.order.idx < s.order.seq.length ? out.filter(m => orderOK(s, m)) : out;
   }
   function isStuck(s) { return !won(s) && moves(s, { all: 1 }).length === 0; }
   function key(s) {
     let k = '';
     for (const c of s.cols) { for (const t of c) k += (t.h ? '?' : '') + t.f + (t.w === 2 ? 'B' : '') + (t.r != null ? '~' : '') + ','; k += '|'; }
-    return k + '#' + s.tray.map(t => t.f + (t.w === 2 ? 'B' : '')).sort().join(',') + '#' + s.flips + (s.tide ? '#' + s.tide.left : '');
+    return k + '#' + s.tray.map(t => t.f + (t.w === 2 ? 'B' : '')).sort().join(',') + '#' + s.flips + (s.tide ? '#' + s.tide.left : '') + (s.order ? '#o' + s.order.idx : '') + (s.lock ? '#l' + sent(s) : '');
   }
   function evalState(s) {
-    let v = s.closed * 200 + s.bursts * 90;
+    let v = s.closed * 200 + s.bursts * 90 + (s.order ? s.order.idx * 60 : 0);
     for (const c of s.cols) {
       if (!c.length) { v += 10; continue; }
       const r = runLen(c); v += r * r * 3;
@@ -277,7 +319,7 @@
     const back = n => { const p = []; for (let x = n; x.m; x = x.up) p.push(x.m); return p.reverse(); };
     let beam = [{ s: s0, up: null, m: null }]; const seen = new Set([key(s0)]);
     for (let d = 0; d < maxDepth && beam.length; d++) {
-      if (t0 && now() - t0 > opt.ms) return null;
+      if (t0 && now() - t0 > opt.ms) return opt.timeout ? { timeout: true } : null;
       const next = [];
       for (const node of beam) {
         for (const m of moves(node.s)) {
@@ -327,7 +369,7 @@
   function fingerprint(lv) {
     const cols = lv.cols.filter(Boolean).slice().sort();
     const tops = lv.cols.map(c => c ? c.split(' ').pop() : '_').join(',');
-    return { all: [lv.H, (lv.cap || []).join(','), cols.join('|')].join('#'), tops: lv.faces.length + ':' + tops };
+    return { all: [lv.H, (lv.cap || []).join(','), cols.join('|'), (lv.order || []).join(','), JSON.stringify(lv.lock || '')].join('#'), tops: lv.faces.length + ':' + tops };
   }
   /* 진행률: 끝난 그림(닫힘 · 터져서 다 사라짐) ÷ 그림 수 */
   function progress(s) { let d = 0; for (const f of s.faces) if (!s.rem[f]) d++; return d / s.faces.length; }
@@ -343,8 +385,8 @@
     if (base.buoy) lv.buoy = base.buoy.map(b => n - 1 - b);
     return lv;
   }
-  const dailyPool = (levels, maxCh) => levels.filter(l => l.ch <= maxCh && !l.flips && !l.fam && !l.boss && l.n > 3 && (l.role === 'learn' || l.role === 'deep') && l.daily5);
+  const dailyPool = (levels, maxCh) => levels.filter(l => l.ch <= maxCh && !l.flips && !l.fam && !l.lock && !l.order && !l.boss && l.n > 3 && (l.role === 'learn' || l.role === 'deep') && l.daily5);
   const flipsLeft = s => s.flips, canFlip = () => false;
-  const API = { rng, deal, fromLevel, toLevelCols, clone, top, runLen, unitLen, segLen, won, canPlace, canTrayIn, canTrayOut, canHandFlip, canFlip, flipsLeft, whyNot, apply, moves, isStuck, key, evalState, solve, solvableWithExtra, view, playBot, perRow, rowOf, trayW, capOf, tinIds, fingerprint, progress, dailyFrom, dailyPool };
+  const API = { orderOK, whyOrder, locked, lockLeft, mayGo, turnF, rng, deal, fromLevel, toLevelCols, clone, top, runLen, unitLen, segLen, won, canPlace, canTrayIn, canTrayOut, canHandFlip, canFlip, flipsLeft, whyNot, apply, moves, isStuck, key, evalState, solve, solvableWithExtra, view, playBot, perRow, rowOf, trayW, capOf, tinIds, fingerprint, progress, dailyFrom, dailyPool };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.FSW = API;
 })(typeof window !== 'undefined' ? window : globalThis);

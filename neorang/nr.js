@@ -181,6 +181,8 @@ const portrait = w => { const a = artOf(w); return A(a.avatar && (a.avatar.defau
 const imgCard = (w, tag, cls = 'lg-img') => { const u = sceneImg(w, tag); const lab = placeName(w, tag) || w.ch.short;
   const zb = cls === 'lg-img' ? `<button class="zb" data-zoom="${esc(tag)}" aria-label="크게 보기">${I('spark', 'xs')}크게</button>` : '';
   return u ? `<div class="${cls}" style="background-image:url(${u})"><span>${esc(lab)}</span>${zb}</div>` : `<div class="${cls} ph" style="--tint:${w.tint};--c:${w.ch.col || w.col || '#888'}"><b>${esc(w.ch.mono)}</b><span>${esc(lab)} · 그림 준비 중</span>${zb}</div>`; };
+/* 이 그림을 보여 줄 수 있나: 새 형식 작품은 그 태그 파일이 있을 때만 (2026-11-30 · 없으면 '첫 그림'으로 대신 보여 줘 장면과 안 맞던 것) · 옛 원고는 장소 그림으로 이어 받음 */
+const hasScene = (w, tag) => !!tag && tag !== 'none' && (w.v !== 2 || !!(artOf(w).scenes || {})[tag]);
 const placeName = (w, tag) => { const p = (w.places || []).find(x => tag && tag.startsWith(`${w.id}_${x.tag}_`)); return p ? p.name : ''; };
 
 /* ── 아이콘 · 조각 ── */
@@ -356,7 +358,7 @@ function entryHtml(c, x, i) {
   if (x.k === 'me') return `<div class="lg-m" data-i="${i}"><div class="bb">${esc(x.t)}</div>${i === lastMe && !busy && lastAi > i ? `<button class="ed" data-edit="${i}" aria-label="내 말 고치기">${I('pen', 'xs')}고치기</button>` : ''}</div>`;
   if (x.k === 'ai') {
     const acts = i === lastAi && !busy && !x.safe ? `<div class="acts"><button data-alt="${i}">${I('redo', 'xs')}다른 반응 · ${esc(costLabel(setOf(w.id), w))}</button><button data-undo="${i}">${I('undo', 'xs')}되돌리기</button></div>` : '';
-    return `<div class="lg-ai" data-i="${i}">${x.card ? `<div class="band2">— ${esc(x.card)}</div>` : ''}${group(w, x.items)}${x.image && x.image !== 'none' ? (S.showImg === false ? `<button class="imgmini" data-zoom="${esc(x.image)}">${I('spark', 'xs')}상황 그림 보기</button>` : imgCard(w, x.image)) : ''}${x.chapter ? paper(w, x.chapter.body, x.chapter.title, x.chapter.img) : ''}${acts}</div>`;
+    return `<div class="lg-ai" data-i="${i}">${x.card ? `<div class="band2">— ${esc(x.card)}</div>` : ''}${group(w, x.items)}${hasScene(w, x.image) ? (S.showImg === false ? `<button class="imgmini" data-zoom="${esc(x.image)}">${I('spark', 'xs')}상황 그림 보기</button>` : imgCard(w, x.image)) : ''}${x.chapter ? paper(w, x.chapter.body, x.chapter.title, x.chapter.img) : ''}${acts}</div>`;
   }
   if (x.k === 'stage') return `<div class="lg-st" data-i="${i}"><small>관계가 한 칸 깊어졌어요</small><b>${esc(x.from)} → ${esc(x.to)}</b></div>`;
   if (x.k === 'sec') return `<div class="lg-sec" data-i="${i}"><small>${I('unlock', 'xs')}나만 아는 것 +1 · 비밀 ${x.n}</small><p>${esc(mine(x.t))}</p></div>`;

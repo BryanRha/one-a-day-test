@@ -5,7 +5,8 @@
      'B' 금실: 위아래로 맞닿은 두 타일이 같은 그림이면 금실로 이어져 보임(가려져 있어도)
      'C' 집안 + 금실: '?' 에 집안 색(짝 두 그림 중 하나)이 비치고, 맞닿은 같은 그림은 금실로 이어짐
      'E' 반쯤: '?' 마다 후보 그림 두 개가 보임(하나가 정답)
-   추리 엔진: 타일마다 '될 수 있는 그림' 비트 묶음(dom)을 두고 단서 + 남은 장수로 좁힌다(사람이 하는 정도의 국소 추론) */
+   추리 엔진: 타일마다 '될 수 있는 그림' 비트 묶음(dom)을 두고 단서 + 남은 장수로 좁힌다(사람이 하는 정도의 국소 추론)
+   (1막 온실 2026-11-30) 타일 글 끝 's' = 짙은 그을음('?' 에 집안 색도 안 보임 · 납선과 남은 장수로만) · 'l' = 빛 한 줄기(처음부터 빛이 든 '?' · 그림이 비침) */
 (function (root) {
   'use strict';
   function rng(seed) {
@@ -64,7 +65,7 @@
   }
   function fromLevel(lv) {
     let id = 0;
-    const cols = lv.cols.map(str => str ? str.split(' ').map(x => ({ id: id++, f: +x.replace('?', ''), h: x[0] === '?' })) : []);
+    const cols = lv.cols.map(str => str ? str.split(' ').map(x => { const t = { id: id++, f: +x.replace(/[?sl]/g, ''), h: x[0] === '?' }; if (/s$/.test(x)) t.s = 1; if (/l$/.test(x)) t.l = 1; return t; }) : []);
     const s = { cols, H: lv.H, faces: lv.faces.slice(), closedF: [], closed: 0, total: lv.faces.length, moves: 0, clue: lv.clue || 'B', links: [], cands: {}, cons: [] };
     if (lv.cands) for (const k in lv.cands) s.cands[k] = lv.cands[k];
     initKnowledge(s);
@@ -76,14 +77,22 @@
     const all = s.faces.reduce((m, f) => m | bit(f), 0);
     for (const c of s.cols) for (let i = 0; i < c.length; i++) {
       const t = c[i];
-      s.dom[t.id] = t.h ? (s.clue === 'E' ? s.cands[t.id] : s.clue === 'C' ? fam(t.f) : all) : bit(t.f);
+      s.dom[t.id] = t.h ? (t.l ? bit(t.f) : t.s ? all : s.clue === 'E' ? s.cands[t.id] : s.clue === 'C' ? fam(t.f) : all) : bit(t.f);
       if ((s.clue === 'B' || s.clue === 'C') && i > 0) s.links.push([c[i - 1].id, t.id, c[i - 1].f === t.f]);
     }
     propagate(s);
   }
   function clone(s) {
-    return { cols: s.cols.map(c => c.map(t => ({ id: t.id, f: t.f, h: t.h }))), H: s.H, faces: s.faces, closedF: s.closedF.slice(), closed: s.closed, total: s.total,
-      moves: s.moves, clue: s.clue, noCount: s.noCount, links: s.links, cands: s.cands, cons: s.cons.slice(), dom: Object.assign({}, s.dom) };
+    return { cols: s.cols.map(c => c.map(t => (t.s || t.l ? { id: t.id, f: t.f, h: t.h, s: t.s, l: t.l } : { id: t.id, f: t.f, h: t.h }))), H: s.H, faces: s.faces, closedF: s.closedF.slice(), closed: s.closed, total: s.total,
+      moves: s.moves, clue: s.clue, noCount: s.noCount, links: s.links, cands: s.cands, cons: s.cons.slice(), dom: Object.assign({}, s.dom), cap: s.cap, nBase: s.nBase };
+  }
+  /* 부표(사업 11-30 '한 칸 더'): 판 끝에 한 장짜리 빈 줄 — 닫히지 않음 */
+  const capOf = (s, c) => (s.cap ? s.cap[c] : s.H);
+  function addBuoy(s) { const x = clone(s); const n = x.cols.length; x.nBase = n; x.cap = (s.cap || Array(n).fill(s.H)).concat([1]); x.cols.push([]); return x; }
+  function solvableWithExtra(s, ms) {
+    if (s.cap) return { ok: false, ms: 0 };
+    const t0 = Date.now(), x = addBuoy(s), r = solve(x, 60, 200, { safe: true, ms: ms || 50 });
+    return { ok: !!(r && r.path), ms: Date.now() - t0 };
   }
   function top(c) { return c.length ? c[c.length - 1] : null; }
   function runLen(c) {
@@ -95,11 +104,11 @@
   function canPlace(s, from, to) {
     if (from === to) return false;
     const a = s.cols[from], b = s.cols[to]; const t = top(a); if (!t || t.h) return false;
-    if (b.length >= s.H) return false;
+    if (b.length >= capOf(s, to)) return false;
     if (!b.length) return true;
     const u = top(b); return !u.h && u.f === t.f;
   }
-  function whyNot(s, from, to) { return s.cols[to].length >= s.H ? '이 줄은 꽉 찼어요' : '같은 그림 위나 빈 줄에만 놓을 수 있어요'; }
+  function whyNot(s, from, to) { return s.cols[to].length >= capOf(s, to) ? (capOf(s, to) === 1 ? '부표에는 한 장만 맡길 수 있어요' : '이 줄은 꽉 찼어요') : '같은 그림 위나 빈 줄에만 놓을 수 있어요'; }
 
   /* ---------- 단서 A: 지금 끝 그림과 같은 장수 (줄마다 하나) ---------- */
   function clueA(s, c) {
@@ -144,7 +153,7 @@
   function apply(s, m) {
     const ev = [];
     const a = s.cols[m.from], b = s.cols[m.to];
-    const cnt = Math.min(runLen(a), s.H - b.length);
+    const cnt = Math.min(runLen(a), capOf(s, m.to) - b.length);
     const moved = a.splice(a.length - cnt, cnt); b.push(...moved); s.moves++;
     ev.push({ k: 'move', from: m.from, to: m.to, ids: moved.map(t => t.id), step: 0 });
     const t = top(a);
@@ -172,7 +181,7 @@
       for (let j = 0; j < n; j++) {
         if (!canPlace(s, i, j)) continue;
         if (!s.cols[j].length && r === a.length && !opt.all) continue;
-        if (opt.safe) { const cnt = Math.min(r, s.H - s.cols[j].length); const nx = a[a.length - 1 - cnt]; if (nx && nx.h && !known(s, nx.id)) continue; }
+        if (opt.safe) { const cnt = Math.min(r, capOf(s, j) - s.cols[j].length); const nx = a[a.length - 1 - cnt]; if (nx && nx.h && !known(s, nx.id)) continue; }
         out.push({ k: 'm', from: i, to: j });
       }
     }
@@ -184,6 +193,21 @@
     return true;
   }
   function key(s) { let k = ''; for (const c of s.cols) { for (const t of c) k += (t.h ? '?' : '') + t.f + ','; k += '|'; } return k; }
+  /* 판 → 글(생성기) */
+  function toLevelCols(s) { return s.cols.map(c => c.map(t => (t.h ? '?' : '') + t.f + (t.h && t.s ? 's' : '') + (t.h && t.l ? 'l' : '')).join(' ')); }
+  /* 짙은 그을음 k 장 · 빛 한 줄기 n 줄(가린 장수가 많은 줄부터) — 판 만들기 뒤에 덧씌움 */
+  function addSoot(s, k, r) {
+    const hids = []; s.cols.forEach(c => c.forEach(t => { if (t.h && !t.l) hids.push(t); }));
+    shuffle(hids, r).slice(0, k).forEach(t => { t.s = 1; });
+    initKnowledge(Object.assign(s, { links: [] }));
+  }
+  function addLens(s, n) {
+    const cs = s.cols.map((c, i) => [c.filter(t => t.h && !t.s).length, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, n);
+    for (const [, i] of cs) for (const t of s.cols[i]) if (t.h) { t.l = 1; t.s = 0; }
+    initKnowledge(Object.assign(s, { links: [] }));
+    return cs.map(x => x[1]);
+  }
+  function progress(s) { return s.closed / s.total; }
   function evalState(s) {
     let v = s.closed * 200;
     for (const c of s.cols) {
@@ -197,10 +221,12 @@
   /* 해결기(빔). opt.safe = 모르는 '?' 를 열지 않는 길만(찍지 않고 풀리나) */
   function solve(s0, width, maxDepth, opt) {
     width = width || 300; maxDepth = maxDepth || 200; opt = opt || {};
+    const t0 = opt.ms ? Date.now() : 0;
     if (won(s0)) return { path: [] };
     const back = n => { const p = []; for (let x = n; x.m; x = x.up) p.push(x.m); return p.reverse(); };
     let beam = [{ s: s0, up: null, m: null }]; const seen = new Set([key(s0)]);
     for (let d = 0; d < maxDepth && beam.length; d++) {
+      if (t0 && Date.now() - t0 > opt.ms) return null;
       const next = [];
       for (const node of beam) {
         for (const m of moves(node.s, opt)) {
@@ -240,6 +266,6 @@
     return { win: won(s), moves: s.moves };
   }
   const flipsLeft = () => 0, canFlip = () => false;
-  const API = { fam, rng, deal, fromLevel, clone, top, runLen, won, canPlace, canFlip, flipsLeft, whyNot, apply, moves, isStuck, key, evalState, solve, view, playBot, perRow, rowOf, known, clueA, propagate, pop, only, bit };
+  const API = { addBuoy, capOf, solvableWithExtra, toLevelCols, addSoot, addLens, progress, fam, rng, deal, fromLevel, clone, top, runLen, won, canPlace, canFlip, flipsLeft, whyNot, apply, moves, isStuck, key, evalState, solve, view, playBot, perRow, rowOf, known, clueA, propagate, pop, only, bit };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.FS2 = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,310 @@
+{
+ "CS-00": [
+  {
+   "n": 1,
+   "layers": [
+    "sky",
+    "near"
+   ],
+   "full": "1_full.webp"
+  },
+  {
+   "n": 2,
+   "layers": [
+    "sky",
+    "near"
+   ],
+   "full": "2_full.webp"
+  },
+  {
+   "n": 3,
+   "layers": [
+    "sky",
+    "far",
+    "water",
+    "near"
+   ],
+   "full": "3_full.webp"
+  }
+ ],
+ "CS-01": [
+  {
+   "n": 1,
+   "layers": [
+    "sky",
+    "water",
+    "near"
+   ],
+   "full": "1_full.webp"
+  },
+  {
+   "n": 2,
+   "layers": [
+    "sky",
+    "water",
+    "near"
+   ],
+   "full": "2_full.webp"
+  }
+ ],
+ "CS-02": [
+  {
+   "n": 1,
+   "layers": [
+    "sky",
+    "far",
+    "water",
+    "near"
+   ],
+   "full": "1_full.webp"
+  },
+  {
+   "n": 2,
+   "layers": [
+    "sky",
+    "far",
+    "water",
+    "near"
+   ],
+   "full": "2_full.webp"
+  }
+ ],
+ "CS-03": [
+  {
+   "n": 1,
+   "layers": [
+    "sky",
+    "water",
+    "near"
+   ],
+   "full": "1_full.webp"
+  },
+  {
+   "n": 2,
+   "layers": [
+    "sky",
+    "water",
+    "near"
+   ],
+   "full": "2_full.webp"
+  }
+ ],
+ "CS-04": [
+  {
+   "n": 1,
+   "layers": [
+    "sky",
+    "near"
+   ],
+   "full": "1_full.webp"
+  },
+  {
+   "n": 2,
+   "layers": [
+    "sky",
+    "far",
+    "near"
+   ],
+   "full": "2_full.webp"
+  }
+ ],
+ "CS-05": [
+  {
+   "n": 1,
+   "layers": [
+    "sky",
+    "far",
+    "near"
+   ],
+   "full": "1_full.webp"
+  },
+  {
+   "n": 2,
+   "layers": [
+    "sky",
+    "near"
+   ],
+   "full": "2_full.webp"
+  }
+ ],
+ "CS-10": [
+  {
+   "n": 1,
+   "layers": [
+    "sky",
+    "far",
+    "water",
+    "near"
+   ],
+   "full": "1_full.webp"
+  },
+  {
+   "n": 2,
+   "layers": [
+    "sky",
+    "water",
+    "near"
+   ],
+   "full": "2_full.webp"
+  },
+  {
+   "n": 3,
+   "layers": [
+    "sky",
+    "water",
+    "near"
+   ],
+   "full": "3_full.webp"
+  },
+  {
+   "n": 4,
+   "layers": [
+    "sky",
+    "far",
+    "water",
+    "near"
+   ],
+   "full": "4_full.webp"
+  },
+  {
+   "n": 5,
+   "layers": [
+    "sky"
+   ],
+   "full": "5_full.webp"
+  }
+ ],
+ "bg": [
+  "isles",
+  "lake",
+  "green"
+ ],
+ "map": "chart.webp",
+ "cuts": {
+  "CS-00": {
+   "1": [
+    "sky",
+    "near",
+    "full"
+   ],
+   "2": [
+    "sky",
+    "near",
+    "full"
+   ],
+   "3": [
+    "sky",
+    "far",
+    "water",
+    "near",
+    "full"
+   ]
+  },
+  "CS-01": {
+   "1": [
+    "sky",
+    "water",
+    "near",
+    "full"
+   ],
+   "2": [
+    "sky",
+    "water",
+    "near",
+    "full"
+   ]
+  },
+  "CS-02": {
+   "1": [
+    "sky",
+    "far",
+    "water",
+    "near",
+    "full"
+   ],
+   "2": [
+    "sky",
+    "far",
+    "water",
+    "near",
+    "full"
+   ]
+  },
+  "CS-03": {
+   "1": [
+    "sky",
+    "water",
+    "near",
+    "full"
+   ],
+   "2": [
+    "sky",
+    "water",
+    "near",
+    "full"
+   ]
+  },
+  "CS-04": {
+   "1": [
+    "sky",
+    "near",
+    "full"
+   ],
+   "2": [
+    "sky",
+    "far",
+    "near",
+    "full"
+   ]
+  },
+  "CS-05": {
+   "1": [
+    "sky",
+    "far",
+    "near",
+    "full"
+   ],
+   "2": [
+    "sky",
+    "near",
+    "full"
+   ]
+  },
+  "CS-10": {
+   "1": [
+    "sky",
+    "far",
+    "water",
+    "near",
+    "full"
+   ],
+   "2": [
+    "sky",
+    "water",
+    "near",
+    "full"
+   ],
+   "3": [
+    "sky",
+    "water",
+    "near",
+    "full"
+   ],
+   "4": [
+    "sky",
+    "far",
+    "water",
+    "near",
+    "full"
+   ],
+   "5": [
+    "sky",
+    "full"
+   ]
+  }
+ },
+ "maps": [
+  "chart"
+ ],
+ "order": "layers 배열은 아래(sky) → 위(near) 순서. sky 는 불투명 바탕판, 나머지는 투명. 정지 상태에서 겹치면 full 과 같음"
+}
