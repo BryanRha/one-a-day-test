@@ -10,6 +10,7 @@
   --u-game: #2459D6; --u-fort: #C4302A; --u-nr: #6B3FD6; --u-gold: #8F6608; --u-gold-fill: #D9A21F; --u-gold-ink: #1F1500; --u-own: #1A73A8;
   --u-game-fill: #2A62E8; --u-fort-fill: #CC3329; --u-nr-fill: #7A4AEB;
   --u-tg: rgba(47,107,246,.14); --u-tf: rgba(217,58,48,.13); --u-tn: rgba(138,92,246,.14);
+  --u-ow: #0A7566; --u-ow-fill: #0B7A6B;   /* 오늘의 한 단어 (2026-11-30 · 테스트 서버) — 링 세 색(파랑 · 빨강 · 보라)과 겹치지 않는 청록 */
   --u-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(20,20,40,.06);
   --u-font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
   color-scheme: light;
@@ -21,6 +22,7 @@ html[data-theme="dark"] {
   --u-game: #6A9BFF; --u-fort: #FF6F63; --u-nr: #B49AFF; --u-gold: #E2B54A; --u-gold-fill: #E2B54A; --u-gold-ink: #1F1500; --u-own: #5EC3F0;
   --u-game-fill: #2F6BF6; --u-fort-fill: #D93A30; --u-nr-fill: #7A4AEB;
   --u-tg: rgba(76,134,255,.22); --u-tf: rgba(255,90,78,.2); --u-tn: rgba(166,133,255,.22);
+  --u-ow: #4FD1BE; --u-ow-fill: #0B7A6B;
   --u-shadow: none;
   color-scheme: dark;
 }
@@ -195,6 +197,33 @@ html[data-theme="dark"] .u-rings .u-rf { filter: drop-shadow(0 0 6px currentColo
 .u-ti .u-ico { width: 18px; height: 18px; stroke-width: 2.1; }
 .u-ti.g { background: var(--u-game-fill); } .u-ti.n { background: var(--u-nr-fill); } .u-ti.f { background: var(--u-fort-fill); }
 .u-cd { font-weight: 650; color: var(--u-label2); flex: none; }
+/* 오늘의 한 단어 (2026-11-30 대표 "운세 안에 넣으니까 묻혀" · 테스트 서버만 · hub.js owCard · app.js owBand): 링 아래 카드 한 장 + 게임 뒤 한 줄 띠 */
+.u-ow { margin: 12px 0 0; }
+.u-eb.w { color: var(--u-ow); }
+.u-btn.fill.w { background: var(--u-ow-fill); } .u-btn.tint.w { color: var(--u-ow); }
+.u-ck.w { background: var(--u-ow-fill); }
+.u-owp { width: 56px; height: 56px; border-radius: 14px; flex: none; display: grid; place-items: center; font-size: 30px; line-height: 1; color: var(--u-ow); background: var(--u-fill); background: color-mix(in srgb, var(--owc, #8FD3C6) 34%, var(--u-card)); }
+.u-owp .u-ico { width: 26px; height: 26px; stroke-width: 1.9; }
+.u-dpic > .u-owp { width: 52px; height: 52px; font-size: 28px; }
+.u-ow .u-lt b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+.u-ow .u-lt > span:not(.u-eb):not(.u-two) { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
+.u-owd { align-items: flex-start; } .u-owd .u-dpic { margin-top: 4px; }
+.u-owd .u-two { margin-top: 10px; }
+.u-owr { font-style: normal; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--u-gold-fill); color: var(--u-gold-ink); font-size: .625rem; font-weight: 800; vertical-align: 1px; }
+.owband { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(calc(100% - 24px), 496px); z-index: 40; display: flex; align-items: center; gap: 2px; padding: 6px 2px 6px 8px; border-radius: 18px; background: var(--u-elev); color: var(--u-label); box-shadow: 0 10px 30px rgba(0,0,0,.18), 0 0 0 .5px var(--u-sep); font-family: var(--u-font); animation: owb-in .32s cubic-bezier(.32,.72,0,1) both; }
+.owband.off { animation: owb-out .24s ease both; }
+@keyframes owb-in { from { transform: translate(-50%, 16px); opacity: 0; } }
+@keyframes owb-out { to { transform: translate(-50%, 16px); opacity: 0; } }
+html.still .owband { animation: none; }
+.owb-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.owb-go > i { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--u-ow-fill); color: #fff; flex: none; }
+.owb-go > i .u-ico { width: 20px; height: 20px; }
+.owb-go > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.owb-go b { font-size: .9375rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.owb-go small { font-size: .75rem; color: var(--u-label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.owb-go em { font-style: normal; flex: none; display: grid; place-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; background: var(--u-ow-fill); color: #fff; font-size: .8125rem; font-weight: 700; }
+.owb-x { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; background: none; color: var(--u-label2); cursor: pointer; }
+.owb-x .u-ico { width: 18px; height: 18px; }
 /* 설치 안내 띠 · 진열장 (시안 밖 — 기존 기능을 새 체계로) */
 .u-inst { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; }
 .u-inst .u-lt b { white-space: normal; }

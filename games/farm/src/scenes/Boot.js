@@ -1,8 +1,8 @@
 // 로딩: 건물 · 물건 · 땅 · 인물 · 소리
-import { W, H, TITLE } from '../config.js?v=0.99.134';
-import { SFX, BGM, audio } from '../audio.js?v=0.99.134';
-import { makeTextures } from '../ui.js?v=0.99.134';
-import { ITEMS, BUILDS, CROPS } from '../data.js?v=0.99.134';
+import { W, H, TITLE } from '../config.js?v=0.99.135';
+import { SFX, BGM, audio } from '../audio.js?v=0.99.135';
+import { makeTextures } from '../ui.js?v=0.99.135';
+import { ITEMS, BUILDS, CROPS } from '../data.js?v=0.99.135';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }

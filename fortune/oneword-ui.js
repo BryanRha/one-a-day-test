@@ -155,6 +155,21 @@ export function entry(c, f) {
     <div class="owgo btn">한 단어 받기 ${ic('arrow')}</div>${dl}</div>`;
 }
 
+/* ── 홈 첫 화면 카드 · 게임 뒤 띠 (2026-11-30 대표 "한단어를 운세안에 넣으니까 묻히는것 같아" → "테섭에서는 자유롭게 배치해봐" · team/dev/tasks/261130-oneword-place)
+   그리기는 hub.js · app.js 가 하고 여기선 '오늘 상태'만 줌 — 운세 탭 입구와 같은 기록(oad_oneword)을 보므로 어느 입구에서 받아도 셋이 함께 '받음'
+   입구 이름(기록 oneword_entry · oneword_done 의 from): 운세 탭 = fortune · 홈 카드 = home · 게임 뒤 띠 = game */
+export const FROM = { tab: 'fortune', home: 'home', game: 'game' };
+export function today(c) {
+  const day = dayOf(c), th = V.dayTheme(day), rec = todayRec(c), I = rec && info(rec);
+  return { day, th, T: V.THEMES[th], nature: th === 'nature', done: !!I, I: I || null, stat: I && !I.nature ? V.statLine({ ...rec, rare: I.rare, stat: rec.res.stat }) : '' };
+}
+/* 홈 카드의 '친구랑 비교': 겹 화면을 열지 않고 오늘 카드 링크를 바로 공유 */
+export async function shareToday(c, from = 'home') {
+  const rec = todayRec(c), I = rec && info(rec); if (!I) return;
+  const how = await c.shareLink(`오늘의 나는 ${I.name} · 너는 뭐야?`, `AI 가 본 오늘의 나 — ${I.name}. 같은 질문 5개로 우리 둘 비교해 보자 (30초) →`, shareUrl(rec.res, rec, c));
+  c.T.track('oneword_share', { how, th: rec.res.th, r: I.id, pair: 0, from });
+}
+
 /* ── 겹 화면 ── */
 function host() {
   let el = document.getElementById('ow');
@@ -200,6 +215,7 @@ export function discard() { parked = null; if (document.getElementById('ow')) { 
 /* how: 'tab' · 'land' · 'pair'(친구 비교 링크) · pair = { r, a, g, m, q } */
 export function open(c, how = 'tab', pair = null) {
   C = c; const day = dayOf(c), rec = todayRec(c);
+  if (FROM[how]) c.T.track('oneword_entry', { from: FROM[how], done: rec ? 1 : 0 });   /* 입구별 진입 (운영실 '한 단어 입구' 표) */
   if (rec) { S = { ...rec, scr: pair ? 'cmp' : 'result', pair }; if (rec.v1) dexAdd(rec.res, rec.day); draw(); return first(); }
   const age = myAge(c);
   S = { day, age: age || 'all', qa: pair && V.okAge(pair.q) ? pair.q : age || 'all', th: V.dayTheme(day), a: [], scr: age ? 'q1' : 'age', pair, how };
@@ -369,7 +385,7 @@ function afterReveal() {
   decide().then(res => {
     S.res = res; S.fresh = dexAdd(res, S.day);
     save({ v: 2, day: S.day, age: S.age, qa: S.qa, th: S.th, a: S.a, res, pair: S.pair || undefined });
-    C.T.track('oneword_done', { by: res.by, th: res.th, r: res.r || res.f, age: S.age, rare: res.rare ? 1 : 0, pair: S.pair ? 1 : 0 });
+    C.T.track('oneword_done', { by: res.by, th: res.th, r: res.r || res.f, age: S.age, rare: res.rare ? 1 : 0, pair: S.pair ? 1 : 0, from: FROM[S.how] || S.how || '' });
     if (res.rare) C.T.track('oneword_rare', { r: res.r, th: res.th });
     if (S.pair) C.T.track('oneword_pair', { what: 'done' });
     setTimeout(() => { if (!S || S.scr !== 'reveal') return; draw(); setTimeout(() => S && S.scr === 'reveal' && !S.flipped && !window.__owHold && flip(), 2200);   /* __owHold: 폰 시험이 뒤집기 전 화면을 찍을 때만 */ }, Math.max(0, 1200 - (Date.now() - t0)));
@@ -461,11 +477,11 @@ async function pairBlob() {
 }
 
 /* ── 공유 링크: 주제별 미리보기 페이지(s/w/t-<주제>.html · 자연은 s/w/<꽃>.html) + 비교에 필요한 것만 (결과 id · 날짜 · 질문 세트 나이대 · 답 번호 · 나이대 · 유형) ── */
-function shareUrl(res) {
-  const id = res.th === 'nature' ? res.f : res.r, q = new URLSearchParams({ r: id, d: S.day.replace(/-/g, ''), q: S.qa, a: S.a.join(''), g: S.age });
+function shareUrl(res, rec = S, c = C) {
+  const id = res.th === 'nature' ? res.f : res.r, q = new URLSearchParams({ r: id, d: rec.day.replace(/-/g, ''), q: rec.qa, a: (rec.a || []).join(''), g: rec.age });
   if (myType()) q.set('m', myType());
   if (res.th === 'nature') { q.set('c', res.c); q.set('w', res.w); }
-  return `${C.shareBase()}s/w/${res.th === 'nature' ? id : 't-' + res.th}.html?${q}`;
+  return `${c.shareBase()}s/w/${res.th === 'nature' ? id : 't-' + res.th}.html?${q}`;
 }
 /* 앱 주소(?from=oneword&r=…)에서 비교 정보 읽기 */
 export function parsePair(sp) {

@@ -1,13 +1,13 @@
 // 웹툰 결말: 컷이 차례로 내려오고 말풍선이 하나씩 · 마지막 컷 반전 → "다음 화에 계속"
-import { W, H } from '../config.js?v=0.99.134';
-import { T, C, btn } from '../ui.js?v=0.99.134';
-import { audio } from '../audio.js?v=0.99.134';
-import { goPrev } from '../nav.js?v=0.99.134';
-import { load, save } from '../save.js?v=0.99.134';
-import { EPISODES, hero, seasonOf, epNo } from '../episodes.js?v=0.99.134';
-import { waitLeft, fmtWait } from '../bm.js?v=0.99.134';
-import { nextOffer } from '../bmui.js?v=0.99.134';
-import { starOnce } from '../cafe/state.js?v=0.99.134';
+import { W, H } from '../config.js?v=0.99.135';
+import { T, C, btn } from '../ui.js?v=0.99.135';
+import { audio } from '../audio.js?v=0.99.135';
+import { goPrev } from '../nav.js?v=0.99.135';
+import { load, save } from '../save.js?v=0.99.135';
+import { EPISODES, hero, seasonOf, epNo } from '../episodes.js?v=0.99.135';
+import { waitLeft, fmtWait } from '../bm.js?v=0.99.135';
+import { nextOffer } from '../bmui.js?v=0.99.135';
+import { starOnce } from '../cafe/state.js?v=0.99.135';
 
 export class ToonScene extends Phaser.Scene {
   constructor() { super('Toon'); }

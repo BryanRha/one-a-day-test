@@ -1,13 +1,13 @@
 // 로딩: 원화(manifest) · 효과음 → 패 48장 합성 · 효과 텍스처 → 첫 화면
-import { W, H, C } from '../config.js?v=0.99.134';
-import { SFX } from '../audio.js?v=0.99.134';
-import { DECK } from '../meta.js?v=0.99.134';
-import { makeCardTextures, makeCardFx, backTex } from '../cards.js?v=0.99.134';
-import { makeFxTextures } from '../fx.js?v=0.99.134';
-import { txt } from '../ui.js?v=0.99.134';
-import { helloOnce, BACKS, track } from '../bmflow.js?v=0.99.134';
-import { load, save } from '../save.js?v=0.99.134';
-import { GODS } from '../core/gods.js?v=0.99.134';
+import { W, H, C } from '../config.js?v=0.99.135';
+import { SFX } from '../audio.js?v=0.99.135';
+import { DECK } from '../meta.js?v=0.99.135';
+import { makeCardTextures, makeCardFx, backTex } from '../cards.js?v=0.99.135';
+import { makeFxTextures } from '../fx.js?v=0.99.135';
+import { txt } from '../ui.js?v=0.99.135';
+import { helloOnce, BACKS, track } from '../bmflow.js?v=0.99.135';
+import { load, save } from '../save.js?v=0.99.135';
+import { GODS } from '../core/gods.js?v=0.99.135';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
