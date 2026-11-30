@@ -45,6 +45,10 @@ export const LINKS = {
   scheme: `onestore://common/oneplay/webgame/detail/${PID}?refType=2&callerType=8`,   /* 원스토어 중계 페이지(urlMapping)가 앱에 넘기는 값 그대로 — 값이 없으면 앱이 메인으로 감(11-29 대표 폰) */
   intent: (pkg, back) => `intent://common/oneplay/webgame/detail/${PID}?refType=2&callerType=8#Intent;scheme=onestore;${pkg ? `package=${pkg};` : ''}${back ? `S.browser_fallback_url=${encodeURIComponent(back)};` : ''}end`,
   short: `https://onesto.re/oneplay/${PID}`,
+  /* 11-30 시험: 삼성 인터넷 · 네이버는 짧은 주소를 앱 링크로 넘기지 않음(기록 삼성 10명 중 앱 열림 0) → 같은 https 짧은 주소를 원스토어 앱에 '지정'해서 넘김 · 크롬으로 열기 */
+  appLink: back => `intent://onesto.re/oneplay/${PID}#Intent;scheme=https;package=${PKG.skt};${back ? `S.browser_fallback_url=${encodeURIComponent(back)};` : ''}end`,
+  appLinkAny: `intent://onesto.re/oneplay/${PID}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`,
+  chrome: path => `intent://${location.host}${path}#Intent;scheme=https;package=com.android.chrome;end`,
   search: `https://onesto.re/oneplay/${PID}`,   /* 11-29 대표 폰: 검색 주소는 %20 을 그대로 검색해 결과 없음 → 설치한 뒤에는 짧은 주소가 상품 상세로 바로 감 */
 };
 
@@ -153,6 +157,9 @@ function debug() {
     ['b4', '④ intent:// (패키지 없이 · 값 붙임)', LINKS.intent('', back)],
     ['b6', '⑥ onestore:// (값 없이)', `onestore://common/oneplay/webgame/detail/${PID}`],
     ['b5', '⑤ 원스토어 검색 \'One A Day\'', LINKS.search],
+    ['b7', '⑦ 짧은 주소를 원스토어 앱으로 지정(intent https · 패키지)', LINKS.appLink(back)],
+    ['b8', '⑧ 짧은 주소를 앱 링크로(intent https · 패키지 없이)', LINKS.appLinkAny],
+    ['b9', '⑨ 이 페이지를 크롬으로 열기', LINKS.chrome('/store/?debug=1')],
   ];
   el.innerHTML = `<h2>원스토어 열기 시험</h2>
     <p>기기 ${OS} · 브라우저 ${BR}${env.inapp ? ' (앱 안 브라우저)' : ''}${FB ? ' · <b>앱이 없어 돌아왔어요(fb=1)</b>' : ''}<br>
