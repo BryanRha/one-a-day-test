@@ -3,16 +3,16 @@
 //   원칙 (마루미 0.3.1): 방 창 = 할 일 하나 큰 카드 + 더 보기 · 설명 한 줄 · 팝업은 한 번에 하나 · 날아가는 물건은 3초 안에 도착 · 광고 종이는 그 자리에 고정
 //   UI.prototype 에 섞어 씀 (ui.js 끝)
 import * as THREE from 'three';
-import { MENU, STAFF, STAFF_UP, STORES, STORE_TMP, OWNER, OWNER_JOBS, AD_DAY, AD_PLACES, GOLD, VIP, IDLE, CHAIN, THEME_SETS, APRONS, SEASON, TRUCK, BRAND, FURN, REGULARS, MACHINES } from './data.js?v=0.99.143';
-import { S, ST, save, today, now } from './state.js?v=0.99.143';
-import { fmt, storeMult, priceMult, vipOn, machineCount, cx, cz } from './game.js?v=0.99.143';
-import { BRANCHES, FLOORS, FDX, hms, instGold, floorOfX, FINISHED } from './layout.js?v=0.99.143';
-import { areaBox } from './world.js?v=0.99.143';
-import { bm } from './oad_bm.js?v=0.99.143';
-import { sfx } from './audio.js?v=0.99.143';
-import { ico, jobIcon } from './icons.js?v=0.99.143';
-import { pushBack, inOAD, track, toOAD } from './oad.js?v=0.99.143';
-import { pic } from './ui.js?v=0.99.143';
+import { MENU, STAFF, STAFF_UP, STORES, STORE_TMP, OWNER, OWNER_JOBS, AD_DAY, AD_PLACES, GOLD, VIP, IDLE, CHAIN, THEME_SETS, APRONS, SEASON, TRUCK, BRAND, FURN, REGULARS, MACHINES } from './data.js?v=0.99.144';
+import { S, ST, save, today, now } from './state.js?v=0.99.144';
+import { fmt, storeMult, priceMult, vipOn, machineCount, cx, cz } from './game.js?v=0.99.144';
+import { BRANCHES, FLOORS, FDX, hms, instGold, floorOfX, FINISHED } from './layout.js?v=0.99.144';
+import { areaBox } from './world.js?v=0.99.144';
+import { bm } from './oad_bm.js?v=0.99.144';
+import { sfx } from './audio.js?v=0.99.144';
+import { ico, jobIcon } from './icons.js?v=0.99.144';
+import { pushBack, inOAD, track, toOAD } from './oad.js?v=0.99.144';
+import { pic } from './ui.js?v=0.99.144';
 
 const $ = s => document.querySelector(s);
 const mmss = s => s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -41,14 +41,22 @@ export const UI2 = {
   // ── 매 프레임 (ui.frame 끝에서)
   frame2(g) { const o = g.owner; if (!o) return;
     /* 주문 / 사장님 일감: 사장님이 바에 있으면 주문 · 밖이면 일감 (사람이 고른 탭은 8초 유지) */
-    if (!this._dtUser || g.t - this._dtUser > 8) { const want = o.mode === 'bar' && !g.jobList().some(j => j.urgent) ? 'order' : 'job'; if (want !== this._dt) { this._dt = want; this.dockShow(); } }
+    if (!this._dtUser || g.t - this._dtUser > 8) { const want = !g.jobList().some(j => j.urgent) && (o.mode === 'bar' || (!o.steps.length && g.tickets.length)) ? 'order' : 'job';   /* 홀에 서 있기만 하고 주문이 있으면 주문 (12-01 자동 복귀 없앰 — 주문표를 누르면 바로 돌아감) */ if (want !== this._dt) { this._dt = want; this.dockShow(); } }
     if ((this._jT = (this._jT || 0) - 1 / 60) <= 0) { this._jT = 0.25; this.jobsUi(g); this.floorsUi(g); this.ocardUi(g); }
-    this.pathDots(g); this.adUi(); this.poemFlyUi(g); this.worldChips(g);
+    this.pathDots(g); this.adUi(); this.poemFlyUi(g); this.worldChips(g); this.ownerPin(g);
   },
-  /* 폰: 사장님이 화면 밖으로 나가면 따라감 — 화면 위 표시를 놓기 전에 (ui.frame 맨 앞) */
-  followOwner(g) { const o = g.owner; if (!o || g.deco || window.__bot && !window.__followTest) return;   /* 꾸미기 중엔 따라가지 않음 (벽 자리로 옮긴 화면이 사장님 쪽으로 끌려 돌아가던 것 · QA 1129-15) */ this.app.follow && (o.mode !== 'bar' || this.app._barLook) && floorOfX(o.pos.x) === g.view.f && this.app.follow(o.pos.x, o.pos.z, 1 / 60); },
-  /* 바 일을 시작하거나 바에 돌아왔을 때 한 번: 바가 화면 밖이면 부드럽게 데려옴 (매장이 넓어지면 폰 화면에 바와 새 구역이 함께 안 들어옴) · 사람이 화면을 끌면 그만 */
-  barLook() { this.app._barLook = true; },
+  /* 카메라 B안 (12-01 · main.js app.goSee): 계속 따라가지 않음 — 맞추는 중인 한 번만 진행 (화면 위 표시를 놓기 전에 · ui.frame 맨 앞) */
+  followOwner(g) { this.app.camStep && this.app.camStep(1 / 60); },
+  /* 사장님이 출발할 때 한 번: 목적지가 화면 밖이면 맞춤 (이용자가 화면을 끈 뒤 8초 · 꾸미기 · PC 는 안 함) · owner.js assign · goBar 가 부름 */
+  ownerGo(g, steps) { if (!this.app.goSee || window.__bot && !window.__followTest) return; const last = steps && steps[steps.length - 1]; if (!last) return; const o = g.owner;
+    const d = last.pts && last.pts.length ? last.pts[last.pts.length - 1] : last.cell ? [cx(last.cell[0]), cz(last.cell[1])] : null; if (!d || floorOfX(d[0]) !== (g.view.f || 0)) return;   /* 다른 층이면 계단을 오를 때 층이 바뀜 */
+    this.app.goSee(d[0], d[1], floorOfX(o.pos.x) === (g.view.f || 0) ? [o.pos.x, o.pos.z] : null); },
+  /* 화면 밖 사장님 핀: 사장님 쪽 화면 가장자리(위 단추 아래 · 아래 판 위)에 얼굴 + 방향 화살표 · 누르면 사장님에게 */
+  ownerPin(g) { let el = $('#opin'); const app = this.app; if (!el) { el = document.createElement('button'); el.id = 'opin'; el.className = 'opin'; el.setAttribute('aria-label', '사장님에게 가기'); el.innerHTML = `<span>${ico('boss')}</span><i></i>`; el.onclick = e => { e.stopPropagation(); sfx('tap', { vol: 0.35 }); app.goOwner && app.goOwner(); }; $('#hud').append(el); }
+    const o = g.owner, show = !!(o && app.inBand && !g.deco && !app.wide() && !app._ov && floorOfX(o.pos.x) === (g.view.f || 0) && !app.inBand(o.pos.x, o.pos.z, -12)); if (el._on !== show) { el._on = show; el.classList.toggle('on', show); } if (!show) return;
+    const B = app.band(), [sx, sy] = app.screenOf(o.pos.x, 100, o.pos.z), mx = (B.l + B.r) / 2, my = (B.t + B.b) / 2, dx = sx - mx, dy = sy - my, R = 30, k = window.__k || 1;
+    const f = Math.min(1, ((B.r - B.l) / 2 - R) / (Math.abs(dx) || 1e-6), ((B.b - B.t) / 2 - R) / (Math.abs(dy) || 1e-6));   /* 띠 가운데에서 사장님 쪽으로 뻗은 선이 띠 테두리와 만나는 곳 */
+    el.style.transform = `translate(${(mx + dx * f) / k}px,${(my + dy * f) / k}px) translate(-50%,-50%)`; el.lastChild.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`; },
   /* 세계 위 일감 말풍선 (시안 01): 지금 층의 일감 3개 · 사장님이 든 것 · 원두통 · 돌발 일 자리 — 누르면 그 일 */
   worldChips(g) { if (g.deco) return; const cam = this.app.cam, W = innerWidth, H = innerHeight, v = new THREE.Vector3(), at = (x, y, z) => { v.set(x, y, z).project(cam); return `translate(${(v.x + 1) / 2 * W}px,${(1 - v.y) / 2 * H}px)`; }, f = g.view.f || 0, o = g.owner;
     const list = g.jobList().filter(j => j.kind !== 'greet' && j.kind !== 'wake' && floorOfX(cx(j.cell[0])) === f).slice(0, 3);
@@ -76,7 +84,8 @@ export const UI2 = {
   setFloor(f, init) { const g = this.app.game; if (init && g.view.f === f) { this.app.floor && (g.view.set = false, this.app.floor(f)); return; } if (this.app.floor) this.app.floor(f); g.view.f = f; g.applySun(); this.floorsUi(g); this.progress(); },
   /* 동선 카드 (시안 01 왼쪽 위): 동선 이어가기 ×N · 딱 맞춤 안내 */
   ocardUi(g) { const o = g.owner, el = $('#ocard'), out = o.out; let html = '';
-    if (out && o.mode !== 'bar') { const left = out.deadline ? Math.ceil(out.deadline - g.t) : 0; html = `<b>동선 이어가기 <em>×${Math.max(1, Math.min(out.n, OWNER.chainMax))}</em></b><span>${left > 0 ? `잔이 나오기 전에 카운터로 돌아오면<br>「딱 맞춤」 팁 +15% · <em>${mmss(left)}</em>` : out.n ? '카운터로 돌아가면 한꺼번에 받아요' : '홀 일을 이어서 해 보세요'}</span>`; }
+    const left0 = out && out.deadline ? Math.ceil(out.deadline - g.t) : 0;   /* 12-01 자동 복귀가 없어져 사장님이 홀에 오래 서 있음 → 할 말이 없을 때(이은 일 0 · 딱 맞춤 시간 끝 · 서 있음)는 카드를 접음 */
+    if (out && o.mode !== 'bar' && (o.steps.length || out.n || left0 > 0)) { const left = left0; html = `<b>동선 이어가기 <em>×${Math.max(1, Math.min(out.n, OWNER.chainMax))}</em></b><span>${left > 0 ? `잔이 나오기 전에 카운터로 돌아오면<br>「딱 맞춤」 팁 +15% · <em>${mmss(left)}</em>` : out.n ? '카운터로 돌아가면 한꺼번에 받아요' : '홀 일을 이어서 해 보세요'}</span>`; }
     if (el._h !== html) { el.innerHTML = html; el._h = html; el.classList.toggle('on', !!html); }
     /* 카드 아래 로스터 · 오븐 · 동료 표시가 가려지던 것 (12-01 · tools/clip_check.mjs): 글자 있는 세계 위 표시와 겹치면 옅게 + 누름은 아래 표시로 */
     let thin = false; if (html) { const r = el.getBoundingClientRect(); for (const d of $('#tags').children) { if (d.style.display === 'none' || !/[가-힣]/.test(d.textContent)) continue; const q = d.getBoundingClientRect(); if (q.width && q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom) { thin = true; break; } } } el.classList.toggle('thin', thin); },

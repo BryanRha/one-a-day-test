@@ -1,14 +1,14 @@
 // 시작: 렌더러 · 쿼터뷰 카메라(끌어서 둘러보기 · 두 손가락/휠 확대) · 누르기 · 저장 · 루프
 import * as THREE from 'three';
-import { Game, STACK } from './game.js?v=0.99.143';
-import { UI } from './ui.js?v=0.99.143';
-import { S, ST, loadSave, save, addSkew, KEY, OLD_KEY } from './state.js?v=0.99.143';
-import { FDX } from './layout.js?v=0.99.143';
-import { COUPON } from './data.js?v=0.99.143';
-import { areaBox } from './world.js?v=0.99.143';
-import { music, setAudio, preloadSfx } from './audio.js?v=0.99.143';
-import { installBack, runBack, inOAD, track } from './oad.js?v=0.99.143';
-import { bm } from './oad_bm.js?v=0.99.143';
+import { Game, STACK } from './game.js?v=0.99.144';
+import { UI } from './ui.js?v=0.99.144';
+import { S, ST, loadSave, save, addSkew, KEY, OLD_KEY } from './state.js?v=0.99.144';
+import { FDX } from './layout.js?v=0.99.144';
+import { COUPON } from './data.js?v=0.99.144';
+import { areaBox } from './world.js?v=0.99.144';
+import { music, setAudio, preloadSfx } from './audio.js?v=0.99.144';
+import { installBack, runBack, inOAD, track } from './oad.js?v=0.99.144';
+import { bm } from './oad_bm.js?v=0.99.144';
 
 const app = {}; window.__app = app; window.__S = () => S;
 const canvas = document.getElementById('view');
@@ -50,18 +50,18 @@ canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointer
   dragStack = false; if (!app.game.deco && app.game.stack.length) { const p = app.game.pick(toRay(e.clientX, e.clientY)); dragStack = p && p.kind === 'stack'; }
   down.walk = !!(S.set.drag && !app.game.deco && !dragStack && !dragGhost); });   /* 설정 「끌어서 걷기」: 끄는 동안 사장님이 손가락 쪽으로 */   /* 작업대 탑 쟁반 끌기 */
 canvas.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; view.zoom = Math.max(0.6, Math.min(2.2, pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d)); view.pinched = true; fit(); return; }
+  if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; view.zoom = Math.max(0.6, Math.min(2.2, pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d)); view.pinched = true; userCam(); fit(); return; }
   if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 8) down.moved = true; if (!down.moved) return;
   if (dragGhost) { const p = floorAt(e.clientX, e.clientY); if (p) app.game.ghostMove(p.x, p.z); return; }
   if (dragStack) { toRay(e.clientX, e.clientY); if (ray.ray.intersectPlane(stackPlane, hitP)) app.game.stackG.position.set(Math.max(-60, Math.min(340, hitP.x - STACK.x)), 0, Math.max(-60, Math.min(80, hitP.z - STACK.z))); return; }
   if (down.walk) { const now2 = performance.now(); if (!down.wt || now2 - down.wt > 220) { down.wt = now2; const p = floorAt(e.clientX, e.clientY); if (p) app.game.walkTo(p.x, p.z); } return; }
   /* 화면을 끈 만큼 바닥이 따라오도록: 오른쪽 = (1,0,-1)/√2 · 화면 위쪽 바닥 방향 = (-1,0,-1)/√2 · 세로는 카메라 각도(sin≈0.614)만큼 늘어남 */
   const wpp = (cam.right - cam.left) / innerWidth, h = dx * wpp / 1.414, v = dy * wpp / 0.614 / 1.414;
-  const ox = (view.f || 0) * FDX; view.x = Math.max(ox - 1400, Math.min(ox + 2000, down.vx - h - v)); view.z = Math.max(-700, Math.min(2400, down.vz + h - v)); view.free = true; place(); });
+  const ox = (view.f || 0) * FDX; view.x = Math.max(ox - 1400, Math.min(ox + 2000, down.vx - h - v)); view.z = Math.max(-700, Math.min(2400, down.vz + h - v)); view.free = true; userCam(); place(); });
 const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!down) return; const d = down; down = null;
   if (dragStack) { dragStack = false; app.game.stackG.position.set(0, 0, 0); app.ui.tap({ kind: 'stack' }); return; }   /* 끌어도 눌러도 픽업대로 */ if (d.moved || performance.now() - d.t > 450) return; app.ui.tap(app.game.pick(toRay(e.clientX, e.clientY)), floorAt(e.clientX, e.clientY)); };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', e => { pts.delete(e.pointerId); down = null; pinch = null; });
-canvas.addEventListener('wheel', e => { view.zoom = Math.max(0.6, Math.min(2.2, view.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); view.pinched = true; fit(); e.preventDefault(); }, { passive: false });
+canvas.addEventListener('wheel', e => { view.zoom = Math.max(0.6, Math.min(2.2, view.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); view.pinched = true; userCam(); fit(); e.preventDefault(); }, { passive: false });
 /* 확장 지도 (시안 02): 층을 위로 쌓아 한눈에 · 이 동안 게임은 멈춤 · 끝나면 제자리로 */
 export const OVY = 820;   /* 층 쌓아 보기 높이 간격 */
 app.overview = (on, mg) => { const g = app.game; if (!!on === !!app._ov) return; app._ov = !!on; document.body.classList.toggle('ov', !!on);
@@ -80,13 +80,28 @@ app.floor = f => { if (view.f === f && view.set) return; view.f = f; view.set = 
 const dockTop = () => { const d = document.getElementById('dock'), r = d && d.getBoundingClientRect(); return r && r.height ? r.top : innerHeight - 190 * (window.__k || 1); };
 /* 구역이 새로 열리면 그 층을 다시 맞춤 (예전엔 다시 열기 전까지 옛 화면 그대로라 새 구역이 화면 밖 · 판 밑) */
 app.refit = () => { view.set = false; app.floor(view.f || 0); };
-/* 폰: 사장님이 화면 밖으로 나가면 살짝 따라감 */
-/* QA 1116-5 「테이블 위 아이콘이 심하게 흔들림」: 예전엔 사장님이 테두리를 넘은 프레임에만 조금씩 따라가서 화면이 몇 프레임마다 뚝뚝 끊겨 움직였고, 화면 위 표시(DOM)는 카메라보다 한 프레임 늦게 놓여 3D 와 어긋났음
-   → 한번 따라가기 시작하면 사장님이 화면 안쪽에 들어올 때까지 부드럽게 이어서 · 표시를 놓기 전에 카메라를 먼저 옮김 (ui.frame 맨 앞에서 부름 · tools/qa1116_check.mjs) */
-let fol = false;
-app.follow = (x, z, dt) => { if (app.wide() || down) { fol = false; app._barLook = false; return; } const v = new THREE.Vector3(x, 100, z).project(cam);
-  if (Math.abs(v.x) > 0.72 || v.y > 0.55 || v.y < -0.45) fol = true; else if (Math.abs(v.x) < 0.3 && v.y < 0.3 && v.y > -0.2) { fol = false; app._barLook = false; } if (!fol) return;
-  const k = Math.min(1, dt * 2.2), dx = (x - view.x) * k, dz = (z - view.z) * k; if (Math.abs(dx) + Math.abs(dz) < 0.05) { fol = false; return; } view.x += dx; view.z += dz; place(); };
+/* 카메라 B안 (대표 12-01 「b안」 · 이용자 의견 「카메라가 사장을 따라가면 불편해요」 · team/dev/tasks/261201-gamsung-review/intent.md)
+   예전: 사장님이 화면 테두리를 넘으면 매 프레임 따라감 → 이용자가 끈 화면을 0.1초 만에 되돌리고 1분에 10~16번 혼자 움직임 · 그 사이 세계 위 글자가 화면 끝에서 잘림 (tools/follow_check.mjs · busy_check.mjs · clip_check.mjs)
+   → ① 목적지가 화면 밖인 일만 출발 때 한 번 부드럽게 맞춤(app.goSee · ui2 ownerGo) ② 이용자가 끌거나 확대한 뒤 8초는 자동 이동 없음(app.handsOff) ③ 화면 밖 사장님은 가장자리 핀(ui2 ownerPin → app.goOwner) */
+const HANDS_OFF = 8000; app.userT = -1e9; let pan = null;
+app.handsOff = () => performance.now() - app.userT < HANDS_OFF;
+const userCam = () => { app.userT = performance.now(); pan = null; };
+/* 화면 안 띠: 위 작은 단추 아래 ~ 아래 주문 · 일감 판 위 (화면 px) */
+app.band = () => { const m = document.getElementById('minis'), r = m && m.getBoundingClientRect(), t = r && r.height ? r.bottom : 100 * (window.__k || 1); return { l: 10, r: innerWidth - 10, t: t + 6, b: dockTop() - 6 }; };
+app.screenOf = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+app.inBand = (x, z, m = 0) => { const [sx, sy] = app.screenOf(x, 100, z), B = app.band(); return sx > B.l + m && sx < B.r - m && sy > B.t + m && sy < B.b - m; };
+/* 그 세계 점이 띠 가운데에 오는 카메라 자리 (끌기와 같은 범위 안) */
+const viewAt = (x, z) => { const B = app.band(), up = (B.t + B.b) / 2 - innerHeight / 2, v = -up * (cam.right - cam.left) / innerWidth / 0.614 / 1.414, ox = (view.f || 0) * FDX; return { x: Math.max(ox - 1400, Math.min(ox + 2000, x + v)), z: Math.max(-700, Math.min(2400, z + v)) }; };
+/* 출발 때 한 번: 목적지가 띠 밖이면 맞춤 · 사장님과 둘 다 들어오면 둘 사이 가운데 · 아니면 목적지 */
+app.goSee = (x, z, also) => { if (app.wide() || app._ov || app.handsOff() || down || pinch || app.game.deco) return false; if (app.inBand(x, z, 30)) return false;
+  let t = viewAt(x, z); if (also) { const mid = viewAt((x + also[0]) / 2, (z + also[1]) / 2), s0 = { x: view.x, z: view.z }; view.x = mid.x; view.z = mid.z; place(); const both = app.inBand(x, z, 30) && app.inBand(also[0], also[1], 30); view.x = s0.x; view.z = s0.z; place(); if (both) t = mid; }
+  panTo(t); return true; };
+/* 실제 시간 기준 0.4~0.7초 부드럽게 (게임 배속과 무관 · 한 프레임에 크게 튀지 않게 smoothstep) */
+const panTo = t => { const d = Math.hypot(t.x - view.x, t.z - view.z); pan = { x0: view.x, z0: view.z, x: t.x, z: t.z, t0: performance.now(), dur: Math.max(400, Math.min(700, 350 + d / 4)) }; };
+app.goOwner = () => { const o = app.game.owner; if (!o || app.wide()) return; app.userT = -1e9; panTo(viewAt(o.pos.x, o.pos.z)); };   /* 핀을 누름 = 이용자가 부른 것 (8초 기다리지 않음) */
+/* 매 프레임 (ui.frame 맨 앞 · 화면 위 표시를 놓기 전에): 맞추는 중이면 진행 · 화면을 만지면 바로 멈춤 */
+app.camStep = () => { if (!pan) return; if (down || pinch || app.wide() || app._ov) { pan = null; return; } const u = Math.min(1, (performance.now() - pan.t0) / pan.dur), e = u * u * (3 - 2 * u);
+  view.x = pan.x0 + (pan.x - pan.x0) * e; view.z = pan.z0 + (pan.z - pan.z0) * e; view.free = true; if (u >= 1) pan = null; place(); };
 
 installBack({ back: () => { if (document.querySelector('#modal').firstChild) { app.ui.close(); return true; } if (app.game.deco) { app.ui.decoExit(); return true; } if ((view.f || 0) !== 0) { app.ui.setFloor(0); return true; } return false; } });   /* 위층을 보고 있으면 뒤로 = 1층 */
 if (!(inOAD && 'CloseWatcher' in window)) addEventListener('keydown', e => { if (e.key === 'Escape') { try { runBack(); } catch { /* */ } } });   /* PC: Esc = 뒤로 (원어데이 안에서 CloseWatcher 가 Esc 를 받으면 그쪽이 처리) */
@@ -101,7 +116,7 @@ setTimeout(() => { if (!window.__bot) app.ui.welcome(away0); }, 900);
 const errSeen = new Set(); window.__errs = [];
 const report = e => { const k = String(e && e.stack || e).split('\n').slice(0, 2).join(' '); if (errSeen.has(k)) return; errSeen.add(k); window.__errs.push(k); console.error('[game]', e); try { if (parent !== window) parent.postMessage({ type: 'oad:error', msg: String(e && e.message || e).slice(0, 200) }, '*'); } catch { /* 단독 실행 */ } };
 addEventListener('error', e => report(e.error || e.message)); addEventListener('unhandledrejection', e => report(e.reason));
-const q = new URLSearchParams(location.search), SPEED = +(q.get('speed') || 1); if (q.get('bot')) import('./bot.js?v=0.99.143').then(m => m.startBot(app));
+const q = new URLSearchParams(location.search), SPEED = +(q.get('speed') || 1); if (q.get('bot')) import('./bot.js?v=0.99.144').then(m => m.startBot(app));
 if (q.get('fresh')) { window.__noSave = true; localStorage.removeItem(KEY); localStorage.removeItem(OLD_KEY);   /* 떠날 때 저장이 지운 것을 되살리지 않게 */ q.delete('fresh'); location.replace(location.pathname + '?' + q.toString()); }
 let last = performance.now();
 const loop = now => { requestAnimationFrame(loop); const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;

@@ -4,13 +4,13 @@
 //   일 10가지(data.js OWNER_JOBS) · 돌발 일 8가지(EVENTS) · 동료(은재 · 보람 · 태민 · 무진 · 도윤)는 같은 일을 대신 함 · 동료는 가끔 쉬고 사장님이 깨우면 응원 +30%
 //   Game.prototype 에 섞어 씀 (game.js 끝)
 import * as THREE from 'three';
-import { MENU, OWNER, OWNER_JOBS, EVENTS, EVENT_GAP, STAFF, BEAN_MAX, BRAND, APRONS, STORES, FURN } from './data.js?v=0.99.143';
-import { S, ST, save, today, now } from './state.js?v=0.99.143';
-import { person, tray, box, cyl, sph, FURN_MODEL } from './models.js?v=0.99.143';
-import { sfx } from './audio.js?v=0.99.143';
-import { FDX, floorOfX, SPOT, gi } from './layout.js?v=0.99.143';
-import { ownerAdd, track } from './oad.js?v=0.99.143';
-import { cx, cz, ci, cj, BAR_PICK, BAR_EXIT, LANE, LANE_X, BIN, DOOR, K, storeMult, fmt, isJeong } from './game.js?v=0.99.143';
+import { MENU, OWNER, OWNER_JOBS, EVENTS, EVENT_GAP, STAFF, BEAN_MAX, BRAND, APRONS, STORES, FURN } from './data.js?v=0.99.144';
+import { S, ST, save, today, now } from './state.js?v=0.99.144';
+import { person, tray, box, cyl, sph, FURN_MODEL } from './models.js?v=0.99.144';
+import { sfx } from './audio.js?v=0.99.144';
+import { FDX, floorOfX, SPOT, gi } from './layout.js?v=0.99.144';
+import { ownerAdd, track } from './oad.js?v=0.99.144';
+import { cx, cz, ci, cj, BAR_PICK, BAR_EXIT, LANE, LANE_X, BIN, DOOR, K, storeMult, fmt, isJeong } from './game.js?v=0.99.144';
 
 const V = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a);
 const BAR_DOOR = { x: 640, z: -543 };   /* 바 안 오른쪽 끝 (나가는 곳 · game.js LANE) */
@@ -37,14 +37,14 @@ export const OwnerMixin = {
       for (const c of near) { if (floorOfX(cx(c[0])) !== floorOfX(cx(from[0]))) continue; p = this.path(c, cell); if (p) break; } }
     if (!p) return null; for (const [i, j] of p) pts.push([cx(i), cz(j)]); return pts; },
   /* 일 맡기기: steps = [{ cell, act, name }] · 사람이 탭한 일은 지금 하던 것을 바꿈(들고 있는 것은 그대로) */
-  assign(steps, job) { const o = this.owner; if (!steps.length) return false; if (o.job && o.job !== job && o.job.cancel) o.job.cancel(); o.wakeW = null; o.steps = steps; o.job = job || null; o.route = null; o.idleT = 0; if (o.mode === 'bar') this.leaveBar(); return true; },
+  assign(steps, job) { const o = this.owner; if (!steps.length) return false; if (o.job && o.job !== job && o.job.cancel) o.job.cancel(); o.wakeW = null; o.steps = steps; o.job = job || null; o.route = null; o.idleT = 0; if (o.mode === 'bar') this.leaveBar(); this.ui.ownerGo && this.ui.ownerGo(this, steps); return true; },
   leaveBar() { const o = this.owner; o.mode = 'walk'; let dl = 0, val = 0; for (const m of this.machines) { const p = this.progress(m); if (p && p.u < 1 && !m.bak) { const left = p.left; if (!dl || left < dl) { dl = left; val = MENU[p.s.menu].price * p.s.n; } } }
     o.out = { n: 0, pot: 0, t0: this.t, deadline: dl ? this.t + dl : 0, val }; },
-  goBar(then) { const o = this.owner; if (o.mode === 'bar') { then && then(); return; } if (o.job?.cancel) o.job.cancel(); const pts = this.routePts(BAR_EXIT) || []; pts.push([BAR_DOOR.x, BAR_DOOR.z]); o.steps = [{ pts, bar: true, then }]; o.job = null; o.route = null; },
+  goBar(then) { const o = this.owner; if (o.mode === 'bar') { then && then(); return; } if (o.job?.cancel) o.job.cancel(); const pts = this.routePts(BAR_EXIT) || []; pts.push([BAR_DOOR.x, BAR_DOOR.z]); o.steps = [{ pts, bar: true, then }]; o.job = null; o.route = null; this.ui.ownerGo && this.ui.ownerGo(this, o.steps); },
   /* 바 일(주문표 · 머신 · 쟁반)은 바에서만: 밖에 있으면 먼저 돌아와서 */
-  atBarThen(fn) { this.ui.barLook && this.ui.barLook(); if (this.atBar()) return fn(); this.goBar(fn); return null; },
+  atBarThen(fn) { if (this.atBar()) return fn(); this.goBar(fn); return null; },
   /* 바에 돌아옴: 동선 보너스 · 딱 맞춤 */
-  backAtBar() { const o = this.owner, out = o.out; o.mode = 'bar'; this.ui.barLook && this.ui.barLook(); o.tx = BAR_DOOR.x - 40; o.out = null; if (!out) return; const n = out.n;
+  backAtBar() { const o = this.owner, out = o.out; o.mode = 'bar'; o.tx = BAR_DOOR.x - 40; o.out = null; if (!out) return; const n = out.n;
     if (n > 0) { const mult = Math.min(n, OWNER.chainMax), chain = out.pot * mult, fit = out.deadline && this.t <= out.deadline + OWNER.grace, fitV = fit ? out.val * storeMult() * OWNER.fit * (1 + this.bossK('tip')) : 0, v = this.earn(chain + fitV);
       if (v > 0) { this.ui.float(`${fit ? '딱 맞춤! ' : ''}${n > 1 ? `동선 ×${mult} ` : ''}+${fmt(v)}`, new V(o.pos.x, 260, o.pos.z), 'pay'); sfx('reward', { vol: 0.45 }); }
       this.ui.praiseOwner && this.ui.praiseOwner(fit, mult, v); ownerAdd(null, !!fit); S.ostat.out = (S.ostat.out || 0) + 1; if (fit) S.ostat.fit = (S.ostat.fit || 0) + 1; (window.__ownStat ||= { out: 0, fit: 0, jobs: 0 }).out++; if (fit) window.__ownStat.fit++; }
@@ -59,7 +59,7 @@ export const OwnerMixin = {
     /* 바 안에서 쉬는 동료(하린 · 로스터 앞 무진) 깨우기: 바 밖으로 돌아 나가지 않고 그 옆으로 걸어가서 (QA 1116-2) */
     if (o.mode === 'bar' && !o.steps.length && o.wakeW) { const w = o.wakeW; if (!(w.rest > 0)) o.wakeW = null; else { o.tx = Math.max(LANE_X[0], Math.min(BAR_DOOR.x - 40, w.pos.x + (o.pos.x >= w.pos.x ? 70 : -70))); if (Math.abs(o.tx - o.pos.x) <= 4 && Math.abs(o.pos.z - LANE) <= 4) { o.wakeW = null; o.P.g.rotation.y = Math.atan2(w.pos.x - o.pos.x, w.pos.z - o.pos.z); this.wake(w); o.P.anim(dt, false); return; } } }
     if (o.mode === 'bar' && !o.steps.length) { const d = o.tx - o.pos.x; if (Math.abs(o.pos.z - LANE) > 4) { this.stepTo(o, o.pos.x, LANE, dt, 300); return; } if (Math.abs(d) > 4) { o.pos.x += Math.sign(d) * Math.min(Math.abs(d), 260 * dt); o.P.g.rotation.y = d > 0 ? Math.PI / 2 : -Math.PI / 2; o.P.anim(dt, true); } else { o.P.g.rotation.y = 0; o.P.anim(dt, false); } return; }
-    const st = o.steps[0]; if (!st) { o.P.anim(dt, false); o.idleT += dt; this.roomCheck(); if (o.idleT > 5 && !this._room && !this.deco && !o.hold) this.goBar(); return; }
+    const st = o.steps[0]; if (!st) { o.P.anim(dt, false); o.idleT += dt; this.roomCheck(); return; }   /* 12-01 카메라 B안: 일을 마치고 5초 뒤 저절로 바로 돌아가던 것 없앰(카메라가 혼자 움직이던 원인) — 바 일을 누르면 그때 돌아감 */
     if (!o.route) { o.route = st.pts ? st.pts.slice() : this.routePts(st.cell); if (!o.route) { o.steps.shift(); if (o.job?.cancel) o.job.cancel(); if (!o.steps.length) o.job = null; return; } if (o.mode === 'bar') this.leaveBar(); o.dwell = 0; }
     if (o.route.length) { const [tx, tz] = o.route[0]; if (Math.abs(tx - o.pos.x) > FDX / 2) { o.pos.set(tx, 0, tz); o.route.shift(); this.onFloor(o); return; }
       if (this.stepTo(o, tx, tz, dt, this.ownerSp())) o.route.shift(); this.greetNear(); return; }

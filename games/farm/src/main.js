@@ -1,13 +1,13 @@
-import { W, BASE_H, setH, VERSION } from './config.js?v=0.99.143';
-import { audio } from './audio.js?v=0.99.143';
-import { BootScene } from './scenes/Boot.js?v=0.99.143';
-import { TownScene } from './scenes/Town.js?v=0.99.143';
-import { HudScene } from './scenes/Hud.js?v=0.99.143';
-import { MineScene, MiniScene, PeopleScene, EventsScene, IslandScene, CoopScene } from './scenes/Extra.js?v=0.99.143';
-import { installBack } from './oad.js?v=0.99.143';
-import { installNav } from './nav.js?v=0.99.143';
-import { initBM } from './store.js?v=0.99.143';
-import { bm } from './oad_bm.js?v=0.99.143';
+import { W, BASE_H, setH, VERSION } from './config.js?v=0.99.144';
+import { audio } from './audio.js?v=0.99.144';
+import { BootScene } from './scenes/Boot.js?v=0.99.144';
+import { TownScene } from './scenes/Town.js?v=0.99.144';
+import { HudScene } from './scenes/Hud.js?v=0.99.144';
+import { MineScene, MiniScene, PeopleScene, EventsScene, IslandScene, CoopScene } from './scenes/Extra.js?v=0.99.144';
+import { installBack } from './oad.js?v=0.99.144';
+import { installNav } from './nav.js?v=0.99.144';
+import { initBM } from './store.js?v=0.99.144';
+import { bm } from './oad_bm.js?v=0.99.144';
 
 // 오류 알림: 같은 오류는 한 번만 · 최근 5개는 저장 (thefarm_err)
 const seen = new Set();

@@ -3,7 +3,7 @@
 //   지금: 매장과 같은 코드 3D 툰 모델(화분 · 쟁반 · 행주 · 원두 로스터 · 우산꽂이 · 강아지 물그릇 …)을 작은 그림으로 한 번 그려서 씀 → 그림 = 실제 대상
 //   처음 부를 때 한 번에 그림(작은 렌더러를 잠깐 만들고 버림 · ui.js furnThumbs 와 같은 방식) · 못 그리면 빈 동그라미(글자 없음)
 import * as THREE from 'three';
-import { box, cyl, sph, person, cup, tray, spill, letter, coinPile, FURN_MODEL, STATION, C } from './models.js?v=0.99.143';
+import { box, cyl, sph, person, cup, tray, spill, letter, coinPile, FURN_MODEL, STATION, C } from './models.js?v=0.99.144';
 
 const ICON = new Map();
 const R2 = (o, x = 0, y = 0, z = 0) => { o.rotation.set(x, y, z); return o; };
@@ -19,6 +19,7 @@ const MAKE = {
   takeout: g => { box(40, 50, 26, 0xC8A27A, -14, 0, 0, g); box(40, 6, 26, 0xA67A50, -14, 50, 0, g); box(24, 4, 2, C.red, -14, 30, 14, g); const c = cup('coldbrew'); c.position.set(22, 0, 10); c.scale.setScalar(1.2); g.add(c); },   /* 포장 = 종이 봉투 + 테이크아웃 잔 */
   wake: g => { const P = person({ body: 0xC9B79C, apron: 0x55684A, hair: 0x1E1A16, pants: 0x3B2A20 }); P.sit = true; P.anim(0, false); P.g.rotation.y = 0.5; P.body.rotation.x = 0.35; g.add(P.g); box(60, 40, 40, C.wood, 0, 0, -6, g); g.userData.zoom = 1.7; g.userData.up = 0.12; },   /* 동료 깨우기 = 꾸벅 조는 동료 */
   story: g => { const l = letter(); l.scale.setScalar(2.4); R2(l, 0.5, 0.2, 0); g.add(l); g.userData.zoom = 1.4; },   /* 단골 사연 = 손편지 */
+  boss: g => { const P = person({ body: 0xE9E2D6, apron: 0xA92E2B, hair: 0x3A2A1E, pants: 0x3B2A20, bun: true, scarf: 0xE8C46A }); P.g.rotation.y = 0.35; g.add(P.g); g.userData.zoom = 2.6; g.userData.up = 0.36; },   /* 화면 밖 사장님 핀 (12-01 카메라 B안) */
   bar: g => { const c = cup('latte'); c.scale.setScalar(2); g.add(c); },   /* 카운터로 돌아가기 = 라떼 한 잔 */
   cup: g => { const c = cup('americano'); c.scale.setScalar(2); g.add(c); },   /* 머신이 쉼 = 빈 머신 앞 잔 */
   cake: g => { const c = cup('croffle'); c.scale.setScalar(2); g.add(c); },   /* 오븐이 쉼 = 크로플 접시 */

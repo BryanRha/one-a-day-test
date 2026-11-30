@@ -97,7 +97,7 @@ body.decoing .bottom, body.decoing .side, body.decoing .cp, body.decoing .brand 
 
 .float.say { color: var(--ink); font-size: 12px; background: var(--card); border-radius: 10px; padding: 3px 9px; text-shadow: none; box-shadow: 0 2px 6px #0002; }
 
-.chip.tap { pointer-events: auto; cursor: pointer; } .chip.tap:active { scale: 0.94; }
+.chip.tap { pointer-events: auto; cursor: pointer; } .chip.tap:active { filter: brightness(.88); }   /* 12-01: scale 이면 translate 로 놓인 표시가 자리째 원점 쪽으로 움직여 손을 뗄 때 다른 곳이 눌림(머리 위 표시 누르기가 안 먹던 것) */
 #tags { pointer-events: none; } #tags .chip.tap { pointer-events: auto; }
 
 /* 주문 레일 */
@@ -344,3 +344,9 @@ body.wide .dock .rail { flex-wrap: nowrap; max-width: none; overflow-x: auto; ov
 body.wide .hint { width: auto; text-align: left; }
 .ocard { transition: opacity .2s; } .ocard.thin { opacity: .28; pointer-events: none !important; }
 .fb .rt { font-size: 13px; letter-spacing: -0.5px; white-space: nowrap; }
+
+/* 12-01 카메라 B안: 화면 밖 사장님 핀 (ui2 ownerPin) — 가장자리에 얼굴 + 사장님 쪽 화살표 · 누르면 사장님에게 */
+.opin { position: absolute; left: 0; top: 0; width: 48px; height: 48px; padding: 0; border-radius: 50%; background: var(--card); border: 2.5px solid var(--red); box-shadow: 0 3px 10px #0003; display: none; pointer-events: auto; cursor: pointer; z-index: 6; }
+.opin.on { display: block; } .opin:active { filter: brightness(.9); }   /* scale 은 쓰지 않음: translate 로 놓인 요소에 scale 을 주면 자리째 원점 쪽으로 움직여 손을 뗄 때 다른 곳이 눌림 */ body.decoing .opin { display: none; }
+.opin span { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; } .opin span img.gi { width: 100%; height: 100%; } .opin span b.gi.none { background: var(--red); }
+.opin i { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; } .opin i::after { content: ''; position: absolute; left: 26px; top: -7px; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 10px solid var(--red); }
