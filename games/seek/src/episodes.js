@@ -1,6 +1,7 @@
 // 「그 남자의 비밀」 시즌 1 — 화마다: 이야기 → 숨은 물건 맵 → 증거 대조 → 웹툰 결말
 import { MORE } from './episodes_s1.js?v=0.99.148';
 import { S2 } from './episodes_s2.js?v=0.99.148';
+import { S3 } from './episodes_s3.js?v=0.99.148';
 export const SERIES = { title: "그 남자의 비밀", en: "HIS SECRET", season: 1, total: 10 };
 export const EPISODES = [
  {
@@ -356,9 +357,18 @@ export const EPISODES = [
   }
  }
 ];
-EPISODES.push(...MORE, ...S2);
-// 시즌 정보 (서재 탭 · 완결 문구)
-export const SEASONS = [{ n: 1, title: '그 남자의 비밀', en: 'HIS SECRET', tag: '3주년 전날, 그가 거짓말을 시작했다', cover: 't1_2' }, { n: 2, title: '그 여자의 비밀', en: 'HER SECRET', tag: '12년 전 사라진 아버지, 그리고 한 통의 메시지', cover: 't11_2' }];
+/* 시즌 3 공개 여부 (2026-12-01 대표 「시즌 3를 미리 제작좀 해놔」 — 공개는 대표가 정함)
+   실서버(빌드가 심는 window.OAD_ENV 'prod' · 또는 oneaday.kr 계열 주소 중 test. 이 아닌 곳)에서는 닫힘 → 서재 시즌 3 탭은 '곧 공개' 카드만
+   테스트 서버(OAD_ENV 'test') · 개발(OAD_ENV 'dev' · 로컬) 에서만 열림 · 공개할 때는 이 한 줄만 바꾸면 됨 */
+export const S3_OPEN = (() => { try { if (window.OAD_ENV === 'prod') return false; const h = location.hostname || ''; if (/(^|\.)oneaday\.kr$/i.test(h) && !/^test\./i.test(h)) return false; return true; } catch { return false; } })();
+EPISODES.push(...MORE, ...S2, ...(S3_OPEN ? S3 : []));
+// 시즌 정보 (서재 탭 · 완결 문구) · pal: 시즌 색 (없으면 시즌 1·2 로즈 톤)
+//   시즌 3 「그녀의 특종」 = 잉크 차콜 · 신문지 아이보리 · 암실 앰버 + 교정용 빨간 색연필 한 줄
+export const SEASONS = [{ n: 1, title: '그 남자의 비밀', en: 'HIS SECRET', tag: '3주년 전날, 그가 거짓말을 시작했다', cover: 't1_2' }, { n: 2, title: '그 여자의 비밀', en: 'HER SECRET', tag: '12년 전 사라진 아버지, 그리고 한 통의 메시지', cover: 't11_2' },
+  { n: 3, title: '그녀의 특종', en: 'HER SCOOP', tag: '특종 기자가 기사의 주인공이 됐다', cover: 't21_2', open: S3_OPEN, soon: '하나에게 온 검은 봉투. 7년 전 첫 특종의 진실이 곧 시작돼요.',
+    pal: { bg: 0x1E1C1A, card: 0x2E2A25, cardOff: 0x26231F, line: 0xE0A042, lineOff: 0x4A4238, tab: 0xC8312B, tabOff: 0x2E2A25, sub: '#E8C98A', accent: '#E0A042', tag: 0xB8862E } }];
+export const PAL0 = { bg: 0x2E1A2A, card: 0x4A2A44, cardOff: 0x3A2236, line: 0xE86A8E, lineOff: 0x5A3A52, tab: 0xE8628A, tabOff: 0x3A2236, sub: '#FFB6CB', accent: '#FFB6CB', tag: 0xE8628A };
+export const palOf = n => (SEASONS[n - 1] && SEASONS[n - 1].pal) || PAL0;
 export const seasonOf = ep => ep.season || 1;
 export const epNo = ep => ep.sn || ep.no;
 export const hero = ep => ep.hero || { n: '서윤', face: 'c_seoyun_doubt' };

@@ -28,7 +28,7 @@ export function panel(sc, x, y, w, h, o = {}) {
   return sc.add.image(x, y, key);
 }
 // 버튼
-const STY = { rose: ['#FF9DB6', '#E8628A', '#9A2E52', '#FFFFFF'], gold: ['#FFD98A', '#F0A84A', '#A8641A', '#4A2808'], brown: ['#8A5A78', '#5E3456', '#2E1A2A', '#FFF2F6'], cream: ['#FFFFFF', '#F6DDE6', '#C99AAE', '#5A2E44'], green: ['#9CD382', '#5E9E48', '#2E5E22', '#FFFFFF'] };
+const STY = { rose: ['#FF9DB6', '#E8628A', '#9A2E52', '#FFFFFF'], gold: ['#FFD98A', '#F0A84A', '#A8641A', '#4A2808'], brown: ['#8A5A78', '#5E3456', '#2E1A2A', '#FFF2F6'], cream: ['#FFFFFF', '#F6DDE6', '#C99AAE', '#5A2E44'], green: ['#9CD382', '#5E9E48', '#2E5E22', '#FFFFFF'], news: ['#FBF6EA', '#EFE4CC', '#8A7A5E', '#1E1C1A'] };   /* news: 시즌 3 신문지 아이보리 (마감 1면 제목 고르기) */
 export function btn(sc, x, y, w, h, label, onClick, o = {}) {
   const s = STY[o.style || 'rose'], key = `bt_${w}_${h}_${o.style || 'rose'}`;
   tex(sc, key, w + 30, h + 34, g => {

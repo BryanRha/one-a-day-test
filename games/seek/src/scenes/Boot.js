@@ -2,12 +2,17 @@
 import { W, H, TITLE } from '../config.js?v=0.99.148';
 import { SFX, audio } from '../audio.js?v=0.99.148';
 import { makeTextures } from '../ui.js?v=0.99.148';
-import { EPISODES } from '../episodes.js?v=0.99.148';
+import { EPISODES, S3_OPEN } from '../episodes.js?v=0.99.148';
+import { SPECIAL } from '../special.js?v=0.99.148';
 import { bm } from '../oad_bm.js?v=0.99.148';
 // 처음엔 공통(인물 · 단서 · 서재 썸네일)만 · 화별 그림(맵 · 증거 · 웹툰)은 그 화를 열 때 loadEp 로
 const WEBP = ['bg_flower', 'bg_office', 't1_2', 'c_seoyun_smile', 'c_seoyun_doubt', 'c_seoyun_shock', 'c_dohyun_smile', 'c_dohyun_nervous', 'c_dohyun_serious', 'c_jia', 'c_jia_smile', 'c_jia_sad', 'c_mother', 'c_hana', 'c_taejun', 'c_jia_doubt', 'c_jia_shock', 'c_jia_firm', 'c_seojin_smile', 'c_seojin_serious', 'c_father', 'c_oh', 'c_oh_angry', 'c_oh_shock', 't11_2'];
+// 시즌 3 (열린 곳에서만 · 실서버는 안 불러옴): 편집국 배경 · 서재 표지 · 새 인물 표정
+if (S3_OPEN) WEBP.push('bg_news', 't21_2', 'c_hana_smile', 'c_hana_doubt', 'c_hana_shock', 'c_hana_firm', 'c_hana_sad', 'c_jaeha_cold', 'c_jaeha_serious', 'c_jaeha_smile', 'c_moon', 'c_moon_cold', 'c_moon_shock', 'c_daon', 'c_daon_sad');
 for (const e of EPISODES) { WEBP.push(e.toon[2].img); for (const it of e.hunt.items) if (it.clue && !WEBP.includes(it.clue)) WEBP.push(it.clue); }
-export const epKeys = ep => { const n = ep.no; return [`map${n}`, `ev${n}_a`, `ev${n}_b`, `t${n}_1`, `t${n}_2`, `t${n}_3`, `t${n}_4`, `hm${n}`].concat(n > 1 ? [`bg${n}`] : []); };
+/* 그 화 그림 + 대사에 나오는 다른 화 배경(예: 시즌 3 25 · 27화 after 의 bg22 암실) — 없으면 배경이 빈 그림으로 나옴 */
+const bgUsed = ep => { const out = new Set(); for (const L of [...ep.intro, ...ep.mid, ...ep.after, ...((SPECIAL[ep.id] || {}).lines || [])]) if (L && /^bg\d+$/.test(L.bg || '')) out.add(L.bg); return [...out]; };
+export const epKeys = ep => { const n = ep.no, ks = [`map${n}`, `ev${n}_a`, `ev${n}_b`, `t${n}_1`, `t${n}_2`, `t${n}_3`, `t${n}_4`, `hm${n}`].concat(n > 1 ? [`bg${n}`] : []); for (const b of bgUsed(ep)) if (!ks.includes(b)) ks.push(b); return ks; };
 // 화 그림을 불러온 뒤 done() · 이미 있으면 바로
 export function loadEp(scene, ep, done) {
   // 다른 화의 큰 그림(맵 · 증거 · 웹툰 · 물건 확대 조각)은 내려서 메모리를 비움 (서재 썸네일은 남김)
