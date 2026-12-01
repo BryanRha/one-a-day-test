@@ -650,3 +650,14 @@ html.still .ig .sheet.u-ofs, html.still .ig .u-ofs-badge { animation: none !impo
 /* 원스토어 앱 안: 그림 저장 · 링크 공유 단추 숨김 (대표 11-28 · oslinks.js 가 html.in-os) */
 .in-os [data-share], .in-os [data-sharecard], .in-os [data-tyshare], .in-os [data-tycard] { display: none !important; }
 .in-os [data-ow="save"], .in-os [data-ow="cmpsave"], .in-os [data-ow="link"] { display: none !important; }   /* 한 단어 카드 저장 · 비교 · 친구 부르기 (11-28) */
+/* 웹 결제수단 (2026-12-01 토스 결제위젯 · app.js webPay): 토스 위젯이 #tpMethods · #tpAgree 에 그림 · 테스트 서버 모의는 같은 자리에 세 수단 라디오 */
+#sheet .tpbox { margin: 10px 0 4px; min-height: 40px; }
+#sheet .tpm { display: grid; gap: 8px; }
+#sheet .tpmo { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 12px; background: var(--u-card, rgba(127,127,127,.08)); cursor: pointer; }
+#sheet .tpmo input { width: 18px; height: 18px; margin: 0; accent-color: var(--u-accent, #3182f6); }
+#sheet .tpmo span { font-weight: 600; }
+#sheet .tpmo small { margin-left: auto; color: var(--u-label2, #8b95a1); font-size: .75rem; }
+#sheet .tpmo:has(input:checked) { outline: 2px solid var(--u-accent, #3182f6); outline-offset: -2px; }
+/* 심사용 로그인 (2026-12-01 app.js reviewLogin) */
+#sheet .rvform label { display: grid; gap: 6px; margin: 12px 0 0; font-size: .8125rem; color: var(--u-label2, #8b95a1); }
+#sheet .rvform input { height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--u-line, rgba(127,127,127,.25)); background: var(--u-card, transparent); color: inherit; font-size: 1rem; }

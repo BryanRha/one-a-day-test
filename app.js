@@ -1,42 +1,42 @@
 // One a Day 앱 화면: 아래 탭 [오늘 · 점방 · 너랑 · 보관함] + 설정 시트(머리줄 톱니) + 게임 실행(iframe) + 잠금 해제(테스트 광고)
 //   2026-10-30 대표 A안 확정 (lab/story-mock/oad.html) — 예전 탭 오늘 · 라이브러리 · 컬렉션 · 설정은 게임 · 보관함 칸 · 설정 시트로 옮김
 //   2026-11-04 대표 '오늘 허브'(lab/home-hub/b 4칸 안): 첫 탭 = 오늘 허브(게임 · 점방 · 너랑 카드) + 그 아래 이번 주 게임(달력 · 진열장) — hub.js
-import * as OS from './onestore.js?v=0.99.145';   /* 원스토어 앱 안이면 SDK 를 불러 초기화 (OS.ready) — 밖에서는 아무것도 안 함 */
-import * as PV from './provider.js?v=0.99.145';
-import { PLANNED, TEASE } from './catalog.js?v=0.99.145';
-import * as R from './rules.js?v=0.99.145';
-import * as I from './install.js?v=0.99.145';
-import * as T from './track.js?v=0.99.145';
-import * as P from './pay.js?v=0.99.145';
-import * as A from './account.js?v=0.99.145';
-import * as C from './cloud.js?v=0.99.145';
-import * as SY from './sync.js?v=0.99.145';   /* 계정 기준 앱 상태 (2026-11-27): 링 · 출석 · 게임 기록 · 하루 열기 · 이용권 · 화면 모드 · (동의하면) 점방 내 정보 */
-import * as BM from './bm.js?v=0.99.145';
-import * as HUB from './hub.js?v=0.99.145';
-import * as O from './operator.js?v=0.99.145';
-import * as LK from './oslinks.js?v=0.99.145';   /* 원스토어 앱 안 링크 지킴이 (11-28): 새 창 링크가 원스토어 틀을 벗기지 않게 */
-import * as RS from './rank.js?v=0.99.145';   /* 공통 랭킹 (2026-11-27): 순위표 · 이름 · 전광판 · 상세 줄 · 점방 대박 · 너랑 많이 본 작품 · 받기 · 오프라인 보관 */
-import { ic, coin, ring, ringReset } from './ui.js?v=0.99.145';   /* 2026-11-26 시안 3 피트니스: 선 아이콘 · 골드 동전 · 진행 링 */
+import * as OS from './onestore.js?v=0.99.147';   /* 원스토어 앱 안이면 SDK 를 불러 초기화 (OS.ready) — 밖에서는 아무것도 안 함 */
+import * as PV from './provider.js?v=0.99.147';
+import { PLANNED, TEASE } from './catalog.js?v=0.99.147';
+import * as R from './rules.js?v=0.99.147';
+import * as I from './install.js?v=0.99.147';
+import * as T from './track.js?v=0.99.147';
+import * as P from './pay.js?v=0.99.147';
+import * as A from './account.js?v=0.99.147';
+import * as C from './cloud.js?v=0.99.147';
+import * as SY from './sync.js?v=0.99.147';   /* 계정 기준 앱 상태 (2026-11-27): 링 · 출석 · 게임 기록 · 하루 열기 · 이용권 · 화면 모드 · (동의하면) 점방 내 정보 */
+import * as BM from './bm.js?v=0.99.147';
+import * as HUB from './hub.js?v=0.99.147';
+import * as O from './operator.js?v=0.99.147';
+import * as LK from './oslinks.js?v=0.99.147';   /* 원스토어 앱 안 링크 지킴이 (11-28): 새 창 링크가 원스토어 틀을 벗기지 않게 */
+import * as RS from './rank.js?v=0.99.147';   /* 공통 랭킹 (2026-11-27): 순위표 · 이름 · 전광판 · 상세 줄 · 점방 대박 · 너랑 많이 본 작품 · 받기 · 오프라인 보관 */
+import { ic, coin, ring, ringReset } from './ui.js?v=0.99.147';   /* 2026-11-26 시안 3 피트니스: 선 아이콘 · 골드 동전 · 진행 링 */
 /* 원스토어 안(다른 주소가 감쌈)이면 처음부터 '원스토어 모드' (11-27 QA A1 · C4): SDK 준비 전 · 연결 실패 때도 웹 공급자(토스 결제창 · 원어데이 테스트 광고 · 구글 로그인 · 크롬으로 열기)로 가지 않음
    준비가 끝나면 아래 OS.ready 에서 진짜 원스토어 공급자로 바꿈 · 안 되면 이 '기다림' 공급자가 그대로 남아 '다시 연결' 안내만 */
 if (OS.looks) PV.use({ name: 'onestore', reward: async () => ({ ok: false, reason: 'off' }), inter: async () => false, canReward: () => false, canInter: () => false, canBuy: () => false, buy: async () => ({ ok: false, reason: 'off', msg: OS.failText() }) });
 // 오늘의 운세: 엔진(330KB)은 처음 볼 때만 불러옴
-let FT = null; const ft = () => FT ? Promise.resolve(FT) : import('./fortune/fortune.js?v=0.99.145').then(m => (FT = m));
+let FT = null; const ft = () => FT ? Promise.resolve(FT) : import('./fortune/fortune.js?v=0.99.147').then(m => (FT = m));
 /* 운세 덧붙이기(2026-10-28 과제 F): 오늘의 타로 · 사주 유형 · AI 상담 실험 — 새 파일로 나눠 두고 여기선 연결만 */
-let EX = null; const ex = () => EX ? Promise.resolve(EX) : Promise.all([ft(), import('./fortune/tarot.js?v=0.99.145'), import('./fortune/types.js?v=0.99.145'), import('./fortune/chat.js?v=0.99.145'), import('./fortune/oneword-ui.js?v=0.99.145')]).then(([, tarot, types, chat, ow]) => (EX = { tarot, types, chat, ow }));
+let EX = null; const ex = () => EX ? Promise.resolve(EX) : Promise.all([ft(), import('./fortune/tarot.js?v=0.99.147'), import('./fortune/types.js?v=0.99.147'), import('./fortune/chat.js?v=0.99.147'), import('./fortune/oneword-ui.js?v=0.99.147')]).then(([, tarot, types, chat, ow]) => (EX = { tarot, types, chat, ow }));
 const XC = () => ({ H, $, ft, R, T, P, A, won, fwon, face, openSheet: fSheet, closeSheet, sdClose, toast, go, paidPage, partnerForm, fortuneForm, shareLink, saveImage, shareBase, needLogin, goldOf, gnum, rewardAd: label => PV.reward('app', label).then(x => { if (!x.ok) adFail(x); return x.ok; }) });
 /* 「AI 가 본 나, 한 단어」 (2026-11-02 대표 확정 B안 · fortune/oneword-ui.js): 운세 탭 진입 카드 → 겹 화면 · 닫으면 진입 카드만 다시 그림 */
 let owF = null;
 const owOpen = (from, pair = null) => ex().then(E => E.ow.open({ ...XC(), onClose: () => { const el = $('.owentry'); if (el && tab === 'fortune') el.outerHTML = E.ow.entry(XC(), owF); if (tab === 'today') hubRedraw(); } }, from, pair)).catch(er => { console.error(er); toast('잠시 뒤 다시 열어 주세요'); });
 /* 한 단어 모듈만 (홈 카드 · 게임 뒤 띠 — 2026-11-30 · 테스트 서버만): 운세 엔진 없이 오늘 주제 · 받은 단어를 읽음 · 겹 화면은 위 owOpen(ex) 이 엶 */
-let OWM = null; const owLoad = () => OWM ? Promise.resolve(OWM) : import('./fortune/oneword-ui.js?v=0.99.145').then(m => (OWM = m));
+let OWM = null; const owLoad = () => OWM ? Promise.resolve(OWM) : import('./fortune/oneword-ui.js?v=0.99.147').then(m => (OWM = m));
 const owShare = from => owLoad().then(m => m.shareToday(XC(), from)).catch(er => { console.error(er); toast('잠시 뒤 다시 눌러 주세요'); });
 /* 공유 링크로 들어온 사람 (2026-11-02): ?type=<유형>[&from=share] · ?from=compat — 첫 화면에서 그 안내를 먼저 띄우고 소개 · 설치 제안은 이번엔 쉼 */
 const LAND = (() => { const q = new URLSearchParams(location.search), type = q.get('type'), from = q.get('from'); return type || from === 'share' || from === 'compat' || from === 'oneword' ? { type, from: from || 'link', g: q.get('g') || '', f: /^f\d{3}$/.test(q.get('f') || '') ? q.get('f') : '', sp: q } : null; })();   /* 한 단어 v2(2026-11-03): sp 에 친구 비교 정보(r · d · q · a · g · m) */
 
 const $ = s => document.querySelector(s);
 const view = $('#view');
-const VERSION = '0.99.145';
+const VERSION = '0.99.147';
 window.OAD_VERSION = VERSION;
 /* 광고 · 결제 공급자 (provider.js): 일반 브라우저 = 원어데이 테스트 광고 · 토스 / 원스토어 안 = 원스토어 광고 · 인앱결제 */
 PV.setWeb({ reward: (g, label) => fakeAd(label, true).then(ok => ok ? { ok: true, via: 'test' } : { ok: false, reason: 'cancel' }), inter: (g, label) => fakeAd(label, false).then(() => true) , canReward: () => !R.PROD, canInter: () => !R.PROD });   /* 실서버 웹(원스토어 밖)은 진짜 광고망이 없음 → 광고 단추 없음 · 시험 광고 창으로 공짜로 열리지 않게 (대표 11-28 실서버 제보) */
@@ -275,7 +275,7 @@ function needLogin(why) {
 }
 /* 결제 동의 문구 (PG 심사 · 전자상거래법 — 2026-11-04): 결제 버튼 가까이 · 환불 정책 · 유료 안내 링크 (정책 페이지는 새 창 — 앱 화면 그대로) */
 const NEW = 'target="_blank" rel="noopener"';
-const agreeNote = (kind = 'fortune') => `<p class="paynote agree">${kind === 'gold' ? '골드는 현금으로 바꾸거나 다른 계정에 줄 수 없어요 · 유효기간 충전 골드 5년 · 보너스 골드 1년 · ' : ''}미성년자는 법정대리인 동의 후 결제해 주세요 (동의 없는 결제는 취소 가능).<br><b>주문 내용(상품 · 가격 · 환불 조건)을 확인했으며, 구매 조건 확인 및 결제 진행에 동의합니다.</b> <a href="refund/" ${NEW}>환불 정책</a> · <a href="paid/" ${NEW}>유료 서비스 안내</a> · <a href="terms/" ${NEW}>이용약관</a></p>`;
+const agreeNote = (kind = 'fortune') => `<p class="paynote agree">${kind === 'gold' ? `골드는 현금으로 바꾸거나 다른 계정에 줄 수 없어요 · 유효기간 ${PV.store() ? '충전 골드 5년 · 보너스 골드 1년' : '충전 골드 1년 · 보너스 골드 3개월'} · ` : ''}미성년자는 법정대리인 동의 후 결제해 주세요 (동의 없는 결제는 취소 가능).<br><b>주문 내용(상품 · 가격 · 환불 조건)을 확인했으며, 구매 조건 확인 및 결제 진행에 동의합니다.</b> <a href="refund/" ${NEW}>환불 정책</a> · <a href="paid/" ${NEW}>유료 서비스 안내</a> · <a href="terms/" ${NEW}>이용약관</a></p>`;
 /* 골드 시트 (2026-11-26 시안 3 · 사업 A1): 지갑(지금 할 수 있는 것) · 첫 구매 · 묶음 6개마다 '이걸로 무엇을 할 수 있나' — 쓰임 줄은 시트를 연 곳에 맞춤
    ctx: 'game'(게임 상세 · 하루 열기 · 소장) · 'nr'(너랑 · 기본 🪙2 · 깊은 🪙6) · 'fort'(점방 · 풀이 한 편 값 = 웹 가격 ÷ 10) · 'home'(머리줄 알약 · 세 서비스 한 줄씩)
    need: 모자란 골드 — 그만큼 채우는 가장 작은 묶음 하나만 '이걸로 충분해요' (근거 없는 '인기' 같은 말은 쓰지 않음) · 가격은 원스토어 결제가 그대로(shown) */
@@ -353,22 +353,48 @@ async function osTestBuy(id) {
   toast(x.ok ? `결제 확인 · 골드 ${gnum(x.gold && x.gold.paid != null ? x.gold.paid : 0)}` : `${x.reason || 'error'} · ${x.msg || '실패'}`);
   if (!sheet.hidden) osTest();
 }
+/* 결제 준비 중 시트 (2026-12-01 토스 심사 1단계 · intent.md '토스 심사 먼저'): 결제 키가 아직 없는 웹(실서버 MODE off)에서도 상품 · 가격 · 약관 · 결제 버튼까지 보이고
+   버튼은 '결제 준비 중'(누르면 안내 한 줄) — 오류처럼 보이지 않게 · 가격은 서버가 정한 값(/api/pay/config products) · 서버가 없는 주소(깃허브)는 예전처럼 안내만 */
+function payReadyOnly(c, id, { gold, fortune, cancel }) {
+  const pr = (c.products || {})[id];
+  if (!P.ON || !pr) return toast('결제는 곧 열려요 · 조금만 기다려 주세요');
+  const note = gold ? '결제 후 7일 안에 쓰지 않은 골드는 환불돼요.' : '결제 후 풀이가 바로 제공되어 단순 변심 환불은 제한돼요 (오류 · 중복 결제는 전액 환불).';
+  const html = `<div class="intro paysheet"><h2>${gold ? '' : '🔓 '}${pr.name}</h2><p class="fsub">결제 준비 중이에요 · 곧 토스페이 · 계좌이체로 결제할 수 있어요</p>
+    <div class="payrow"><span>${pr.name}</span><b>${won(pr.price)}</b></div>
+    <p class="paynote">${note}</p>${agreeNote(gold ? 'gold' : 'fortune')}
+    <div class="stack"><button class="${fortune ? 'sdbtn' : 'btn'}" id="payReady" aria-disabled="true">${won(pr.price)} 결제하기 · 준비 중</button><button class="btn ghost" id="payCancel">닫기</button></div></div>`;
+  if (fortune) { fSheet(html); $('#sheet .panel').classList.add('sdpanel'); } else openSheet(html);
+  $('#payCancel').onclick = cancel;
+  $('#payReady').onclick = () => toast('결제는 곧 열려요 · 조금만 기다려 주세요');
+  T.track('pay_click', { product: id, via: 'ready' });
+}
+/* 웹 결제 시트 (2026-12-01 운영 · 토스 결제위젯 · team/dev/tasks/261201-toss-web): 상품 · 금액 → 결제수단(토스페이 · 퀵계좌이체 · 브랜드페이) · 약관 → 결제 버튼
+   토스(키 있음): 위젯이 수단 · 약관을 그림 → 결제 버튼 = 토스 화면으로 갔다가 돌아와 P.resume() 이 마무리 · 모의(테스트 서버): 같은 자리에 같은 수단 → 바로 승인 → done(r)
+   fortune: 점방 시트 모양(fSheet · sdpanel · sdbtn) · 결제 버튼 id 는 예전 시험(tabs_check)과 같게 mockPay */
+async function webPay(o, c, { title, note, agree, gold, fortune, me, pt, cancel, done }) {
+  const mock = c.mode !== 'toss', label = mock ? '동의하고 테스트로 결제하기' : `${won(o.amount)} 결제하기`;
+  const html = `<div class="intro paysheet"><h2>${title}</h2>${mock ? '<p class="fsub">테스트 결제예요 · 실제로 돈이 나가지 않아요</p>' : ''}
+    <div class="payrow"><span>${o.orderName}</span><b>${won(o.amount)}</b></div>
+    <div id="tpMethods" class="tpbox"></div><div id="tpAgree"></div>
+    <p class="paynote">${note}</p>${agree}
+    <div class="stack"><button class="${fortune ? 'sdbtn' : 'btn'}" id="mockPay" disabled>결제수단 불러오는 중…</button><button class="btn ghost" id="payCancel">취소</button></div></div>`;
+  if (fortune) { fSheet(html); $('#sheet .panel').classList.add('sdpanel'); } else openSheet(html);
+  $('#payCancel').onclick = cancel;
+  let go; try { go = await P.widget(o, { gold, me, pt }); } catch { $('#mockPay').textContent = '결제창을 열지 못했어요'; return toast('결제창을 열지 못했어요 · 잠시 뒤 다시 해 주세요'); }
+  const b = $('#mockPay'); if (!b) return;
+  b.disabled = false; b.textContent = label;
+  b.onclick = async () => { b.disabled = true; b.textContent = '결제 중…';
+    try { const r = await go(); if (r) await done(r); }
+    catch (er) { toast(er.message || '결제를 마치지 못했어요'); b.disabled = false; b.textContent = label; } };
+}
 async function buyPack(id) {
   if (PV.store()) { const pk = PACKS.find(x => x[0] === id), name = id === 'first' ? '첫 구매 골드 200' : `골드 ${gnum(pk ? pk[2] + pk[3] : 0)}`; T.track('pay_click', { product: id, via: PV.name() }); return storeBuy(OS.packId(id), () => A.refresh().then(() => goldDone(name))); }
   if (R.PROD && payCfg.goldSale !== true) return toast('골드 충전은 아직 열지 않았어요');
-  const c = await P.config(); if (c.mode === 'off') return toast('결제는 곧 열려요');
+  const c = await P.config(); if (c.mode === 'off') return payReadyOnly(c, id, { gold: true, cancel: () => shop() });
   const tk = await A.token(); if (!tk) return needLogin();
   T.track('pay_click', { product: id });
   let o; try { o = await P.orderGold(id, tk); } catch (e) { return toast(e.message); }
-  if (c.mode === 'toss') { try { await P.toss(o, null, null, true); } catch { toast('결제창을 열지 못했어요'); } return; }
-  openSheet(`<div class="intro paysheet"><h2>${o.orderName}</h2><p class="fsub">테스트 결제예요 · 실제로 돈이 나가지 않아요</p>
-    <div class="payrow"><span>${o.orderName}</span><b>${won(o.amount)}</b></div>
-    <p class="paynote">결제 후 7일 안에 쓰지 않은 골드는 환불돼요.</p>${agreeNote('gold')}
-    <div class="stack"><button class="btn" id="mockPay">동의하고 테스트로 결제하기</button><button class="btn ghost" id="payCancel">취소</button></div></div>`);
-  $('#payCancel').onclick = () => shop();
-  $('#mockPay').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = '결제 중…';
-    try { await P.confirmGold(o, 'mock_' + Date.now(), o.amount); await A.refresh(); goldDone(o.orderName); }
-    catch (er) { toast(er.message); b.disabled = false; b.textContent = '동의하고 테스트로 결제하기'; } };
+  webPay(o, c, { title: o.orderName, note: '결제 후 7일 안에 쓰지 않은 골드는 환불돼요.', agree: agreeNote('gold'), gold: true, cancel: () => shop(), done: async () => { await A.refresh(); goldDone(o.orderName); } });
 }
 /* 스토어 결제(원스토어): 결제 → 서버가 원스토어에 확인 → 골드 → (운세 · 소장이면) 이어서 그 골드로 열기 — 실패해도 골드는 남음 */
 let storeBusy = false;
@@ -674,7 +700,7 @@ async function paidPage(id = 'cheating') {
   /* 이 기기엔 없지만 계정에 산 기록이 있으면(다른 기기 · 다른 브라우저에서 산 것) 계정에서 영수증을 다시 받아 옴 */
   if (!rc && P.ON && acctHas(id)) { try { const r = await A.call({ act: 'restore', product: id, me: m.toInput(me), partner: m.toInput(pt) }); P.keepReceipt(r.receipt, m.toInput(me), m.toInput(pt)); rc = P.receiptFor(id, m.toInput(me), m.toInput(pt)); T.track('receipt_restore', { how: 'account', product: id }); } catch { /* 다른 사람 정보로 산 것 → 미리보기 그대로 */ } }
   if (rc) { try { rp = await P.report(rc, m.toInput(me), m.toInput(pt)); paid = true; } catch (e) { toast(e.message); } }
-  const pk = paid ? null : (await import('./fortune/peek.js?v=0.99.145')).peek(id, rp, me, pt, m);   /* 궁금증 설계: 개인화 부제 · 첫 문장 앞부분 · 절벽 (fortune/peek.js) */
+  const pk = paid ? null : (await import('./fortune/peek.js?v=0.99.147')).peek(id, rp, me, pt, m);   /* 궁금증 설계: 개인화 부제 · 첫 문장 앞부분 · 절벽 (fortune/peek.js) */
   let lk = 0;
   const lvlCol = PR.cols[rp.grade.level], locked = rp.sections.filter(s => !s.free).length, gold = gnum(PR.price / 10), life = rp.line === 'life', paidGold = PR.price > 3900, prWon = fwon(id, PR.price);
   /* 가려진 시기: 미리보기엔 ██ · 결제 후 서버가 계산한 같은 값 */
@@ -738,17 +764,11 @@ async function packBuy(picks, how, btn) {
     try { const r = await A.call({ act: 'spend', what: 'pack', me, partner: pt, ...extra, os: x.purchaseId }); keepMany(r.receipts || []); T.track('pay_done', { product: 'pack', via: PV.name() }); A.refresh().catch(() => {}); closeSheet(); toast('신년 패키지가 열렸어요'); paidPage('newyear'); }
     catch (e) { toast(`골드로 넣어 두었어요 · ${e.message}`); }
   });
-  const c = await P.config(); if (c.mode === 'off') return toast('결제는 곧 열려요 · 조금만 기다려 주세요');
+  const c = await P.config(); if (c.mode === 'off') { closeSheet(); return payReadyOnly(c, 'pack', { fortune: true, cancel: () => closeSheet() }); }
   const tk = A.current() ? await A.token().catch(() => '') : '';
   let o; try { o = await P.order('pack', me, pt, extra, tk); } catch (e) { return toast(e.message); }
-  if (c.mode === 'toss') { try { await P.toss(o, me, pt); } catch { toast('결제창을 열지 못했어요'); } return; }
-  closeSheet(); fSheet(`<div class="intro paysheet"><h2>🎁 ${m.PACK.title}</h2><p class="fsub">테스트 결제예요 · 실제로 돈이 나가지 않아요</p>
-    <div class="payrow"><span>${o.orderName}</span><b>${won(o.amount)}</b></div><p class="paynote">신년운세 + ${picks.map(id => m.paidOf(id).title).join(' + ')} · 결제 후 바로 열리는 콘텐츠라 단순 변심 환불은 제한돼요.</p>${agreeNote()}
-    <div class="stack"><button class="sdbtn" id="mockPay">동의하고 테스트로 결제하기</button><button class="btn ghost" data-close>취소</button></div></div>`);
-  $('#sheet .panel').classList.add('sdpanel');
-  $('#mockPay').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = '결제 중…';
-    try { const r = await P.confirm(o, 'mock_' + Date.now(), o.amount, me, pt); closeSheet(); payDone('pack', r); }
-    catch (er) { toast(er.message); b.disabled = false; b.textContent = '동의하고 테스트로 결제하기'; } };
+  closeSheet();
+  webPay(o, c, { title: `🎁 ${m.PACK.title}`, note: `신년운세 + ${picks.map(id => m.paidOf(id).title).join(' + ')} · 결제 후 바로 열리는 콘텐츠라 단순 변심 환불은 제한돼요.`, agree: agreeNote(), fortune: true, me, pt, cancel: () => closeSheet(), done: r => { closeSheet(); payDone('pack', r); } });
 }
 /* ── 🔥 7일 연속 출석 선물: 입문 운세 1회 무료 (계정당 한 번 · 서버가 막음 · 이 기기도 한 번) ── */
 function freebieOk() { try { return R.state().streak.count >= 7 && localStorage.getItem('oad_freebie') !== '1'; } catch { return false; } }
@@ -834,24 +854,15 @@ async function buy(product) {
     });
   }
   const c = await P.config();
-  if (c.mode === 'off') return toast('결제는 곧 열려요 · 조금만 기다려 주세요');
+  if (c.mode === 'off') { sdOff(); return payReadyOnly(c, product, { fortune: true, cancel: () => { if (!closeSheet()) paidPage(product); } }); }
   const m = await ft(), me0 = m.loadMe(), me = m.toInput(me0), pt = m.toInput(m.pairOf(product, me0)), PR = m.paidOf(product);
   const adult = m.isAdultFortune(product); if (adult) { if (m.isUnder19(me0)) return adultOnly(); if (!(await adultCheck(product, `${won(PR.price)} 결제하기`))) return paidPage(product); }
   const tk = A.current() ? await A.token().catch(() => '') : '';   /* 로그인 상태면 주문을 계정에 연결 */
   let o; try { o = await P.order(product, me, pt, adult ? { adult: true } : null, tk); } catch (e) { return toast(e.message); }
-  if (c.mode === 'toss') { try { await P.toss(o, me, pt); } catch { toast('결제창을 열지 못했어요'); } return; }
   sdOff();
-  fSheet(`<div class="intro paysheet"><h2>🔓 ${PR.title} 전체 풀이</h2><p class="fsub">테스트 결제예요 · 실제로 돈이 나가지 않아요</p>
-    <div class="payrow"><span>${o.orderName}</span><b>${won(o.amount)}</b></div>
-    <p class="paynote">결제 후 풀이가 바로 제공되어 단순 변심 환불은 제한돼요 (오류 · 중복 결제는 전액 환불).</p>${agreeNote()}
-    <div class="stack"><button class="sdbtn" id="mockPay">동의하고 테스트로 결제하기</button><button class="btn ghost" id="payCancel">취소</button></div></div>`);
-  $('#sheet .panel').classList.add('sdpanel');
-  $('#payCancel').onclick = () => { if (!closeSheet()) paidPage(product); };   /* 접어 둔 풀이 화면이 있으면 그대로 돌아옴 */
-  $('#mockPay').onclick = async e => {
-    const b = e.target; b.disabled = true; b.textContent = '결제 중…';
-    try { const r = await P.confirm(o, 'mock_' + Date.now(), o.amount, me, pt); closeSheet(); payDone(product, r); }
-    catch (er) { toast(er.message); b.disabled = false; b.textContent = '동의하고 테스트로 결제하기'; }
-  };
+  webPay(o, c, { title: `🔓 ${PR.title} 전체 풀이`, note: '결제 후 풀이가 바로 제공되어 단순 변심 환불은 제한돼요 (오류 · 중복 결제는 전액 환불).', agree: agreeNote(), fortune: true, me, pt,
+    cancel: () => { if (!closeSheet()) paidPage(product); },   /* 접어 둔 풀이 화면이 있으면 그대로 돌아옴 */
+    done: r => { closeSheet(); payDone(product, r); } });
 }
 function fortuneForm() {
   let me = null; try { me = JSON.parse(localStorage.getItem('oad_fortune_me') || 'null'); } catch { /* */ } me ||= { name: '', y: 1995, m: 1, d: 1, cal: 'solar', sex: 'f', h: null, mi: 0, lon: 126.98 };
@@ -1020,7 +1031,7 @@ function nrBar() {
   const h = RS.nrHTML(id => NRW.find(w => w.id === id)); slot.innerHTML = h; $('.nrtab').classList.toggle('withbar', !!h);
 }
 let NRWP = null;
-const nrWorks = () => NRWP || (NRWP = Promise.all([import('./neorang/works.js?v=0.99.145'), import('./neorang/works2.js?v=0.99.145').catch(() => ({ WORKS2: [] }))]).then(([m, m2]) => { NRW = [...(m2.WORKS2 || []), ...(m.WORKS || [])]; return NRW; }).catch(() => (NRW = [])));   /* works2 가 같은 id 의 새 판 (hub.js 와 같은 순서) */
+const nrWorks = () => NRWP || (NRWP = Promise.all([import('./neorang/works.js?v=0.99.147'), import('./neorang/works2.js?v=0.99.147').catch(() => ({ WORKS2: [] }))]).then(([m, m2]) => { NRW = [...(m2.WORKS2 || []), ...(m.WORKS || [])]; return NRW; }).catch(() => (NRW = [])));   /* works2 가 같은 id 의 새 판 (hub.js 와 같은 순서) */
 function openWork(id) {
   if (R.NR_OFF) return;
   const fr = $('#nrframe');
@@ -1873,6 +1884,17 @@ document.addEventListener('click', e => { const o = e.target.closest('[data-ow-o
 /* 한 단어 카드 '내 유형'(설정 · 선택 · 이 기기에만 — 카드 작은 칩 · 친구 비교 한 줄에만 쓰고 AI 엔 안 보냄, 2026-11-03 대표) */
 document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-owtype]'); if (!s) return; try { if (s.value) localStorage.setItem('oad_ow_type', s.value); else localStorage.removeItem('oad_ow_type'); } catch { /* */ } T.track('oneword_type', { set: s.value ? 1 : 0 }); toast(s.value ? '한 단어 카드에 작게 붙여 둘게요' : '유형 칩을 뺐어요'); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('.owentry[data-ow-open]')) owOpen('tab'); });
+/* 토스 심사용 로그인 (2026-12-01 · 숨은 입구 /review → /?review=1 · vercel.json): 아이디(이메일) · 비밀번호 — 새 가입 없음 · 원스토어 앱 안에서는 안 열림 */
+function reviewLogin() {
+  openSheet(`<form class="intro paysheet rvform" id="rvForm"><h2>심사용 로그인</h2><p class="fsub">안내받은 아이디와 비밀번호로 로그인해요</p>
+    <label>아이디<input name="rid" type="email" autocomplete="username" inputmode="email" required></label>
+    <label>비밀번호<input name="rpw" type="password" autocomplete="current-password" required></label>
+    <div class="stack"><button class="btn" type="submit">로그인</button><button class="btn ghost" type="button" data-close>닫기</button></div></form>`);
+  $('#rvForm').onsubmit = async e => { e.preventDefault(); const f = e.target, b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = '로그인 중…';
+    try { await A.passwordLogin(f.rid.value, f.rpw.value); closeSheet(); toast('로그인됐어요 · 상점 · 점방에서 결제를 확인해 주세요'); }
+    catch (er) { toast(er.message); b.disabled = false; b.textContent = '로그인'; } };
+}
+if (new URLSearchParams(location.search).has('review') && !OS.looks) { history.replaceState(null, '', location.pathname); reviewLogin(); }
 ft().then(() => P.resume()).then(r => { if (!r) return; if (r.ok && r.gold) { A.refresh().then(() => goldDone('골드')); return; } if (r.ok) payDone(r.product, r); else toast(r.msg); });
 /* 공통 랭킹: 시트 · 기록 · 계정 함수를 넘겨 줌 → 앱을 열고 로그인이 확인되면 보관한 제출을 보내고 지난주 선물을 알림 */
 RS.init({ openSheet, closeSheet, toast, A, T, G, R, needLogin, openOut: LK.openOut, img: (src, w, extra) => img(src, w, extra), tab: () => tab, sheetHidden: () => sheet.hidden, playerHidden: () => player.hidden,

@@ -1,22 +1,22 @@
 // 전투 화면: 지도 · 유닛 선택 → 이동(파란 칸) → 행동(공격 · 점령 · 하차 · 대기) · 기지 생산 · 지휘관 필살기 · 상대 AI 턴
-import { W, H } from '../config.js?v=0.99.145';
-import { T, C, fmt, panel, btn, iconBtn, popup, toast } from '../pui.js?v=0.99.145';
-import { audio } from '../audio.js?v=0.99.145';
-import { load, save } from '../save.js?v=0.99.145';
-import * as M from '../meta.js?v=0.99.145';
-import { inOAD, exitToOAD, pushBack } from '../oad.js?v=0.99.145';
-import { Sim, dist, hpOf } from '../core/sim.js?v=0.99.145';
-import { AI, apply } from '../core/ai.js?v=0.99.145';
-import { UNITS, UNIT_ORDER, TERRAIN, COS, FOOT, WEATHER, coInstant, base } from '../core/data.js?v=0.99.145';
-import { MAPS, WAR, campaignMap } from '../core/maps.js?v=0.99.145';
-import { STORY } from '../story.js?v=0.99.145';
-import { TALK, RADIO } from '../talk.js?v=0.99.145';
-import { withSupport, SUPPORT } from '../core/support.js?v=0.99.145';
-import { COLORS, teamColor, paintKey } from '../color.js?v=0.99.145';
-import { undoMode, undoFreeLeft, payUndo, owned, noteResult, track } from '../bmwar.js?v=0.99.145';
-import { mapAdvice, RIVER_HOW } from '../advice.js?v=0.99.145';
-import { runDemo, demoWanted } from '../demo.js?v=0.99.145';
-import { bm } from '../oad_bm.js?v=0.99.145';
+import { W, H } from '../config.js?v=0.99.147';
+import { T, C, fmt, panel, btn, iconBtn, popup, toast } from '../pui.js?v=0.99.147';
+import { audio } from '../audio.js?v=0.99.147';
+import { load, save } from '../save.js?v=0.99.147';
+import * as M from '../meta.js?v=0.99.147';
+import { inOAD, exitToOAD, pushBack } from '../oad.js?v=0.99.147';
+import { Sim, dist, hpOf } from '../core/sim.js?v=0.99.147';
+import { AI, apply } from '../core/ai.js?v=0.99.147';
+import { UNITS, UNIT_ORDER, TERRAIN, COS, FOOT, WEATHER, coInstant, base } from '../core/data.js?v=0.99.147';
+import { MAPS, WAR, campaignMap } from '../core/maps.js?v=0.99.147';
+import { STORY } from '../story.js?v=0.99.147';
+import { TALK, RADIO } from '../talk.js?v=0.99.147';
+import { withSupport, SUPPORT } from '../core/support.js?v=0.99.147';
+import { COLORS, teamColor, paintKey } from '../color.js?v=0.99.147';
+import { undoMode, undoFreeLeft, payUndo, owned, noteResult, track } from '../bmwar.js?v=0.99.147';
+import { mapAdvice, RIVER_HOW } from '../advice.js?v=0.99.147';
+import { runDemo, demoWanted } from '../demo.js?v=0.99.147';
+import { bm } from '../oad_bm.js?v=0.99.147';
 
 const TOP = 196, BOTTOM = 360;
 const ACT_H = 140;   // 행동 단추 높이 (한 손 조작 · 44pt 이상)

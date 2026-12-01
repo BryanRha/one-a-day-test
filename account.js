@@ -1,7 +1,7 @@
 // 원어데이 계정: 구글 로그인 (Supabase) · 서버의 /api/me 로 플레이어 기록 + 골드 잔액
 //   서버가 있는 주소에서만 (test.oneaday.kr · oneaday.kr · vercel.app) · 게임은 로그인 없이도 그대로
 //   원스토어 앱 안(onestore.js · 2026-11-24): 구글 로그인 대신 원스토어 playerId → 서버가 준 세션 표(os1.)로 같은 /api/me 를 씀 (늘 '로그인됨' · 이름 · 이메일 없음)
-import * as OS from './onestore.js?v=0.99.145';
+import * as OS from './onestore.js?v=0.99.147';
 const HOST = location.hostname;
 export const ON = /(^|\.)oneaday\.kr$/.test(HOST) || HOST.endsWith('.vercel.app');
 let sb = null, cfg = null, me = null, listeners = [];
@@ -59,6 +59,14 @@ export async function osPlain() { lss(OSA, ''); lss(LK, ''); return init(); }
 export async function init() { if (OS.looks) await OS.ready; if (OS.looks && !OS.on) return null;   /* 원스토어 안인데 연결 실패: 웹 로그인으로 가지 않음 (11-27 QA A1) */
   if (OS.on) { const t = await osTok(); return t ? load({ access_token: t }) : null; } if (!ON) return null; const c = await client(); if (!c) return null; const session = await safeSession(c); return session ? load(session) : null; }
 export async function login(provider = 'google') { if (OS.looks) { await OS.ready; if (!OS.on) throw new Error(OS.failText()); if (!(await init())) throw new Error(OS.failText()); return; } const c = await client(); if (!c) throw new Error('로그인은 곧 열려요'); await c.auth.signInWithOAuth({ provider: provider === 'kakao' ? 'kakao' : 'google', options: { redirectTo: location.origin + '/?login=1' } }); }
+/* 토스 심사용 아이디 · 비밀번호 로그인 (2026-12-01 · team/dev/tasks/261201-toss-web 5절): 숨은 입구(/review)에서만 · 새 가입은 없음(대표가 만든 계정 하나 · Supabase 훅 review_v1.sql 이 구글 밖 가입을 막음) · 원스토어 앱 안은 안 됨 */
+export async function passwordLogin(email, pw) {
+  if (OS.looks) throw new Error('원스토어 앱 안에서는 쓸 수 없어요');
+  const c = await client(); if (!c) throw new Error('로그인은 곧 열려요');
+  const { data, error } = await c.auth.signInWithPassword({ email: String(email || '').trim().toLowerCase(), password: String(pw || '') });
+  if (error || !data || !data.session) throw new Error('아이디 또는 비밀번호를 확인해 주세요');
+  return load(data.session);
+}
 /* 켜져 있는 로그인 공급자 (Supabase Auth 공개 설정 · 카카오는 대표가 키를 넣으면 켜짐 — 꺼져 있으면 단추를 그리지 않음) · 한 번만 받음 */
 export let prov = null;
 export async function providers() {

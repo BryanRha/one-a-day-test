@@ -1,9 +1,9 @@
 // 봇 — 순찰 생성기(시작 순찰) · 도둑 봇(계획 따라가기 · 사람처럼 · 무작위 · 수배 탈출)
 // 도둑 봇은 화면에 보이는 것(경찰 위치 · 시야 · 털 곳 · 탈출선)만 쓴다.
-import * as M from './map.js?v=0.99.145';
-import { walkField, flowNext, flowField, nearLoot, nearKeyCar, allBars, inShade, taken, bagHas, phaseAt, crowdsAt } from './sim.js?v=0.99.145';
-import { PERIOD, HZ, LIMITS, snapBarricade, snapCamera, barRect } from './patrol.js?v=0.99.145';
-import { inPoly } from './vision.js?v=0.99.145';
+import * as M from './map.js?v=0.99.147';
+import { walkField, flowNext, flowField, nearLoot, nearKeyCar, allBars, inShade, taken, bagHas, phaseAt, crowdsAt } from './sim.js?v=0.99.147';
+import { PERIOD, HZ, LIMITS, snapBarricade, snapCamera, barRect } from './patrol.js?v=0.99.147';
+import { inPoly } from './vision.js?v=0.99.147';
 
 export function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
 

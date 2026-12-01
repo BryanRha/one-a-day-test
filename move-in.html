@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head><!--oad:test--><script>/* 테스트 환경: localStorage 키 앞에 test: 를 붙여 서비스와 분리 */(function(){var P='test:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k=S.key;if(S.__t)return;S.__t=1;
+S.getItem=function(x){return g.call(this,P+x)};S.setItem=function(x,v){return s.call(this,P+x,v)};S.removeItem=function(x){return r.call(this,P+x)};
+S.key=function(i){var a=[];for(var j=0;j<this.length;j++){var y=k.call(this,j);if(y&&y.indexOf(P)===0)a.push(y.slice(P.length))}return a[i]===undefined?null:a[i]};
+S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&y.indexOf(P)===0)r.call(this,y)}};})();</script><!--/oad:test--><!--oad:env--><script>window.OAD_ENV='test'</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>원어데이</title>
+<style>html,body{margin:0;height:100%;background:#0f1115;color:#9aa3b2;font:14px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif}body{display:flex;align-items:center;justify-content:center}@media (prefers-color-scheme:light){html,body{background:#f6f7f9;color:#5b6270}}</style>
+</head>
+<body>
+<p id="m">기록을 이어 오는 중…</p>
+<script type="module">
+/* www → oneaday.kr 진행 옮기기 (2026-12-01 운영 · team/dev/tasks/261201-toss-web/intent.md 2절)
+   웹 주소(oneaday.kr)의 첫 실행에 index.html 이 한 번 이리로 보냄 → 숨은 iframe 으로 www.oneaday.kr/move.html 을 띄움
+   → www 쪽이 정해진 키(movekeys.js)만 postMessage 로 보냄 · 받는 쪽도 보낸 곳(정확히 www 짝 주소) · 키 목록을 다시 확인
+   → 이 기기(oneaday.kr)에 없는 키만 씀(있는 값은 덮어쓰지 않음 — 총괄 조건 ①) → oad_moved 표시 → 원래 가려던 화면으로
+   두 주소는 같은 사이트라 iframe 안에서도 www 의 진짜 저장 공간이 읽힘 · 4초 안에 답이 없으면 옮기지 않고 넘어감(다음에 한 번 더) */
+import { movable, wwwOf } from './movekeys.js';
+const q = new URLSearchParams(location.search);
+const to = (() => { const t = q.get('to') || '/'; return /^\/(?!\/)/.test(t) ? t : '/'; })();   /* 같은 주소 안의 경로만 */
+const WWW = wwwOf(location);
+const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const set = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
+const tries = (() => { try { return (JSON.parse(get('oad_moved') || 'null') || {}).tries || 0; } catch { return 0; } })();
+function done(r) {
+  set('oad_moved', JSON.stringify({ at: Date.now(), ...r, tries: tries + 1 }));
+  /* 기록: 옮긴 키 수 · 이미 있어 건너뛴 수 · 결과 (키 이름 · 값은 보내지 않음) */
+  try {
+    const d = get('oad_did') || '';
+    if (/^[A-Za-z0-9-]{8,40}$/.test(d)) navigator.sendBeacon('/api/ev', new Blob([JSON.stringify({ d, s: 'move', v: '', ch: 'web', e: [{ n: 'move_done', t: Date.now(), p: { n: r.n || 0, same: r.skip || 0, ok: r.ok ? 1 : 0, reason: r.reason || '' } }] })], { type: 'text/plain' }));
+  } catch { /* */ }
+  location.replace(to);
+}
+if (!WWW) done({ ok: false, reason: 'nowww' });
+else {
+  const t = setTimeout(() => done({ ok: false, reason: 'timeout' }), 4000);
+  addEventListener('message', e => {
+    if (e.origin !== WWW || !e.data || e.data.t !== 'oad-move' || typeof e.data.items !== 'object') return;   /* 보낸 곳 · 모양 확인 */
+    clearTimeout(t);
+    let n = 0, skip = 0;
+    for (const [k, v] of Object.entries(e.data.items || {}).slice(0, 400)) {
+      if (!movable(k) || typeof v !== 'string' || v.length > 2e6) continue;
+      if (get(k) !== null) { if (get(k) !== v) skip++; continue; }   /* 있는 값은 그대로 */
+      if (set(k, v)) n++;
+    }
+    done({ ok: true, n, skip });
+  });
+  const f = document.createElement('iframe');
+  f.src = WWW + '/move.html'; f.title = ''; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:absolute;width:1px;height:1px;border:0;opacity:0';
+  f.onerror = () => done({ ok: false, reason: 'load' });
+  document.body.append(f);
+}
+</script>
+</body>
+</html>

@@ -1,16 +1,16 @@
 // 차고: 메인 일러스트 + 드라이버 선택 · 자동차 선택 · 부품 강화 → 출발
-import { W, H, VERSION } from '../config.js?v=0.99.145';
-import { txt, fmt, fit, button, iconButton, toast, popup, soundToggles } from '../ui.js?v=0.99.145';
-import { audio } from '../audio.js?v=0.99.145';
-import { load, save } from '../save.js?v=0.99.145';
-import { wind } from '../fx.js?v=0.99.145';
-import * as M from '../meta.js?v=0.99.145';
-import { bm } from '../oad_bm.js?v=0.99.145';
-import { helloOnce, adLeft, adUse, track } from '../bmflow.js?v=0.99.145';
-import { inOAD, exitToOAD } from '../oad.js?v=0.99.145';
-import { AD_DAY, AD_DRIVER, canDriverAd } from '../core/cont.js?v=0.99.145';
-import { hallShown, hallPopup } from '../hall.js?v=0.99.145';
-import { SKINS, SKIN_ORDER, skinShown, skinOpen, activeSkin, wear, buySkin, skinKey } from '../skin.js?v=0.99.145';
+import { W, H, VERSION } from '../config.js?v=0.99.147';
+import { txt, fmt, fit, button, iconButton, toast, popup, soundToggles } from '../ui.js?v=0.99.147';
+import { audio } from '../audio.js?v=0.99.147';
+import { load, save } from '../save.js?v=0.99.147';
+import { wind } from '../fx.js?v=0.99.147';
+import * as M from '../meta.js?v=0.99.147';
+import { bm } from '../oad_bm.js?v=0.99.147';
+import { helloOnce, adLeft, adUse, track } from '../bmflow.js?v=0.99.147';
+import { inOAD, exitToOAD } from '../oad.js?v=0.99.147';
+import { AD_DAY, AD_DRIVER, canDriverAd } from '../core/cont.js?v=0.99.147';
+import { hallShown, hallPopup } from '../hall.js?v=0.99.147';
+import { SKINS, SKIN_ORDER, skinShown, skinOpen, activeSkin, wear, buySkin, skinKey } from '../skin.js?v=0.99.147';
 
 // 게임 코인 가격 (코인 그림 + 숫자) — 🪙 는 원어데이 골드 전용이라 게임 코인엔 쓰지 않음
 function coinTxt(scene, x, y, n, size) {

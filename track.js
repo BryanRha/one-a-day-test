@@ -10,6 +10,8 @@ const ON = !OFF && (/(^|\.)oneaday\.kr$/.test(HOST) || HOST.endsWith('.vercel.ap
 const URL_EV = GH ? 'https://test.oneaday.kr/api/ev' : '/api/ev';
 const ORIGIN = GH ? (location.pathname.startsWith('/one-a-day-test') ? 'test' : 'friends') : '';   /* 어느 주소에서 온 기록인지 */
 const MAX_Q = 200;
+/* 채널(2026-12-01 · 운영실 원스토어/웹 나눠 보기): 맨 위 화면이 다른 주소(원스토어 앱이 감쌈)면 onestore · 아니면 web — 앱 안 게임 화면(같은 주소 iframe)도 맨 위로 판단 */
+const CH = (() => { try { return window.top.location.origin === location.origin ? 'web' : 'onestore'; } catch { return 'onestore'; } })();
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -45,7 +47,7 @@ function push(name, p) {
 }
 function flush() {
   if (!ON || !q.length) return;
-  const body = JSON.stringify({ d: device, s: session, v: ver, o: ORIGIN, e: q.splice(0, 50) });
+  const body = JSON.stringify({ d: device, s: session, v: ver, o: ORIGIN, ch: CH, e: q.splice(0, 50) });
   try {
     if (!(navigator.sendBeacon && navigator.sendBeacon(URL_EV, new Blob([body], { type: 'text/plain' })))) fetch(URL_EV, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {});
   } catch { /* 네트워크 오류는 무시 */ }
