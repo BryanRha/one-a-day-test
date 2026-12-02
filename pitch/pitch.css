@@ -205,10 +205,10 @@ footer .optodo { opacity: .7; }
 @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
 
 /* 미팅 요청 창 (pitch.js openMeet · 대표 12-02 '주소가 보이게') — 폰은 아래에서 올라오는 시트, PC 는 가운데 창 */
-.meetdlg { border: 0; padding: 0; background: transparent; color: var(--ink); max-width: none; max-height: none; width: 100%; height: 100%; margin: 0; inset: 0; }
-.meetdlg[open] { display: flex; align-items: flex-end; justify-content: center; }
-.meetdlg::backdrop { background: rgba(10,10,14,.48); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
-.mdbox { position: relative; width: 100%; max-width: 480px; background: var(--card); border-radius: 22px 22px 0 0; padding: 26px 20px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.18); animation: mdUp .32s cubic-bezier(.2,.9,.3,1); }
+.meetdlg { position: fixed; border: 0; padding: 0; background: rgba(10,10,14,.62); color: var(--ink); max-width: none; max-height: none; width: 100%; height: 100%; margin: 0; inset: 0; }
+.meetdlg[open] { display: flex; z-index: 2147483647; align-items: flex-end; justify-content: center; }
+.meetdlg::backdrop { background: transparent; }   /* 어둡게 덮기는 창(전체 화면) 자체 배경으로 — ::backdrop 이 안 그려지는 경우가 있어서 · 흐림은 데모 iframe 위에서 느려 뺌 */
+.mdbox { position: relative; z-index: 1; isolation: isolate; width: 100%; max-width: 480px; background: var(--card); border-radius: 22px 22px 0 0; padding: 26px 20px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.18); animation: mdUp .32s cubic-bezier(.2,.9,.3,1); }
 .mdbox h3 { margin: 6px 0 4px; font-size: 21px; line-height: 1.35; letter-spacing: -.025em; }
 .mdsub { margin: 0 0 16px; color: var(--ink2); font-size: 14.5px; }
 .mdaddr { padding: 16px 14px; border-radius: 14px; background: var(--ac-soft); color: var(--ink); font: 750 clamp(18px, 5.4vw, 24px)/1.25 var(--font); letter-spacing: -.01em; text-align: center; user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
@@ -218,7 +218,8 @@ footer .optodo { opacity: .7; }
 .mdok { min-height: 20px; margin: 10px 0 0; text-align: center; font-size: 13px; color: var(--ink2); }
 .mdx { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 99px; background: transparent; color: var(--ink2); font-size: 26px; line-height: 1; cursor: pointer; }
 .mdx:hover { background: var(--bg2); color: var(--ink); }
-@keyframes mdUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 창은 처음부터 불투명 — 투명도 애니메이션을 넣으면 올라오는 동안 뒤의 데모 폰이 비쳐 글자가 안 읽힘(12-02 총괄 /partners 375) · 위치만 움직임 */
+@keyframes mdUp { from { transform: translateY(32px); } to { transform: none; } }
 @media (min-width: 720px) {
   .meetdlg[open] { align-items: center; }
   .mdbox { border-radius: 22px; padding: 30px 28px 24px; box-shadow: var(--shadow), 0 30px 80px rgba(0,0,0,.2); }
