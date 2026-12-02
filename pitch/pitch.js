@@ -2,7 +2,7 @@
 //   ① 레퍼런스 숫자 칸(켜고 끄기 · 기준일) ② 미팅 요청 메일 링크(입력 양식 · 개인정보 수집 없음) ③ 기록 3가지(열림 · 데모 열림 · 미팅 요청 누름)
 //   ④ 폰 틀 안 화면 넘기기 · 데모 iframe 크기 맞춤 · 나타나기 ⑤ 아래 사업자 정보(operator.js)
 //   기록은 이름 'pitch' 하나 { what: view · demo · meet, where: wl · brand, src: 링크 꼬리표 ?p= } — 어느 회사에 보낸 링크인지만 · 사람 정보 없음
-import { load, current, isSet, footerHTML } from '../operator.js';
+import { load, current, footerHTML } from '../operator.js';
 
 /* ── ① 레퍼런스: 원어데이 숫자 칸 (team/strategy/whitelabel-page-brief.md 4장)
    출처는 운영이 확인한 것만 · 숫자 옆에 기준일 · on: false 면 화면에 안 나옴
@@ -34,20 +34,20 @@ export function log(what) {
   try { if (!(navigator.sendBeacon && navigator.sendBeacon('/api/ev', new Blob([body], { type: 'text/plain' })))) fetch('/api/ev', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch { /* 기록 실패는 무시 */ }
 }
 
-/* ── ② 미팅 요청: 메일 앱을 여는 링크만 (주소는 운영자 정보의 고객 메일 · 아직 없으면 고객센터 페이지) */
+/* ── ② 미팅 요청: 메일 앱을 여는 링크만 — 받는 곳은 사업 제휴 메일로 고정(대표 12-02 · 고객센터 메일과 따로) */
+export const MEET_MAIL = 'sn_biz@sncompany.com';
 const SUBJ = { wl: '[원어데이 게임관] 미팅 요청', brand: '[브랜드 게임 제작] 미팅 요청' };
 const BODY = {
   wl: '안녕하세요. 게임관 제안 페이지를 보고 연락드립니다.\n\n회사 · 서비스:\n궁금한 점:\n편한 미팅 날짜:\n',
   brand: '안녕하세요. 브랜드 게임 제안 페이지를 보고 연락드립니다.\n\n브랜드 · 매장 수:\n관심 있는 상품(기본 · 표준 · 운영):\n편한 미팅 날짜:\n',
 };
-function mailHref(o) {
-  if (!isSet(o.email)) return '../help/';
+function mailHref() {
   const b = (BODY[PG] || '') + (TAG ? `\n(참고 번호 ${TAG})` : '');
-  return `mailto:${o.email}?subject=${encodeURIComponent(SUBJ[PG] || '[원어데이] 미팅 요청')}&body=${encodeURIComponent(b)}`;
+  return `mailto:${MEET_MAIL}?subject=${encodeURIComponent(SUBJ[PG] || '[원어데이] 미팅 요청')}&body=${encodeURIComponent(b)}`;
 }
-function wireMeet(o) {
-  document.querySelectorAll('[data-meet]').forEach(a => { a.href = mailHref(o); });
-  document.querySelectorAll('[data-mailaddr]').forEach(e => { e.textContent = isSet(o.email) ? o.email : '고객센터'; });
+function wireMeet() {
+  document.querySelectorAll('[data-meet]').forEach(a => { a.href = mailHref(); });
+  document.querySelectorAll('[data-mailaddr]').forEach(e => { e.textContent = MEET_MAIL; });
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-meet],[data-demo]'); if (!a) return;
