@@ -1,7 +1,7 @@
 // 제안 페이지 공용 (2026-12-02 · team/dev/tasks/261202-proposal-pages) — /partners/(화이트라벨) · /brand/(브랜드 게임) 가 같이 씀
 //   ① 레퍼런스 숫자 칸(켜고 끄기 · 기준일) ② 미팅 요청 메일 링크(입력 양식 · 개인정보 수집 없음) ③ 기록 3가지(열림 · 데모 열림 · 미팅 요청 누름)
 //   ④ 폰 틀 안 화면 넘기기 · 데모 iframe 크기 맞춤 · 나타나기 ⑤ 아래 사업자 정보(operator.js)
-//   기록은 이름 'pitch' 하나 { what: view · demo · meet, where: wl · brand, src: 링크 꼬리표 ?p= } — 어느 회사에 보낸 링크인지만 · 사람 정보 없음
+//   기록은 이름 'pitch' 하나 { what: view · demo · meet(창 열림) · meet_copy · meet_mail, where: wl · brand, src: 링크 꼬리표 ?p= } — 어느 회사에 보낸 링크인지만 · 사람 정보 없음
 import { load, current, footerHTML } from '../operator.js';
 
 /* ── ① 레퍼런스: 원어데이 숫자 칸 (team/strategy/whitelabel-page-brief.md 4장)
@@ -49,9 +49,60 @@ function wireMeet() {
   document.querySelectorAll('[data-meet]').forEach(a => { a.href = mailHref(); });
   document.querySelectorAll('[data-mailaddr]').forEach(e => { e.textContent = MEET_MAIL; });
 }
+/* 미팅 요청 창 (대표 12-02 — 메일 앱을 바로 열지 말고 주소가 보이게): ① 주소 크게 ② 주소 복사 ③ 원하면 메일 앱(mailto · 제목/본문 틀 그대로) · 닫기
+   PC 에 메일 앱이 없어도 주소를 보고 복사할 수 있음 · 스크립트가 안 돌면 버튼은 원래 mailto 로 동작 */
+let meetDlg = null;
+function meetSheet() {
+  if (meetDlg) return meetDlg;
+  const d = document.createElement('dialog');
+  d.className = 'meetdlg';
+  d.setAttribute('aria-labelledby', 'meet-t');
+  d.innerHTML = `<div class="mdbox">
+    <button type="button" class="mdx" data-close aria-label="닫기">×</button>
+    <span class="eyebrow">미팅 요청</span>
+    <h3 id="meet-t">아래 주소로 메일 주세요</h3>
+    <p class="mdsub">${PG === 'brand' ? '브랜드 이름 · 매장 수 · 편한 날짜만 적어 주시면 됩니다.' : '회사 · 서비스 이름과 편한 날짜만 적어 주시면 됩니다.'}</p>
+    <div class="mdaddr" id="meet-addr">${MEET_MAIL}</div>
+    <div class="mdbtns">
+      <button type="button" class="btn pri" data-copy>주소 복사</button>
+      <a class="btn sec" data-mailapp href="${mailHref()}">메일 앱으로 쓰기</a>
+    </div>
+    <p class="mdok" role="status" aria-live="polite"></p>
+  </div>`;
+  document.body.appendChild(d);
+  const ok = d.querySelector('.mdok'), cp = d.querySelector('[data-copy]');
+  d.addEventListener('click', e => {
+    if (e.target === d || e.target.closest('[data-close]')) { d.close(); return; }
+    if (e.target.closest('[data-copy]')) {
+      copyText(MEET_MAIL).then(done => {
+        cp.textContent = done ? '복사됨 ✓' : '주소 복사'; cp.classList.toggle('done', done);
+        ok.textContent = done ? '메일 주소를 복사했어요.' : '복사가 막혀 있어요. 주소를 선택해 두었으니 직접 복사해 주세요.';
+        if (!done) selectAddr(d.querySelector('#meet-addr'));
+        log('meet_copy');
+      });
+    }
+    if (e.target.closest('[data-mailapp]')) log('meet_mail');
+  });
+  return (meetDlg = d);
+}
+function selectAddr(el) { try { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch { /* 선택 실패는 무시 */ } }
+async function copyText(t) {
+  try { if (navigator.clipboard && isSecureContext) { await navigator.clipboard.writeText(t); return true; } } catch { /* 아래 예전 방식으로 */ }
+  try {
+    const x = document.createElement('textarea'); x.value = t; x.setAttribute('readonly', ''); x.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(x); x.select(); x.setSelectionRange(0, t.length); const r = document.execCommand('copy'); x.remove(); return !!r;
+  } catch { return false; }
+}
+function openMeet() {
+  const d = meetSheet(), cp = d.querySelector('[data-copy]');
+  cp.textContent = '주소 복사'; cp.classList.remove('done'); d.querySelector('.mdok').textContent = '';   /* 열 때마다 처음 모습 */
+  if (typeof d.showModal === 'function') { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
+  cp.focus();
+}
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-meet],[data-demo]'); if (!a) return;
-  log(a.hasAttribute('data-meet') ? 'meet' : 'demo');
+  if (a.hasAttribute('data-meet')) { e.preventDefault(); openMeet(); log('meet'); }
+  else log('demo');
 });
 
 /* ── ④ 폰 틀 안 화면 넘기기 (data-cycle) · 데모 iframe 을 틀 크기에 맞춰 줄임 · 나타나기 */
