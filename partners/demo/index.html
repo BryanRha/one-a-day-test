@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head><!--oad:test--><script>/* 테스트 환경: localStorage 키 앞에 test: 를 붙여 서비스와 분리 */(function(){var P='test:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k=S.key;if(S.__t)return;S.__t=1;
+S.getItem=function(x){return g.call(this,P+x)};S.setItem=function(x,v){return s.call(this,P+x,v)};S.removeItem=function(x){return r.call(this,P+x)};
+S.key=function(i){var a=[];for(var j=0;j<this.length;j++){var y=k.call(this,j);if(y&&y.indexOf(P)===0)a.push(y.slice(P.length))}return a[i]===undefined?null:a[i]};
+S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&y.indexOf(P)===0)r.call(this,y)}};})();</script><!--/oad:test--><!--oad:env--><script>window.OAD_ENV='test'</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<title>게임관 데모 · 가상 파트너</title>
+<link rel="icon" href="../../icons/icon_192.png">
+<link rel="stylesheet" href="demo.css">
+</head>
+<!-- 화이트라벨 데모 (2026-12-02 · 기획서 6장) — 가상 파트너가 자기 앱 안에 게임관을 넣은 모습
+     포인트 → 골드 → 게임 열기 한 바퀴를 '모의'로만: 서버 · 진짜 포인트 · 결제 0 (상태는 이 탭의 sessionStorage) · 꾸미기는 partners.js
+     ?auto=1 : 제안 페이지 첫 화면 폰 틀 안에서 저절로 한 바퀴 도는 모드(누를 수 없음 · 기록 안 함) · ?pt=<키> : 다른 파트너 꾸미기 -->
+<body data-pitch="demo">
+<div id="app">
+  <div class="ribbon" role="note"><b>DEMO</b> 가상 파트너 예시 · 실제 포인트 · 결제 없음</div>
+  <header class="bar">
+    <span class="brand"><i class="logo" id="logo"></i><b id="pname">파트너</b></span>
+    <button class="pts" id="pts" type="button" aria-label="내 포인트"><span id="ptv">0</span></button>
+  </header>
+  <main id="view"></main>
+  <nav class="tabs" id="tabs"></nav>
+</div>
+<div id="sheet" hidden><div class="dim" data-x></div><div class="panel" role="dialog" aria-modal="true"></div></div>
+<div id="player" hidden><div class="pbar"><button type="button" data-pclose>‹ 게임관</button><span id="ptitle"></span><span class="pdemo">DEMO</span></div><iframe id="frame" title="게임" allow="autoplay; fullscreen"></iframe></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<i id="finger" aria-hidden="true"></i>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

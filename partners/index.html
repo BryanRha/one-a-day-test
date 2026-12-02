@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+<head><!--oad:test--><script>/* 테스트 환경: localStorage 키 앞에 test: 를 붙여 서비스와 분리 */(function(){var P='test:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k=S.key;if(S.__t)return;S.__t=1;
+S.getItem=function(x){return g.call(this,P+x)};S.setItem=function(x,v){return s.call(this,P+x,v)};S.removeItem=function(x){return r.call(this,P+x)};
+S.key=function(i){var a=[];for(var j=0;j<this.length;j++){var y=k.call(this,j);if(y&&y.indexOf(P)===0)a.push(y.slice(P.length))}return a[i]===undefined?null:a[i]};
+S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&y.indexOf(P)===0)r.call(this,y)}};})();</script><!--/oad:test--><!--oad:env--><script>window.OAD_ENV='test'</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F6F5F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C0C0E" media="(prefers-color-scheme: dark)">
+<title>원어데이 게임관 · 제휴 제안</title>
+<meta name="description" content="포인트가 쌓이기만 하는 앱에, 매일 들어올 이유를. 게임 · 출석 · 랭킹이 있는 게임관을 귀사 앱 안에, 귀사 포인트로.">
+<meta property="og:title" content="포인트가 쌓이기만 하는 앱에, 매일 들어올 이유를.">
+<meta property="og:description" content="게임 · 출석 · 랭킹이 있는 게임관을 귀사 앱 안에, 귀사 포인트로 — 원어데이 게임관 제휴 제안">
+<meta property="og:image" content="../pitch/img/oad_home.webp">
+<link rel="icon" href="../icons/icon_192.png">
+<link rel="stylesheet" href="../pitch/pitch.css">
+</head>
+<!-- 화이트라벨 제안 페이지 (2026-12-02 · 기획 team/strategy/whitelabel-page-brief.md · 과제 team/dev/tasks/261202-proposal-pages)
+     앱 홈 · 메뉴에 노출하지 않음(링크로만) · 검색 제외 · 테스트 서버에서만 열림(실서버는 middleware 에서 막음 — 공개는 대표 결정)
+     숫자 칸은 pitch.js FACTS 에서 켜고 끔 · 미팅 요청은 메일 링크만(입력 양식 없음) -->
+<body data-pitch="wl">
+<header class="top"><div class="w">
+  <a class="mark" href="#"><i>☾</i>One a Day <small>게임관 제휴</small></a>
+  <nav>
+    <a class="lk" href="#ref">레퍼런스</a><a class="lk" href="#gain">얻는 것</a><a class="lk" href="#how">붙는 방식</a><a class="lk" href="#demo">데모</a>
+    <a class="btn pri sm" data-meet href="../help/">미팅 요청</a>
+  </nav>
+</div></header>
+
+<main>
+<!-- 1 첫 화면 -->
+<section class="hero"><div class="w">
+  <div>
+    <span class="eyebrow">멤버십 · 커머스 앱을 위한 게임관</span>
+    <h1>포인트가 쌓이기만 하는 앱에, <em>매일 들어올 이유</em>를.</h1>
+    <p class="lead">게임 · 출석 · 랭킹이 있는 게임관을 귀사 앱 안에, 귀사 포인트로. 게임을 만들고 운영하는 일은 저희가 맡습니다.</p>
+    <div class="cta">
+      <a class="btn pri" href="#demo">데모 눌러 보기</a>
+      <a class="btn sec" data-meet href="../help/">미팅 요청</a>
+    </div>
+    <div class="chips"><span>귀사 이름 · 로고 · 색</span><span>귀사 포인트로 사용</span><span>앱 업데이트 없이 웹으로</span></div>
+  </div>
+  <div class="rv">
+    <div class="phone"><div class="scr"><iframe title="가상 파트너 데모 미리보기" src="demo/?auto=1&amp;embed=1" loading="eager" tabindex="-1" aria-hidden="true"></iframe></div><span class="tag">가상 파트너로 꾸민 데모 화면</span></div>
+  </div>
+</div></section>
+
+<!-- 2 문제 -->
+<section class="alt"><div class="w">
+  <span class="eyebrow">이런 고민이 있다면</span>
+  <h2 class="rv">앱은 잘 만들었는데, 손님이 매일 오지는 않습니다.</h2>
+  <div class="grid c3">
+    <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2"/><path d="M5 13.5c0 1.8 3.1 3.2 7 3.2s7-1.4 7-3.2M5 13.5V17c0 1.8 3.1 3.2 7 3.2s7-1.4 7-3.2v-3.5M5 13.5C5 11.7 8.1 10.3 12 10.3s7 1.4 7 3.2"/></svg></div><h3>쌓이기만 하는 포인트</h3><p>적립은 되는데 쓸 곳이 마땅치 않아, 장부에 남은 포인트가 계속 늘어납니다.</p></div>
+    <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1.4 9.2a2 2 0 0 1-2 1.8H8.4a2 2 0 0 1-2-1.8L5 7zM9 7V5.5a3 3 0 0 1 6 0V7"/></svg></div><h3>살 때만 여는 앱</h3><p>필요한 것이 생길 때만 들어오니, 그 사이에는 앱을 떠올릴 일이 없습니다.</p></div>
+    <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="12" rx="2"/><path d="M9 21h6M12 17v4M8 10h4M8 13h7"/></svg></div><h3>콘텐츠를 만들 사람이 없음</h3><p>매일 볼거리를 직접 만들고 고치려면 개발 · 디자인 · 운영 인력이 따로 필요합니다.</p></div>
+  </div>
+</div></section>
+
+<!-- 3 해결 한 장 -->
+<section><div class="w">
+  <span class="eyebrow">해결 한 장</span>
+  <h2 class="rv">이용자는 매일 게임하고, 귀사 포인트로 아이템을 삽니다.</h2>
+  <p class="lead rv">귀사는 매일 돌아오는 방문과, 쌓인 포인트가 쓰이는 곳을 얻습니다.</p>
+  <div class="flow rv" role="img" aria-label="이용자가 귀사 앱의 게임관에서 매일 게임하고, 귀사 포인트로 골드를 사서 쓰고, 귀사는 재방문과 포인트 소진을 얻는 흐름">
+    <svg class="h" viewBox="0 0 1000 250" aria-hidden="true">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="acfill"/></marker></defs>
+      <rect class="box" x="10" y="60" width="200" height="120" rx="22"/><text x="110" y="112" text-anchor="middle" font-size="22" font-weight="700">이용자</text><text class="sub" x="110" y="142" text-anchor="middle" font-size="15">귀사 앱을 열고</text>
+      <rect class="acbox" x="280" y="40" width="220" height="160" rx="24"/><text x="390" y="104" text-anchor="middle" font-size="22" font-weight="700">게임관</text><text class="sub" x="390" y="134" text-anchor="middle" font-size="15">오늘의 게임 · 출석</text><text class="sub" x="390" y="158" text-anchor="middle" font-size="15">주간 랭킹</text>
+      <rect class="box" x="570" y="60" width="200" height="120" rx="22"/><text x="670" y="112" text-anchor="middle" font-size="22" font-weight="700">귀사 포인트</text><text class="sub" x="670" y="142" text-anchor="middle" font-size="15">골드로 바꿔 사용</text>
+      <rect class="box" x="840" y="60" width="150" height="120" rx="22"/><text x="915" y="108" text-anchor="middle" font-size="22" font-weight="700">귀사</text><text class="sub" x="915" y="136" text-anchor="middle" font-size="15">재방문</text><text class="sub" x="915" y="158" text-anchor="middle" font-size="15">포인트 소진</text>
+      <path class="acln" d="M212 120H272" marker-end="url(#ah)"/><path class="acln" d="M502 120H562" marker-end="url(#ah)"/><path class="acln" d="M772 120H832" marker-end="url(#ah)"/>
+      <path class="ln" d="M915 182V222H110V188" stroke-dasharray="5 6" marker-end="url(#ah)"/><text class="sub" x="512" y="244" text-anchor="middle" font-size="14">내일도 다시</text>
+    </svg>
+    <svg class="v" viewBox="0 0 340 560" aria-hidden="true">
+      <defs><marker id="av" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="acfill"/></marker></defs>
+      <rect class="box" x="40" y="10" width="220" height="80" rx="20"/><text x="150" y="46" text-anchor="middle" font-size="19" font-weight="700">이용자</text><text class="sub" x="150" y="72" text-anchor="middle" font-size="14">귀사 앱을 열고</text>
+      <rect class="acbox" x="40" y="130" width="220" height="110" rx="22"/><text x="150" y="172" text-anchor="middle" font-size="19" font-weight="700">게임관</text><text class="sub" x="150" y="198" text-anchor="middle" font-size="14">오늘의 게임 · 출석</text><text class="sub" x="150" y="220" text-anchor="middle" font-size="14">주간 랭킹</text>
+      <rect class="box" x="40" y="280" width="220" height="80" rx="20"/><text x="150" y="316" text-anchor="middle" font-size="19" font-weight="700">귀사 포인트</text><text class="sub" x="150" y="342" text-anchor="middle" font-size="14">골드로 바꿔 사용</text>
+      <rect class="box" x="40" y="400" width="220" height="90" rx="20"/><text x="150" y="438" text-anchor="middle" font-size="19" font-weight="700">귀사</text><text class="sub" x="150" y="466" text-anchor="middle" font-size="14">재방문 · 포인트 소진</text>
+      <path class="acln" d="M150 92V122" marker-end="url(#av)"/><path class="acln" d="M150 242V272" marker-end="url(#av)"/><path class="acln" d="M150 362V392" marker-end="url(#av)"/>
+      <path class="ln" d="M262 445H310V50H268" stroke-dasharray="5 6" marker-end="url(#av)"/><text class="sub" x="300" y="530" text-anchor="end" font-size="13">내일도 다시</text>
+    </svg>
+  </div>
+</div></section>
+
+<!-- 4 레퍼런스: 원어데이 -->
+<section class="alt ref" id="ref"><div class="w">
+  <div class="head">
+    <div>
+      <span class="eyebrow">레퍼런스 · 원어데이</span>
+      <h2 class="rv">이 게임관은 지금 실제로 운영 중입니다.</h2>
+    </div>
+    <p class="lead rv">원어데이는 저희가 직접 만들고 운영하는 '하루 한 게임' 서비스입니다. 같은 게임관이 귀사 이름으로 귀사 앱 안에 들어갑니다. 말이 아니라 지금 돌아가는 실물로 보여 드립니다.</p>
+  </div>
+  <div class="facts" id="facts"></div>
+  <div class="shots">
+    <figure><div class="phone sm"><div class="scr"><img class="on" src="../pitch/img/oad_home.webp" alt="원어데이 오늘 화면 — 하루 링 · 오늘의 한 단어 · 연속 출석" loading="lazy"></div></div><figcaption class="shotcap">오늘 · 연속 출석</figcaption></figure>
+    <figure><div class="phone sm"><div class="scr"><img class="on" src="../pitch/img/oad_game.webp" alt="원어데이 게임 화면 — 오늘의 패" loading="lazy"></div></div><figcaption class="shotcap">게임 한 판</figcaption></figure>
+    <figure><div class="phone sm"><div class="scr"><img class="on" src="../pitch/img/oad_calendar.webp" alt="원어데이 게임 달력 — 날마다 다른 무료 게임" loading="lazy"></div></div><figcaption class="shotcap">날마다 바뀌는 무료 게임</figcaption></figure>
+    <figure><div class="phone sm"><div class="scr"><img class="on" src="../pitch/img/oad_shop.webp" alt="원어데이 골드 상점" loading="lazy"></div></div><figcaption class="shotcap">골드 상점</figcaption></figure>
+  </div>
+  <p class="note">화면은 원어데이 실제 화면입니다(2026-12-02). 귀사 버전에서는 이름 · 로고 · 색 · 재화가 귀사 것으로 바뀝니다.</p>
+  <div class="cta"><a class="btn sec" href="https://oneaday.kr/" target="_blank" rel="noopener">원어데이 직접 열어 보기 ↗</a></div>
+</div></section>
+
+<!-- 5 파트너가 얻는 것 -->
+<section id="gain"><div class="w">
+  <span class="eyebrow">귀사가 얻는 것</span>
+  <h2 class="rv">매일 오는 이유, 포인트가 쓰이는 곳, 그리고 손이 덜 가는 운영.</h2>
+  <div class="grid c5">
+    <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 14.5l2 2 4-4"/></svg></div><h3>재방문</h3><p>매일 바뀌는 오늘의 게임, 연속 출석 선물, 주간 랭킹이 다시 들어올 이유가 됩니다.</p></div>
+    <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></div><h3>머무는 시간</h3><p>한 판에 몇 분이면 끝나는 게임이라 출퇴근길 · 쉬는 시간에 가볍게 머뭅니다.</p></div>
+    <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 12h12M12 8l4 4-4 4"/><circle cx="19" cy="12" r="1.5"/></svg></div><h3>포인트 쓰는 곳</h3><p>귀사 포인트를 게임관 골드로 바꿔 게임 열기 · 아이템에 씁니다.</p></div>
+    <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>개발 · 운영 부담 없음</h3><p>게임 업데이트, 서버, 게임 안 고객 문의는 저희가 맡습니다. 귀사는 입구 하나만 열면 됩니다.</p></div>
+    <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>담당자용 보고 화면</h3><p>방문 · 재방문 · 포인트 사용을 귀사 담당자가 볼 수 있는 화면을 제공합니다.</p></div>
+  </div>
+</div></section>
+
+<!-- 6 무엇이 들어가나 -->
+<section class="alt"><div class="w">
+  <span class="eyebrow">무엇이 들어가나</span>
+  <h2 class="rv">장르별 게임 묶음에서 귀사에 맞는 것을 고릅니다.</h2>
+  <p class="lead rv">원어데이에서 서비스 중인 게임 가운데 귀사 이용자에게 어울리는 것을 함께 고릅니다. 출석 · 랭킹 · 명예의 전당은 기본으로 들어갑니다.</p>
+  <div class="genres rv">
+    <span><img src="../covers/blocks_icon.webp" alt="">퍼즐 · 블록 블리스 · 웨일 테일</span>
+    <span><img src="../covers/farm_icon.webp" alt="">경영 · 더팜 · K뷰티 레시피</span>
+    <span><img src="../covers/racer_icon.webp" alt="">아케이드 · 스트레스 차차차 · 고양이와 마녀</span>
+    <span><img src="../covers/rhythm_icon.webp" alt="">리듬 · 프로듀서 온에어</span>
+    <span><img src="../covers/seek_icon.webp" alt="">이야기 · 그 남자의 비밀</span>
+    <span><img src="../covers/war_icon.webp" alt="">전략 · 작전명 허스키 · 룬 다이스</span>
+  </div>
+  <a class="cross rv" href="../brand/" data-carry>
+    <small>선택 · 별도 제작</small>
+    <b>귀사 브랜드 게임도 따로 만들 수 있습니다 →</b>
+    <span>귀사 매장 · 상품이 그대로 나오는 경영 게임을 게임관에 함께 넣습니다. 브랜드 게임 제작 안내 보기</span>
+  </a>
+</div></section>
+
+<!-- 7 붙는 방식 -->
+<section id="how"><div class="w">
+  <span class="eyebrow">붙는 방식</span>
+  <h2 class="rv">앱 업데이트 없이, 웹으로 붙습니다.</h2>
+  <ol class="steps" style="--n:3">
+    <li class="rv"><h3>귀사 앱에 '게임' 입구 하나</h3><p>게임관은 웹 주소 하나로 열립니다. 귀사 앱의 탭이나 배너에 그 주소를 걸면 됩니다.</p></li>
+    <li class="rv"><h3>귀사 로그인 · 포인트 연결</h3><p>따로 가입하지 않고 귀사 회원 그대로 들어옵니다. 포인트 연결 방식은 귀사 시스템에 맞춰 함께 구축합니다.</p></li>
+    <li class="rv"><h3>귀사 로고 · 색으로 꾸밈</h3><p>이름 · 로고 · 대표 색 · 첫 화면 문구 · 보일 게임을 귀사에 맞게 바꿉니다.</p></li>
+  </ol>
+  <p class="note rv">지금 원어데이는 다른 앱(원스토어) 안에서도 같은 방식으로 운영되고 있습니다. 결제 · 광고 공급자를 바꿔 끼우는 구조라, 골드 기한 · 환불 기준도 귀사 약관에 맞출 수 있습니다.</p>
+</div></section>
+
+<!-- 8 일정 -->
+<section class="alt"><div class="w">
+  <span class="eyebrow">진행 순서</span>
+  <h2 class="rv">미팅부터 오픈까지, 보통 몇 주.</h2>
+  <ol class="steps" style="--n:4">
+    <li class="rv"><h3>미팅</h3><p>귀사 이용자 · 포인트 정책 · 원하는 모습을 듣습니다.</p></li>
+    <li class="rv"><h3>귀사 버전 데모</h3><p>귀사 로고 · 색으로 꾸민 데모를 먼저 보여 드립니다.</p></li>
+    <li class="rv"><h3>연동</h3><p>로그인 · 포인트를 귀사 방식에 맞춰 잇고 함께 시험합니다.</p></li>
+    <li class="rv"><h3>오픈</h3><p>귀사 앱에 입구를 열고, 그다음 운영은 저희가 이어 갑니다.</p></li>
+  </ol>
+  <p class="note rv">기간은 연동 범위에 따라 달라서, 미팅에서 함께 정합니다.</p>
+</div></section>
+
+<!-- 9 데모 -->
+<section class="demo" id="demo"><div class="w">
+  <div>
+    <span class="eyebrow">데모</span>
+    <h2 class="rv">귀사 앱에 들어가면 이렇게 보입니다.</h2>
+    <p class="lead rv">가상 파트너 「모레마켓」으로 꾸민 예시입니다. 실제 포인트 · 결제는 일어나지 않습니다.</p>
+    <ol class="rv">
+      <li>위의 포인트 잔액을 확인하고</li>
+      <li>상점에서 포인트로 골드를 바꾼 뒤</li>
+      <li>잠긴 게임을 골드로 열어 한 판 해 보세요.</li>
+    </ol>
+    <div class="cta tryphone"><a class="btn pri" href="demo/" data-demo data-carry target="_blank" rel="noopener">데모 새 창으로 열기 ↗</a></div>
+    <p class="note">예시 화면 · 가상 회사 · 실제 회사와 관계없음</p>
+  </div>
+  <div class="tryframe rv">
+    <div class="phone"><div class="scr"><iframe title="가상 파트너 데모" data-src="demo/" loading="lazy"></iframe></div><span class="tag">눌러 볼 수 있어요</span></div>
+  </div>
+</div></section>
+
+<!-- 10 자주 묻는 것 -->
+<section class="alt"><div class="w">
+  <span class="eyebrow">자주 묻는 것</span>
+  <h2 class="rv">처음 미팅에서 자주 나오는 질문</h2>
+  <div class="faq">
+    <details><summary>결제 · 환불은 누가 맡나요?</summary><p>포인트를 골드로 바꾸는 기준, 골드의 기한과 환불 기준은 귀사 약관에 맞춰 함께 정합니다. 게임 안에서 생기는 이용 문의는 저희가 받습니다.</p></details>
+    <details><summary>개인정보는 무엇을 받나요?</summary><p>받는 것을 최소로 합니다. 이름 · 연락처 없이, 귀사가 정한 가명 회원 번호 하나로 운영하는 것을 기본으로 제안합니다.</p></details>
+    <details><summary>앱마켓에서 받은 앱 안에서도 쓸 수 있나요?</summary><p>앱마켓마다 결제 규칙이 달라, 귀사 결제 방식에 맞춰 함께 검토합니다.</p></details>
+    <details><summary>게임 등급 · 확률 공개는 어떻게 하나요?</summary><p>게임 등급과 뽑기 확률 공개는 저희가 관리합니다. 뽑기는 게임 재화로만, 확률 공개 · 천장 · 중복 보상이 있는 경우에만 넣습니다.</p></details>
+    <details><summary>게임 목록은 나중에 바꿀 수 있나요?</summary><p>네. 오픈 뒤에도 보일 게임을 귀사와 함께 넣고 뺄 수 있고, 게임 업데이트는 귀사 쪽 작업 없이 반영됩니다.</p></details>
+  </div>
+</div></section>
+
+<!-- 11 문의 -->
+<section class="ask"><div class="w">
+  <span class="eyebrow">미팅 요청</span>
+  <h2 class="rv">귀사 앱에 맞춘 데모부터 보여 드릴게요.</h2>
+  <p class="lead rv">메일로 회사 · 서비스 이름과 편한 날짜만 알려 주세요. 받는 곳: <b data-mailaddr>고객센터</b></p>
+  <div class="cta"><a class="btn pri" data-meet href="../help/">미팅 요청 메일 쓰기</a><a class="btn sec" href="#demo">데모 다시 보기</a></div>
+</div></section>
+</main>
+
+<footer><div class="w" id="opfoot"></div></footer>
+<script type="module">import { mount } from '../pitch/pitch.js'; mount();</script>
+</body>
+</html>
