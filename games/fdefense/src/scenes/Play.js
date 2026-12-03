@@ -54,7 +54,7 @@ export class PlayScene extends Phaser.Scene {
     this.speed = dd.speed === 3 ? 3 : 1; this.ended = false; this.cutin = null; this.contUsed = 0; this.contAd = false; this.offer = null; this.offerClose = null;
     this.hintStep = dd.tips.place ? 9 : 0; this.coachOn = false; this.coachTick = 0; this.hint = null;
     this.pauseUI = null; this.pauseGlow = null; this.menuUI = null; this.menuUIBack = null; this.menuBack = null; this.pendingSpecial = null; this.menuWasRunning = false;
-    this.heroRow = false; this.upAnim = 0; this.lvAnim = 0; this.uiTick = 0; this.uiAcc = 0; this.mview = null; this.trayBand = false; this.mviewWait = undefined; this.blink = 0; this.goalBlink = 0; this.lastGoalTick = -1; this.needRelayout = false; this.result = null; this.rankShown = null;
+    this.heroRow = false; this.upAnim = 0; this.lvAnim = 0; this.uiTick = 0; this.uiAcc = 0; this.mview = null; this.trayBand = false; this.mviewWait = undefined; this.blink = 0; this.goalBlink = 0; this.lastGoalTick = -1; this.needRelayout = false; this.result = null; this.rankShown = null; this.resultAd = null; this.rankRect = null;
     dd.tries[this.stageNo] = (dd.tries[this.stageNo] || 0) + 1; save();
     // 공통 랭킹 '이번 주 무한 전장' (rank.js): 이번 주 전장의 무한 판만 순위에 올림 · 판 시작을 알려 둠(B 등급 · 원어데이 밖이면 그냥 넘어감)
     this.rank = isArena(this.stageNo, this.mode) ? { week: weekOf(), run: null, p: null } : null;
@@ -1357,20 +1357,18 @@ export class PlayScene extends Phaser.Scene {
       if (notes.length) step(7, [label(this, T, notes.join('  ·  '), 400, 352, 12, '#BFE59A', 9, { stroke: '#000000', st: 3 })]);
       // 광고 보고 명예 2배 (하루 3번 · 소장자는 광고 없이)
       const ads = (d.ads.date === day ? d.ads : (d.ads = { date: day, x2: 0 }));
-      if (hero > 0 && adReady() && ads.x2 < 3) {
-        const at = label(this, T, `▷ 광고 보고 명예 2배 (${3 - ads.x2})`, 640, 288, 12, '#DFF5C6', 9, { stroke: '#1A2A10', st: 4 });
-        const z = this.add.zone(at.x, at.y, at.width + 40, at.height + 30).setInteractive({ useHandCursor: true });
-        step(5, [at]); panelC.add(z);
-        z.on('pointerup', async () => { z.disableInteractive(); const rr = await bm.rewardedAd('reward2x'); if (rr && rr.ok) { ads.x2++; d.heroism += hero; save(); hn.set(hero * 2); at.setText('2배로 받았어요'); } else z.setInteractive(); });
-      }
-      if (rk && rk.p) this.rankCard(panelC, T, rk.p, step);
-      // 아래 단추 (원작 y 382)
+      /* QA 시트 fdefense 2 (12-03): 예전엔 판 오른쪽 밖 한 줄 글자(폰 7px · 받침 없음)라 단추인 줄 몰랐음 → 받침 · 📺 · 화면 px 글자 · 누름 영역 140px(폰 390 51pt · 폴드 344 45pt) 단추로
+         세로 = 결과 판 바로 아래 가로로 긴 단추(아래 단추 줄 · 순위 카드는 그만큼 내림) · 가로 = 결과 판 오른쪽 열(왼쪽 순위 카드와 짝) */
+      let dy = 0;
+      if (hero > 0 && adReady() && ads.x2 < 3) { this.resultAdBtn(panelC, T, step, hero, ads, d, hn); if (!this.land) dy = Math.ceil((this.resultAd.h + 24) / T.s); }
+      if (rk && rk.p) this.rankCard(panelC, T, rk.p, step, dy);
+      // 아래 단추 (원작 y 382 · 세로에서 명예 2배 단추가 있으면 그 아래로)
       const next = win && this.mode === 0 && this.stageNo < 49;
       const go = { stage: () => this.leave(() => this.scene.start('Home')), up: () => this.leave(() => this.scene.start('Home', { tab: 'up' })), next: () => this.leave(() => this.scene.start('Play', { stage: this.stageNo + 1, mode: 0 })), retry: () => this.leave(() => this.scene.restart({ stage: this.stageNo, mode: this.mode })) };
       const btns = next ? [['stageselect', '스테이지\n선택', go.stage], ['upgrade', '강화', go.up], ['nextstage', '다음\n스테이지', go.next]] : [['retry', '다시 하기', go.retry], ['upgrade', '강화', go.up], ['stageselect', '스테이지\n선택', go.stage]];
       this.resultBtns = btns.map(([key, txt, fn], i) => {
-        const x = [156, 338, 520][i], im = img(this, T, `ui_clear_${key}off`, x, 382), tl = label(this, T, txt, x + 62, 382 + 29, 15, '#FFFFFF', 9, { stroke: '#0A1A3A', st: 4, align: 'center' });
-        const z = this.add.zone(T.x(x), T.y(382), 125 * T.s, 58 * T.s).setOrigin(0).setInteractive({ useHandCursor: true });
+        const x = [156, 338, 520][i], y = 382 + dy, im = img(this, T, `ui_clear_${key}off`, x, y), tl = label(this, T, txt, x + 62, y + 29, 15, '#FFFFFF', 9, { stroke: '#0A1A3A', st: 4, align: 'center' });
+        const z = this.add.zone(T.x(x), T.y(y), 125 * T.s, 58 * T.s).setOrigin(0).setInteractive({ useHandCursor: true });
         const sw = on => { const f = this.frame(`ui_clear_${key}${on ? 'on' : 'off'}`); if (f) im.setTexture(f[0], f[1]); };
         z.on('pointerdown', () => sw(true)); z.on('pointerout', () => sw(false)); z.on('pointerup', () => { sw(false); audio.id(14, { volume: 0.5 }); fn(); });
         step(8, [im, tl]); panelC.add(z); return { key, z, fn };
@@ -1382,9 +1380,61 @@ export class PlayScene extends Phaser.Scene {
   }
   // 결과 화면 순위 카드 + '순위 보기'(원어데이 순위표 시트) — 원작 결과 판은 그대로 두고 빈자리에: 세로 = 아래 단추 밑 · 가로 = 결과 판 왼쪽 (오른쪽은 명예 2배 · 카드 열)
   //   글자는 원작 배율(T.s)이 아니라 화면 px 로 (세로 판 배율이 작아 원작 크기면 폰에서 6px 밖에 안 됨)
-  rankCard(panelC, T, p, step) {
+  /* 결과 판 '광고 보고 명예 2배' 단추 (하루 3번 · 소장자는 광고 없이 — bm.rewardedAd 가 처리) · 글자는 화면 px */
+  resultAdBtn(panelC, T, step, hero, ads, d, hn) {
+    const land = !!this.land, SW = this.scale.width;
+    const w = land ? 94 * T.s : Math.min(SW - 140, 482 * T.s), h = land ? 270 : 150;   /* 가로: 결과 판 오른쪽(원작 x 641)과 영웅 카드 열(x 743) 사이 */
+    const cx = land ? T.x(650) + w / 2 : SW / 2, cy = land ? T.y(220) + h / 2 : T.y(380) + h / 2;
+    const c = this.add.container(cx, cy);
+    const g = this.add.graphics();
+    const paint = on => {
+      g.clear();
+      g.fillStyle(0x000000, 0.35).fillRoundedRect(-w / 2, -h / 2 + 8, w, h, 30);
+      g.fillStyle(on ? 0x2C8A2A : 0x1F6E22, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 30);
+      g.fillStyle(on ? 0x56C24A : 0x3FA83A, 1).fillRoundedRect(-w / 2 + 6, -h / 2 + 6, w - 12, h * 0.46, { tl: 24, tr: 24, bl: 10, br: 10 });
+      g.lineStyle(5, 0xD8FFB0, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 30);
+    };
+    paint(false);
+    const left = () => `오늘 ${3 - ads.x2}번`;
+    const icon = text(this, land ? 0 : -w / 2 + 66, land ? -h / 2 + 42 : 0, '📺', land ? 52 : 58, '#FFFFFF', { st: 0, shadow: false });
+    const main = land
+      ? text(this, 0, -12, '광고 보고\n명예 2배', 36, '#FFFFFF', { stroke: '#0E3A10', st: 6, ls: 2 })
+      : text(this, -w / 2 + 116, 0, '광고 보고 명예 2배', 46, '#FFFFFF', { ox: 0, stroke: '#0E3A10', st: 7 });
+    /* 오른쪽(가로는 아래) = 더 받는 명예 + 오늘 남은 횟수 (글자 36px = 폰 390 에서 13px · 폴드 344 에서 11.5px) */
+    const plus = land
+      ? text(this, 0, h / 2 - 74, `+${hero}`, 40, '#FFE27A', { stroke: '#3A2600', st: 6 })
+      : text(this, w / 2 - 30, -24, `+${hero}`, 46, '#FFE27A', { ox: 1, stroke: '#3A2600', st: 7 });
+    const badge = land
+      ? text(this, 0, h / 2 - 28, left(), 36, '#D8FFB0', { stroke: '#0E3A10', st: 5 })
+      : text(this, w / 2 - 30, 34, left(), 36, '#D8FFB0', { ox: 1, stroke: '#0E3A10', st: 5 });
+    c.add([g, icon, main, plus, badge]);
+    c.setSize(w, h).setInteractive({ useHandCursor: true });
+    /* 눈에 띄게: 판이 다 뜬 뒤 숨 쉬듯 살짝 커졌다 작아짐 */
+    const breathe = this.tweens.add({ targets: c, scale: 1.035, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: 2200 });
+    let busy = false;
+    c.on('pointerdown', () => { if (busy) return; paint(true); c.setScale(0.96); });
+    c.on('pointerout', () => { if (busy) return; paint(false); c.setScale(1); });
+    c.on('pointerup', async () => {
+      if (busy) return; busy = true; paint(false); c.setScale(1); audio.id(14, { volume: 0.5 });
+      const rr = await bm.rewardedAd('reward2x');
+      if (!c.active) return;
+      if (rr && rr.ok) {
+        ads.x2++; d.heroism += hero; save(); hn.set(hero * 2);
+        breathe.stop(); c.setScale(1); c.disableInteractive();
+        g.clear(); g.fillStyle(0x0C1220, 0.9).fillRoundedRect(-w / 2, -h / 2, w, h, 30).lineStyle(4, 0xFFC94A, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 30);
+        icon.setText('✓').setColor('#FFC94A');
+        main.setText(land ? '명예\n2배 받음' : '명예 2배로 받았어요');
+        plus.setText(`+${hero}`); badge.setVisible(false);
+        this.tweens.add({ targets: c, scale: 1.08, duration: 140, yoyo: true });
+        this.resultAd.done = true;
+      } else busy = false;
+    });
+    step(5, [c]);
+    this.resultAd = { c, w, h, cx, cy, done: false };
+  }
+  rankCard(panelC, T, p, step, dy = 0) {
     const land = !!this.land;
-    const x = land ? T.x(46) : this.scale.width / 2 - 450, y = land ? T.y(104) : T.y(450), w = land ? 108 * T.s : 900, h = land ? 176 * T.s : 196;
+    const x = land ? T.x(46) : this.scale.width / 2 - 450, y = land ? T.y(104) : T.y(450 + dy), w = land ? 108 * T.s : 900, h = land ? 176 * T.s : 196;
     const g = this.add.graphics();
     g.fillStyle(0x0C1220, 0.94).fillRoundedRect(x, y, w, h, 26).lineStyle(4, 0xFFC94A, 0.9).strokeRoundedRect(x, y, w, h, 26);
     const bw = land ? w - 36 : 236, bh = land ? 92 : 100, bx = land ? x + 18 : x + w - bw - 26, by = land ? y + h - bh - 20 : y + (h - bh) / 2;
@@ -1398,6 +1448,7 @@ export class PlayScene extends Phaser.Scene {
     this.rankOpen = () => { audio.id(14, { volume: 0.5 }); track('rank_open', { where: 'result' }); bm.rank.open(BOARD); };
     z.on('pointerup', () => this.rankOpen());
     step(7, [g, eb, t1, t2, bt]); panelC.add(z);
+    this.rankRect = { x, y, w, h };
     const fit = t => { t.setScale(1); if (!land && t.width > room) t.setScale(room / t.width); };
     const place = () => { if (land) t2.y = t1.y + t1.height + 14; };
     Promise.resolve(p).then(r => {

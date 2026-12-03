@@ -81,6 +81,7 @@ export const SEASONS = [
 ];
 export const LIMITED = new Set(SEASONS.flatMap(S => S.items.map(i => i[0])));
 export const seasonNow = () => SEASONS.find(S => S.m.includes(new Date().getMonth()));
-export function season() { const e = ev(), S = seasonNow(), y = new Date().getFullYear(); if (!e.season || e.season.id !== S.id + y) e.season = { id: S.id + y, tok: 0, got: {} }; return { ...e.season, S, end: (() => { const d = new Date(), m = S.m[2], yy = d.getFullYear() + (m < d.getMonth() ? 1 : 0); return new Date(yy, m + 1, 1).getTime(); })() }; }
+/* 계절 id = 계절이 시작한 해 (겨울은 12월에 시작 → 1 · 2월도 같은 겨울 · 12-03 시트 4번 점검 중 발견: 예전엔 1월 1일에 겨울 토큰 · 교환 기록이 사라졌음) */
+export function season() { const e = ev(), S = seasonNow(), mo = new Date().getMonth(), y = new Date().getFullYear() - (S.id === 'winter' && mo < 2 ? 1 : 0); if (!e.season || e.season.id !== S.id + y) e.season = { id: S.id + y, tok: 0, got: {} }; return { ...e.season, S, end: (() => { const d = new Date(), m = S.m[2], yy = d.getFullYear() + (m < d.getMonth() ? 1 : 0); return new Date(yy, m + 1, 1).getTime(); })() }; }
 export function seasonAdd(n) { season(); ev().season.tok += n; }
 export function seasonBuy(k) { const s = season(), it = s.S.items.find(i => i[0] === k); if (!it) return '이번 계절 장식이 아니에요'; if (s.tok < it[1]) return `토큰 ${it[1] - s.tok}개가 더 필요해요`; const e = ev().season; e.tok -= it[1]; e.got[k] = (e.got[k] || 0) + 1; const d = load(); d.lim = d.lim || {}; d.lim[k] = (d.lim[k] || 0) + 1; return null; }

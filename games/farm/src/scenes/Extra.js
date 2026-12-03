@@ -108,6 +108,7 @@ const fmtL = ms => { const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 /
 export class EventsScene extends Phaser.Scene {
   constructor() { super('Events'); }
   create(data) {
+    this.__leaving = false;   /* 씬 재사용: 교환 연타 막기 표시를 판마다 초기화 */
     this.tab = (data && data.tab) || 'season'; this.add.rectangle(W / 2, H / 2, W, H, 0xFFF3E0); top(this, '이벤트');
     const TABS = [['season', '계절', 'gift'], ['login', '출석', 'calendar'], ['fest', '축제', 'ticket'], ['race', '레이스', 'trophy'], ['album', '스티커', 'cardpack'], ['pass', '패스', 'passmedal']];
     iconTabs(this, 230, TABS, this.tab, evDots(), k => this.scene.restart({ tab: k })); this.y0 = 330;
@@ -120,7 +121,7 @@ export class EventsScene extends Phaser.Scene {
     se.S.items.forEach(([k, price], i) => { const yy = y + 90 + i * 210, B = BUILDS[k], ok = se.tok >= price, own = (load().lim || {})[k] || 0; card(this, W / 2, yy, W - 80, 190, ok ? 'ready' : 'lock');
       const im = this.add.image(170, yy + 10, k); im.setScale(160 / Math.max(im.width, im.height)); const tag = this.add.graphics(); tag.fillStyle(0xE8507A, 1).fillRoundedRect(70, yy - 92, 110, 40, 20); T(this, 125, yy - 72, '한정', 22, '#FFFFFF', { w: 900 });
       T(this, 290, yy - 40, B.n, 32, C.ink, { ox: 0, w: 900 }); T(this, 290, yy + 4, `매력 +${B.joy}${own ? ` · 보관 ${own}개` : ''}`, 22, C.dim, { ox: 0, w: 800 }); T(this, 290, yy + 50, `${se.S.ic} ${price}`, 30, ok ? C.brown : C.dim, { ox: 0, w: 900 });
-      btn(this, W - 170, yy, 220, 90, own ? '놓으러 가기' : '교환', () => { if (!own) { const e = seasonBuy(k); if (e) return toast(this, e, H / 2); save(); audio.play('sfx_levelup', { volume: 0.7 }); } window.__placeNext = k; goPrev(this); }, { size: 28, style: own || ok ? 'green' : 'cream' }); }); }
+      btn(this, W - 170, yy, 220, 90, own ? '놓으러 가기' : '교환', () => { if (this.__leaving) return;   /* 연타하면 토큰이 두 번 빠지던 것 막음 (12-03 시트 4번 점검) */ if (!own) { const e = seasonBuy(k); if (e) return toast(this, e, H / 2); save(); audio.play('sfx_levelup', { volume: 0.7 }); } this.__leaving = true; window.__placeNext = k; goPrev(this); }, { size: 28, style: own || ok ? 'green' : 'cream' }); }); }
   // 7일 출석: 날마다 선물 상자 카드 · 오늘은 빛남 · 지난 날은 도장 · 7일째는 큰 보물상자
   login() { const l = login(); let y = banner(this, this.y0, 'ev_login', '7일 출석 선물', '매일 들어오면 선물이 점점 커져요', `${l.day}일째`) + 40;
     LOGIN.forEach((r, i) => { const d = i + 1, big = d === 7, x = big ? W / 2 : 200 + (i % 3) * 340, yy = big ? y + 760 : y + 120 + Math.floor(i / 3) * 290, past = d < l.day || d === l.day && l.got, now = d === l.day && !l.got, w = big ? W - 100 : 310, h = big ? 250 : 260;

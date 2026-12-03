@@ -4,7 +4,9 @@
                최적 풀이가 큰 짐을 손에 한 번도 안 올려(0/90) 장치가 죽어서 바꿈 · 큰 짐 + 한 장 = 터짐) · ~ 바로 위 타일과 밧줄(D2 · 함께만 움직임 · 손에 실으면 풀림)
                flips 손 칸 안에서 뒤집기 횟수(9장 · 수 { k:'hf', f }) · fam 1 = '?' 에 집안 색(10장 · 짝 두 그림 중 하나)
                (1막 2026-11-30) lock [[줄, 척]] 닻 내린 섬 — 배가 n척(닫힘 + 터짐) 떠나기 전엔 그 줄에서 꺼내지도 놓지도 못함
-                                order [그림…] 출항 순서 — 깃발 차례가 아닌 그림이 떠나게(손 3장 · 줄 닫힘) 되는 수는 둘 수 없음(못 둠 · 총괄 11-30 · simR 과 같음)
+                                order [그림…] 출항 순서(12-03 QA 고침) — 다 모인 줄은 깃발 차례가 올 때까지 그 자리에서 기다렸다가(줄은 둘 수 있음) 차례가 오면 바로 떠남
+                                   · 손에서만 '못 둠': 차례 아닌 그림 3장째를 손에 넣는 수는 둘 수 없음(손이 대기 짐으로 막히지 않게)
+                                   (11-30 '줄 닫힘까지 못 둠'은 다 모은 줄에 마지막 한 장을 못 놓아 다른 줄이 다 묶이는 막다른 길을 만들었음 — QA 2 · 8)
    공통 규칙: 줄 끝 타일(같은 그림 덩어리)을 같은 그림 위나 빈 줄로 · 손(기본 3칸)에 맡김 · 손에 같은 그림 3장 = 터짐
               한 줄이 그 그림의 '남은 장수 전부'로 차면(다 보이고 손에 같은 그림 없음) 닫힘 · '?' 는 끝에 드러날 때 열림
    수: { k:'m', from, to } 줄→줄 · { k:'tin', from } 줄→손 · { k:'tout', f, to } 손(그림 f)→줄 · { k:'hf', f } 손의 f 한 장 뒤집기
@@ -150,9 +152,18 @@
   /* 출항 순서(못 둠): 이 수를 두면 일어나는 떠남(닫힘 · 터짐)이 깃발 차례대로인가 — 순서를 끄고 둬 본 뒤 사건 차례를 셈 */
   function orderOK(s, m) {
     const o = s.order; if (!o || o.idx >= o.seq.length) return true;
-    const x = clone(s); x.order = null; let idx = o.idx;
-    for (const e of apply(x, m)) if (e.k === 'close' || e.k === 'burst') { if (idx < o.seq.length) { if (e.f !== o.seq[idx]) return false; idx++; } }
+    /* 둬 본 뒤 손에 차례를 기다리는 같은 그림 3장(큰 짐은 두 장 몫)이 남으면 못 둠 — 줄은 기다려도 됨 */
+    const x = clone(s); apply(x, m);
+    const cnt = {}; for (const t of x.tray) cnt[t.f] = (cnt[t.f] || 0) + (t.w || 1);
+    for (const f in cnt) if (cnt[f] >= 3) return false;
     return true;
+  }
+  /* 다 모였지만 깃발 차례를 기다리는 줄(화면 표시) */
+  function waiting(s, c) {
+    if (!s.order || s.order.idx >= s.order.seq.length) return false;
+    const col = s.cols[c]; if (!col.length || col.some(t => t.h || t.f !== col[0].f)) return false;
+    let cw = 0; for (const t of col) cw += t.w || 1;
+    return cw === s.rem[col[0].f] && !s.tray.some(t => t.f === col[0].f) && !mayGo(s, col[0].f);
   }
   function canPlace0(s, from, to) { return segLen(s, from, to) > 0; }
   const canPlace = (s, from, to) => canPlace0(s, from, to) && orderOK(s, { k: 'm', from, to });
@@ -184,7 +195,7 @@
     const ok0 = m.k === 'm' ? canPlace0(s, m.from, m.to) : m.k === 'tin' ? canTrayIn0(s, m.from) : m.k === 'tout' ? canTrayOut0(s, m.f, m.to) : true;
     if (!ok0 || orderOK(s, m)) return '';
     const NM = ['해', '달', '불', '물', '꽃', '눈', '새', '물고기', '새싹', '낙엽'], f = s.order.seq[s.order.idx];
-    return `깃발 차례가 아니에요 · 지금은 ${NM[f]} 차례`;
+    return `손에 세 장을 모으면 떠나야 해요 · 지금 깃발은 ${NM[f]} 차례`;
   }
   function whyNot(s, from, to) {
     const wo = from >= 0 ? whyOrder(s, { k: 'm', from, to }) : ''; if (wo) return wo;
@@ -387,6 +398,6 @@
   }
   const dailyPool = (levels, maxCh) => levels.filter(l => l.ch <= maxCh && !l.flips && !l.fam && !l.lock && !l.order && !l.boss && l.n > 3 && (l.role === 'learn' || l.role === 'deep') && l.daily5);
   const flipsLeft = s => s.flips, canFlip = () => false;
-  const API = { orderOK, whyOrder, locked, lockLeft, mayGo, turnF, rng, deal, fromLevel, toLevelCols, clone, top, runLen, unitLen, segLen, won, canPlace, canTrayIn, canTrayOut, canHandFlip, canFlip, flipsLeft, whyNot, apply, moves, isStuck, key, evalState, solve, solvableWithExtra, view, playBot, perRow, rowOf, trayW, capOf, tinIds, fingerprint, progress, dailyFrom, dailyPool };
+  const API = { waiting, orderOK, whyOrder, locked, lockLeft, mayGo, turnF, rng, deal, fromLevel, toLevelCols, clone, top, runLen, unitLen, segLen, won, canPlace, canTrayIn, canTrayOut, canHandFlip, canFlip, flipsLeft, whyNot, apply, moves, isStuck, key, evalState, solve, solvableWithExtra, view, playBot, perRow, rowOf, trayW, capOf, tinIds, fingerprint, progress, dailyFrom, dailyPool };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.FSW = API;
 })(typeof window !== 'undefined' ? window : globalThis);

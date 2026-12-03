@@ -1,6 +1,6 @@
 // 저장 · 규칙: 헛간 · 경험치 · 밭 · 동물 · 공장 줄 · 주문 게시판 · 기차 · 퀘스트 · 월세 · 강아지
 import { speedCost } from './inst.js?v=0.99.148';
-import { FUP, TRAINS, ZOO_CAP_H, ISLE, MATS, ALL_MATS, BMATS, siteNeed, RELICS, RESEARCH, RES_MAX, resCost, resTime } from './data.js?v=0.99.148';
+import { FUP, APUP, AD_SLOT, TRAINS, ZOO_CAP_H, ISLE, MATS, ALL_MATS, BMATS, siteNeed, RELICS, RESEARCH, RES_MAX, resCost, resTime } from './data.js?v=0.99.148';
 import { ITEMS, CROPS, RECIPES, BUILDS, BASE_CAP, XP_NEED, LV_REWARD, BARN, MAP, ZONE, START_ZONES, ZONE_COST, QUESTS, RENT, MAX_LV, SUITORS, HEARTS, HEART_PTS, MINE } from './data.js?v=0.99.148';
 
 const KEY = 'thefarm_v1';
@@ -98,16 +98,25 @@ export const cropReady = o => o.crop && now() >= o.at;
 export const cropTime = k => CROPS[k].t * (load().spouse === 'sam' ? 0.9 : 1) * (1 - 0.05 * rl('crop'));
 // ── 공장 줄: 차례로 · 끝난 것은 done 에 (헛간에 넣을 때까지 대기)
 export function tickFactory(o) { o.q = o.q || []; o.done = o.done || []; let ch = false; while (o.q.length && o.q[0].end <= now()) { o.done.push(o.q.shift().it); ch = true; } return ch; }
-export function queueJob(o, it) { const R = RECIPES[it], B = BUILDS[o.b]; tickFactory(o); if (o.q.length + o.done.length >= (B.slots + (o.extra || 0))) return o.done.length ? '다 된 물건을 먼저 거둬요 (초록 칸을 눌러요)' : '생산 칸이 꽉 찼어요'; if (!take(R.in)) return '재료가 모자라요'; const last = o.q.length ? o.q[o.q.length - 1].end : now(); const d = facTime(o, it) * 1000; o.q.push({ it, d, end: Math.max(last, now()) + d }); return null; }   /* d = 이 칸이 걸리는 시간(ms) — 즉시 완성 값 계산 */
+export function queueJob(o, it) { const R = RECIPES[it], B = BUILDS[o.b]; tickFactory(o); if (o.q.length + o.done.length >= facSlots(o)) return o.done.length ? '다 된 물건을 먼저 거둬요 (초록 칸을 눌러요)' : '생산 칸이 꽉 찼어요'; if (!take(R.in)) return '재료가 모자라요'; const last = o.q.length ? o.q[o.q.length - 1].end : now(); const d = facTime(o, it) * 1000; o.q.push({ it, d, end: Math.max(last, now()) + d }); return null; }   /* d = 이 칸이 걸리는 시간(ms) — 즉시 완성 값 계산 */
 /* 실제로 걸리는 시간(초): 줄에 넣는 값과 창에 보여 주는 값을 한 곳에서 (v0.20 — 업그레이드 뒤에도 창에는 기본 시간이 보이던 문제) */
 export const facTime = (o, it) => RECIPES[it].t * FUP.k(o && o.up || 0) * (1 - 0.04 * rl('fac'));
-export const animTime = it => RECIPES[it].t * (1 - 0.05 * rl('anim'));
+/* 동물 시간: 연구(anim) × 우리 업그레이드(APUP) — 우리를 주면 그 우리 값, 없으면 업그레이드 전 값 (정보 창 · 물건 설명) */
+export const animTime = (it, o) => RECIPES[it].t * (1 - 0.05 * rl('anim')) * APUP.k(o && o.up || 0);
+/* 공장 칸 = 기본 + 보석 칸(extra) + 광고 칸(adSlot 시간 안 · 테스터 시트 17) */
+export const adSlotOn = o => !!(o && o.adSlot && o.adSlot > now());
+export const facSlots = o => BUILDS[o.b].slots + (o.extra || 0) + (adSlotOn(o) ? AD_SLOT.n : 0);
+export function addAdSlot(o) { const t0 = Math.max(now(), o.adSlot || 0); o.adSlot = Math.min(now() + AD_SLOT.maxH * 36e5, t0 + AD_SLOT.h * 36e5); return o.adSlot; }
+/* 광고를 한 번 더 봐도 시간이 늘지 않으면(최대 12시간 가까이) 버튼을 숨김 */
+export const adSlotFull = o => adSlotOn(o) && o.adSlot - now() > (AD_SLOT.maxH - AD_SLOT.h) * 36e5 + 60e3;
+/* 동물 우리 마리 수 (APUP) · 예전 저장(3칸)은 업그레이드할 때 늘어남 */
+export const heads = o => APUP.heads(o.up || 0);
 // ── 동물 우리: 3칸 동시
-export function tickAnimal(o) { o.s = o.s || [0, 0, 0]; o.ready = o.ready || 0; let ch = false; o.s.forEach((e, i) => { if (e && e <= now()) { o.s[i] = 0; o.ready++; ch = true; } }); return ch; }
+export function tickAnimal(o) { o.s = o.s || [0, 0, 0]; while (o.s.length < heads(o)) o.s.push(0); o.ready = o.ready || 0; let ch = false; o.s.forEach((e, i) => { if (e && e <= now()) { o.s[i] = 0; o.ready++; ch = true; } }); return ch; }
 export const productOf = b => Object.keys(RECIPES).find(k => RECIPES[k].b === b);
 // 한 마리씩 먹이 주기 (타운십처럼)
-export function feedOne(o, i) { tickAnimal(o); const it = productOf(o.b), R = RECIPES[it]; if (o.s[i]) return '아직 먹는 중이에요'; if (o.ready + o.s.filter(Boolean).length >= 3) return '다 된 것부터 거둬요'; if (!take(R.in)) return `${iga(ITEMS[Object.keys(R.in)[0]].n)} 없어요 · 사료 공장에서 만들어요`; o.s[i] = now() + animTime(it) * 1000; return null; }
-export function feedAll(o) { tickAnimal(o); const it = productOf(o.b), R = RECIPES[it]; let n = 0; o.s.forEach((e, i) => { if (!e && o.ready + o.s.filter(Boolean).length < 3 && take(R.in)) { o.s[i] = now() + animTime(it) * 1000; n++; } }); return n; }
+export function feedOne(o, i) { tickAnimal(o); const it = productOf(o.b), R = RECIPES[it]; if (o.s[i]) return '아직 먹는 중이에요'; if (o.ready + o.s.filter(Boolean).length >= heads(o)) return '다 된 것부터 거둬요'; if (!take(R.in)) return `${iga(ITEMS[Object.keys(R.in)[0]].n)} 없어요 · 사료 공장에서 만들어요`; o.s[i] = now() + animTime(it, o) * 1000; return null; }
+export function feedAll(o) { tickAnimal(o); const it = productOf(o.b), R = RECIPES[it]; let n = 0; o.s.forEach((e, i) => { if (!e && o.ready + o.s.filter(Boolean).length < heads(o) && take(R.in)) { o.s[i] = now() + animTime(it, o) * 1000; n++; } }); return n; }
 
 // ── 주문 게시판 (타운십의 헬리콥터 주문): 6장 · 완료 후 60초 뒤 새 주문
 // 광산에서 캐야 하는 것(광석·점토)이나 도구가 들어가는 물건은 주문·기차·비행기에 내지 않음 (계획해서 만들 수 없음)
@@ -191,6 +200,8 @@ export function miniDone(score) { const s = load(); miniLeft(); s.mini.n++; prog
 
 // ── 공장 업그레이드
 export function upgradeFactory(o, useGems) { const lv = o.up || 0; if (lv >= FUP.max) return '최고 단계예요'; const e = payCost(FUP.cost(o.b, lv), useGems); if (e) return e; o.up = lv + 1; return null; }
+/* 동물 우리 업그레이드 (테스터 시트 12) — 레벨 조건 · 비용은 APUP · 마리가 늘면 빈 칸(배고픈 동물)이 바로 생김 */
+export function upgradeAnimal(o, useGems) { const lv = o.up || 0; if (lv >= APUP.max) return '최고 단계예요'; if (load().lv < APUP.lvNeed(o.b, lv)) return `레벨 ${APUP.lvNeed(o.b, lv)}에 열려요`; const e = payCost(APUP.cost(o.b, lv), useGems); if (e) return e; o.up = lv + 1; tickAnimal(o); return null; }
 // ── 비행기 주문 (공항): 화물 6칸 · 칸마다 보상 · 다 채우면 큰 보상 · 1시간 뒤 다음 비행기
 export function plane() { const s = load(); if (!countOf('airport')) return null; let p = s.plane; if (!p || (p.away && p.back <= now())) { const g = unlockedGoods(); p = s.plane = { away: false, crates: [0, 1, 2, 3, 4, 5].map(() => { const it = g[Math.floor(Math.random() * g.length)], n = ITEMS[it].v <= 6 ? 3 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 2); return { it, n, done: false, r: { coins: Math.round(ITEMS[it].v * n * 1.8 + 10), xp: 3 + Math.round(ITEMS[it].v * n / 5) } }; }) }; } return p; }
 export const PLANE_BONUS = { gems: 6, tools: 3 };

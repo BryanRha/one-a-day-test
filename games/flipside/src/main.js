@@ -199,12 +199,15 @@
     else if (a === 'storyagain') { closeModal(); PW().cut = {}; PW().card = {}; save(); showIntro(0); }
     else if (a === 'retry') { closeModal(); const n = PW().retry; PW().retry = 0; save(); setMode(3); startLevel(n || curLevel()); }
     else if (a === 'contad' || a === 'contgold') contBuy(a === 'contad');
-    else if (a === 'contno') { closeModal(); G.contNo = 1; track('cont_decline', { lv: G.lv.n }); const k = G.softK || 1; G.softK = 0; for (let i = 0; i < k; i++) doUndo(true); }
+    else if (a === 'contno') { closeModal(); G.contNo = 1; track('cont_decline', { lv: G.lv.n }); const k = G.softK || G.deadK || 1; G.softK = 0; if (MODE === 3 && !G.tut) deadSheet(k); else doUndo(true, k); }
     else if (a === 'toolsad' || a === 'toolsgold') toolsBuy(a === 'toolsad');
     else if (a === 'helptake') helpTake();
     else if (a === 'helpno') { closeModal(); track('help_decline', { lv: G.lv.n }); }
     else if (a === 'restart0') { closeModal(); failMark(); delete PW().resume[G.lv.n]; startLevel(G.lv.n); }
     else if (a === 'freeundo') { closeModal(); doUndo(true); }
+    else if (a === 'deadundo') { closeModal(); if (G.undo < 99) G.undo--; doUndo(true, +b.dataset.k || 1); }
+    else if (a === 'undoad') { closeModal(); undoByAd(+b.dataset.k || 1); }
+    else if (a === 'lobbygo') { closeModal(); if (window.OADBACK) window.OADBACK.exitToOAD(); }
     else if (a === 'sound') { SET.sound = SET.sound ? 0 : 1; SND.set(SET.sound); save(); b.classList.toggle('on', !!SET.sound); }
     else if (a === 'vib') { SET.vib = SET.vib ? 0 : 1; save(); b.classList.toggle('on', !!SET.vib); }
     else if (a === 'all') { SET.all = SET.all ? 0 : 1; save(); b.classList.toggle('on', !!SET.all); }
@@ -350,6 +353,7 @@
       daily: { sub: dd.day === dayKey() && dd.done ? '오늘 완료' : '맑음 · 군도', done: dd.day === dayKey() && dd.done },
       log: { open: logOpen(), stamps: L.n ? ((L.n - 1) % 7) + 1 : 0, sub: L.streak >= 2 ? `${L.streak}일 연속` : `도장 ${L.n}` },
       bag: Object.keys(PW().bag).length, practice: [1, 2, 3].filter(m => practiceOpen(m)).length,
+      lobby: !!(window.OADBACK && window.OADBACK.inOAD) || Q.get('oadtest') === '1' || Q.get('lobby') === '1',
     };
     $('world').innerHTML = W1.routeMap(o);
     if (!G || !G.mapSeen) track('map_open', { lit: o.lit });
@@ -478,6 +482,7 @@
     else if (a === 'glass') toast('유리 세트 1 / 10 · 지역을 마치면 새 유리가 열려요');
     else if (a === 'practice') practiceSheet(b.dataset.k);
     else if (a === 'settings') settingsSheet();
+    else if (a === 'lobby') { if (window.OADBACK && window.OADBACK.inOAD) window.OADBACK.exitToOAD(); else toast('원어데이 앱에서 열면 로비로 돌아가요'); }
     else if (a === 'world') show('world');
     else if (a === 'rules') rulesSheet();
     else if (a === 'chap') { const c = +b.dataset.c, C = chapterState(c); if (!C.open) { SND.play('no'); shakeEl(b); toast('앞 장을 마치면 열려요'); return; } drawRegion(c); if (SCR !== 'region') show('region'); }
@@ -528,7 +533,7 @@
       const L = G.lv, n = G.s.cols.length, e = L.cols.filter(c => !c).length;
       const kinds = EM === 1 ? `짝 ${L.pairs}쌍` : `그림 ${L.faces.length}종`;
       const extra = EM === 1 ? (L.flips ? '뒤집기 ' + L.flips + '번까지' : '뒤집기 제한 없음') : EM === 2 ? '단서: 집안 색 + 금실' : '손 3칸';
-      info = `<div class="h">이 판</div><div class="info">STAGE ${L.n} · ${L.name}<br>${kinds} · 줄 ${n} · 빈 줄 ${e} · 높이 ${L.H}<br>${extra} · 되돌리기 ${G.undo}<br>별 3개: ${L.par}수 이하</div>`;
+      info = `<div class="h">이 판</div><div class="info">STAGE ${L.n} · ${L.name}<br>${kinds} · 줄 ${n} · 빈 줄 ${e} · 높이 ${L.H}<br>${extra} · 되돌리기 ${G.undo}<br>별 3개: ${par3(L)}수 이하</div>`;
     }
     const keys = EM === 1 ? key('끌기', '줄 끝 타일 옮기기(점선 줄 = 뒤집고 놓기)') + key('클릭', '끝 타일 뒤집기 · 우클릭도') + key('Space', '끄는 중 뒤집기')
       : EM === 2 ? key('끌기', '줄 끝 타일 옮기기')
@@ -568,7 +573,7 @@
   /* 판 이벤트 칸(사업 4-2): 방식 · 트릭 */
   const modeOf = lv => (lv.eng || (EM === 1 ? 'flip' : EM === 2 ? 'ded' : 'hand')) + (lv.eng === 'hand' && lv.flips ? '+' : '');
   const trickOf = lv => !lv ? '' : lv.lock ? 'anchor' : lv.order ? 'order' : lv.eng === 'flip' && lv.flips ? 'ice' : lv.fog ? 'fog' : lv.eng === 'hand' && lv.flips ? 'handoff' : lv.eng === 'ded' && /l( |$)/.test(lv.cols.join(' ')) ? 'beam' : lv.eng === 'ded' && /s( |$)/.test(lv.cols.join(' ')) ? 'soot' : lv.eng === 'flip' && /o( |$)/.test(lv.cols.join(' ')) ? 'one' : /~/.test(lv.cols.join(' ')) ? 'rope' : '';
-  const TRICK0 = { anchor: ['닻 내린 섬', '장부지기', '배 {n}척이 떠나기 전엔 닻 줄에서 꺼내지도 놓지도 못해요.'], order: ['출항 순서', '장부지기', '차례가 아닌 그림은 셋을 모으거나 줄을 채우는 수를 못 둬요.'],
+  const TRICK0 = { anchor: ['닻 내린 섬', '장부지기', '배 {n}척이 떠나기 전엔 닻 줄에서 꺼내지도 놓지도 못해요.'], order: ['출항 순서', '장부지기', '차례가 아닌 그림은 줄에서 기다리고, 손엔 셋을 못 모아요.'],
     ice: ['얼음 수면', '등불지기', '이 판의 뒤집기는 {n}번까지예요. 아껴서 건너요.'], fog: ['물안개', '', '‘?’에 짝 색만 보여요. 뒤집어서 원하는 면으로 써요.'], soot: ['짙은 그을음', '정원사', '짙은 ‘?’는 색도 안 보여요. 납선과 남은 장수로 읽어요.'],
     beam: ['빛 한 줄기', '정원사', '빛이 든 줄은 ‘?’가 다 보여요. 거기서부터 읽어요.'], handoff: ['건넴', '등불지기', '손에 든 짐을 눌러 짝으로 뒤집어요. 이 판은 {n}번까지.'],
     one: ['비치지 않는 짐', '', '테두리가 굵은 짐은 물에 비치지 않아요. 뒤집을 수 없어요.'], rope: ['밧줄 짐', '장부지기', '밧줄로 묶인 두 짐은 함께 옮겨요. 손에 실으면 풀려요.'] };
@@ -587,14 +592,20 @@
     const em = MODE === 3 ? (lv.eng ? ENGM[lv.eng] : 3) : MODE;
     EM = em; FS = ENGFS[em];
     G = {
-      lv, s: FS.fromLevel(lv), hist: [], undo: 5, hint: 3, sel: null, busy: 0, score: 0, flipCloses: 0, hintsUsed: 0,
+      lv, s: FS.fromLevel(lv), hist: [], undo: MODE === 3 && !lv.tut ? 1 : 5, undoAd: MODE === 3 && !lv.tut ? 1 : 0, hint: 3, sel: null, busy: 0, score: 0, flipCloses: 0, hintsUsed: 0,
       lastNo: -1, idle: 0, tutorFlipDone: false, hintMark: null, shown: 0, cleared: 0, gen: (G ? G.gen : 0) + 1,
       memo: {}, reads: 0, misreads: 0, selHand: null, handPend: [], handHide: new Set(), bursts: 0,
       extra: 0, contUsed: 0, contNo: 0, toolsUsed: 0, stuckMax: 0,
     };
     useEngine(em);
     /* 장 보스 · 큰 보스는 무료 되돌리기 8 · 힌트 4 (bm_plan 5-1) */
-    if (MODE === 3 && isBoss(lv)) { G.undo = 8; G.hint = 4; }
+    /* 되돌리기(QA 6 · 12-03): 본편은 판마다 무료 1번 → 광고 보고 1번 → 그 뒤 단추 없음 · 다시 시작은 언제나 무료 · 보스는 힌트만 4 */
+    if (MODE === 3 && isBoss(lv)) G.hint = 4;
+    /* 사업 덧붙임(20261203-flipside-biz-undo): 첫 3판 · 튜토리얼 = 무제한 · 원어데이 밖 · 광고 없는 그룹(A) = 무료 2(광고 단추 대신 1 더) · 광고 한도 끝 = 광고 단추 숨김(adReady 가 막음) */
+    if (MODE === 3 && !lv.tut) {
+      const o = O(), A = o && o.bm && o.bm.info && o.bm.info.group === 'A';
+      if (!lv.daily && lv.n <= 3) { G.undo = 99; G.undoAd = 0; } else if (!o || !o.ok || A) { G.undo = 2; G.undoAd = 0; }
+    }
     for (const el of DYING.values()) el.remove(); DYING.clear(); PENDING.clear();
     if (lv.tut) G.tut = { i: 0, mode: MODE };
     else if (lv.daily) { G.t0 = Date.now(); track('stage_start', { lv: 'daily', base: lv.base }); }
@@ -735,6 +746,7 @@
     if (EM === 2) drawThreads();
     drawDots();
     drawSel();
+    if (MODE === 3 && G.lv && !G.lv.tut) drawStoryHud();
   }
   /* ② 금실: 맞닿은 두 타일이 같은 그림이고 하나라도 '?' 면 실로 이음(줄 왼쪽 가장자리 — 그림을 가리지 않게) */
   function drawThreads() {
@@ -788,7 +800,8 @@
     if (!tut) $('tutbar').className = '';
     $('g-num').textContent = tut ? '연습' : L.daily ? '물빛' : L.n;
     document.querySelector('#game .stagehd .lab').textContent = MODE === 3 && !tut ? (L.daily ? 'TODAY · 오늘의 물빛' : `${regionOf(L.n) === 'cross' ? '1막 매듭 · 군도 4장' : W1.REG[regionOf(L.n)].name + ' · ' + chLab(L.ch)}${L.boss >= 2 ? ' · 큰 보스' : L.boss ? ' · 보스' : L.rest ? ' · 쉼' : ''}`) : 'STAGE';
-    $('n-undo').textContent = G.undo; $('n-undo').classList.toggle('zero', G.undo <= 0);
+    $('n-undo').textContent = G.undo >= 99 ? '∞' : G.undo > 0 || MODE !== 3 ? G.undo : '광고'; $('n-undo').classList.toggle('zero', G.undo <= 0 && MODE !== 3); $('n-undo').classList.toggle('ad', MODE === 3 && G.undo <= 0);
+    if (!undoShown()) $('b-undo').style.display = 'none';
     $('n-hint').textContent = G.hint; $('n-hint').classList.toggle('zero', G.hint <= 0);
   }
 
@@ -817,6 +830,16 @@
       const o = s.order, k = o.seq.length;
       $('flags').className = 'flagbar'; $('flags').style.display = '';
       $('flags').innerHTML = o.seq.map((f, i) => `<div class="flag${i < o.idx ? ' done' : i === o.idx ? ' now' : ''}" style="left:${(390 - k * 110) / 2 + i * 110 + 22}px"><i class="pole"></i><div class="cloth">${mini(f)}</div><b>${i + 1}</b></div>`).join('');
+    }
+    /* 손 판: 다 모였지만 깃발 차례를 기다리는 줄 · 터져서 '남은 장수'만 모으면 닫히는 줄 표시(QA 7 — 판정은 규칙대로, 화면에 미리 보이게) */
+    if (EM === 3) for (let c = 0; c < s.cols.length; c++) {
+      const e = colEl(c); if (!e) continue;
+      const w = !!(s.order && FS.waiting(s, c)); e.classList.toggle('wait', w);
+      const col = s.cols[c], t = FS.top(col); let tag = '';
+      if (w) tag = '깃발 차례 기다림';
+      else if (t && !t.h && s.rem[t.f] > 0 && s.rem[t.f] < s.H && !col.some(x => x.h || x.f !== t.f)) tag = `${s.rem[t.f]}장이면 닫힘`;
+      let b = e.querySelector('.remc'); if (tag && !b) { e.insertAdjacentHTML('beforeend', '<div class="remc"></div>'); b = e.querySelector('.remc'); }
+      if (b) { b.textContent = tag; b.style.display = tag ? '' : 'none'; }
     }
     /* 닻: 남은 척 수 */
     if (s.lock) for (const l of s.lock) { const e = colEl(l.c); if (!e) continue; const k = FS.lockLeft(s, l.c); e.classList.toggle('anchor', k > 0); const b = e.querySelector('.anc b'); if (b) b.textContent = k; const a = e.querySelector('.anc'); if (a) a.style.display = k > 0 ? '' : 'none'; }
@@ -1046,7 +1069,7 @@
       proto.innerHTML = `<div class="shadow"></div><div class="edge" style="background:${TK.edge(D.f, D.f)}"></div><div class="box"><div class="fa">${faceHTML(D.f)}</div><div class="fb"></div></div>`;
       D.clone = flyClone(proto, D.x - 27, D.y - 28, 1.17); D.clone.classList.add('drag');
       for (const id of D.ids) G.handHide.add(id);
-      G.selHand = D.f; G.sel = null;
+      G.selHand = D.f; G.sel = null; liftBoard(false); /* 손에서 끄는 타일이 판 뒤로 숨지 않게(QA 4) */
     }
     D.started = 1; G.dragging = 1;
     clearHintMark(); clearFinger();
@@ -1286,7 +1309,7 @@
     const ev = FS.apply(G.s, m);
     /* 긴 판(기준 40수 넘음) 진행 저장 — 나갔다 와도 그 자리에서(사업 요청 11) */
     if (MODE === 3 && !G.tut && !G.lv.daily && G.lv.par > 40) { (G.mv || (G.mv = [])).push(m.keepDrag ? { k: m.k, c: m.c } : m); PW().resume[G.lv.n] = { mv: G.mv, t: Date.now() }; save(); }
-    if (MODE === 3 && !G.tut && G.lv.flips) iceCheck();
+    if (MODE === 3 && !G.tut) deadCheck();
     if (m.k === 'f' || m.k === 'fm') { G.tutorFlipDone = true; }
     /* 뒤집은 뒤 그 줄을 계속 집고 있을지: 탭으로 옮기기 방식 · 끄는 중 뒤집기일 때만(스와이프 방식의 탭 뒤집기는 내려놓음) */
     const keepSel = m.k === 'f' && G.s.cols[m.c].length && (SET.tapMove || m.keepDrag) ? m.c : null;
@@ -1303,19 +1326,23 @@
     if (G.tut) tutDid(m);
   }
   /* 얼음 · 건넴이 모자라 이미 못 푸는 길이면 바로 알림(해결기 판정 · 요청 4) — 연출 뒤에 짧게 */
-  function iceCheck() {
-    const g = G, gen = G.gen;
+  /* 막다른 길 바로 알림(QA 2 · 8 근본 원인 — 예전엔 '둘 수가 하나도 없을 때'만 알렸고, 둘 수는 있지만 끝까지 못 가는 길은 말없이 헤매게 됨)
+     모든 방식 · 매 수 뒤: 해결기가 지금 판을 못 풀고(넓은 폭으로 한 번 더) 몇 수 전 판은 풂 → 그 수만큼 되돌리라고 창으로 · 해결기가 시간 안에 모르면 말하지 않음 */
+  const solveT = (s, w, ms) => (EM === 2 ? FS.solve(s, w, 200, { ms, timeout: 1 }) : FS.solve(s, w, 240, { ms, timeout: 1 }));
+  function deadCheck() {
+    const g = G, gen = G.gen, n0 = G.hist.length;
     setTimeout(() => {
-      if (G !== g || G.gen !== gen || G.busy || FS.won(G.s)) return;
-      if (FS.flipsLeft(G.s) > 2 && EM === 1) return;
-      const r = FS.solve(G.s, 60, 220, { ms: 90, timeout: 1 });
-      if (r) return; /* 풀림 또는 시간 넘김(모름 → 말하지 않음) */
-      let k = 0; for (let i = 1; i <= Math.min(6, G.hist.length); i++) { const q = FS.solve(G.hist[G.hist.length - i].s, 60, 220, { ms: 60, timeout: 1 }); if (q && q.path) { k = i; break; } }
-      G.iceShort = 1; G.stuckSeen = 1;
-      track('ice_short', { lv: G.lv.n, mode: modeOf(G.lv), k });
-      if (k) { G.undo = Math.max(G.undo, k); drawHud(); $('b-undo').classList.add('glow'); }
-      toast(EM === 1 ? `얼음이 모자라요${k ? ` · ${k}수 되돌리면 돼요` : ' · 다시 시작은 언제나 무료'}` : `건넴이 모자라요${k ? ` · ${k}수 되돌리면 돼요` : ''}`, 'warm', 3600);
-    }, 700 * SPD);
+      if (G !== g || G.gen !== gen || G.hist.length !== n0 || G.busy || FS.won(G.s) || D || $('modal').classList.contains('on')) return;
+      let r = solveT(G.s, 60, 120); if (r && !r.timeout) return;
+      if (!r) { r = solveT(G.s, 250, 900); if (r) return; } else return; /* 시간 넘김 = 모름 */
+      let k = 0; for (let i = 1; i <= Math.min(10, G.hist.length); i++) { const q = solveT(G.hist[G.hist.length - i].s, 120, 300); if (q && q.path) { k = i; break; } }
+      /* k 를 못 찾으면(아주 오래전 실수) 처음부터 다시만 */
+      G.deadK = k; G.stuckSeen = 1; G.progMax = Math.max(G.progMax || 0, FS.progress(G.s));
+      if (G.lv.flips) { G.iceShort = 1; track('ice_short', { lv: G.lv.n, mode: modeOf(G.lv), k }); }
+      G.softK = k;
+      if (contEligible()) { contSheet(); return; }
+      deadSheet(k, G.lv.flips && EM === 1 ? '얼음이 모자라요.' : G.lv.flips ? '건넴이 모자라요.' : '');
+    }, 650 * SPD);
   }
   /* 긴 판 이어 하기: 저장된 수를 조용히 다시 둠(둘 수 없는 수가 나오면 거기까지) */
   function resumeOffer(lv) {
@@ -1410,6 +1437,7 @@
     /* ③ 손에서 내려놓기: 손 칸 → 줄 */
     const tout = ev.find(e => e.k === 'tout');
     if (tout) {
+      liftBoard(false);
       const dstLen = s.cols[tout.to].length;
       tout.ids.forEach((id, k) => {
         const ce = closes.find(e => e.ids.includes(id));
@@ -1642,12 +1670,28 @@
   }
 
   /* ---------- 되돌리기 · 힌트 · 막힘 ---------- */
-  function doUndo(free) {
+  const adOK = () => !!(O() && O().ok && O().adReady());
+  const undoShown = () => !(MODE === 3 && G && !G.tut && G.undo <= 0 && !(G.undoAd > 0 && adOK()));
+  /* 광고 보고 되돌리기(보상형 · 판마다 1번) → 되면 k수 되돌림 */
+  async function undoByAd(k) {
+    const o = O(), g = G; if (!o || !adOK() || g.undoAd <= 0) return;
+    const r = await o.bm.rewardedAd('flipside_undo');
+    if (G !== g) return;
+    if (!r || !r.ok) { const m = failMsg(r); if (m) toast(m); return; }
+    g.undoAd--; g.sawAd = 1; track('undo_ad', { lv: g.lv.n, k, mode: modeOf(g.lv) });
+    doUndo(true, k);
+  }
+  function doUndo(free, k) {
     cancelDrag();
     if (G.busy) return;
     if (!G.hist.length) { toast('처음 상태예요'); SND.play('no'); return; }
-    if (!free && G.undo <= 0) { if (toolsOffer()) return; toast('되돌리기를 다 썼어요 · 다시 시작은 언제나 무료예요'); SND.play('no'); return; }
-    if (!free) G.undo--;
+    if (!free && G.undo <= 0) {
+      if (MODE === 3 && !G.tut && G.undoAd > 0 && adOK()) { modal(`<h2>되돌리기</h2><p>무료 되돌리기를 썼어요<br>광고를 보면 한 번 더 되돌릴 수 있어요</p><div class="btns"><div class="bm" data-a="undoad" data-k="1">광고 보고 되돌리기</div><div class="bs" data-a="close">괜찮아요</div></div>`, 260); return; }
+      toast('되돌리기를 다 썼어요 · 다시 시작은 언제나 무료예요'); SND.play('no'); return;
+    }
+    if (!free && G.undo < 99) G.undo--;
+    k = Math.max(1, Math.min(k || 1, G.hist.length));
+    while (k-- > 1) G.hist.pop();
     const h = G.hist.pop();
     const before = new Map(); for (const [id, el] of EL) before.set(id, tilePos(el._c, el._i));
     G.s = h.s; G.score = h.score; G.flipCloses = h.flipCloses; G.sel = null;
@@ -1703,10 +1747,10 @@
       for (let k = 1; k <= G.hist.length; k++) {
         if (FS.solve(G.hist[G.hist.length - k].s, 70, 240)) {
           /* 이미 풀 수 없는 길(둘 수는 남았지만 막힘)도 '길이 막혔어요' 순간 — 조건이 맞으면 '한 칸 더'를 같은 창에서(무료 k수 되돌리기와 같은 크기) */
-          if (MODE === 3 && !G.tut) { G.stuckSeen = 1; G.softK = k; G.progMax = Math.max(G.progMax || 0, FS.progress(G.s)); if (contEligible()) { G.undo = Math.max(G.undo, k); drawHud(); contSheet(); return; } }
+          if (MODE === 3 && !G.tut) { G.stuckSeen = 1; G.softK = k; G.deadK = k; G.progMax = Math.max(G.progMax || 0, FS.progress(G.s)); if (contEligible()) { contSheet(); return; } deadSheet(k); return; }
           $('b-undo').classList.add('glow');
           toast(`${k}수 되돌리면 풀리는 길이 있어요`, 'warm', 3000);
-          G.undo = Math.max(G.undo, k); drawHud(); /* 막힌 길에서 나올 만큼은 되돌리기를 채워 줌 */
+          G.undo = Math.max(G.undo, k); drawHud();
           return;
         }
       }
@@ -1759,8 +1803,22 @@
       if (contEligible()) { contSheet(); return; }
     }
     const why = EM === 1 ? '놓을 곳이 없고, 뒤집어도 이어지지 않아요.' : EM === 3 ? '놓을 곳도, 손에 맡길 칸도 없어요.' : '더 놓을 곳이 없어요.';
+    if (MODE === 3 && !G.tut) { deadSheet(G.deadK || 1, why); return; }
     modal(`<h2>길이 막혔어요</h2><p>${why}<br>이번 되돌리기는 횟수를 쓰지 않아요.</p>
       <div class="btns"><div class="bm" data-a="freeundo">한 수 되돌리기 (무료)</div><div class="bs" data-a="restart">처음부터 다시</div></div>`, 250);
+  }
+  /* 막다른 길 창(본편): k수 되돌리기 = 무료 되돌리기가 남았으면 무료 · 아니면 광고 · 처음부터 다시는 언제나 무료 */
+  function deadBtns(k) {
+    if (!k) return `<div class="bm" data-a="restart">처음부터 다시 (무료)</div>`;
+    const kk = k > 1 ? k + '수' : '한 수';
+    const a = G.undo > 0 ? `<div class="bm" data-a="deadundo" data-k="${k}">${kk} 되돌리기<small style="display:block;font:700 11px/1.2 P;opacity:.75">무료 되돌리기 1번 써요</small></div>`
+      : G.undoAd > 0 && adOK() ? `<div class="bm" data-a="undoad" data-k="${k}">광고 보고 ${kk} 되돌리기</div>` : '';
+    return a + `<div class="bs" data-a="restart">처음부터 다시 (무료)</div>`;
+  }
+  function deadSheet(k, why) {
+    track('dead_end', { lv: G.lv.daily ? 'daily' : G.lv.n, k, mode: modeOf(G.lv), trick: trickOf(G.lv) });
+    modal(`<h2>이 길로는 끝까지 못 가요</h2><p>${why ? why + '<br>' : ''}${k ? `<b style="color:#ffe2a0">${k > 1 ? k + '수' : '한 수'} 전으로 돌아가면</b> 풀리는 길이 있어요` : '처음부터 다시 하면 풀려요 · 언제나 무료예요'}</p><div class="btns">${deadBtns(k)}</div>`, 250);
+    $('b-undo').classList.add('glow');
   }
   /* ---------- BM: '한 칸 더'(이어하기) · 도구 채우기 · 응원 선물 (bm_plan 3 · 4 · 5장) ---------- */
   const O = () => window.OADBM;
@@ -1837,7 +1895,7 @@
     const o = O(); if (MODE !== 3 || !o || !o.ok || G.toolsUsed || !o.price('tools')) return false;
     const T = PW().toolsAd || {}, adOk = o.adReady() && !(T.day === dayKey() && T.n >= 2);
     track('tools_offer', { lv: G.lv.daily ? 'daily' : G.lv.n });
-    modal(`<h2>도구 채우기</h2><p>이번 판 되돌리기 +5 · 힌트 +3<br>다시 시작은 언제나 무료예요</p>
+    modal(`<h2>도구 채우기</h2><p>이번 판 힌트 +3<br>다시 시작은 언제나 무료예요</p>
       <div class="btns"><div class="bmrow">${adOk ? `<div class="bmb" data-a="toolsad">광고 보고 채우기<small>오늘 ${2 - (T.day === dayKey() ? T.n : 0)}번</small></div>` : ''}<div class="bmb gold" data-a="toolsgold">골드 ${o.price('tools')} · 채우기<small>이번 판</small></div></div>
       <div class="bm" data-a="close" style="background:rgba(255,255,255,.07);color:#f3ead7;box-shadow:inset 0 0 0 1.5px rgba(226,191,122,.45)">닫기</div></div>`, 250);
     return true;
@@ -1848,9 +1906,9 @@
     const r = ad ? await o.bm.rewardedAd('flipside_tools') : await o.bm.spend('tools');
     if (G !== g) return;
     if (!r || !r.ok) { const m = failMsg(r); if (m) toast(m); return; }
-    g.toolsUsed = 1; g.undo += 5; g.hint += 3; if (ad) { g.sawAd = 1; const T = PW().toolsAd && PW().toolsAd.day === dayKey() ? PW().toolsAd : { day: dayKey(), n: 0 }; T.n++; PW().toolsAd = T; save(); }
+    g.toolsUsed = 1; g.hint += 3; if (ad) { g.sawAd = 1; const T = PW().toolsAd && PW().toolsAd.day === dayKey() ? PW().toolsAd : { day: dayKey(), n: 0 }; T.n++; PW().toolsAd = T; save(); }
     drawHud(); track(ad ? 'tools_ad' : 'tools_gold', { lv: g.lv.daily ? 'daily' : g.lv.n });
-    toast('되돌리기 +5 · 힌트 +3', 'warm');
+    toast('힌트 +3', 'warm');
   }
   /* 응원 선물: 같은 판에서 30% 넘게 간 뒤 막혀 '처음부터' · '나가기'를 고르면 실패 1 → 3번째 · 6번째 시작 때 한 번 */
   function failMark() {
@@ -1870,7 +1928,7 @@
     setTimeout(() => {
       if (!G || G.lv !== lv) return;
       track('help_offer', { lv: lv.n, fails: f });
-      modal(`<h2>응원 선물</h2><p class="praiseline">여기까지 온 것도 대단해요</p><p>이번 판에 힌트 +${big ? 3 : 2} · 되돌리기 +${big ? 5 : 3}을 챙겨 드릴게요</p>
+      modal(`<h2>응원 선물</h2><p class="praiseline">여기까지 온 것도 대단해요</p><p>이번 판에 힌트 +${big ? 3 : 2} · 되돌리기 +${big ? 2 : 1}을 챙겨 드릴게요</p>
         <div class="btns"><div class="bm" data-a="helptake">받기</div><div class="bs" data-a="helpno">혼자 해 볼게요</div>
         <div class="two"><div class="bs" data-a="practicego">연습장 한 판</div><div class="bs" data-a="daily">오늘의 물빛</div></div></div>`, 220);
       PW().retry = lv.n; save();
@@ -1879,9 +1937,9 @@
   }
   function helpTake() {
     closeModal(); const big = G.helpBig;
-    G.hint += big ? 3 : 2; G.undo += big ? 5 : 3; G.helped = 1; PW().help.n++; save(); drawHud();
+    G.hint += big ? 3 : 2; G.undo += big ? 2 : 1; G.helped = 1; PW().help.n++; save(); drawHud();
     track('help_take', { lv: G.lv.n });
-    toast(`힌트 +${big ? 3 : 2} · 되돌리기 +${big ? 5 : 3}`, 'warm');
+    toast(`힌트 +${big ? 3 : 2} · 되돌리기 +${big ? 2 : 1}`, 'warm');
   }
   /* 결과 창 '다음' — 전면 광고는 여기서만(판 깼을 때 roundOver 해 둔 경우) · 장 끝이면 장면 → 해도 */
   async function nextAfterClear() {

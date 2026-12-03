@@ -226,7 +226,7 @@
     const back = n => { const p = []; for (let x = n; x.m; x = x.up) p.push(x.m); return p.reverse(); };
     let beam = [{ s: s0, up: null, m: null }]; const seen = new Set([key(s0)]);
     for (let d = 0; d < maxDepth && beam.length; d++) {
-      if (t0 && Date.now() - t0 > opt.ms) return null;
+      if (t0 && Date.now() - t0 > opt.ms) return opt.timeout ? { timeout: true } : null;
       const next = [];
       for (const node of beam) {
         for (const m of moves(node.s, opt)) {

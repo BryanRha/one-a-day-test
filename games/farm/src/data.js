@@ -295,7 +295,7 @@ export const RECIPES = {
 // 건물: 종류 · 크기(칸) · 값 · 필요 레벨 · 필요 인구 · 주는 인구 / 인구 상한
 export const BUILDS = {
   field: { n: '밭', k: 'field', sz: 1, cost: 5, lv: 1, img: 'soil', max: lv => 6 + lv * 2 },
-  feedmill: { n: '사료 공장', k: 'factory', sz: 2, cost: 30, lv: 1, pop: 0, slots: 2 },
+  feedmill: { n: '사료 공장', k: 'factory', sz: 2, cost: 30, lv: 1, pop: 0, slots: 3 },   /* 기본 3칸 (테스터 시트 17 · 세 동물 사료를 다 만들어야 해서 · 다른 공장은 2) */
   cowbarn: { n: '젖소 우리', k: 'animal', sz: 2, cost: 50, lv: 2, pop: 10, animal: '젖소' },
   coop: { n: '닭장', k: 'animal', sz: 2, cost: 60, lv: 3, pop: 15, animal: '닭' },
   bakery: { n: '빵집', k: 'factory', sz: 2, cost: 120, lv: 4, pop: 25, slots: 2 },
@@ -513,6 +513,15 @@ export const XP_NEED = lv => Math.round((10 + lv * lv * 3.4) * (lv > 45 ? 1 + (l
 export const MAX_LV = 80;
 // 공장 업그레이드: 단계마다 만드는 시간 -15% (최대 3단계)
 export const FUP = { max: 5, cost: (b, lv) => ({ coins: Math.round(BUILDS[b].cost * 0.6 * (lv + 1) * (lv + 1)), mats: each(MATS.barn, 1 + lv) }), k: lv => 1 - 0.12 * lv };   // 5단계 · 단계마다 -12% · 값은 단계의 제곱으로 (후반 코인 쓸 곳)
+/* 동물 우리 업그레이드 (테스터 시트 12 · 12-03 대표 '추천대로'): 타운십처럼 우리마다 동물을 늘리고 기다리는 시간을 줄임
+   단계 ①+1마리 ②+1마리 ③시간 -15% ④+1마리 ⑤시간 -15% → 최고 6마리 · -30%
+   레벨 조건 = 우리 레벨 + 4 × 단계 (젖소 6 · 10 · 14 · 18 · 22) · 코인 = max(우리 값, 200) × 0.75 × 단계² · 재료 = 헛간 재료 단계만큼 (공장 업그레이드와 같은 축) */
+export const APUP = { max: 5, steps: ['n', 'n', 'k', 'n', 'k'],
+  heads: lv => 3 + APUP.steps.slice(0, lv).filter(s => s === 'n').length, k: lv => 1 - 0.15 * APUP.steps.slice(0, lv).filter(s => s === 'k').length,
+  lvNeed: (b, lv) => BUILDS[b].lv + 4 * (lv + 1), cost: (b, lv) => ({ coins: Math.round(Math.max(BUILDS[b].cost, 200) * 0.75 * (lv + 1) * (lv + 1) / 10) * 10, mats: each(MATS.barn, 1 + lv) }),
+  say: lv => APUP.steps[lv] === 'n' ? `동물 ${APUP.heads(lv) + 1}마리로 (+1마리)` : `기다리는 시간 -${Math.round((1 - APUP.k(lv + 1)) * 100)}%` };
+/* 공장 칸 광고 (테스터 시트 17): 광고 1편 = 그 공장 칸 +2 · 4시간 · 다시 보면 4시간 더 (최대 12시간) */
+export const AD_SLOT = { n: 2, h: 4, maxH: 12 };
 // 기차: 레벨 2 · 12 · 22 에 하나씩
 export const TRAINS = [2, 12, 22];
 // 동물원: 동물 우리마다 시간당 방문객 코인 (최대 8시간 쌓임) · 입구가 있어야 손님이 옴

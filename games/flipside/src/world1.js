@@ -36,8 +36,9 @@
 
   /* ================= 세계 지도: 1막 3막 길 (시안 world_route) ================= */
   /* o = { lit, total, bar: [손 판 수, 뒤집기, 추리](각 30 · 교차 10은 손으로), chips: { hand, flip, ded }, ch: [null, { open, done, stars }×10], cur(장), card: { kicker, name, sub, btn }, lockText: { lake, green, cross }, daily, log, bag, practice } */
-  const NODE = { isle: [[70, 690], [110, 650], [150, 676]], lake: [[235, 520], [282, 478], [330, 506]], green: [[70, 350], [112, 300], [152, 336]] };
-  const DIAMOND = [130, 610];
+  /* 군도 · 매듭을 36px 위로(QA 3 — 아래 줄 단추와 글자 겹침) */
+  const NODE = { isle: [[70, 654], [110, 614], [150, 640]], lake: [[235, 504], [282, 462], [330, 490]], green: [[70, 340], [112, 290], [152, 326]] };
+  const DIAMOND = [130, 574];
   function blob(cx, cy, rx, ry, seed) {
     const r = rng(seed); let d = ''; const n = 12, pts = [];
     for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, k = .9 + r() * .14; pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]); }
@@ -63,9 +64,9 @@
       <g stroke="#7f95a8" stroke-width="1" opacity=".16">${dashes}</g>
       <circle cx="334" cy="74" r="22" fill="url(#lh)" opacity="${o.ch[10] && o.ch[10].done >= 10 ? .9 : .35}"/><rect x="326" y="78" width="16" height="44" rx="4" fill="none" stroke="#5d6f80" stroke-width="1.6"/>
       <path d="${blob(290, 205, 70, 45, 4)}" fill="#152331" stroke="#3d5468" stroke-width="1.6" opacity=".85"/>
-      <path d="${blob(105, 325, 75, 54, 7)}" fill="${chOpen(7) ? '#2d283a' : '#1d1f2b'}" stroke="#b08ad8" stroke-width="2" opacity="${chOpen(7) ? 1 : .7}"/>
-      <path d="${blob(280, 490, 75, 60, 3)}" fill="${chOpen(4) ? '#1f3a55' : '#182633'}" stroke="#8fd3f0" stroke-width="2" opacity="${chOpen(4) ? 1 : .7}"/>
-      <path d="${blob(110, 655, 70, 54, 11)}" fill="#2a3a2c" stroke="#d6b06a" stroke-width="2"/>
+      <path d="${blob(105, 315, 75, 54, 7)}" fill="${chOpen(7) ? '#2d283a' : '#1d1f2b'}" stroke="#b08ad8" stroke-width="2" opacity="${chOpen(7) ? 1 : .7}"/>
+      <path d="${blob(280, 474, 75, 60, 3)}" fill="${chOpen(4) ? '#1f3a55' : '#182633'}" stroke="#8fd3f0" stroke-width="2" opacity="${chOpen(4) ? 1 : .7}"/>
+      <path d="${blob(110, 619, 70, 54, 11)}" fill="#2a3a2c" stroke="#d6b06a" stroke-width="2"/>
       ${path}</svg>`;
     /* 머리 */
     const tot = o.total || 100, segs = [['#e9c47c', o.bar[0]], ['#8fd3f0', o.bar[1]], ['#c7a0f0', o.bar[2]]];
@@ -75,14 +76,16 @@
     const chip = (t, on, c, key) => `<span class="w1chip${on ? ' done' : ''}" style="--c:${c}" data-w="practice" data-k="${key}">${t}${on ? ' ✓' : ''}</span>`;
     h += `<div class="abs" style="left:20px;top:90px;display:flex;gap:6px">${chip('손', o.chips.hand, '#e9c47c', 'hand')}${chip('뒤집기', o.chips.flip, '#8fd3f0', 'flip')}${chip('추리', o.chips.ded, '#c7a0f0', 'ded')}</div>`;
     h += `<div class="ico" data-w="settings" style="right:14px;top:14px">${ICO.gear}</div>`;
+    /* 원어데이 로비로(QA 5) — 원어데이 앱 안에서만 */
+    if (o.lobby) h += `<div class="ico w1home" data-w="lobby" style="right:66px;top:14px" aria-label="원어데이 로비"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 11.5L12 4.5L20 11.5M6.5 9.8V19.5H10.5V14.5H13.5V19.5H17.5V9.8" fill="none" stroke="#e9dcc2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
     /* 뒤 막(잠김) */
     h += `<div class="abs w1lab dim" data-w="lockR" data-r="tower" style="right:18px;top:132px;text-align:right"><b>5부 · 3막</b><br>이음매 등대</div>`;
     h += `<div class="abs w1lab dim" data-w="lockR" data-r="tide" style="left:250px;top:186px"><b>4부 · 2막</b><span class="big">물때 해협</span>물때</div>`;
     /* 지역 이름 · 장 노드 */
     const regLab = (k, x, y, sub) => { const R = REG[k], open = chOpen(R.chs[0]); return `<div class="abs w1lab${open ? '' : ' dim'}" data-w="region" data-r="${k}" style="left:${x}px;top:${y}px;--c:${R.col}"><b>${R.no}</b><span class="big">${R.name}</span><span class="m">${R.mode}</span>${sub}</div>`; };
     const subOf = (k, chs) => { const R = REG[k]; if (!chOpen(R.chs[0])) return o.lockText[k] || '잠김'; const d = chs.reduce((a, c) => a + (o.ch[c].done || 0), 0); return d >= chs.length * 10 ? `${chs[0]}~${chs[chs.length - 1]}장 끝 · 불 ${d}` : o.cur >= chs[0] && o.cur <= chs[chs.length - 1] ? `지금 ${o.cur - chs[0] + 1}장` : `불 ${d}`; };
-    h += regLab('green', 190, 286, subOf('green', [7, 8, 9])) + regLab('lake', 250, 560, subOf('lake', [4, 5, 6])) + regLab('isle', 200, 644, subOf('isle', [1, 2, 3]));
-    h += `<div class="abs w1lab${chOpen(10) ? '' : ' dim'}" data-w="chap" data-c="10" style="left:20px;top:536px;--c:#e9c47c"><b style="color:#f1d396">◆ 1막 매듭 · 군도 4장</b><br>손 + 뒤집기 · 판 91~100${chOpen(10) ? '' : `<br><span style="color:#7f909d">${o.lockText.cross || ''}</span>`}</div>`;
+    h += regLab('green', 190, 276, subOf('green', [7, 8, 9])) + regLab('lake', 250, 540, subOf('lake', [4, 5, 6])) + regLab('isle', 200, 604, subOf('isle', [1, 2, 3]));
+    h += `<div class="abs w1lab${chOpen(10) ? '' : ' dim'}" data-w="chap" data-c="10" style="left:20px;top:494px;--c:#e9c47c"><b style="color:#f1d396">◆ 1막 매듭 · 군도 4장</b><br>손 + 뒤집기 · 판 91~100${chOpen(10) ? '' : `<br><span style="color:#7f909d">${o.lockText.cross || ''}</span>`}</div>`;
     const node = (c, x, y) => { const C = o.ch[c], R = REG[regOfCh(c)], cur = c === o.cur && C.open;
       return `<div class="w1node${C.open ? '' : ' lockd'}${C.done >= 10 ? ' done' : ''}${cur ? ' cur' : ''}" data-w="chap" data-c="${c}" style="left:${x - 17}px;top:${y - 17}px;--c:${R.col}">${(c - 1) % 3 + 1}</div>`; };
     [1, 2, 3].forEach((c, i) => { h += node(c, ...NODE.isle[i]); });
