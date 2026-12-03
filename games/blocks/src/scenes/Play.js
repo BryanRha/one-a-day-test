@@ -12,8 +12,8 @@ import * as M from '../meta.js?v=0.99.148';
 import { evaluateMoves, rateMove } from '../core/value.js?v=0.99.148';
 import { inOAD, exitToOAD } from '../oad.js?v=0.99.148';
 import { bm } from '../oad_bm.js?v=0.99.148';
-import { contOffer, advProgress, roundStars, COUNTDOWN, MAX_CONT } from '../core/cont.js?v=0.99.148';
-import { roundOver, afterRound, track, helpOn, itemPrice, buyUse, swapAdLeft, swapAdUsed, adShown, adReady, failMsg, testOff } from '../bmflow.js?v=0.99.148';
+import { contOffer, rowsOffer, advProgress, roundStars, COUNTDOWN, MAX_CONT, ROWS, ROWS_AD_DAY } from '../core/cont.js?v=0.99.148';
+import { roundOver, afterRound, track, helpOn, itemPrice, buyUse, swapAdLeft, swapAdUsed, rowsAdLeft, rowsAdUsed, adShown, adReady, failMsg, testOff } from '../bmflow.js?v=0.99.148';
 import { ITEMS, itemsOn, left as itemLeft, area as itemArea, AD_DAY } from '../core/items.js?v=0.99.148';
 
 // 성우 대사: 상황별 버전 수 (같은 말이 연달아 나오지 않게 번갈아)
@@ -46,7 +46,7 @@ export class PlayScene extends Phaser.Scene {
       this.theme = d.theme % THEMES.length;
     }
     this.shown = 0; this.busy = false; this.paused = false; this.newBest = false; this.drag = null; this.revived = false;
-    this.conts = 0; this.contGold = false; this.roundStars = 0; this.contPop = null; this.assisted = false;
+    this.conts = 0; this.contGold = false; this.roundStars = 0; this.contPop = null; this.assisted = false; this.rowsUsed = false; this.rowsLit = null;
     /* 클래식 도구 줄 (QA 시트 #2 · #6): 판과 조각 사이 여백에 [폭탄][한 줄] 아이템 + [광고 보고 블록 바꾸기] — 원어데이 안 클래식만 */
     this.items = itemsOn(this.mode, this.bot) ? ITEMS.filter(it => itemPrice(it.sku) > 0) : [];
     this.used = {}; this.pick = null; this.swapDone = false; this.swapBtn = null; this.swapPulse = null; this.toolBar = null; this.runId = (this.runId || 0) + 1;   /* 씬 재사용: 지난 판 값 · 옛 결제/광고 응답 무시 */
@@ -743,7 +743,12 @@ export class PlayScene extends Phaser.Scene {
     if (this.bot || this.conts >= MAX_CONT) return this.endGame();
     const offer = contOffer(this.contState(), this.conts, bm.info);
     window.__contOffer = offer;
-    if (!offer) return this.endGame();
+    if (!offer) {
+      /* 이어하기를 권하지 않는 막힘: 광고 '위쪽 두 줄 비우기' (테스터 시트 8 · core/cont.js rowsOffer) */
+      const ro = rowsOffer(this.contState(), this.conts, this.rowsUsed, rowsAdLeft(ROWS_AD_DAY), this.b.topFilled(ROWS), bm.info);
+      window.__rowsOffer = ro;
+      return ro ? this.rowsPop(ro) : this.endGame();
+    }
     if (offer.kind === 'free') return this.freeContPop();
     this.paidContPop(offer);
   }
@@ -808,6 +813,71 @@ export class PlayScene extends Phaser.Scene {
     const goRes = btn(this, 0, 290, 560, 110, '결과 보기', () => { if (!hold) finish(false); }, { style: 'ghost', size: 36 });
     c.add(goRes); btns.push(goRes);
     pop.cont = { finish, get left() { return left; }, offer };
+  }
+  /* 막혔을 때 광고 '위쪽 두 줄 비우기' (테스터 시트 8 · 대표 12-03): 비울 두 줄을 판 위에서 밝혀 보여 주고(그림 = 효과) 창은 그 아래에
+     칭찬 먼저 → 광고 1회(소장자는 광고 없이) → 결과 보기 (10초 뒤 조용히 결과로) · 판마다 1번 · 하루 ROWS_AD_DAY 번 */
+  rowsPop(ro) {
+    const top = this.BY + CELL * ROWS, PH = 760, py = Math.min(H - PH / 2 - 20, top + 40 + PH / 2);
+    const pop = popup(this, `${this.b.moves}수 동안 잘 버텼어요!`, 900, PH, { closable: false, depth: 2000, y: py, onBack: () => { if (!hold) finish(false); } });
+    this.contPop = pop;
+    this.lightRows(true);
+    const c = pop.content;
+    c.add(T(this, 0, -PH / 2 + 160, '위쪽 두 줄을 비우고 이어서 할 수 있어요', 34, C.gold, { w: 820 }));
+    const RY = -PH / 2 + 290;
+    const ring = this.add.graphics(), num = T(this, 0, RY, String(COUNTDOWN), 50, C.text, { w: 200 });
+    c.add([ring, num]);
+    let left = COUNTDOWN * 1000, hold = false, done = false;
+    const draw = () => { ring.clear(); ring.lineStyle(10, 0xFFFFFF, 0.12).strokeCircle(0, RY, 56); ring.lineStyle(10, 0xF5C451, 1).beginPath(); ring.arc(0, RY, 56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (left / (COUNTDOWN * 1000)), false); ring.strokePath(); num.setText(String(Math.ceil(left / 1000))); };
+    draw();
+    const tick = this.time.addEvent({ delay: 50, loop: true, callback: () => { if (hold || done) return; left -= 50; if (left <= 0) { left = 0; finish(false); } draw(); } });
+    const finish = ok => {
+      if (done) return; done = true; tick.remove(); this.contPop = null; this.lightRows(false); pop.close();
+      if (ok) this.clearRows(); else this.endGame();
+    };
+    const run = this.runId;
+    const go = async () => {
+      if (hold || done) return;
+      hold = true; adB.setEnabled(false); goRes.setEnabled(false);
+      let r; try { r = await bm.rewardedAd('blocks_rows'); } catch { r = { ok: false, reason: 'error' }; }
+      if (done || run !== this.runId) return;
+      if (r && r.ok) {
+        rowsAdUsed(); this.rowsUsed = true; this.conts++; this.assisted = true;   /* 판을 살린 횟수에 하나로 셈 · 명예의 전당엔 그대로(assisted 는 기록용) */
+        track('rows_ad', { game: 'blocks', via: r.via || 'ad' });
+        finish(true); return;
+      }
+      hold = false; goRes.setEnabled(true);
+      const m = failMsg(r); if (m) toast(this, m, C.sub, py - PH / 2 - 60);
+      adB.setEnabled(!(r && r.reason === 'limit'));
+    };
+    const BY = 70;
+    const adB = btn(this, 0, BY, 640, 150, ro.owner ? '무료로 두 줄 비우기' : '광고 보고 두 줄 비우기', go, { style: 'gold', icon: ro.owner ? 'i_shuffle' : 'i_film', size: 40 });
+    c.add(adB);
+    c.add(T(this, 0, BY + 108, `${ro.owner ? '소장 혜택' : '광고 1번'} · 판마다 한 번 · 오늘 ${ro.left}번 남음`, 28, C.dim, { w: 820 }));
+    const goRes = btn(this, 0, BY + 240, 560, 110, '결과 보기', () => { if (!hold) finish(false); }, { style: 'ghost', size: 36 });
+    c.add(goRes);
+    pop.rows = { finish, go, get left() { return left; }, ro };
+  }
+  /* 비울 줄 밝히기: 어두운 막 위로 그 두 줄의 블록을 올리고 테두리를 깜빡임 */
+  lightRows(on) {
+    if (this.rowsLit) { this.rowsLit.g.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.rowsLit.cells.forEach(s => s.active && s.setDepth(10)); this.rowsLit = null; }
+    if (!on) return;
+    const cells = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < N; c++) { const s = this.cells[r][c]; if (s) { s.setDepth(2001); cells.push(s); } }
+    const y = this.BY + CELL * ROWS / 2, bg = this.add.rectangle(W / 2, y, BW + 16, CELL * ROWS + 16, 0x2A1650, 0.92).setDepth(2000.5);
+    const fr = this.add.rectangle(W / 2, y, BW + 16, CELL * ROWS + 16).setStrokeStyle(8, 0xF5C451, 1).setDepth(2002);
+    this.tweens.add({ targets: fr, alpha: 0.35, duration: 520, yoyo: true, repeat: -1 });
+    this.rowsLit = { g: [bg, fr], cells };
+  }
+  clearRows() {
+    this.b.clearTop(ROWS);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < N; c++) {
+      const s = this.cells[r][c]; if (s) { this.cells[r][c] = null; this.tweens.add({ targets: s, scale: 0, alpha: 0, duration: 260, delay: c * 30 + r * 60, onComplete: () => s.destroy() }); }
+      const gs = this.gemS[r][c]; if (gs) { this.gemS[r][c] = null; gs.destroy(); }
+    }
+    audio.play('sfx_allclear', { volume: 0.6 });
+    this.bigWord('이어서 가요!', '#7CFFB2', 96, this.BY + BW / 2);
+    this.fillTray(true); this.updateGoals(); this.analyze();
+    this.time.delayedCall(400, () => { this.busy = false; });
   }
   revive() {
     const again = this.revived; this.assisted = true;   /* 명예의 전당: 이어한 판은 도움 받은 판 */

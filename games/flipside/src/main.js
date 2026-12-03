@@ -1811,7 +1811,7 @@
   function deadBtns(k) {
     if (!k) return `<div class="bm" data-a="restart">처음부터 다시 (무료)</div>`;
     const kk = k > 1 ? k + '수' : '한 수';
-    const a = G.undo > 0 ? `<div class="bm" data-a="deadundo" data-k="${k}">${kk} 되돌리기<small style="display:block;font:700 11px/1.2 P;opacity:.75">무료 되돌리기 1번 써요</small></div>`
+    const a = G.undo > 0 ? `<div class="bm" data-a="deadundo" data-k="${k}" style="flex-direction:column;gap:3px">${kk} 되돌리기<small style="display:block;font:700 11px/1.2 P;opacity:.75">무료 되돌리기 1번 써요</small></div>`
       : G.undoAd > 0 && adOK() ? `<div class="bm" data-a="undoad" data-k="${k}">광고 보고 ${kk} 되돌리기</div>` : '';
     return a + `<div class="bs" data-a="restart">처음부터 다시 (무료)</div>`;
   }

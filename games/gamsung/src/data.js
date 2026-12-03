@@ -4,7 +4,7 @@ export const BRAND = {
   name: '감성커피', en: 'GAMSUNG COFFEE', red: '#A92E2B', redHex: 0xA92E2B, ink: '#3B2A20', paper: '#F6EFE4',
   slogan: '마음이 쉬어가는 곳', keywords: ['진심', '정갈함', '여백', '따뜻함', '단아함'], site: 'https://xn--439as41bv4jv9f.com/',
 };
-export const GAME = { title: '감성커피 · 마음이 쉬어가는 곳', short: '감성커피', ver: '0.2.6' };
+export const GAME = { title: '감성커피 · 마음이 쉬어가는 곳', short: '감성커피', ver: '0.2.7' };
 
 // 메뉴: t = 내리는 시간(초) · n = 한 번에 나오는 잔 수 · bean = 잔당 원두 · lv = 열리는 레벨 · photo = 공식 사진
 //   price = 한 잔 값 · xp = 경험치 · look = 3D 잔 모양 (models.js)
@@ -64,6 +64,19 @@ export const FURN = {
   photo: { name: '흑백 사진 액자', cat: 'wall', size: [1, 1], cost: 0, heart: 60, score: 12, lv: 4, wall: true, desc: '동네의 오래된 풍경' },
 };
 export const FURN_CATS = [['table', '자리'], ['green', '화분'], ['stone', '돌'], ['light', '빛'], ['deco', '소품'], ['wall', '벽']];
+/* 바닥 타일 (테스터 시트 16 · 대표 12-03 「추천대로」): 꾸미기 「바닥」 탭 · 지점 본채 바닥 무늬만 바꿈(로스팅실 · 테라스 · 다실은 그대로) · 겉모습만(감성 지수 0 · 손님 수 그대로)
+   값 = 가구와 같은 체계(돈 × 지점 값 배수 · 레벨로 열림 · 하나는 ♥) · 한 번 사면 모든 지점에서 깔 수 있음 · 지점마다 따로 고름(S.tile[지점])
+   계절 세트(골드)와 겹치면 바닥은 고른 타일이 먼저 · 벽 · 장식 색은 세트 그대로 · 'base' = 그 지점 원래 바닥
+   색은 마루미 0.3.1 원칙대로 채도 · 대비를 낮춤 (두 색 차이 작게 · 물건이 바닥에 묻히지 않게 — tools/floor_check.mjs) */
+export const TILES = [
+  { id: 'base', name: '지점 원래 바닥', cost: 0, lv: 1, desc: '그 지점에 맞춘 기본 바닥' },
+  { id: 't_oak', name: '밝은 원목 마루', kind: 'wood', fa: '#DCC3A2', fb: '#D6BC9A', line: '#C9AE8B', cost: 300, lv: 2, desc: '햇살이 머무는 결' },
+  { id: 't_terra', name: '테라코타 타일', kind: 'terracotta', fa: '#D8B6A0', fb: '#D1AD96', line: '#C4A08A', cost: 450, lv: 4, desc: '구운 흙의 따뜻함' },
+  { id: 't_hex', name: '육각 도기 타일', kind: 'hex', fa: '#E4DED4', fb: '#DCD5C9', line: '#CBC3B5', cost: 0, heart: 100, lv: 5, desc: '벌집처럼 이어진 하얀 도기' },
+  { id: 't_parquet', name: '바구니 짜임 원목', kind: 'parquet', fa: '#CFB291', fb: '#C8AA88', line: '#B9997A', cost: 700, lv: 7, desc: '가로세로로 엇갈린 나무 조각' },
+  { id: 't_check', name: '크림 체크 타일', kind: 'check', fa: '#E6DFD2', fb: '#D2C9B9', line: '#C8BEAD', cost: 900, lv: 10, desc: '오래된 다방의 바둑판' },
+  { id: 't_terrazzo', name: '테라조', kind: 'terrazzo', fa: '#E2DCD2', fb: '#DCD5C9', line: '#CFC6B8', cost: 1200, lv: 14, desc: '돌 조각이 박힌 매끈한 바닥' },
+];
 
 // 레벨: 필요한 경험치 · 레벨이 오르면 메뉴 · 원두 · 가구 · 머신 · 동료가 열림
 /* 0.2.0 개편: 레벨 60 · 1~11은 예전 표 그대로(첫날 느낌) · 12부터는 지점 문턱(2호점 Lv12 · 3호점 20 · … · 7호점 52)이 무과금 · 하루 20분 플레이의 돈 흐름과 맞게

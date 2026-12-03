@@ -137,3 +137,16 @@ button { font-family: inherit; font-weight: 900; border: 0; cursor: pointer; col
 #app.placing .drag { display: none !important; }
 /* 0.7.3 쿠폰 꺼짐(대표 11-27): 쿠폰 칸을 숨기고 왼쪽 단추 줄을 그 자리로 */
 .cp[hidden] { display: none !important; } #app.nocp .lside { top: calc(var(--st) + 66px); }
+/* 업그레이드 손맛 (테스터 #27 · 12-03): 산 줄 금빛 번쩍 · Lv 튐 · 새 칸 차오름 · 수치 변화 칩 · 설비 위 「▲ Lv」 · 수치 · 단계 이름표 별이 하나씩 */
+.upr { position: relative; } .upr.upd { animation: upGlow .8s ease-out; } .upr.upd b em { display: inline-block; animation: upPop .55s cubic-bezier(.2,1.6,.4,1); }
+@keyframes upGlow { 0% { background: #FFE6A8; box-shadow: 0 0 0 0 rgba(255,180,60,.85); } 60% { background: #FFF6DE; } 100% { background: #fff; box-shadow: 0 0 0 12px rgba(255,180,60,0); } }
+@keyframes upPop { 0% { transform: scale(2); color: #FF6720; } 100% { transform: scale(1); } }
+.pips s.new { animation: pipIn .5s cubic-bezier(.2,1.8,.4,1); transform-origin: left center; } @keyframes pipIn { 0% { transform: scaleX(0); filter: brightness(1.6); } 100% { transform: scaleX(1); } }
+.upchip { position: absolute; right: 10px; top: 4px; background: #2E9A3E; color: #fff; font-weight: 900; font-size: 12px; padding: 3px 9px; border-radius: 10px; pointer-events: none; white-space: nowrap; box-shadow: 0 2px 0 #1E6A2A; animation: chipUp 1.6s ease-out forwards; z-index: 2; }
+@keyframes chipUp { 0% { opacity: 0; transform: translateY(8px) scale(.8); } 14% { opacity: 1; transform: translateY(0) scale(1.08); } 70% { opacity: 1; transform: translateY(-6px) scale(1); } 100% { opacity: 0; transform: translateY(-18px); } }
+.float.lvup { color: #fff; background: linear-gradient(#FFB43A, #FF6720); border-radius: 12px; padding: 2px 10px 3px; font-size: 17px; text-shadow: 0 1px 0 rgba(120,40,0,.4); box-shadow: 0 2px 0 rgba(120,40,0,.3); }
+.float.stat { color: #2E7A3A; background: #fff; border-radius: 10px; padding: 2px 8px; font-size: 13px; text-shadow: none; box-shadow: 0 2px 0 var(--sh); }
+.tierban.tier { border: 2px solid #FFD24A; box-shadow: 0 0 0 4px rgba(255,210,74,.25), 0 6px 18px rgba(0,0,0,.25); }
+.tierban.tier i s { text-decoration: none; display: inline-block; transform: scale(0); } .tierban.tier.on i s { animation: starIn .45s cubic-bezier(.2,1.8,.4,1) forwards; animation-delay: calc(.25s + var(--d) * .18s); }
+@keyframes starIn { 0% { transform: scale(0) rotate(-40deg); } 100% { transform: scale(1) rotate(0); } }
+.tierban em { display: block; font-style: normal; font-size: 12px; font-weight: 900; color: #9EEA8A; margin-top: 3px; }

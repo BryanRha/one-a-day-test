@@ -52,7 +52,19 @@ export function reviveMood({ dist, best, runs, t, bossHp }) {
   return 'none';
 }
 // 원어데이 보상형 광고: 게임 쪽 하루 횟수 (앱의 게임당 한도와 별개로 자리별로 아끼기)
-export const AD_DAY = { coins2x: 3, walk: 2, shop: 2 };
+export const AD_DAY = { coins2x: 3, walk: 2, shop: 2, orb: 2, outfit: 2 };
+/* 판 중 마법탄 (테스터 시트 2 · 3): 마법 구슬은 팔지 않음 — 비행 중 드랍 · 보스 격파(1개) · 미션 · 광고(하루 2번)로만
+   모아 둔 구슬은 출발 때 1개 써서 고른 마법탄으로 시작 (Lv1 · 20초) */
+export const SHOT_INFO = {
+  fan: { name: '별 부채', desc: '여러 갈래로 퍼져요', color: 0xFFD95A, css: '#FFE14D' },
+  lance: { name: '달빛 창', desc: '줄줄이 꿰뚫어요', color: 0x9AF0FF, css: '#BFF6FF' },
+  moth: { name: '반딧불 나비', desc: '알아서 쫓아가요', color: 0xB8FF7A, css: '#C8FF9A' },
+  bloom: { name: '꽃불 폭탄', desc: '맞으면 둘레까지 터져요', color: 0xFF7AB8, css: '#FF9EC4' },
+};
+export const SHOT_ORDER = ['fan', 'lance', 'moth', 'bloom'];
+export function setOrbPick(kind) { const d = load(); d.orbPick = kind && SHOT_INFO[kind] ? kind : null; save(); }
+/* 출발 때: 고른 종류가 있고 구슬이 있으면 1개 쓰고 그 종류를 돌려줌 */
+export function useStartOrb() { const d = load(); if (!d.orbPick || !SHOT_INFO[d.orbPick] || d.orbs <= 0) return null; d.orbs--; save(); return d.orbPick; }
 /* 상점 '광고 보고 별가루': 광고 1회 = 🪙20 값 = 별가루 20 (별가루 100 = 🪙100 과 같은 교환비 · bm-policy 3장) */
 export const AD_GEMS = 20;
 export function adLeft(place) { const d = load(); if (!d.ads || d.ads.day !== todayKey()) return AD_DAY[place]; return Math.max(0, AD_DAY[place] - (d.ads[place] || 0)); }
@@ -140,6 +152,7 @@ const MISSION_POOL = [
   { id: 'boss3', kind: 'bosses', goal: 3, text: '보스 3마리 물리치기', reward: { crystals: 3 } },
   { id: 'items', kind: 'items', goal: 5, text: '마법 아이템 5개 줍기', reward: { coins: 500 } },
   { id: 'runs', kind: 'runs', goal: 5, text: '5번 비행하기', reward: { treats: 2 } },
+  { id: 'orbs', kind: 'orbs', goal: 4, text: '마법 구슬 4개 먹기', reward: { orbs: 2 } },
 ];
 export function missions() {
   const d = load(), day = todayKey();
@@ -200,6 +213,7 @@ export function claimDaily() {
 export function applyRun(r) {
   const d = load(), out = { newBest: false, adopted: null };
   d.coins += r.coins; d.gems += r.gems; d.treats += r.treats; d.crystals += r.crystals;
+  d.orbs += r.bosses || 0;   /* 보스 격파 보상: 마법 구슬 1개씩 */
   const pawCat = addPaws(r.paws);
   out.pawCat = pawCat;
   if (r.score > d.best) { d.best = r.score; out.newBest = true; }
@@ -212,7 +226,7 @@ export function applyRun(r) {
   missions();
   for (const m of d.missions.list) {
     const def = MISSION_POOL.find(p => p.id === m.id);
-    const add = { runDist: 0, kills: r.kills, coins: r.coins, bosses: r.bosses, items: r.items, runs: 1 }[def.kind];
+    const add = { runDist: 0, kills: r.kills, coins: r.coins, bosses: r.bosses, items: r.items, runs: 1, orbs: r.orbsGot || 0 }[def.kind];
     m.prog = def.kind === 'runDist' ? Math.max(m.prog, r.dist) : m.prog + add;
   }
   save();

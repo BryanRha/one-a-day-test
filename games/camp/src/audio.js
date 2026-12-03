@@ -69,7 +69,7 @@ export function sfx(k, o = {}) {
   }
 }
 
-/* ── 배경음 2곡 (직접 작곡 · 파일 0개) — 봄 '고원의 아침' · 가을 '단풍 오후' (시즌에 따라 setSong) ── */
+/* ── 배경음 3곡 (직접 작곡 · 파일 0개) — 봄 '고원의 아침' · 가을 '단풍 오후' · 겨울 '첫눈 오는 밤' (시즌에 따라 setSong) ── */
 let wantBgm = false, playing = false, nextT = 0, beat = 0, timer = null;
 const melOf = M => { const a = []; let b = 0; for (const [n, d] of M) { if (n) a.push([b, n, d]); b += d; } return a; };
 /* 봄: 84bpm · 4/4 · F장조 · 우쿨렐레 뜯기 + 실로폰 멜로디 + 새소리 */
@@ -100,8 +100,20 @@ const AUTUMN = { bpm: 72, bar: 3, melLen: 48,
     if (Math.random() < 0.05) noise(t + Math.random() * SPB, 0.22, 0.012, out, 3500);   /* 낙엽 바스락 */
     if (Math.random() < 0.03) { tone('triangle', 96, t, 0.03, 0.02, out, { lp: 5000 }); noise(t, 0.03, 0.02, out, 2500); }   /* 모닥불 톡 */
   }, lead: (n, t, out, d, SPB) => { tone('triangle', n, t, Math.min(1.6, d * SPB * 0.95), 0.055, out, { a: 0.06, lp: 2200, wet: true }); tone('sine', n + 12, t, 0.3, 0.012, out); } };
+/* 겨울 (v0.4): 66bpm · 3/4 · G장조 · 오르골 멜로디 + 부드러운 화음 깔개 + 가끔 썰매 방울 반짝 · '첫눈 오는 밤' */
+const WINTER = { bpm: 66, bar: 3, melLen: 48,
+  CH: [[43, 55, 59, 62], [40, 52, 55, 59], [48, 55, 60, 64], [50, 54, 57, 62], [43, 55, 59, 62], [47, 54, 59, 62], [48, 55, 60, 64], [50, 54, 57, 62],
+    [40, 52, 55, 59], [48, 55, 60, 64], [43, 55, 59, 62], [45, 52, 57, 60], [48, 55, 60, 64], [50, 54, 57, 62], [43, 55, 59, 62], [43, 55, 59, 62]],
+  mel: melOf([
+    [83, 2], [81, 1], [79, 2], [74, 1], [76, 3], [0, 3], [79, 1], [81, 1], [83, 1], [86, 2], [83, 1], [81, 3], [0, 3],
+    [84, 2], [83, 1], [81, 2], [79, 1], [79, 2], [76, 1], [81, 3], [79, 1], [81, 1], [84, 1], [83, 2], [81, 1], [79, 3], [0, 3]]),
+  play(t, b, ch, out, SPB) {
+    if (b === 0) { tone('sine', ch[0] - 12, t, SPB * 2.8, 0.24, out, { lp: 380 }); ch.slice(1).forEach(n => tone('triangle', n, t, SPB * 2.8, 0.022, out, { a: 0.4, lp: 1100, wet: true })); }
+    else ch.slice(1).forEach((n, i) => i === b - 1 && bell(n + 12, t, 0.018, out));
+    if (Math.random() < 0.04) for (let k = 0; k < 4; k++) noise(t + k * 0.06, 0.05, 0.006, out, 9000);   /* 썰매 방울 반짝 */
+  }, lead: (n, t, out) => { bell(n, t, 0.05, out); tone('sine', n + 12, t, 0.5, 0.008, out); } };
 let SONG = SPRING;
-export function setSong(id) { const next = id === 'autumn' ? AUTUMN : SPRING; if (next === SONG) return; SONG = next; if (playing) { stopBgm(); startBgm(); } }
+export function setSong(id) { const next = id === 'autumn' ? AUTUMN : id === 'winter' ? WINTER : SPRING; if (next === SONG) return; SONG = next; if (playing) { stopBgm(); startBgm(); } }
 function startBgm() {
   const c = ac(); if (!c || playing || !AUD.bgm) return; if (c.state !== 'running') return; playing = true; nextT = c.currentTime + 0.1; beat = 0;
   timer = setInterval(sched, 120); sched();

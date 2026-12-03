@@ -1,12 +1,12 @@
 // 비행 화면: core/run.js 시뮬레이션을 고정 간격으로 돌리고, 상태(s)와 사건(events)을 그림·소리로 옮긴다.
 import { W, H } from '../config.js?v=0.99.148';
-import { Run, LANE_W, LANES, ITEM_TIME, ZONE_EVERY } from '../core/run.js?v=0.99.148';
+import { Run, LANE_W, LANES, ITEM_TIME, ZONE_EVERY, SHOT_TIME, orbKind } from '../core/run.js?v=0.99.148';
 import { decideX } from '../core/ai.js?v=0.99.148';
 import { txt, fmt, fit, iconButton, button, popup, toast } from '../ui.js?v=0.99.148';
 import { audio } from '../audio.js?v=0.99.148';
 import { load, save } from '../save.js?v=0.99.148';
 import { wind, tipOf, bodyOf, ELEMENT } from '../fx.js?v=0.99.148';
-import { ZONES, BOSS_NAME, ITEM_NAME, REVIVE_COST, REVIVE_MAX, OAD_REVIVE_MAX, REVIVE_SEC, reviveMood, BOOSTERS, pay } from '../meta.js?v=0.99.148';
+import { ZONES, BOSS_NAME, ITEM_NAME, REVIVE_COST, REVIVE_MAX, OAD_REVIVE_MAX, REVIVE_SEC, reviveMood, BOOSTERS, pay, SHOT_INFO, useStartOrb } from '../meta.js?v=0.99.148';
 import { bm } from '../oad_bm.js?v=0.99.148';
 import { activeOutfit, outfitKey, outfitFx } from '../outfit.js?v=0.99.148';
 import { helpCheck, giftMeters, helpShown, noteRun, track } from '../help.js?v=0.99.148';
@@ -32,6 +32,8 @@ const MOTION = {
 };
 const BACKLIGHT = { crow: [0x8A7AFF, 0.45], golem: [0x7AD8FF, 0.3], eliteSteel: [0xD8D8FF, 0.35], bat: [0xB89AFF, 0.18], skull: [0xC77AFF, 0.25] };
 const ELEMENT_COLOR = { star: 0xFFF2A0, fire: 0xFF9A4A, ice: 0x9AE8FF, bolt: 0xFFF04D, furball: 0xFFD6A0 };
+// 그림 크기 (테스터 시트 4 · 2026-12-03 — 한 줄 6칸에 맞춰 줄임 · 판정 상자는 core/run.js HIT 가 같은 비율)
+const SIZE = { witch: 340, cat: 115, enemy: 200, boss: 500, shot: 0.85 };
 
 // id → 그림 연결 (매 프레임 살아 있는 것만 남기고 나머지는 숨겨서 재사용)
 class Pool {
@@ -58,12 +60,14 @@ export class PlayScene extends Phaser.Scene {
     const boosters = { dash: false, shield: false };
     for (const k of Object.keys(BOOSTERS)) if (d.boosters[k] && pay({ coins: BOOSTERS[k].cost })) boosters[k] = true;
     const cats = d.equip.filter(Boolean).map(id => ({ id, level: d.cats[id] }));
-    this.run = new Run({ seed: (Date.now() & 0xffffff) + 1, H, witch: d.witch, witchLevel: d.witches[d.witch] || 1, cats, boosters, adoptTarget: d.adopt });
+    /* 출발 마법 구슬: 고른 종류가 있고 구슬이 있으면 1개 써서 그 마법탄으로 시작 */
+    const startShot = useStartOrb();
+    this.run = new Run({ seed: (Date.now() & 0xffffff) + 1, H, witch: d.witch, witchLevel: d.witches[d.witch] || 1, cats, boosters, adoptTarget: d.adopt, startShot });
     this.s = this.run.s;
     // 장면 객체는 판마다 재사용되므로 상태를 모두 초기화
     this.finished = false; this.bossImg = null; this.bossFlash = 0; this.scoreShown = 0; this.bannerAt = 0; this.drag = null;
     this.acc = 0; this.paused = false; this.over = false; this.slow = 1; this.bossKills = 0; this.sRank = 0; this.items = 0;
-    this.oadRevives = 0; this.tipAt = null; this.reviveAt = 0; this.reviveOffers = []; this.runsBefore = d.totals.runs; this.helped = false; this.quit = false;
+    this.oadRevives = 0; this.tipAt = null; this.shotKind = null; this.reviveAt = 0; this.reviveOffers = []; this.runsBefore = d.totals.runs; this.helped = false; this.quit = false;
     const q = new URLSearchParams(location.search);
     this.bot = q.has('bot') || this.opts.bot;
     // 테스트용: ?from=1400 → 그 거리에서 시작
@@ -82,6 +86,7 @@ export class PlayScene extends Phaser.Scene {
     this.cameras.main.fadeIn(300, 10, 6, 30);
     this.showBanner(ZONES[this.s.zone % 5], `${this.s.zone + 1} 구역`, 0xB89AFF);
     if (boosters.dash) this.time.delayedCall(200, () => { this.startDash(); this.popText(W / 2, H * 0.45, '출발 대시!', '#FFE14D', 80, 900); });
+    if (startShot) this.time.delayedCall(boosters.dash ? 1300 : 300, () => this.popText(W / 2, H * 0.5, `${SHOT_INFO[startShot].name}로 출발!`, SHOT_INFO[startShot].css, 70, 900));
     if (!d.tutorial && !this.bot) this.tutorial();
     else if (!this.bot && !boosters.shield && helpCheck()) this.offerHelp(d.bestDist);
     window.__play = this;
@@ -103,7 +108,7 @@ export class PlayScene extends Phaser.Scene {
 
   makePools() {
     const L = this.layer;
-    this.pEnemy = new Pool(this, () => { const c = this.add.container(0, 0); const g = this.add.image(0, 0, 'glow').setScale(2.6).setBlendMode('ADD'); const sp = this.add.sprite(0, 0, 'en_bat_0'); c.add([g, sp]); c.sp = sp; c.g = g; L.enemies.add(c); return c; });
+    this.pEnemy = new Pool(this, () => { const c = this.add.container(0, 0); const g = this.add.image(0, 0, 'glow').setScale(2.15).setBlendMode('ADD'); const sp = this.add.sprite(0, 0, 'en_bat_0'); c.add([g, sp]); c.sp = sp; c.g = g; L.enemies.add(c); return c; });
     // 탄 = 빛망울(뒤) + 탄 그림(앞)
     this.pShot = new Pool(this, () => {
       const c = this.add.container(0, 0);
@@ -119,6 +124,11 @@ export class PlayScene extends Phaser.Scene {
     this.burst = this.add.particles(0, 0, 'spark', { lifespan: { min: 350, max: 650 }, speed: { min: 180, max: 520 }, scale: { start: 0.55, end: 0 }, alpha: { start: 1, end: 0 }, rotate: { min: 0, max: 360 }, blendMode: 'ADD', emitting: false });
     this.burst.setDepth(72);
     this.pDrop = new Pool(this, () => { const i = this.add.image(0, 0, 'cur_coin'); L.drops.add(i); return i; });
+    this.pOrb = new Pool(this, () => {
+      const c = this.add.container(0, 0), ring = this.add.image(0, 0, 'circle').setBlendMode('ADD').setAlpha(0.8), i = this.add.image(0, 0, 'orb_fan');
+      const name = txt(this, 0, 96, '', 30, '#FFFFFF', { thick: 6 });
+      c.add([ring, i, name]); Object.assign(c, { ring, i, name }); L.shots.add(c); return c;
+    });
     this.pEb = new Pool(this, () => { const i = this.add.image(0, 0, 'eb_orb'); L.eb.add(i); return i; });
     this.pMeteor = new Pool(this, () => { const c = this.add.container(0, 0); const lane = this.add.rectangle(0, 0, LANE_W - 10, H * 2, 0xFF3B5B, 0.16).setOrigin(0.5, 0); const warn = this.add.image(0, 170, 'warn').setScale(0.9); const m = this.add.image(0, 0, 'meteor'); c.add([lane, warn, m]); c.lane = lane; c.warn = warn; c.m = m; L.eb.add(c); return c; });
     this.pMark = new Pool(this, () => { const i = this.add.image(0, 0, 'mark'); L.drops.add(i); return i; });
@@ -129,30 +139,30 @@ export class PlayScene extends Phaser.Scene {
   makePlayer(cats) {
     const s = this.s, L = this.layer, E = ELEMENT[s.element];
     this.E = E;
-    this.dashFx = this.add.sprite(0, 0, 'sheet_dash').setVisible(false).setScale(1.5).setBlendMode('ADD');
+    this.dashFx = this.add.sprite(0, 0, 'sheet_dash').setVisible(false).setScale(1.25).setBlendMode('ADD');
     // 빗자루 끝에서 흩날리는 마법 가루 (속성 색)
     this.trail = this.add.particles(0, 0, E.tex, { speedY: { min: 260, max: 420 }, speedX: { min: -60, max: 60 }, lifespan: 700, scale: { start: 0.55, end: 0 }, alpha: { start: 0.9, end: 0 }, rotate: { min: 0, max: 360 }, frequency: 22, tint: E.tints, blendMode: 'ADD' });
     // 몸 주위를 감도는 오라 입자
     this.aura = this.add.particles(0, 0, E.tex, { x: { min: -90, max: 90 }, y: { min: -120, max: 120 }, speedY: { min: 40, max: 120 }, lifespan: 900, scale: { start: 0.35, end: 0 }, alpha: { start: 0.8, end: 0 }, frequency: 70, tint: E.tints, blendMode: 'ADD' });
     this.streak = this.add.particles(0, 0, 'glow', { x: { min: -140, max: 140 }, y: { min: -160, max: 160 }, speedY: { min: 500, max: 800 }, lifespan: 260, scaleX: 0.08, scaleY: { start: 1.6, end: 0.4 }, alpha: { start: 0.55, end: 0 }, frequency: 18, tint: 0xFFFFFF, blendMode: 'ADD', emitting: false });
-    this.backGlow = this.add.image(0, 0, 'glow').setScale(4.2, 5).setTint(E.color).setAlpha(0.28).setBlendMode('ADD');
+    this.backGlow = this.add.image(0, 0, 'glow').setScale(3.5, 4.1).setTint(E.color).setAlpha(0.28).setBlendMode('ADD');
     const key = `witch_${s.witch}_0`;
     /* 의상(원어데이 · 겉모습만): 다시 칠한 원화 + 따라다니는 후광 · 가루 */
     const of = activeOutfit();
     this.ofx = of ? outfitFx(this, of, 0.8) : null;
     this.witch = this.add.image(0, 0, outfitKey(this, key, of));
-    this.witch.setScale(420 / this.witch.height); this.witchScale = this.witch.scale;
+    this.witch.setScale(SIZE.witch / this.witch.height); this.witchScale = this.witch.scale;
     this.tip = tipOf(this, key); this.body = bodyOf(this, key);
     wind(this.witch, 0, 0.018);
     // 지팡이 끝 빛 (쏠 때마다 번쩍)
     this.tipGlow = this.add.image(0, 0, 'glow').setTint(E.color).setBlendMode('ADD');
     this.tipStar = this.add.image(0, 0, 'spark').setTint(0xFFFFFF).setBlendMode('ADD');
     this.flash = 0;
-    this.shieldImg = this.add.image(0, 0, 'shield').setScale(0.9).setAlpha(0.85).setVisible(false).setBlendMode('ADD');
-    this.catSprites = s.cats.map(c => { const sp = fit(this.add.image(0, 0, `cat_${c.id}`), 140); sp.base = sp.scale; sp.jump = 0; wind(sp, 2, 0.03); return sp; });
+    this.shieldImg = this.add.image(0, 0, 'shield').setScale(0.75).setAlpha(0.85).setVisible(false).setBlendMode('ADD');
+    this.catSprites = s.cats.map(c => { const sp = fit(this.add.image(0, 0, `cat_${c.id}`), SIZE.cat); sp.base = sp.scale; sp.jump = 0; wind(sp, 2, 0.03); return sp; });
     this.catSparks = this.add.particles(0, 0, 'spark', { lifespan: 700, speed: { min: 20, max: 80 }, scale: { start: 0.3, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: [0xFFE8F4, 0xFFF6A8, 0xD8C2FF], blendMode: 'ADD', emitting: false });
     this.catCircles = s.cats.map(() => this.add.image(0, 0, 'circle').setScale(0.5).setAlpha(0).setTint(0xFF9EC4).setBlendMode('ADD'));
-    L.player.add([this.streak, this.backGlow, ...(this.ofx ? [this.ofx.halo, this.ofx.dust] : []), this.dashFx, this.trail, this.aura, ...this.catCircles, this.witch, ...this.catSprites, this.catSparks, this.tipGlow, this.tipStar, this.shieldImg]);
+    L.player.add([this.streak, this.backGlow, ...(this.ofx ? this.ofx.parts : []), this.dashFx, this.trail, this.aura, ...this.catCircles, this.witch, ...this.catSprites, this.catSparks, this.tipGlow, this.tipStar, this.shieldImg]);
     this.tilt = 0; this.lastX = s.player.x;
   }
 
@@ -176,6 +186,13 @@ export class PlayScene extends Phaser.Scene {
       c.add([this.add.circle(0, 0, 50, 0x120830, 0.75), ring, this.add.image(0, 0, `item_${k}`).setDisplaySize(78, 78)]);
       c.ring = ring; this.itemHud[k] = c;
     });
+    // 판 중 마법탄 (아래 가운데): 구슬 그림 · 남은 시간 고리 · Lv · 이름
+    this.shotHud = this.add.container(W / 2 + 60, H - 92).setDepth(D).setVisible(false);
+    this.shotRing = this.add.graphics();
+    this.shotIcon = this.add.image(0, 0, 'orb_fan').setDisplaySize(104, 104);
+    this.shotLv = txt(this, 44, 36, '', 32, '#FFFFFF', { thick: 6 });
+    this.shotName = txt(this, 76, -14, '', 34, '#FFFFFF', { ox: 0 });
+    this.shotHud.add([this.add.circle(0, 0, 56, 0x120830, 0.8), this.shotRing, this.shotIcon, this.shotLv, this.shotName]);
     // 보스 체력
     this.bossBar = this.add.container(W / 2, 262).setDepth(D).setVisible(false);
     this.bossFill = this.add.image(-380, 0, 'boss_bar_fill').setOrigin(0, 0.5);
@@ -283,12 +300,12 @@ export class PlayScene extends Phaser.Scene {
     this.tipAt = { x: tx, y: ty };
     this.tipGlow.setPosition(tx, ty).setScale(0.9 + this.flash * 0.9 + Math.sin(t * 9) * 0.08).setAlpha(this.over ? 0 : 0.75 + this.flash * 0.25);
     this.tipStar.setPosition(tx, ty).setScale(0.7 + this.flash * 0.8).setAngle(t * 120).setAlpha(this.over ? 0 : 1);
-    this.shieldImg.setVisible(!!p.shield).setPosition(p.x, p.y + 20).setScale(0.9 + Math.sin(t * 5) * 0.03).setAngle(t * 30);
+    this.shieldImg.setVisible(!!p.shield).setPosition(p.x, p.y + 16).setScale(0.75 + Math.sin(t * 5) * 0.025).setAngle(t * 30);
     this.dashFx.setPosition(p.x, p.y + 10);
     s.cats.forEach((c, i) => {
       const sp = this.catSprites[i];
       // 스프링처럼 마녀를 따라옴 → 늦게 따라오며 기울고 늘어남
-      const tx = Phaser.Math.Clamp(wx + c.side * (ww * 0.42 + 70), 70, W - 70);
+      const tx = Phaser.Math.Clamp(wx + c.side * (ww * 0.42 + 55), 60, W - 60);
       sp.vx = (sp.vx || 0) + ((tx - sp.x) * 70 - (sp.vx || 0) * 11) * dt;
       sp.x += sp.vx * dt;
       const cv = Phaser.Math.Clamp(sp.vx / 1200, -1, 1);
@@ -319,7 +336,7 @@ export class PlayScene extends Phaser.Scene {
     for (const e of s.enemies) {
       const c = this.pEnemy.get(e.id);
       if (c._new) {
-        c.sp.play(`en_${e.kind}`); c.base = (e.kind === 'skull' ? 0.8 : 1) * 245 / Math.max(c.sp.width, 190);
+        c.sp.play(`en_${e.kind}`); c.base = (e.kind === 'skull' ? 0.8 : 1) * SIZE.enemy / Math.max(c.sp.width, 155);
         const eg = { eliteFire: 0xFF5A2A, eliteIce: 0x7AD8FF, eliteSteel: 0xD8D8FF, chest: 0xFFD23F, firebat: 0xFF7A2A }[e.kind];
         // 어두운 몬스터는 뒤에 빛을 깔아 밤 배경에서도 또렷하게
         const bl = BACKLIGHT[e.kind] || (eg && [eg, 0.55]); c.g.setVisible(!!bl); if (bl) c.g.setTint(bl[0]).setAlpha(bl[1]); c.sp.clearTint(); c.flash = 0; c.squash = 0; c.pop = 0; c.setAlpha(1);
@@ -338,11 +355,18 @@ export class PlayScene extends Phaser.Scene {
     // 내 탄
     this.pShot.begin();
     for (const b of s.bullets) {
-      const c = this.pShot.get(b.id), i = c.i, fur = b.kind === 'furball', T = fur ? 0 : this.tier;
+      const c = this.pShot.get(b.id), i = c.i, fur = b.kind === 'furball', sp = b.sp, T = fur || sp ? 0 : this.tier;
       if (c._new) {
         const col = fur ? 0xFF9EC4 : (ELEMENT_COLOR[b.kind] || 0xFFFFFF);
-        i.setTexture(SHOT_KEY[b.kind]); i.setScale(fur ? 0.75 : 1.1 + T * 0.14); i.setAngle(0); i.setBlendMode(fur ? 'NORMAL' : 'ADD');
-        c.g.setTint(col); c.head.setVisible(T >= 1).setTint(col); c.o1.setVisible(T >= 2).setTint(col); c.o2.setVisible(T >= 2).setTint(0xFFFFFF);
+        c.setScale(SIZE.shot); c.setAngle(0);
+        if (sp) {
+          /* 판 중 마법탄: 종류 그림 + 종류 색 빛 · 머리 빛은 마녀 속성 색(속성 능력이 같이 붙는다는 표시) */
+          i.setTexture(`sp_${sp}`).setScale(sp === 'lance' ? 1.1 : 1).setAngle(0).setBlendMode('ADD');
+          c.g.setTint(SHOT_INFO[sp].color); c.head.setVisible(sp !== 'moth').setTint(col); c.o1.setVisible(false); c.o2.setVisible(false);
+        } else {
+          i.setTexture(SHOT_KEY[b.kind]); i.setScale(fur ? 0.75 : 1.1 + T * 0.14); i.setAngle(0); i.setBlendMode(fur ? 'NORMAL' : 'ADD');
+          c.g.setTint(col); c.head.setVisible(T >= 1).setTint(col); c.o1.setVisible(T >= 2).setTint(col); c.o2.setVisible(T >= 2).setTint(0xFFFFFF);
+        }
       }
       /* 마법탄: 지팡이 끝에서 나와 220px 안에 판정 열(b.x)로 모임 (판정은 core 그대로) */
       if (!fur && this.tipAt) { const k = Math.max(0, 1 - (p.y - 70 - b.y) / 220); c.setPosition(b.x + (this.tipAt.x - p.x) * k, b.y + (this.tipAt.y - (p.y - 70)) * k); }
@@ -353,18 +377,36 @@ export class PlayScene extends Phaser.Scene {
       if (T >= 2) { const a = t * 18 + b.id, r = 22 + T * 6; c.o1.setPosition(Math.sin(a) * r, Math.cos(a) * 18 + 10); c.o2.setPosition(-Math.sin(a) * r, -Math.cos(a) * 18 + 10); }
       if (T >= 4) c.g.setTint(Phaser.Display.Color.HSVToRGB((t * 0.8 + b.id * 0.05) % 1, 0.5, 1).color);
       if (b.kind === 'furball') i.setAngle(Math.sin(t * 20 + b.id) * 12);
+      if (sp) {
+        const ang = Math.atan2(b.vy, b.vx) + Math.PI / 2;
+        if (sp === 'bloom') { i.setAngle(t * 360 + b.id * 20); c.head.setScale(0.7 + Math.sin(t * 30 + b.id) * 0.15); }
+        else i.setRotation(ang);
+        if (sp === 'moth') i.setScale(0.55 + 0.45 * Math.abs(Math.sin(t * 26 + b.id)), 1);
+        if (sp === 'lance') { c.g.setScale(0.7, 2.2); c.head.setScale(0.9 + Math.sin(t * 40 + b.id) * 0.15).setPosition(0, -60); }
+        else c.head.setPosition(0, -20);
+      } else c.head.setPosition(0, -40);
     }
     this.pShot.end();
     // 떨어진 것
-    this.pDrop.begin();
+    this.pDrop.begin(); this.pOrb.begin();
     for (const d of s.drops) {
+      if (d.kind === 'orb') {
+        /* 마법 구슬(몬스터 위에 그림): 1.4초마다 색(종류)이 바뀌고 바뀔 때 톡 튐 · 아래에 종류 이름 */
+        const o = this.pOrb.get(d.id), k = orbKind(d, s.t);
+        if (o._new || o.orb !== k) { o.i.setTexture(`orb_${k}`); o.name.setText(SHOT_INFO[k].name).setColor(SHOT_INFO[k].css); o.ring.setTint(SHOT_INFO[k].color); o.orb = k; o.pop = 1; }
+        o.pop = Math.max(0, (o.pop || 0) - dt * 5);
+        o.setPosition(d.x, d.y);
+        o.i.setScale(0.95 + Math.sin(t * 5 + d.id) * 0.05 + o.pop * 0.25);
+        o.ring.setAngle(t * 120).setScale(0.62 + o.pop * 0.2);
+        continue;
+      }
       const i = this.pDrop.get(d.id);
-      if (i._new) { i.setTexture(d.kind === 'item' ? `item_${d.item}` : DROP_KEY[d.kind]); fit(i, d.kind === 'item' ? 112 : d.kind === 'coin' ? 50 : 60); i.baseScale = i.scaleY; }
+      if (i._new) { i.setTexture(d.kind === 'item' ? `item_${d.item}` : DROP_KEY[d.kind]); fit(i, d.kind === 'item' ? 96 : d.kind === 'coin' ? 44 : 52); i.baseScale = i.scaleY; i.setAngle(0); }
       i.setPosition(d.x, d.y);
       if (d.kind === 'coin') i.scaleX = i.baseScale * Math.abs(Math.cos(t * 6 + d.id));
       if (d.kind === 'item') i.setAngle(Math.sin(t * 4) * 10);
     }
-    this.pDrop.end();
+    this.pDrop.end(); this.pOrb.end();
     // 적 탄
     this.pEb.begin();
     for (const b of s.ebullets) {
@@ -382,7 +424,7 @@ export class PlayScene extends Phaser.Scene {
       const warn = m.warn > 0;
       c.lane.setVisible(warn).setAlpha(0.1 + 0.12 * (Math.floor(t * 8) % 2));
       c.warn.setVisible(warn).setScale((130 / c.warn.width) * (0.9 + 0.1 * Math.sin(t * 20)));
-      c.m.setVisible(!warn).setPosition(0, m.y).setScale(m.big ? 1.25 : 0.95).setTint(m.big ? 0xFFC0A0 : 0xFFFFFF);
+      c.m.setVisible(!warn).setPosition(0, m.y).setScale(m.big ? 1.05 : 0.8).setTint(m.big ? 0xFFC0A0 : 0xFFFFFF);
     }
     this.pMeteor.end();
     // 떡방아 표시 (달토끼)
@@ -396,7 +438,7 @@ export class PlayScene extends Phaser.Scene {
     if (s.boss) {
       const B = s.boss;
       if (!this.bossImg) {
-        this.bossImg = fit(this.add.image(B.x, B.y, `boss_${B.type}`), 540);
+        this.bossImg = fit(this.add.image(B.x, B.y, `boss_${B.type}`), SIZE.boss);
         this.bossBase = this.bossImg.scale; this.bossRecoil = 0;
         this.bossAura = this.add.image(B.x, B.y, 'glow').setScale(8).setTint(0xB84AFF).setAlpha(0.3).setBlendMode('ADD');
         this.bossGlow = null;
@@ -423,6 +465,14 @@ export class PlayScene extends Phaser.Scene {
     this.hScore.setText(fmt(Math.round(this.scoreShown)));
     this.hCoin.setText(fmt(s.coins)); this.hGem.setText(fmt(s.gems));
     this.mult.setText(s.items.star > 0 ? '점수 ×2' : '');
+    const sh = s.shot;
+    this.shotHud.setVisible(!!sh);
+    if (sh) {
+      const info = SHOT_INFO[sh.kind], full = Math.max(SHOT_TIME, sh.t);
+      if (this.shotKind !== sh.kind + sh.lv) { this.shotKind = sh.kind + sh.lv; this.shotIcon.setTexture(`orb_${sh.kind}`); this.shotName.setText(info.name).setColor(info.css); this.shotLv.setText(`Lv${sh.lv}`); }
+      this.shotRing.clear().lineStyle(8, info.color).beginPath().arc(0, 0, 56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * sh.t / full).strokePath();
+      this.shotHud.setAlpha(sh.t < 2.5 ? (Math.floor(t * 8) % 2 ? 0.45 : 1) : 1);
+    } else this.shotKind = null;
     for (const k of Object.keys(this.itemHud)) {
       const c = this.itemHud[k], left = s.items[k];
       c.setVisible(left > 0);
@@ -457,6 +507,19 @@ export class PlayScene extends Phaser.Scene {
       case 'chain': this.lightning(e.from, e.to); break;
       case 'catShot': { const i = this.s.cats.findIndex(c => c.side === e.side); const sp = this.catSprites[i]; if (sp) { sp.jump = 1; this.catSparks.emitParticleAt(sp.x, sp.y - 30, 6); } break; }
       case 'pick': this.onPick(e); break;
+      case 'orbCome': this.showTip('orb', '마법 구슬! 원하는 색일 때 먹으면 그 마법탄으로 바뀌어요'); break;
+      case 'shotUp': {
+        const info = SHOT_INFO[e.kind];
+        this.popText(W / 2, H * 0.47, e.lv > 1 && !e.swap ? `${info.name} Lv${e.lv}!` : `${info.name}!`, info.css, 76, 800);
+        this.popText(W / 2, H * 0.47 + 84, info.desc, '#FFFFFF', 38, 700);
+        this.fx('sheet_ring', s.player.x, s.player.y, 1.3, info.color);
+        this.burst.setParticleTint(info.color); this.burst.emitParticleAt(s.player.x, s.player.y, 20);
+        this.tweens.add({ targets: this.shotHud, scale: { from: 1.35, to: 1 }, duration: 260, ease: 'Back.easeOut' });
+        audio.play('sfx_item'); if (e.lv > 1 && !e.swap) audio.play('sfx_upgrade', { volume: 0.5 });
+        break;
+      }
+      case 'shotEnd': this.popText(s.player.x, s.player.y - 200, '마법탄이 돌아왔어요', '#D8CCFF', 36, 500); break;
+      case 'bloom': this.fx('sheet_boom', e.x, e.y, e.r / 140, 0xFF7AB8); audio.play('sfx_boom_small', { volume: 0.25, gap: 120 }); break;
       case 'itemEnd': if (e.item === 'dash') { this.dashFx.setVisible(false).stop(); } break;
       case 'shield': audio.play('sfx_shield', { volume: 0.5 }); this.fx('sheet_ring', s.player.x, s.player.y, 1, 0x9AE8FF); break;
       case 'giftEnd': this.popText(this.s.player.x, this.s.player.y - 160, '응원 보호막 끝 · 이제 혼자서도 OK!', '#9AE8FF', 40, 1200); break;
@@ -480,6 +543,7 @@ export class PlayScene extends Phaser.Scene {
 
   onPick(e) {
     const s = this.s;
+    if (e.kind === 'orb') return;   /* 마법 구슬은 shotUp 에서 연출 */
     if (e.kind === 'coin') audio.play('sfx_coin', { volume: 0.3, gap: 55 });
     else if (e.kind === 'item') {
       this.items++;
@@ -734,7 +798,7 @@ export class PlayScene extends Phaser.Scene {
     const result = {
       dist: Math.floor(s.dist), score: s.score, coins: Math.floor(s.coins), gems: s.gems, treats: s.treats, crystals: s.crystals, paws: s.paws,
       kills: s.kills, bosses: this.bossKills, sRank: this.sRank, items: this.items, witch: s.witch,
-      revived: s.revived, helped: this.helped, afterRevive: s.revived ? Math.floor(s.dist - this.reviveAt) : 0, offers: this.reviveOffers,
+      revived: s.revived, helped: this.helped, orbsGot: s.orbs, afterRevive: s.revived ? Math.floor(s.dist - this.reviveAt) : 0, offers: this.reviveOffers,
     };
     if (!this.bot) noteRun({ dist: s.dist, t: s.t, best: this.bestDist, runsBefore: this.runsBefore, quit: this.quit, helped: this.helped });
     audio.stopMusic();

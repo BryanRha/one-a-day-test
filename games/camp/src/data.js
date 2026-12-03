@@ -2,7 +2,7 @@
 // 근거: team/dev/tasks/261028-catsoup-spec/spec.md + evidence/*.csv (분석팀 명세서 — 곡선 '모양 · 범위'만 따름, 수치는 우리 것)
 // 브라우저 없이도 읽힘 (sim.js · tools/bot.mjs 가 같이 씀)
 
-export const GAME = { id: 'camp', save: 'camp_v1', version: '0.3.4' };
+export const GAME = { id: 'camp', save: 'camp_v1', version: '0.4.0' };
 
 /* ── 판 좌표: 배경 그림(864×1536) → 판(720×1560) ── */
 export const BG_S = 1560 / 1536, BG_X = (864 * BG_S - 720) / 2;   /* 배경은 판 높이에 꽉 차게 · 좌우를 조금 잘라 냄 */
@@ -43,7 +43,7 @@ export const FAC_K = 0.5, DECO_K = 0.42;
    단계 사이 짝수 레벨마다 작은 소품 하나 (화분 · 등불 · 상자 …) · 높은 단계일수록 휘게포레스트 톤 (세련된 마감 · 조명) */
 export const STAGE = {
   at: [1, 5, 10, 20], label: ['Lv1', 'Lv5', 'Lv10', 'Lv20'], grow: [0.92, 1, 1.12, 1.26],
-  k: { pot: 70, drink: 66, table: 79, bbq: 80, tent: 92, firepit: 75, hammock: 72, footwash: 82, playpool: 88, oven: 104 },
+  k: { pot: 70, drink: 66, table: 79, bbq: 80, tent: 92, firepit: 75, hammock: 72, footwash: 82, playpool: 88, oven: 104, oven2: 84, oven3: 84, pot2: 70, pot3: 70, drink2: 66, drink3: 66 },
   ovenW: [118, 122, 128, 136],   /* 오븐은 배경 속 화덕을 다 덮어야 해서 처음부터 크게 · 덜 자람 */
   w: (kind, s) => kind === 'oven' ? STAGE.ovenW[s] : STAGE.k[kind] * STAGE.grow[s],
   props: ['p_tulip', 'p_lamp', 'p_crate', 'p_mush', 'p_shrub', 'p_flower', 'p_logs', 'p_fern'],
@@ -128,6 +128,12 @@ export const AUTUMN_DECO = [['a_hay', P(40, 1330), 0.9], ['a_pumpkin', P(190, 14
 WALKMAP.autumn = clone(WALKMAP.spring);
 WALKMAP.autumn.block.push({ ell: [HARVEST_POS[0], HARVEST_POS[1] + 4, 52, 22] }, ...AUTUMN_DECO.map(([, [x, y], m]) => ({ ell: [x, y + 2, Math.max(8, m * 22), Math.max(5, m * 9)] })));
 WALKGRAPH.autumn = clone(WALKGRAPH.spring);
+/* 겨울 (v0.4 · 테스터 시트 8): 봄 배경을 같은 배치 그대로 겨울색 + 눈으로 다시 칠함(tools/winterize.py) → 걷는 곳 · 길 그래프는 봄 꼴 + 겨울에만 놓이는 장식(눈꽃 축제 장식 · 트리 · 눈사람 · 썰매 · 등불 · 선물)을 막힘으로 */
+export const SNOWFEST_POS = HARVEST_POS;   /* 겨울 7일 미션 보상 '눈꽃 축제 장식' 자리 (가을 수확 장식과 같은 자리) */
+export const WINTER_DECO = [['w_tree', P(40, 1318), 1.3], ['w_snowman', P(190, 1430), 0.95], ['w_sled', P(700, 1436), 1.15], ['w_lantern', P(812, 1080), 0.36], ['w_gifts', P(84, 1076), 0.75]];   /* 겨울 내내 놓이는 작은 장식 [그림, 자리, 폭 m] — 가을 장식과 같은 자리(길 밖) */
+WALKMAP.winter = clone(WALKMAP.spring);
+WALKMAP.winter.block.push({ ell: [SNOWFEST_POS[0], SNOWFEST_POS[1] + 4, 52, 22] }, ...WINTER_DECO.map(([, [x, y], m]) => ({ ell: [x, y + 2, Math.max(8, m * 22), Math.max(5, m * 9)] })));
+WALKGRAPH.winter = clone(WALKGRAPH.spring);
 /* 건물이 사람을 가리는 부분 (배경을 그 모양대로 잘라 사람 위에 그림 · base = 바닥선: 그보다 위(뒤)에 선 사람만 가림) */
 /* 오븐 단계 그림 위로 다시 덮는 배경 조각 (키친 지붕 · 오븐 앞 기둥) — 단계 그림이 배경 속 화덕을 가리고, 지붕 · 기둥은 그 앞에 */
 export const OVEN_ROOF = PP([[600, 770], [804, 770], [800, 800], [796, 812], [734, 857], [733, 952], [719, 952], [719, 858], [712, 851], [640, 834], [600, 826]]);
@@ -167,7 +173,19 @@ export const FAC = {
   hammock: { name: '해먹 쉼터', kind: 'rest', rp: 1.6, img: 'fac/hammock', desc: '조용한 솔숲의 해먹 · 커플 손님이 좋아해요' },
   footwash: { name: '발 씻는 곳', kind: 'rest', rp: 2.2, img: 'fac/footwash', desc: '계곡에서 놀고 온 손님이 쉬어요' },
   playpool: { name: '계곡 놀이터', kind: 'special', charge: 7200, img: 'fac/playpool', desc: '2시간마다 물놀이 선물이 차요' },
+  /* v0.4 (테스터 시트 14 '손님 자리는 많은데 조리 시설이 3개뿐'): 존마다 조리대 하나 더 — 같은 줄의 조리대는 주문을 나눠 구움 · 그림은 같은 종류 시설의 단계 그림(art) 그대로 */
+  oven2: { name: '숲속 빵 화덕', kind: 'cook', line: 'bread', art: 'oven', img: 'fac/st/oven_1', desc: '두 번째 빵 조리대 · 요리사가 맡아 베이글을 같이 구워요' },
+  drink2: { name: '솔숲 음료 수레', kind: 'cook', line: 'drink', art: 'drink', img: 'fac/drink', desc: '두 번째 음료 조리대 · 요리사가 맡아요' },
+  pot2: { name: '계곡 무쇠 솥', kind: 'cook', line: 'soup', art: 'pot', img: 'fac/pot', desc: '두 번째 수프 조리대 · 요리사가 맡아요' },
+  pot3: { name: '호숫가 수프 솥', kind: 'cook', line: 'soup', art: 'pot', img: 'fac/pot', desc: '세 번째 수프 조리대 · 요리사가 맡아요' },
+  oven3: { name: '오두막 빵 화덕', kind: 'cook', line: 'bread', art: 'oven', img: 'fac/st/oven_1', desc: '세 번째 빵 조리대 · 요리사가 맡아요' },
+  drink3: { name: '데크 음료 바', kind: 'cook', line: 'drink', art: 'drink', img: 'fac/drink', desc: '세 번째 음료 조리대 · 요리사가 맡아요' },
 };
+/* 조리대 순서 (요리사 배치 순서와 같음) · 그림 이름 · 줄 */
+export const COOK_ST = ['oven', 'pot', 'drink', 'oven2', 'drink2', 'pot2', 'pot3', 'oven3', 'drink3'];
+export const artOf = k => (FAC[k] && FAC[k].art) || k;
+export const lineOfSt = st => st === 'oven' ? 'bread' : FAC[st].line;
+export const isExtraCook = fac => !!(FAC[fac] && FAC[fac].kind === 'cook' && FAC[fac].art);
 /* 자리(패드)마다 지을 수 있는 시설 — 명세서 2장 '손질과 휴식을 번갈아 · 사이사이 특수' 순서를 자리 배치로 */
 export const PADS = [
   { id: 'L1', zone: 'lawn', pos: P(140, 1255), fac: 'pot' },
@@ -186,6 +204,13 @@ export const PADS = [
   { id: 'W3', zone: 'star', pos: [-311, 236], fac: 'tent' },
   { id: 'E1', zone: 'cabin', pos: [1269, 310], fac: 'tent' },
   { id: 'E2', zone: 'deck', pos: [1220, 1124], fac: 'bbq' }, { id: 'E3', zone: 'deck', pos: [1572, 1222], fac: 'table' },
+  /* v0.4 존마다 조리대 하나 더 (판 좌표 · 길에서 34px 넘게 떨어져 길을 막지 않고 · 요리사가 서는 쪽은 걷는 곳) · 값은 자리마다 고정(다른 짓기 값을 밀어 올리지 않음) = 그 존이 열릴 무렵 수입 10~25분치 (처음 것은 싸게 · 손님 흐름이 작은 초반엔 효과도 작아서) */
+  { id: 'K1', zone: 'forest', pos: [290, 636], fac: 'oven2', cost: 6e3 },
+  { id: 'K2', zone: 'pine', pos: [552, 675], fac: 'drink2', cost: 1.5e4 },
+  { id: 'K3', zone: 'valley', pos: [380, 348], fac: 'pot2', cost: 8e4 },
+  { id: 'K4', zone: 'lake', pos: [-410, 1050], fac: 'pot3', cost: 5e5 },
+  { id: 'K5', zone: 'cabin', pos: [1096, 734], fac: 'oven3', cost: 5e6 },
+  { id: 'K6', zone: 'deck', pos: [1318, 1048], fac: 'drink3', cost: 1.5e7 },
 ];
 /* 공용 키친 설비 = 재료 손질 (명세서: 레시피마다 대응하는 손질 시설이 있어야 열림) · 웰컴센터 설비 = 휴식 · 방치 상한 */
 export const AMEN = {
@@ -226,6 +251,7 @@ export const MENU = [
   ['soup', 1, '채소 크림 스튜', 'stew'], ['soup', 2, '버섯 수프', 'mushroom'], ['soup', 3, '옥수수 수프', 'corn'], ['soup', 4, '단호박 수프', 'pumpkin'], ['soup', 5, '토마토 콩 스튜', 'bean'], ['soup', 6, '숲속 나물 전골', 'hotpot'],
   ['drink', 1, '마시멜로 코코아', 'cocoa'], ['drink', 2, '레모네이드', 'lemonade'], ['drink', 3, '딸기 우유', 'strawmilk'], ['drink', 4, '허브차', 'herbtea'], ['drink', 5, '아이스 커피', 'icedcoffee'],
   ['soup', 3, '호박씨 포타주', 'kabocha', 'autumn'], ['bread', 3, '군밤 베이글', 'chestnut_bagel', 'autumn'], ['drink', 3, '시나몬 사과 사이다', 'cider', 'autumn'],   /* 가을 시즌 한정 (시즌이 끝나면 숨김 · 맛 레벨은 남아 내년에 이어짐) */
+  ['soup', 3, '동지 팥죽', 'patjuk', 'winter'], ['bread', 3, '눈꽃 슈톨렌', 'stollen', 'winter'], ['drink', 3, '따끈한 유자차', 'yuzutea', 'winter'],   /* v0.4 겨울 시즌 한정 (같은 규칙 · 그림 tools/food_winter.py) */
 ].map(([line, step, name, img, season]) => ({ id: img, line, step, name, img: 'food/' + img, start: { bread: 10, soup: 14, drink: 8 }[line], ...(season ? { season } : {}) }));
 export const price0 = m => (m.start + 10 * m.step) * ECO.stepK ** (m.step - 1) * 0.6;   /* 판매가: 단계 안에서 선형 + 단계마다 자릿수 (v0.1 이 12시간 안에 끝나도록) */
 export const MENU_MAX = 10;
@@ -252,7 +278,20 @@ export const STAFF = [
   { id: 'sol', name: '솔', role: 'cook', look: 'cook1', cost: 300, skill: { line: 'soup', k: 0.15 }, line: '수프는 천천히 끓여야 맛있어요.' },
   { id: 'bada', name: '바다', role: 'cook', look: 'cook2', cost: 4e3, skill: { line: 'drink', k: 0.15 }, line: '오늘의 음료는 뭐로 할까요?' },
   { id: 'byeol', name: '별', role: 'serve', look: 'helper2', cost: 5e4, skill: { line: 'all', k: 0.05 }, line: '손님 자리까지 쏜살같이!' },
+  /* v0.4 (테스터 시트 13 '맵에 비해 서빙 직원이 너무 적음 · 계속 고용'): 요리사 6 · 서빙 4 더 — 한 명씩 차례로
+     요리사 = 요리사가 없는 조리대가 있을 때(조리대를 지으면 자리가 생김) · 서빙 = 레벨 · 값 = 그 무렵 수입 10~25분치 · 친밀 보너스는 처음 넷의 0.4배(간식이 여러 명에게 나뉘어도 값이 튀지 않게) */
+  { id: 'nuri', name: '누리', role: 'cook', look: 'cook3', cost: 3e3, extra: true, skill: { line: 'bread', k: 0.05 }, line: '반죽은 제가 맡을게요!' },
+  { id: 'daon', name: '다온', role: 'cook', look: 'cook4', cost: 1e4, extra: true, skill: { line: 'drink', k: 0.05 }, line: '시원한 거, 따뜻한 거 다 돼요.' },
+  { id: 'harang', name: '하랑', role: 'cook', look: 'cook5', cost: 5e4, extra: true, skill: { line: 'soup', k: 0.05 }, line: '국물은 오래, 불은 약하게.' },
+  { id: 'roa', name: '로아', role: 'cook', look: 'cook6', cost: 3e5, extra: true, skill: { line: 'soup', k: 0.05 }, line: '호숫가 바람 맞으며 끓이면 더 맛있어요.' },
+  { id: 'miru', name: '미루', role: 'cook', look: 'cook7', cost: 3e6, extra: true, skill: { line: 'bread', k: 0.05 }, line: '장작 향이 배게 구워 볼게요.' },
+  { id: 'gaon', name: '가온', role: 'cook', look: 'cook8', cost: 8e6, extra: true, skill: { line: 'drink', k: 0.05 }, line: '데크에서 노을 보며 한 잔 어때요?' },
+  { id: 'saebom', name: '새봄', role: 'serve', look: 'helper3', cost: 2e4, needLv: 7, extra: true, skill: { line: 'all', k: 0.03 }, line: '숲속 자리까지 제가 갈게요!' },
+  { id: 'iden', name: '이든', role: 'serve', look: 'helper4', cost: 1e5, needLv: 11, extra: true, skill: { line: 'all', k: 0.03 }, line: '계곡 쪽 손님은 저한테 맡기세요.' },
+  { id: 'raon', name: '라온', role: 'serve', look: 'helper5', cost: 1.5e6, needLv: 14, extra: true, skill: { line: 'all', k: 0.03 }, line: '호숫가 부두까지 한달음에!' },
+  { id: 'yerin', name: '예린', role: 'serve', look: 'helper6', cost: 6e6, needLv: 17, extra: true, skill: { line: 'all', k: 0.03 }, line: '오두막 마을 손님도 따끈하게.' },
 ];
+export const FAV_W = { base: 0.25, extra: 0.1 };   /* 친밀 보너스(값 · 대박) 비중 — 처음 넷 0.25 · 새 직원 0.1 */
 export const FAV_EXP = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];             /* 다음 레벨까지 (명세서 1·2·5×10^k · 10 → 5000) */
 export const FAV_BONUS = [0, 0.1, 0.3, 0.6, 1.0, 1.6, 2.5, 4.0, 6.0, 10.0];       /* 판매가 +배 (명세서 재료 계열 10·30·60·100·160·250·400·600·1000%) */
 export const FAV_CRIT = [0, 0, 0.02, 0.04, 0.06, 0.09, 0.12, 0.16, 0.2, 0.3];     /* 치명 +%p (최대 +30%p) */
@@ -260,7 +299,8 @@ export const TREATS = { small: { name: '캠핑 쿠키', exp: 5 }, big: { name: '
 
 /* ── 손님 · 단골 이야기 ── */
 export const GUESTS = ['hiker', 'grandma', 'kid', 'couple', 'family'];
-export const SPAWN = { base: 11, min: 3.5 };   /* 초 · 자리 · 매력이 늘수록 빨리 옴 */
+export const SPAWN = { base: 11, min: 3.5, cookK: 0.6 };   /* 초 · 자리 · 매력이 늘수록 빨리 옴 · v0.4 조리대가 늘면 (조리대/3)^cookK 배 더 자주 */
+export const SERVE_SEC = 6;   /* v0.4 서빙 직원 한 명이 한 접시를 나르는 데 드는 평균 초 (쉬는 동안 수입 상한 = (직원 수 + 1) ÷ 6초 · 조리대 3개일 때는 직원 1명이어도 예전과 같음) */
 export const REGULARS = [
   { id: 'yunseul', name: '윤슬', who: '혼자 캠핑 오는 숲 사진가', look: 'hiker', needLv: 2, likes: 'herbtea',
     story: ['아침 안개가 걷히는 순간을 찍으러 왔어요. 여기 커피 향이 좋네요.', '어제 찍은 폭포 사진, 보여 드릴까요? 물소리까지 담긴 것 같죠.', '사실 회사를 그만두고 사진을 시작했어요. 무서웠는데… 여기 오면 괜찮아져요.', '다음 달에 작은 사진전을 해요. 첫 장은 이 캠프 아침으로 정했어요.', '사진전 첫날, 이 캠프 사진 앞에서 제일 오래 머문 사람이 있었대요. 고마워요, 셰프님.'] },
@@ -278,7 +318,8 @@ export const OFFLINE = { capH: 2, eff: 0.7, min: 60 };
 
 /* ── 레벨 1~20 ── 경험치: 손님 1명 +1 · 짓기 +10 · 강화 +2 · 메뉴 강화 +4 · 미션 +6 · 단골 이야기 +10 */
 export const LV_MAX = 20;
-export const lvNeed = lv => Math.round(40 * 1.25 ** (lv - 1) * (1 + 0.17 * Math.max(0, lv - 6)));   /* 진행 v2 (11-03 '소비가 빠름'): 레벨 6 까지는 그대로 빠르게(첫 30분 유능감) · 그 뒤로 점점 더 길게 → 사람 템포 레벨 20 ≈ 2~3주 */
+export const LV_LATE = 0.05;   /* v0.4: 레벨 12부터 조금 더 (조리대 · 직원이 늘어 후반 수입 · 강화가 빨라진 만큼 · 봇 레벨 20 시간을 예전과 맞춤) */
+export const lvNeed = lv => Math.round(40 * 1.25 ** (lv - 1) * (1 + 0.17 * Math.max(0, lv - 6)) * (1 + LV_LATE * Math.max(0, lv - 11)));   /* 진행 v2 (11-03 '소비가 빠름'): 레벨 6 까지는 그대로 빠르게(첫 30분 유능감) · 그 뒤로 점점 더 길게 → 사람 템포 레벨 20 ≈ 2~3주 */
 
 /* ── 미션 · 출석 · 플레이 시간 (명세서 7장 · retention_numbers.csv) ──
    오늘의 할 일 약 10개(1~50회 · 보상 = 티켓 또는 수입 20~40분치) + 전부 하면 보너스 / 반복 퀘스트 단계형 / 플레이 시간 5·10·20·40·60분 (우리는 하루 5~15분 → 5·10·15) / 28일 출석 */
@@ -346,6 +387,8 @@ export const DECO = [
   { id: 'rocker', name: '흔들의자', rar: 'n', img: 'deco/rocker', appeal: 2, pos: [1188, 1244], zone: 'deck' },
   { id: 'scarecrow', name: '허수아비 (가을 한정)', rar: 's', img: 'deco/scarecrow', appeal: 12, pos: [662, 1216], season: 'autumn' },
   { id: 'leafpile', name: '낙엽 더미 (가을 한정)', rar: 'n', img: 'deco/leafpile', appeal: 2, pos: [330, 1420], season: 'autumn' },
+  { id: 'w_snowman2', name: '목도리 눈사람 (겨울 한정)', rar: 's', img: 'deco/w_snowman', appeal: 12, pos: [662, 1216], season: 'winter' },
+  { id: 'w_sled2', name: '나무 썰매 (겨울 한정)', rar: 'n', img: 'deco/w_sled', appeal: 2, pos: [330, 1420], season: 'winter' },
 ];
 export const decoZone = d => d.zone || (d.id === 'treats' ? 'pine' : 'lawn');
 /* 꾸미기 상품 (골드 item) · 소장자 전용 */
@@ -355,8 +398,13 @@ export const decoZone = d => d.zone || (d.id === 'treats' ? 'pine' : 'lawn');
 export const SEASONS = {
   spring: { id: 'spring', name: '봄 캠프', bg: 'bg_spring', st: 'st', petals: ['#FAD4DE', '#F7C0CF', '#FFE6EC', '#FFF3B8'] },
   autumn: { id: 'autumn', name: '가을 캠프', from: '2026-11-09', to: '2026-12-07', bg: 'bg_autumn', st: 'sta', petals: ['#E8743B', '#D9472B', '#F2A93B', '#C9682E'],
-    props: ['a_pumpkin', 'a_leaves', 'a_hay', 'a_blanket', 'a_apples', 'a_mum', 'a_lantern', 'a_chestnut'], propM: { a_pumpkin: 0.6, a_leaves: 0.7, a_hay: 0.8, a_blanket: 0.5, a_apples: 0.6, a_mum: 0.45, a_lantern: 0.32, a_chestnut: 0.42 } },
+    props: ['a_pumpkin', 'a_leaves', 'a_hay', 'a_blanket', 'a_apples', 'a_mum', 'a_lantern', 'a_chestnut'], propM: { a_pumpkin: 0.6, a_leaves: 0.7, a_hay: 0.8, a_blanket: 0.5, a_apples: 0.6, a_mum: 0.45, a_lantern: 0.32, a_chestnut: 0.42 }, icon: 'ui/leaf' },
+  /* v0.4 겨울 캠프 (테스터 시트 8 · 가을이 끝난 다음 날부터 · 날짜는 대표 확인 전 임시) — 그림 tools/make_winter.sh · 소품 tools/winter_props.py */
+  winter: { id: 'winter', name: '겨울 캠프', from: '2026-12-07', to: '2027-03-01', bg: 'bg_winter', st: 'stw', petals: ['#FFFFFF', '#F4F8FF', '#E8F0FB', '#FFFFFF'], snow: true,
+    props: ['w_snowman', 'w_sled', 'w_gifts', 'w_tree', 'w_lantern', 'p_logs', 'p_lamp', 'p_crate'], propM: { w_snowman: 0.55, w_sled: 0.75, w_gifts: 0.5, w_tree: 0.55, w_lantern: 0.22, p_logs: 0.78, p_lamp: 0.3, p_crate: 0.62 }, icon: 'ui/snowflake' },
 };
+SEASONS.spring.icon = 'ui/leaf';
+export const LOOK_DIR = { spring: 'st', autumn: 'sta', winter: 'stw' };
 export const kstDate = ms => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 export const seasonOf = (ms, force) => SEASONS[force] ? force : Object.values(SEASONS).find(z => z.from && kstDate(ms) >= z.from && kstDate(ms) < z.to)?.id || 'spring';
 /* 시즌 행사: 한정 메뉴 3 · 한정 손님 1 (떠돌이 손님이 그 시즌 손님으로 · 보상 1.5배) · 시즌 미션 7일 (하루에 하나씩 열림 · 놓친 날은 나중에 해도 됨 · 7개 다 하면 수확 축제 장식 세트) */
@@ -372,7 +420,19 @@ export const SEASON_EV = { autumn: {
     { id: 'a6', key: 'giftpick', n: 2, name: '선물 바구니 {n}번 열기', r: { treat: 3 } },
     { id: 'a7', key: 'crit', n: 5, name: '대박 요리 {n}번 만들기', r: { gem: 30 } },
   ],
-  final: { id: 'harvest', name: '수확 축제 장식', appeal: 10 },
+  final: { id: 'harvest', name: '수확 축제 장식', appeal: 10, img: 'deco/set_harvest' },
+}, winter: {
+  guest: { name: '눈꽃 여행자 겨울', look: { top: 0x3E5A86, scarf: 0xD9483E, hair: 0x4A3226, pants: 0x5A5048, shoe: 0x6A4A32, beanie: 0xF4EEE2 }, mult: 1.5, line: '첫눈 따라 걷다 보니 여기까지 왔어요!' },
+  missions: [
+    { id: 'w1', key: 'smenu', n: 5, name: '겨울 한정 메뉴 {n}그릇 팔기', r: { gem: 20 } },
+    { id: 'w2', key: 'tapsell', n: 30, name: '다 된 요리 {n}번 직접 팔기', r: { gem: 20 } },
+    { id: 'w3', key: 'visit', n: 1, name: '눈꽃 여행자 맞이하기', r: { treat: 3 } },
+    { id: 'w4', key: 'cloud', n: 15, name: '구름 양 {n}번 쓰다듬기', r: { gem: 20 } },
+    { id: 'w5', key: 'upgrade', n: 10, name: '시설 {n}번 강화하기', r: { gem: 25 } },
+    { id: 'w6', key: 'giftpick', n: 2, name: '선물 바구니 {n}번 열기', r: { treat: 3 } },
+    { id: 'w7', key: 'smenu', n: 30, name: '겨울 한정 메뉴 {n}그릇 팔기', r: { gem: 30 } },
+  ],
+  final: { id: 'snowfest', name: '눈꽃 축제 장식', appeal: 10, img: 'deco/set_snowfest' },
 } };
 export const SET_POS = P(250, 1105);   /* 벚꽃 정원 세트를 놓는 자리 (잔디 왼쪽) */
 export const DECO_SHOP = { deco: { name: '벚꽃 정원 세트', appeal: 0, items: ['tulip', 'lanterns', 'bench'] }, skin: { name: '셰프 봄 의상 · 연노랑 앞치마', appeal: 0 } };   /* 2026-10-30 대표: 파는 꾸미기는 외형만 · 능력치(매력) 0 */

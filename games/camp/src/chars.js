@@ -267,7 +267,20 @@ Object.assign(LOOKS, {
 /* 직원 제복 (QA 1129-15 「직원과 손님이 구분이 안 됨 · 누가 서빙하는지」): 직원 4명은 같은 숲색 앞치마 + 머리 위 일 표시(서빙 = 쟁반 · 요리 = 냄비)
    손님은 앞치마 · 표시 없이 사복 · 주인공(셰프)은 옷장 옷을 입으므로 그대로 · 손님 · 단골 표에는 apron 이 없음(tools/uniformcheck.mjs 로 확인) */
 export const UNIFORM = { apron: 0x3F7A5A, pocket: 0x356A4C, ties: 0x3F7A5A };
-for (const [k, role] of [['helper', 'serve'], ['helper2', 'serve'], ['cook1', 'cook'], ['cook2', 'cook']]) LOOKS[k] = { ...LOOKS[k], ...UNIFORM, apronPat: null, badge: role, badgeC: UNIFORM.apron };
+/* v0.4 (테스터 시트 13 '직원 계속 고용'): 요리사 6 · 서빙 4 더 — 같은 숲색 제복 · 머리 위 일 표시 · 머리색 · 윗옷 · 두건으로 서로 다르게 (주색 1 · 보조 1 · 포인트 1) */
+Object.assign(LOOKS, {
+  cook3: { name: '누리', top: 0xFFF2DC, hair: 0x3E2A20, pants: 0xD8C8AA, shoe: 0x7A5236, chef: true, collar: 0xFFFBF2, rolled: 0xFFF2DC, size: 0.97, speed: 80 },
+  cook4: { name: '다온', top: 0xE8F1E2, topPat: ['stripe', 0xC9DDB0], hair: 0x9A6A44, pants: 0xBFAE92, shoe: 0x8A5A3A, bandana: 0xF6C9A0, rolled: 0xE8F1E2, pony: true, size: 1.0, speed: 80 },
+  cook5: { name: '하랑', top: 0xF4EAF6, hair: 0x2E2420, pants: 0xA8A0B8, shoe: 0x6A4A3A, bandana: 0xC9B8E0, collar: 0xFFFBF2, rolled: 0xF4EAF6, size: 1.03, speed: 78 },
+  cook6: { name: '로아', top: 0xEAF3FB, hair: 0xB08A64, pants: 0xC8D2DC, shoe: 0x8A5A3A, chef: true, rolled: 0xEAF3FB, lash: true, size: 0.96, speed: 80 },
+  cook7: { name: '미루', top: 0xFBEEDD, topPat: ['check', 0xF0D2AE], hair: 0x5E3E2A, pants: 0xD2C2A2, shoe: 0x7A5236, bandana: 0xE8A07A, rolled: 0xFBEEDD, size: 1.05, speed: 76 },
+  cook8: { name: '가온', top: 0xFFF6E6, hair: 0x7A4A30, pants: 0xE2D2B4, shoe: 0x8A5A3A, chef: true, collar: 0xFFFBF2, buttons: 0xB98A5E, pony: true, lash: true, size: 0.98, speed: 82 },
+  helper3: { name: '새봄', top: 0xFDF1E4, hair: 0x8A5A3A, pants: 0xE2D2B4, shoe: 0x8A5A3A, bandana: 0xF6D58A, rolled: 0xFDF1E4, lash: true, size: 0.96, speed: 92 },
+  helper4: { name: '이든', top: 0xEEF4FA, topPat: ['stripe', 0xC8DAEC], hair: 0x3A2A22, pants: 0xA8B8C8, shoe: 0x6A4A3A, rolled: 0xEEF4FA, size: 1.04, speed: 94 },
+  helper5: { name: '라온', top: 0xFFF4F0, hair: 0xA9805C, pants: 0xD8C2B0, shoe: 0x8A5A3A, bandana: 0xF3A9BA, pony: true, rolled: 0xFFF4F0, size: 0.98, speed: 92 },
+  helper6: { name: '예린', top: 0xF2F7EC, hair: 0x5E3E2A, pants: 0xC9D6B8, shoe: 0x7A5236, bandana: 0x9CC48A, rolled: 0xF2F7EC, lash: true, size: 0.95, speed: 92 },
+});
+for (const [k, role] of [['helper', 'serve'], ['helper2', 'serve'], ['cook1', 'cook'], ['cook2', 'cook'], ['cook3', 'cook'], ['cook4', 'cook'], ['cook5', 'cook'], ['cook6', 'cook'], ['cook7', 'cook'], ['cook8', 'cook'], ['helper3', 'serve'], ['helper4', 'serve'], ['helper5', 'serve'], ['helper6', 'serve']]) LOOKS[k] = { ...LOOKS[k], ...UNIFORM, apronPat: null, badge: role, badgeC: UNIFORM.apron };
 /* 몸 교체 등록부 */
 const REG = { person: (look, sx, sy, seed) => new Person(look, sx, sy, seed) };
 export const register = (kind, f) => { REG[kind] = f; };

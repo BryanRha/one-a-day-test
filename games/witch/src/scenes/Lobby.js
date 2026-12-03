@@ -10,7 +10,7 @@ import { WITCHES } from '../core/run.js?v=0.99.148';
 import { bm } from '../oad_bm.js?v=0.99.148';
 import { inOAD, exitToOAD } from '../oad.js?v=0.99.148';
 import { hofShown, hofPopup } from '../hof.js?v=0.99.148';
-import { OUTFITS, OUTFIT_ORDER, outfitShown, outfitUnlocked, activeOutfit, wear, buyGold, outfitKey, outfitFx } from '../outfit.js?v=0.99.148';
+import { OUTFITS, OUTFIT_ORDER, AURORA_NEED, outfitShown, outfitUnlocked, activeOutfit, wear, buyGold, addAuroraAd, outfitKey, outfitFx } from '../outfit.js?v=0.99.148';
 
 export class LobbyScene extends Phaser.Scene {
   constructor() { super('Lobby'); }
@@ -76,17 +76,22 @@ export class LobbyScene extends Phaser.Scene {
     // 부스터
     const by = iy + 250;
     this.boost = {};
-    Object.entries(M.BOOSTERS).forEach(([k, b], i) => {
-      const x = W / 2 - 245 + i * 490;
+    /* 출발 준비 세 칸: 출발 대시 · 보호막(코인) · 마법 구슬(판매 없음 — 비행 · 보스 · 미션 · 광고로 모음, 누르면 고르는 창) */
+    [...Object.keys(M.BOOSTERS), 'orb'].forEach((k, i) => {
+      const x = W / 2 - 326 + i * 326;
       const c = this.add.container(x, by);
-      const bg = this.add.nineslice(0, 0, 'card', null, 460, 150, 50, 50, 50, 50);
-      const ic = this.add.image(-160, -4, k === 'dash' ? 'item_dash' : 'shield').setDisplaySize(100, 100);
-      const t1 = txt(this, 30, -30, b.name, 38, '#FFFFFF');
-      const t2 = txt(this, 30, 26, '', 34, '#FFE14D');
-      const chk = this.add.image(190, -50, 'ico_check').setDisplaySize(70, 70);
+      const bg = this.add.nineslice(0, 0, 'card', null, 314, 150, 50, 50, 50, 50);
+      const ic = this.add.image(-104, -2, k === 'dash' ? 'item_dash' : k === 'shield' ? 'shield' : 'orb_fan').setDisplaySize(k === 'orb' ? 100 : 86, k === 'orb' ? 100 : 86);
+      const t1 = txt(this, 44, -30, k === 'orb' ? '마법 구슬' : M.BOOSTERS[k].name, 34, '#FFFFFF');
+      const t2 = txt(this, 44, 26, '', 30, '#FFE14D');
+      const chk = this.add.image(132, -54, 'ico_check').setDisplaySize(60, 60);
       c.add([bg, ic, t1, t2, chk]);
-      c.setSize(460, 150).setInteractive({ useHandCursor: true }).on('pointerup', () => { d.boosters[k] = !d.boosters[k]; save(); audio.play('sfx_click', { volume: 0.5 }); this.refresh(); });
-      c.cost = t2; c.chk = chk; c.bg = bg;
+      c.setSize(314, 150).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+        audio.play('sfx_click', { volume: 0.5 });
+        if (k === 'orb') return this.orbPopup();
+        d.boosters[k] = !d.boosters[k]; save(); this.refresh();
+      });
+      c.cost = t2; c.chk = chk; c.bg = bg; c.ic = ic;
       this.boost[k] = c;
     });
     // 입양 진행
@@ -158,6 +163,14 @@ export class LobbyScene extends Phaser.Scene {
     this.startBtn.setEnabled(!!lv);
     this.startBtn.setLabel(lv ? '출발!' : '잠긴 마녀');
     for (const [k, c] of Object.entries(this.boost)) {
+      if (k === 'orb') {
+        const on = !!(d.orbPick && d.orbs > 0);
+        c.chk.setVisible(on); c.bg.setTint(on ? 0xFFE8A8 : 0xFFFFFF);
+        c.ic.setTexture(`orb_${d.orbPick || 'fan'}`);
+        c.cost.setText(on ? `${M.SHOT_INFO[d.orbPick].name} ×${d.orbs}` : `${d.orbs}개 있어요`).setColor(on ? M.SHOT_INFO[d.orbPick].css : '#FFE14D').setScale(1);
+        c.cost.setScale(Math.min(1, 200 / c.cost.width));   /* 긴 이름(반딧불 나비 ×12)도 칸 안에 */
+        continue;
+      }
       const on = d.boosters[k];
       c.chk.setVisible(on); c.cost.setText(`${fmt(M.BOOSTERS[k].cost)} 코인`);
       c.bg.setTint(on ? 0xFFE8A8 : 0xFFFFFF);
@@ -243,6 +256,55 @@ export class LobbyScene extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Play'));
   }
 
+  // ── 마법 구슬 (테스터 시트 2 · 3): 출발 때 쓸 마법탄 고르기 + 광고로 받기 (상점에서 팔지 않음) ──
+  orbPopup() {
+    const ad = this.adRowOk('orb');
+    const ph = ad ? 1390 : 1160;
+    const pop = popup(this, '마법 구슬', ph, { onClose: () => this.refresh() });
+    let busy = false;
+    const draw = () => pop.redraw(b => {
+      const d = load(), top = -ph / 2 + 150;
+      b.add(this.add.image(-300, top + 10, 'orb_lance').setDisplaySize(90, 90));
+      b.add(txt(this, -240, top - 12, `가진 구슬 ${d.orbs}개`, 44, '#FFE14D', { ox: 0 }));
+      b.add(txt(this, -240, top + 40, '출발할 때 1개 써서 고른 마법탄으로 시작해요', 28, '#D8CCFF', { ox: 0 }));
+      M.SHOT_ORDER.forEach((k, i) => {
+        const info = M.SHOT_INFO[k], x = -215 + (i % 2) * 430, y = top + 250 + Math.floor(i / 2) * 290, on = d.orbPick === k;
+        const card = this.add.nineslice(x, y, 'card', null, 410, 270, 50, 50, 50, 50).setTint(on ? 0xFFE8A8 : 0xFFFFFF);
+        b.add(card);
+        b.add(this.add.image(x - 120, y - 20, `orb_${k}`).setDisplaySize(130, 130));
+        b.add(txt(this, x + 60, y - 56, info.name, 38, info.css));
+        b.add(txt(this, x + 60, y + 4, info.desc, 26, '#FFFFFF', { wrap: 230 }));
+        if (on) b.add(txt(this, x + 60, y + 82, '출발 때 써요 ✔', 28, '#FFE14D'));
+        else b.add(txt(this, x + 60, y + 82, '누르면 골라요', 26, '#B8A6F0'));
+        card.setInteractive({ useHandCursor: true }).on('pointerup', () => { M.setOrbPick(on ? null : k); audio.play('sfx_click', { volume: 0.5 }); draw(); });
+      });
+      let y = top + 860;
+      b.add(txt(this, 0, y - 60, d.orbs > 0 ? (d.orbPick ? '한 번 더 누르면 쓰지 않아요' : '고르지 않으면 구슬을 아껴 둬요') : '구슬이 없으면 그냥 출발해요 · 비행 중에도 내려와요', 28, '#B8A6F0'));
+      b.add(txt(this, 0, y, '얻는 곳: 비행 중 · 보스 격파 · 오늘의 미션' + (ad ? ' · 광고' : ''), 30, '#FFE8A8'));
+      if (ad) this.adRow(b, y + 160, 'orb', 'orb_moth', '마법 구슬 1개', () => { M.grant({ orbs: 1 }); toast(this, '마법 구슬 1개 받았어요!', '#FFE14D'); if (pop.active && !pop.closing) draw(); }, () => busy, v => { busy = v; });
+    });
+    draw();
+    window.__orbPop = pop;
+  }
+  /* 광고 보상 줄 (상점 별가루 · 마법 구슬 · 의상 공용): 원어데이 안에서 광고를 볼 수 있거나 오늘 이미 받아 '내일 또'를 보여 줄 때만 */
+  adRowOk(place) { return bm.info.ok && (this.shopAdOk() || M.adLeft(place) < M.AD_DAY[place]); }
+  adRow(b, y, place, icon, label, onGet, isBusy, setBusy) {
+    b.add(this.add.nineslice(0, y + 20, 'card', null, 850, 200, 50, 50, 50, 50));
+    b.add(txt(this, -380, y - 36, '무료 · 하루 ' + M.AD_DAY[place] + '번', 26, '#BFEFFF', { ox: 0 }));
+    b.add(this.add.image(-320, y + 32, icon).setDisplaySize(100, 100));
+    b.add(txt(this, -250, y + 14, label, 38, '#FFFFFF', { ox: 0 }));
+    const n = M.adLeft(place), can = n > 0 && this.shopAdOk();
+    b.add(txt(this, -250, y + 62, n > 0 ? `오늘 ${n}번 남았어요` : '오늘은 다 받았어요', 26, '#D8CCFF', { ox: 0 }));
+    const bt = button(this, 230, y + 30, n <= 0 ? '내일 또 받아요' : bm.info.owned ? '소장 혜택 · 바로' : '광고 보고 받기', async () => {
+      if (isBusy() || M.adLeft(place) <= 0) return; setBusy(true);
+      const a = await bm.rewardedAd(place); setBusy(false);
+      if (a.ok) { M.adUse(place); audio.play('sfx_coin'); onGet(); }
+      else if (a.reason === 'limit') toast(this, '오늘은 여기까지예요');
+    }, { key: 'btn_purple', w: 340, h: 110, size: 32, icon: 'ico_ad' });
+    bt.setEnabled(can); b.add(bt);
+    return bt;
+  }
+
   // ── 고양이 ────────────────────────────────────────────
   // 팝업 안 내용은 draw() 로 그 자리에서 다시 그림 (닫았다 열지 않음)
   catsPopup() {
@@ -301,43 +363,63 @@ export class LobbyScene extends Phaser.Scene {
     if (this.ofxId === id) return;
     if (this.ofx) this.ofx.destroy();
     this.ofx = id ? outfitFx(this, id, 1.5) : null; this.ofxId = id;
-    if (this.ofx) { this.ofx.setPos(W / 2, this.stageY + 20); this.children.moveBelow(this.ofx.halo, this.witch); this.children.moveBelow(this.ofx.dust, this.witch); }
+    if (this.ofx) { this.ofx.setPos(W / 2, this.stageY + 20); for (const p of this.ofx.parts) this.children.moveBelow(p, this.witch); }
   }
 
-  // 의상 (겉모습만 · 능력치 없음): 기본 · 달빛 예복(소장자 전용) · 황금 별자리(🪙300)
+  // 의상 (겉모습만 · 능력치 없음): 기본 · 달빛 예복(소장자 전용) · 황금 별자리(🪙300) · 오로라 망토(광고 5번 모으기) — 2×2 칸
   outfitPopup() {
-    const pop = popup(this, '의상', 1180, { onClose: () => this.refresh() });
+    const ph = 1440;
+    const pop = popup(this, '의상', ph, { onClose: () => this.refresh() });
     let busy = false;
     const draw = () => pop.redraw(b => {
       const d = load(), cur = activeOutfit(), wid = d.witch;
       const list = [null, ...OUTFIT_ORDER];
       list.forEach((id, i) => {
-        const x = -290 + i * 290, y = -110;
+        const x = -215 + (i % 2) * 430, y = -ph / 2 + 410 + Math.floor(i / 2) * 560;
         const o = id ? OUTFITS[id] : { name: '기본', desc: '처음 모습' };
         const open = !id || outfitUnlocked(id), on = cur === id;
-        b.add(this.add.nineslice(x, y, 'card', null, 275, 620, 50, 50, 50, 50).setTint(on ? 0xFFE8A8 : 0xFFFFFF));
-        if (id) { const fx = outfitFx(this, id, 0.55); fx.setPos(x, y - 120); b.add([fx.halo, fx.dust]); }
-        const pt = fit(this.add.image(x, y - 120, open ? outfitKey(this, `witch_${wid}_portrait`, id) : `witch_${wid}_portrait`), 250);
+        b.add(this.add.nineslice(x, y, 'card', null, 410, 540, 50, 50, 50, 50).setTint(on ? 0xFFE8A8 : 0xFFFFFF));
+        if (id) { const fx = outfitFx(this, id, 0.5); fx.setPos(x, y - 110); b.add(fx.parts); }
+        const pt = fit(this.add.image(x, y - 110, open ? outfitKey(this, `witch_${wid}_portrait`, id) : `witch_${wid}_portrait`), 250);
         if (!open && id) pt.setTint(0x6A5A9A);
         b.add(pt);
         b.add(txt(this, x, y + 60, o.name, 38, '#FFFFFF'));
-        b.add(txt(this, x, y + 120, o.desc, 26, '#D8CCFF', { wrap: 240 }));
-        const by = y + 235;
+        b.add(txt(this, x, y + 108, o.desc, 26, '#D8CCFF', { wrap: 360 }));
+        const by = y + 196;
         if (on) b.add(txt(this, x, by, '입는 중', 36, '#FFE14D'));
-        else if (open) b.add(button(this, x, by, '입기', () => { wear(id); audio.play('sfx_upgrade'); draw(); this.refresh(); }, { key: 'btn_purple', w: 220, h: 100, size: 36 }));
-        else if (o.how === 'owner') b.add(txt(this, x, by, '소장하면\n열려요', 30, '#FFC0E0'));
+        else if (open) b.add(button(this, x, by, '입기', () => { wear(id); audio.play('sfx_upgrade'); draw(); this.refresh(); }, { key: 'btn_purple', w: 240, h: 100, size: 36 }));
+        else if (o.how === 'owner') b.add(txt(this, x, by, '소장하면 열려요', 30, '#FFC0E0'));
+        else if (o.how === 'ad') this.auroraButton(b, x, by, () => busy, v => { busy = v; }, () => { if (pop.active && !pop.closing) draw(); this.refresh(); });
         else if (bm.price(o.sku) > 0) b.add(button(this, x, by, `🪙 ${fmt(bm.price(o.sku))}`, async () => {
           if (busy) return; busy = true;
           const r = await buyGold(); busy = false;
           if (r.ok) { audio.play('sfx_record'); toast(this, `${o.name} 열렸어요!`, '#FFE14D'); draw(); this.refresh(); }
           else { const m = { short: '골드가 조금 모자라요', limit: '오늘은 여기까지예요', login: '로그인하면 쓸 수 있어요' }[r.reason]; if (m) toast(this, m); }
-        }, { key: 'btn_gold', w: 230, h: 100, size: 36 }));
+        }, { key: 'btn_gold', w: 240, h: 100, size: 36 }));
         else b.add(txt(this, x, by, '준비 중', 30, '#B8A6F0'));
       });
-      b.add(txt(this, 0, 400, '의상은 겉모습만 바뀌어요 · 모든 마녀에게 어울려요', 30, '#B8A6F0'));
+      b.add(txt(this, 0, ph / 2 - 70, '의상은 겉모습만 바뀌어요 · 모든 마녀에게 어울려요', 30, '#B8A6F0'));
     });
     draw();
     window.__outfitPop = pop;
+  }
+  /* 오로라 망토 칸: 광고 n/5 막대 + 버튼 (하루 2번 · 소장자는 광고 없이 · 광고를 볼 수 없으면 안내만) */
+  auroraButton(b, x, y, isBusy, setBusy, after) {
+    const n = load().outfitAds || 0, left = M.adLeft('outfit'), can = this.shopAdOk() && left > 0;
+    b.add(this.add.rectangle(x - 150, y - 66, 300, 14, 0x120830).setOrigin(0, 0.5).setStrokeStyle(2, 0x8A6AD8));
+    b.add(this.add.rectangle(x - 148, y - 66, Math.max(3, 296 * n / AURORA_NEED), 8, 0x7AFFD8).setOrigin(0, 0.5));
+    if (!this.shopAdOk() && left > 0) { b.add(txt(this, x, y, `광고 ${n}/${AURORA_NEED} · 광고가 켜지면 모아요`, 26, '#B8A6F0', { wrap: 360 })); return; }
+    const bt = button(this, x, y, left <= 0 ? `내일 또 · ${n}/${AURORA_NEED}` : `${bm.info.owned ? '소장 혜택' : '광고 보기'} ${n}/${AURORA_NEED}`, async () => {
+      if (isBusy() || M.adLeft('outfit') <= 0) return; setBusy(true);
+      const a = await bm.rewardedAd('outfit'); setBusy(false);
+      if (a.ok) {
+        M.adUse('outfit'); const r = addAuroraAd();
+        if (r.done) { audio.play('sfx_record'); toast(this, '오로라 망토 열렸어요! 바로 입었어요', '#7AFFD8'); }
+        else { audio.play('sfx_coin'); toast(this, `오로라 망토 ${r.n}/${AURORA_NEED} · 하루 ${M.AD_DAY.outfit}번까지 모아요`, '#BFF6FF'); }
+        after();
+      } else if (a.reason === 'limit') toast(this, '오늘은 여기까지예요');
+    }, { key: 'btn_purple', w: 330, h: 92, size: 30, icon: 'ico_ad' });
+    bt.setEnabled(can); b.add(bt);
   }
 
   // 산책 바로 받기 (docs/bm-policy.md 1장 · 2-1 · 2026-10-29 버튼 2개): N = 5 × 남은 비율(M.walkCost) 하나

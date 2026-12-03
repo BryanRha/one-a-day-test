@@ -103,6 +103,9 @@ export async function buyUse(sku) {
 // 판 안 광고 '블록 바꾸기': 하루 횟수(게임 쪽) — 앱 한도는 앱이 따로 셈
 export function swapAdLeft(max) { const d = load(); if (!d.items || d.items.date !== dayKey()) d.items = { date: dayKey(), ad: 0 }; return Math.max(0, max - d.items.ad); }
 export function swapAdUsed() { const d = load(); if (!d.items || d.items.date !== dayKey()) d.items = { date: dayKey(), ad: 0 }; d.items.ad++; save(); }
+/* 막혔을 때 광고 '위쪽 두 줄 비우기' (테스터 시트 8): 하루 횟수(게임 쪽 · core/cont.js ROWS_AD_DAY) — 앱 한도(게임당 5)는 앱이 따로 셈 */
+export function rowsAdLeft(max) { const d = load(); if (!d.rows || d.rows.date !== dayKey()) d.rows = { date: dayKey(), ad: 0 }; return Math.max(0, max - d.rows.ad); }
+export function rowsAdUsed() { const d = load(); if (!d.rows || d.rows.date !== dayKey()) d.rows = { date: dayKey(), ad: 0 }; d.rows.ad++; save(); }
 export const adShown = () => !!bm.info.ok;
 /* 테스트 서버에서 '도구 줄이 안 보여요'의 또 다른 까닭 (QA 시트 #2 · 룬 다이스 v0.12.0 과 같은 안내):
    앱은 기기마다 BM 실험 그룹 A/B/C 를 정하고(oneaday/shell/bm.js group — 테스트 서버도 기기 번호로 1/3 이 A), A(대조군)에겐 가격표를 비워 줌

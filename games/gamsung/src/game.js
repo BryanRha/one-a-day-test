@@ -2,7 +2,7 @@
 //   0.2.0 개편 (EXPANSION_PLAN.md): 지점 = 구역 여러 개 · 8단계로 넓어짐(공사) · 층(1F · 2F · 3F · 루프탑) · 사장님이 매장을 걸어 다님(owner.js) · 지점 7곳
 //   바닥은 100 단위 칸 — 가구가 놓인 칸 · 벽은 못 지나감 · 길(문 → 모든 자리 · 바 · 일하는 곳)이 막히는 배치는 안 됨
 import * as THREE from 'three';
-import { THEME_SETS, MENU, FURN, MACHINES, STAFF, STAFF_UP, OFFLINE, HAND_ROAST, STORES, MOOD, REGULARS, ROAST, BEAN_MAX, BRAND, PULL, POEMS, POEM_PER, LETTERS, CHEER, STORY_WAIT, OWNER, IDLE, VIP, APRONS } from './data.js?v=0.99.148';
+import { THEME_SETS, TILES, MENU, FURN, MACHINES, STAFF, STAFF_UP, OFFLINE, HAND_ROAST, STORES, MOOD, REGULARS, ROAST, BEAN_MAX, BRAND, PULL, POEMS, POEM_PER, LETTERS, CHEER, STORY_WAIT, OWNER, IDLE, VIP, APRONS } from './data.js?v=0.99.148';
 import { S, ST, save, levelOf, dayTick, today, now, newStore } from './state.js?v=0.99.148';
 import { M, box, cyl, person, cup, tray, spill, room, STATION, FURN_MODEL, poemFrame, todayFrame, coinPile, letter, ROOM } from './models.js?v=0.99.148';
 import { sfx } from './audio.js?v=0.99.148';
@@ -73,10 +73,15 @@ export class Game {
     this.arrow = new THREE.Group(); const cone = new THREE.Mesh(new THREE.ConeGeometry(22, 44, 4), M(BRAND.redHex)); cone.rotation.x = Math.PI; this.arrow.add(cone); sc.add(this.arrow); this.arrow.visible = false;
     this.deco = null; this.collectOcc(); this.ui.progress(); this.ui.setFloor && this.ui.setFloor(this.view.f || 0, true);
   }
+  /* 바닥 타일 (테스터 시트 16): 고른 타일(꾸미기 미리 보기 tilePv 가 먼저)이 본채 바닥 무늬 · 색을 덮음 — 계절 세트 위에서도 바닥은 타일이 먼저 · 벽은 세트 그대로 */
+  tileId() { const id = this.tilePv !== undefined ? this.tilePv : S.tile[S.si]; return TILES.some(t => t.id === id && t.kind) ? id : 'base'; }
+  tiled(B) { const t = TILES.find(x => x.id === this.tileId()); if (!t || !t.kind) return B; return { ...B, interior: { ...B.interior, id: B.interior.id + t.id, floor: t.kind, fa: t.fa, fb: t.fb, line: t.line, strip: null, step: null } }; }
+  setTilePv(id) { if (id === this.tilePv) return; this.tilePv = id; this.buildWorld(); this.rebuildGrid(); this.collectOcc(); }
   /* 움직이지 않는 매장(층마다) + 설비 — 구역이 열리면 이것만 다시 (손님 · 동료는 그대로) */
   buildWorld() {
     for (const G of this.FG) this.sc.remove(G); this.FG = [];
-    const set = S.theme[S.si] && THEME_SETS.find(t => t.id === S.theme[S.si]), B = set ? { ...this.B, interior: { ...this.B.interior, id: this.B.interior.id + set.id, fa: set.floor[0], fb: set.floor[1], line: set.floor[1], wallC: set.wall, wallB: set.wall, trim: set.trim, strip: null } } : this.B, I = B.interior, open = this.openIds(), next = new Set(), building = new Set();   /* 계절 세트 = 바닥 · 벽 색만 (능력치 0) */
+    const set = S.theme[S.si] && THEME_SETS.find(t => t.id === S.theme[S.si]), B0 = set ? { ...this.B, interior: { ...this.B.interior, id: this.B.interior.id + set.id, fa: set.floor[0], fb: set.floor[1], line: set.floor[1], wallC: set.wall, wallB: set.wall, trim: set.trim, strip: null } } : this.B, B = this.tiled(B0), I = B.interior, open = this.openIds(), next = new Set(), building = new Set();   /* 계절 세트 = 바닥 · 벽 색만 (능력치 0) */
+    this.I0 = B0.interior;   /* 타일을 덮기 전 바닥 (꾸미기 「바닥」 탭의 '지점 원래 바닥' 그림) */
     for (const st of B.stages) { if (this.stageOpen(st.i)) continue; const b = ST().build[st.i]; for (const id of st.ids) (b ? building : this.nextStage() === st ? next : null)?.add(id); }
     for (let f = 0; f < 4; f++) { if (!B.areas.some(a => a.floor === f && (open.has(a.id) || next.has(a.id) || building.has(a.id)))) { this.FG.push(null); continue; }
       const G = new THREE.Group(); G.userData.floor = f; this.sc.add(G); this.FG.push(G);

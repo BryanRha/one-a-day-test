@@ -9,6 +9,7 @@ import { S, save, addSold, mission, today } from './state.js?v=0.99.148';
 import { sfx } from './audio.js?v=0.99.148';
 
 const V = THREE.Vector3, R = 85, rnd = (a, b) => a + Math.random() * (b - a);
+const RING_G = new THREE.RingGeometry(0.82, 1, 48), PILLAR_G = new THREE.CylinderGeometry(70, 90, 420, 28, 1, true).translate(0, 210, 0);   /* 업그레이드 연출 (12-03) */
 const RIGHT = new V(1, 0, -1).normalize(), DOWN = new V(1, 0, 1).normalize();
 const SHELF = { bagel: -125, cream: -62, coffee: 1, drink: 64 };
 /* 메뉴 숙련 ★1~5 (메뉴 이름별 판매 수) · 별 하나마다 값 +6% */
@@ -40,7 +41,7 @@ export class Game {
     shopShell(sc, B.W, B.D, B.theme);
     for (const p of this.pads || []) p.tag.remove(); for (const c of [...(this.cust || []), ...(this.cars || [])]) c.tag && c.tag.remove(); this.ui && this.ui.floats && (this.ui.floats.innerHTML = '');   /* 지점 바꿀 때 화면 글자 정리 */
     this.ui && this.ui.tags && this.ui.tags.querySelectorAll('.nt, .hi').forEach(e => e.remove()); this.endEvent(true); this.placing = null; this.spin = [];   /* 설비 이름표 · 쉬는 직원 · 이벤트 */
-    this.nexting = false; this.focus = null; this.terrace = null; this.oz = null; this.st = {}; this.zones = []; this.pads = []; this.cust = []; this.cars = []; this.staff = []; this.piles = [];
+    this.nexting = false; this.focus = null; this.upQ = null; this.terrace = null; this.oz = null; this.st = {}; this.zones = []; this.pads = []; this.cust = []; this.cars = []; this.staff = []; this.piles = [];
     this.unl = new Set(S.branch[bi]?.unl || []); B.slots.forEach(s => { if (s.free) this.unl.add(s.id); });
     for (const s of B.slots) if (this.unl.has(s.id)) this.place(s, false);
     this.refreshPads();
@@ -140,20 +141,37 @@ export class Game {
     else if (DECO.find(x => x.id === id)?.pos && !this.decoOk(id, ...this.decoAt(id))) { const f = this.freeSpot(id, ...this.decoAt(id)); if (f) ((S.decoPos[this.bi] ||= {}))[id] = f.map(Math.round); }   /* 선물로 받은 소품: 기본 자리가 막혔으면 가까운 빈 곳 */
     this.placeDeco(id, true); save(); return true; }
   // ── 설비 외형 단계 (테스터 #6): 업그레이드 Lv 3 · 6 · 9 에서 바뀜
-  restyle(sid, anim = true) { const o = this.st[sid]; if (!o || !TIER_SZ[sid]) return false; const lv = stLv(sid), t = tierOf(lv), up = o.tier >= 0 && t > o.tier;
+  restyle(sid, anim = true, info = null) { const o = this.st[sid]; if (!o || !TIER_SZ[sid]) return false; const lv = stLv(sid), t = tierOf(lv), up = o.tier >= 0 && t > o.tier;
     /* 기준판 재정비 ② (plan.md 3-1): 단계(Lv 3 · 6 · 9)마다 몸체를 통째로 바꾸고, 매 단계 작은 변화(looks.js stationDetail)를 다시 그림 — 충돌 · 물건 자리는 그대로 */
     if (t !== o.tier) { if (o.body) { const old = o.body; this.spin = this.spin.filter(m => { for (let q = m; q; q = q.parent) if (q === old) return false; return true; }); o.g.remove(old); }
       o.body = stationBody(o.type, t); o.g.add(o.body); o.tier = t; o.body.traverse(m => { if (m.userData.spin) this.spin.push(m); }); }
     if (o.det) o.g.remove(o.det); o.det = stationDetail(o.type, t, lv, sid === 'oven' ? L('ovenCap') : 0); o.g.add(o.det);
     if (sid === 'oven') ovenGlow(o.body, L('oven')); if (sid === 'mixer') o.body.traverse(m => { if (m.userData.spin) m.userData.k = 1 + L('mixer') * 0.15; });   /* 오븐 성능 = 불빛 · 반죽기 속도 = 도는 빠르기 */
-    if (anim) { if (up) this.reveal(o, sid, t); else { const b = o.body; this.fx.push({ t: 0, d: 0.35, f: u => b.scale.setScalar(1 + Math.sin(u * Math.PI) * 0.06) }); this.sparkle(new V(o.x, 160, o.z)); } }
+    if (anim) { if (up) this.reveal(o, sid, t, info); else this.upPing(sid, info); }   /* 단계가 아닌 Lv 도 반짝 · 출렁 · 금빛 고리 · 「▲ Lv」 · 수치 (테스터 #27 · 예전엔 0.35초 튐뿐이고 창에 가려 안 보였음) */
     if (o.nt) o.nt._h = null; return !!(up && anim); }
   /* 단계가 오른 순간 (기준판 재정비 ②): 창을 닫고 · 카메라가 잠깐 그 설비로 갔다 돌아옴(폰 · 누르면 건너뜀) · 새 몸체가 튀어나오고 금빛 고리 · 이름표 「프로 오븐」 */
-  reveal(o, sid, t) { if (document.querySelector('#modal')?.firstChild) this.ui.close();
-    const b = o.body; b.scale.setScalar(0.2); this.fx.push({ t: 0, d: 0.6, f: u => b.scale.setScalar(u < 0.6 ? 0.2 + u / 0.6 * 0.95 : 1.15 - (u - 0.6) / 0.4 * 0.15) });
+  /* 12-03 테스터 #27: 더 길고 화려하게 — 빛기둥 · 고리 두 겹 · 몸체가 솟았다 출렁이며 자리 잡음 · 색종이 두 번 · 띠링 → 보상 소리 · 이름표 2.8초(별이 하나씩 · 「▲ Lv · 수치」) · 카메라 2.4초 머묾(누르면 건너뜀) */
+  reveal(o, sid, t, info) { if (document.querySelector('#modal')?.firstChild) this.ui.close();
+    const b = o.body; b.scale.setScalar(0.2); this.fx.push({ t: 0, d: 1.1, f: u => { if (u < 0.4) { b.scale.setScalar(0.2 + u / 0.4 * 1.0); return; } const k = (u - 0.4) / 0.6, w = Math.sin(k * Math.PI * 3) * (1 - k) * 0.2; b.scale.set(1 - w * 0.5, 1 + w, 1 - w * 0.5); if (u >= 1) b.scale.setScalar(1); } });
+    this.upPillar(o.x, o.z); this.upRing(o.x, o.z, 0xFFD24A, 0.8, 200); this.after(0.25, () => this.upRing(o.x, o.z, 0xFFFFFF, 0.8, 150));
+    this.after(0.7, () => { this.confetti(o.x, 260, o.z); this.sparkle(new V(o.x - 30, 200, o.z)); this.sparkle(new V(o.x + 30, 220, o.z)); });
+    this.after(0.35, () => sfx('reward', { vol: 0.55 }));
     for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, m = box(10, 10, 10, i % 2 ? 0xFFD24A : 0xFF6720, o.x, 20, o.z, this.sc); this.fx.push({ t: 0, d: 0.8, f: u => { const r = 60 + u * 170; m.position.set(o.x + Math.cos(a) * r, 20 + Math.sin(u * Math.PI) * 90, o.z + Math.sin(a) * r); m.scale.setScalar(1 - u * 0.8); if (u >= 1) this.sc.remove(m); } }); }
-    this.confetti(o.x, 230, o.z); sfx('levelup', { vol: 0.5 }); this.ui.tierBanner && this.ui.tierBanner(stName(sid), t);
-    if (!this.fitT) this.focus = { x: o.x, z: o.z + 80, t: 0 }; }
+    this.confetti(o.x, 230, o.z); sfx('levelup', { vol: 0.5 }); this.ui.tierBanner && this.ui.tierBanner(stName(sid), t, info ? `▲ Lv.${info.lv}${info.stat ? ' · ' + info.stat : ''}` : '');   /* 「▲ Lv · 수치」는 이름표 안에 (머리 위 글자는 이름표에 가려서) */
+    if (!this.fitT) this.focus = { x: o.x, z: o.z + 80, t: 0, hold: 2.4 }; }
+  /* 단계 아닌 업그레이드 (테스터 #27): 창이 열려 있으면 모아 뒀다가 창을 닫을 때 차례로 (ui.close → flushUp) · 설비 없는 업그레이드(홍보 · 팁)는 사장님 머리 위 */
+  upPing(sid, info) { if (document.querySelector('#modal')?.firstChild) { (this.upQ ||= new Map()).set(sid || '_', { sid, info }); return; } this.upFx(sid, info); }
+  flushUp() { const q = this.upQ; if (!q || !q.size) return; this.upQ = null; document.getElementById('toast')?.classList.remove('on'); let i = 0;   /* 토스트는 창 안 칩과 같은 말 → 걷어서 설비 위 글자를 가리지 않게 */ for (const { sid, info } of q.values()) this.after(0.15 + i++ * 0.35, () => this.upFx(sid, info)); }
+  upFx(sid, info) { const o = sid ? this.st[sid] : null; if (sid && !o) return; const p = o ? new V(o.x, 0, o.z) : this.pl.pos.clone().setY(0);
+    if (o && o.body) { const b = o.body; this.fx.push({ t: 0, d: 0.6, f: u => { const w = Math.sin(u * Math.PI * 2.5) * (1 - u) * 0.14; b.scale.set(1 - w * 0.5, 1 + w, 1 - w * 0.5); if (u >= 1) b.scale.setScalar(1); } }); }
+    this.upRing(p.x, p.z, 0xFFD24A, 0.6, o ? 150 : 90); this.sparkle(new V(p.x, 160, p.z)); this.after(0.12, () => this.sparkle(new V(p.x + 18, 200, p.z - 12)));
+    if (info) { this.ui.float(`▲ Lv.${info.lv}`, new V(p.x, o ? 240 : 300, p.z), 'lvup'); if (info.stat) this.after(0.18, () => this.ui.float(info.stat, new V(p.x, o ? 205 : 265, p.z), 'stat')); }
+    sfx('blip', { vol: 0.3, rate: 1.6 }); }
+  /* 바닥에 퍼지는 금빛 고리 · 설비를 감싸는 빛기둥 (업그레이드 연출) */
+  upRing(x, z, color, d, r) { const m = new THREE.Mesh(RING_G, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(x, 4, z); this.sc.add(m);
+    this.fx.push({ t: 0, d, f: u => { m.scale.setScalar(30 + u * r); m.material.opacity = 0.9 * (1 - u); if (u >= 1) { this.sc.remove(m); m.material.dispose(); } } }); }
+  upPillar(x, z) { const m = new THREE.Mesh(PILLAR_G, new THREE.MeshBasicMaterial({ color: 0xFFE7A0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.position.set(x, 0, z); this.sc.add(m);
+    this.fx.push({ t: 0, d: 1.4, f: u => { m.scale.set(1 + u * 0.3, Math.min(1, u * 4), 1 + u * 0.3); m.material.opacity = u < 0.2 ? u / 0.2 * 0.55 : 0.55 * (1 - (u - 0.2) / 0.8); if (u >= 1) { this.sc.remove(m); m.material.dispose(); } } }); }
   // ── 지점 재고 (테스터 #11): 지점을 떠나도 진열대 · 오븐 · 재료 · 드라이브스루 줄이 그대로 남음 · 손에 든 것은 제자리로 돌아간 것으로 셈
   stockOf() { const st = this.st, c = st.counter, ov = st.oven, cnt = a => [a.length, a.filter(x => x.m.userData.prem).length]; if (!c || !ov) return null;
     const o = { shelf: {}, oven: cnt(ov.stack), feed: (ov.feed || []).slice(0, 12), cc: st.cc ? [st.cc.stack.length, st.cc.inStack.length] : null, cf: st.coffee ? st.coffee.stack.length : 0, es: st.espresso ? st.espresso.stack.length : 0, mx: st.mixer ? st.mixer.stack.length : 0, lane: null };
@@ -262,8 +280,8 @@ export class Game {
     /* 0.6.3 (대표 「위아래로 계속 왔다 갔다」 · 퀄리티): 바닥 화살표는 출렁임 · 돌기 없이 가만히 · 첫 직원을 뽑은 뒤에는 조작이 3초 넘게 없을 때만 화살표 · 안내 글 */
     const gd0 = this.guide(dt), gd = gd0 && (!this.staff.length || this.calmT > 3) ? gd0 : null; this.arrow.visible = !!gd; if (gd) this.arrow.position.set(gd[0], 150, gd[1]); this.ui.hint(gd && gd[2]);
     // 카메라 · 그림자 따라감
-    const fo = this.focus; if (fo) { fo.t += dt; if (fo.t > 2.3) this.focus = null; }   /* 단계가 오른 설비를 잠깐 보여 줌 (1.7초 뒤 돌아옴) */
-    if (this.fitT) this.camT.copy(this.fitT); else this.camT.lerp(fo && fo.t < 1.7 ? new V(fo.x, 0, fo.z) : this.placing ? this.placing.g.position : pl.pos, Math.min(1, dt * 5));   /* 꾸미기 자리 고를 땐 그림자를 따라감 */   /* 넓은 화면: 매장 전체 고정 · 폰: 주인공 따라감 */ this.cam.position.set(this.camT.x + 900, 1150, this.camT.z + 900); this.cam.lookAt(this.camT.x, 0, this.camT.z);
+    const fo = this.focus; if (fo) { fo.t += dt; if (fo.t > (fo.hold || 1.7) + 0.6) this.focus = null; }   /* 단계가 오른 설비를 잠깐 보여 줌 (설비 단계 2.4초 · 바깥 구역 1.7초 뒤 돌아옴) */
+    if (this.fitT) this.camT.copy(this.fitT); else this.camT.lerp(fo && fo.t < (fo.hold || 1.7) ? new V(fo.x, 0, fo.z) : this.placing ? this.placing.g.position : pl.pos, Math.min(1, dt * 5));   /* 꾸미기 자리 고를 땐 그림자를 따라감 */   /* 넓은 화면: 매장 전체 고정 · 폰: 주인공 따라감 */ this.cam.position.set(this.camT.x + 900, 1150, this.camT.z + 900); this.cam.lookAt(this.camT.x, 0, this.camT.z);
     this.sun.position.set(this.camT.x - 500, 1200, this.camT.z + 700); this.sun.target.position.copy(this.camT);
     this.ui.frame(this);
   }

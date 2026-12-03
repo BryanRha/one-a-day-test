@@ -1,6 +1,6 @@
 // 화면 정보와 창: 돈 · 지점 진행 · 쿠폰 · 광고 ×2 · 미션 · 지점 지도 · 설정 · 열기 칸 글자 · +돈 글자 · 조이스틱
 import * as THREE from 'three';
-import { OUT_ZONE, BRAND, GAME, BRANCHES, COUPON, MENU, UPGRADES, UP_MAX, upCost, BRANCH_INFO, FINISHED_RATE, STAFF, STAFF_UP, DECO, REGULARS, FAVOR, MASTERY, MASTERY_K, josa, BRANCH_MENU, OUTFITS, SHOP_ITEMS, FX, AD_REWARDS, AD_DAY, GIFT, TIER_AT, TIER_NAME, tierOf } from './data.js?v=0.99.148';
+import { OUT_ZONE, BRAND, GAME, BRANCHES, COUPON, MENU, UPGRADES, UP_MAX, upCost, BRANCH_INFO, FINISHED_RATE, STAFF, STAFF_UP, DECO, REGULARS, FAVOR, MASTERY, MASTERY_K, josa, BRANCH_MENU, OUTFITS, SHOP_ITEMS, FX, AD_REWARDS, AD_DAY, GIFT, TIER_AT, TIER_NAME, tierOf, upStat, upDelta } from './data.js?v=0.99.148';
 import { starOf, favLv, fxOn, stLv, stName, L as LV } from './game.js?v=0.99.148';
 import { S, save, couponReady, claimCoupon, missionsNow, missionReady, claimMission, mult, today, KEY, resetAll, mission } from './state.js?v=0.99.148';
 import { sfx, setAudio } from './audio.js?v=0.99.148';
@@ -62,6 +62,21 @@ export class UI {
     b.innerHTML = `<b>${T[0]}</b><span>${T[1]}</span>${E.T ? '<em id="evt"></em>' : ''}`; b.className = 'evb ' + E.type; }
   /* 화면 좌표 → 바닥(y=0) 좌표 */
   groundAt(x, y) { const g = this.app.game, r = (this._ray ||= new THREE.Raycaster()); r.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1), g.cam); const o = new THREE.Vector3(); return r.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), o) ? o : null; }
+  /* 주문 말풍선 자리 (테스터 #29 · 12-03: 줄 끝 손님 말풍선이 화면 왼쪽 끝에서 잘리고 아래 안내 글과 겹침)
+     ① 화면 좌우 6px 안 · 위 띠 아래 · 아래 안내 글 윗변 위로 끌어들임 ② 위에서부터 겹치면 아래로 밀고 ③ 아랫변을 넘은 것은 아래에서부터 위로 쌓음 — 꼬리(6px)까지 셈 */
+  placeBubs(L, W, H) {
+    if (!this._lim || (this._lf = (this._lf || 0) + 1) % 15 === 0) { const hn = $('#hint'), tp = document.querySelector('#hud > .top'), hr = hn && hn.offsetParent && hn.textContent.trim() ? hn.getBoundingClientRect() : null;
+      this._lim = { top: tp && tp.offsetParent ? tp.getBoundingClientRect().bottom + 4 : 8, bot: hr && hr.height ? hr.top - 6 : H - 8 }; }
+    const { top, bot } = this._lim, m = 6, done = [];
+    const ov = (a, y, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && y - a.h < b.y && b.y - b.h < y;
+    /* 맨 앞 손님부터(줄 순서 · 차는 뒤) 자리를 잡음: 원래 자리에서 가장 가까운 빈 높이(4px 간격 · 위아래 번갈아)를 찾음 → 줄이 길어도 서로 안 겹치고 손님 가까이 */
+    for (const b of L) { const e = b.el; if (e._hk !== e._h || !e._hw) { e._hw = e.offsetWidth + 4; e._hh = e.offsetHeight + 6; e._hk = e._h; } b.w = e._hw; b.h = e._hh;
+      b.x = Math.min(Math.max(b.x, m + b.w / 2), W - m - b.w / 2); const lo = top + b.h, hi = Math.max(lo, bot), y0 = Math.max(lo, Math.min(b.y, hi));
+      let y = y0; for (let d = 0; d <= H; d += 4) { const c = [y0 - d, y0 + d].find(v => v >= lo && v <= hi && !done.some(q => ov(b, v, q))); if (c != null) { y = c; break; } if (y0 - d < lo && y0 + d > hi) break; }
+      b.y = y; done.push(b); }
+    for (const b of L) b.el.style.transform = `translate(${Math.round(b.x)}px,${Math.round(b.y)}px) translate(-50%,-100%)`;
+    this._bubs = L;   /* 시험용 */
+  }
   float(t, pos, cls) { const d = document.createElement('div'); d.className = 'float ' + cls; d.textContent = t; d._p = pos.clone(); d._t = 0; this.floats.append(d); }
   /* 수익 2배 끝나는 시각은 저장에 (S.boostUntil · 다시 열어도 남은 시간 그대로) · 시계를 뒤로 돌려 너무 길어지면 3분으로 */
   get boostUntil() { const n = Date.now(), u = +S.boostUntil || 0; if (u > n + BOOST_MS) S.boostUntil = n + BOOST_MS; return +S.boostUntil || 0; }
@@ -83,11 +98,13 @@ export class UI {
   frame(g) {
     $('#cn').textContent = fmt(S.coins); const cam = g.cam, W = innerWidth, H = innerHeight, v = new THREE.Vector3();
     for (const p of g.padList()) { v.set(p.s.x, 30, p.s.z).project(cam); p.tag.style.transform = `translate(${(v.x + 1) / 2 * W}px,${(1 - v.y) / 2 * H}px) translate(-50%,-50%)`; p.tag.classList.toggle('can', S.coins > 0); }
-    for (const d of [...this.floats.children]) { d._t += 1 / 60; d._p.y += 1.6; v.copy(d._p).project(cam); d.style.transform = `translate(${(v.x + 1) / 2 * W}px,${(1 - v.y) / 2 * H}px) translate(-50%,-50%)`; const zn = d._zn ??= d.classList.contains('zone'), life = zn ? 1.6 : 1.1; d.style.opacity = zn ? Math.max(0, Math.min(1, (life - d._t) / 0.6)) : Math.max(0, 1 - d._t / 1.1); if (d._t > life) d.remove(); }   /* 구역 「+금액」은 1초 또렷이 → 0.6초 흐려짐 (폰에서 더미가 작게 보여도 읽히게 · 0.7.1) */
+    for (const d of [...this.floats.children]) { d._t += 1 / 60; d._p.y += 1.6; v.copy(d._p).project(cam); d.style.transform = `translate(${(v.x + 1) / 2 * W}px,${(1 - v.y) / 2 * H}px) translate(-50%,-50%)`; const zn = d._zn ??= /\b(zone|lvup|stat)\b/.test(d.className), life = zn ? 1.6 : 1.1; d.style.opacity = zn ? Math.max(0, Math.min(1, (life - d._t) / 0.6)) : Math.max(0, 1 - d._t / 1.1); if (d._t > life) d.remove(); }   /* 구역 「+금액」은 1초 또렷이 → 0.6초 흐려짐 (폰에서 더미가 작게 보여도 읽히게 · 0.7.1) */
+    const bubs = [];   /* 주문 말풍선 자리는 다 모은 뒤 placeBubs 가 화면 안 · 아래 안내 글 위 · 서로 안 겹치게 정함 (테스터 #29) */
     for (const c of g.cust) { if (!c.tag) continue; const o = c.order[0], left = o.n - o.got, show = (c.state === 'queue' || c.state === 'walkQ') && c.qi < 4; c.tag.style.display = show ? '' : 'none'; if (!show) continue;
-      v.set(c.pos.x, 188, c.pos.z).project(cam); c.tag.style.transform = `translate(${(v.x + 1) / 2 * W}px,${(1 - v.y) / 2 * H}px) translate(-50%,-100%)`; const mood = c.w > 25 ? '😐 ' : c.w > 10 ? '' : ''; const html = `${c.reg ? `<i class="rn">💌 ${c.reg.name}</i>` : ''}${c.group ? '<i class="rn gp">👥 단체</i>' : ''}${mood}<b>${ICON[o.k]}</b><span>${SHORT[o.k]}</span><em>×${left}</em>`; if (c.tag._h !== html) { c.tag.innerHTML = html; c.tag._h = html; } c.tag.classList.toggle('front', c.qi === 0); c.tag.classList.toggle('reg', !!c.reg); }
+      v.set(c.pos.x, 188, c.pos.z).project(cam); bubs.push({ el: c.tag, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, k: c.qi }); const mood = c.w > 25 ? '😐 ' : c.w > 10 ? '' : ''; const html = `${c.reg ? `<i class="rn">💌 ${c.reg.name}</i>` : ''}${c.group ? '<i class="rn gp">👥 단체</i>' : ''}${mood}<b>${ICON[o.k]}</b><span>${SHORT[o.k]}</span><em>×${left}</em>`; if (c.tag._h !== html) { c.tag.innerHTML = html; c.tag._h = html; } c.tag.classList.toggle('front', c.qi === 0); c.tag.classList.toggle('reg', !!c.reg); }
     for (const cr of g.cars || []) { if (!cr.tag) continue; const show = cr.state === 'wait' || cr.state === 'in'; cr.tag.style.display = show ? '' : 'none'; if (!show) continue; v.set(cr.g.position.x, 190, cr.g.position.z).project(cam);
-      cr.tag.style.transform = `translate(${(v.x + 1) / 2 * W}px,${(1 - v.y) / 2 * H}px) translate(-50%,-100%)`; const html = Object.entries(cr.order).map(([k, n]) => `<b>${ICON[k]}</b><em>${n - (cr.got[k] || 0)}</em>`).join(' '); if (cr.tag._h !== html) { cr.tag.innerHTML = '🚗 ' + html; cr.tag._h = html; } }
+      bubs.push({ el: cr.tag, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, k: 10 }); const html = Object.entries(cr.order).map(([k, n]) => `<b>${ICON[k]}</b><em>${n - (cr.got[k] || 0)}</em>`).join(' '); if (cr.tag._h !== html) { cr.tag.innerHTML = '🚗 ' + html; cr.tag._h = html; } }
+    this.placeBubs(bubs.sort((a, b) => a.k - b.k), W, H);
     /* 손에 든 것 표시 (머리 위): 아이콘 · 이름 · 개수 · 가득 차면 MAX */
     const pl = g.pl, hl = (this._held ||= Object.assign(document.createElement('div'), { className: 'held' })); if (!hl.isConnected) this.tags.append(hl);
     if (pl.stack.length) { const k = pl.kind, nb = pl.stack.filter(x => x.m.userData.b).length, nm = k === 'trash' ? '쓰레기' : k === 'dough' ? (nb === pl.stack.length ? '데친 반죽' : '반죽') : k === 'bagel' && pl.stack.some(x => x.m.userData.prem) ? `쫄깃 ${MENU.bagel.short}` : MENU[k]?.short || k;
@@ -132,12 +149,12 @@ export class UI {
   /* 설비 단계가 오른 순간의 이름표 (기준판 재정비 ②) — 「★★ 프로 오븐」 1.8초 */
   /* 바깥 구역 열림 이름표 (0.7.0) — 단계 이름표와 같은 모양 */
   banner(icon, title, sub) { document.getElementById('toast')?.classList.remove('on'); const d = document.createElement('div'); d.className = 'tierban'; d.innerHTML = `<i>${icon}</i><b>${title}</b><span>${sub}</span>`; document.getElementById('app').append(d); requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 400); }, 2200); }
-  tierBanner(name, t) { document.getElementById('toast')?.classList.remove('on'); clearTimeout(this._tt); const d = document.createElement('div'); d.className = 'tierban'; d.innerHTML = `<i>${'★'.repeat(t)}</i><b>${TIER_NAME[t]} ${name}</b><span>업그레이드로 모습이 바뀌었어요</span>`; document.getElementById('app').append(d);
-    requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 400); }, 1800); }
+  tierBanner(name, t, stat) { document.getElementById('toast')?.classList.remove('on'); clearTimeout(this._tt); const d = document.createElement('div'); d.className = 'tierban'; d.innerHTML = `<i>${[...Array(t)].map((_, i) => `<s style="--d:${i}">★</s>`).join('')}</i><b>${TIER_NAME[t]} ${name}</b><span>업그레이드로 모습이 바뀌었어요</span>${stat ? `<em>${stat}</em>` : ''}`; d.classList.add('tier'); document.getElementById('app').append(d);
+    requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 400); }, 2800); }   /* 12-03 테스터 #27: 1.8 → 2.8초 · 별이 하나씩 튀어나오고 금빛 테두리 · 수치 한 줄 */
   toast(t) { let el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(this._tt); this._tt = setTimeout(() => el.classList.remove('on'), 1800); }
   modal(html, onClose) { const m = $('#modal'), cur = m.querySelector('.modal'); if (cur && this._ub) { cur.innerHTML = html; const f = this._oc; this._oc = onClose; if (f && f !== onClose) f(); return m; }   /* 덮인 창의 닫힘 처리도 불러 줌 (광고 취소 · 쉬는 동안 1배 받기) */   /* 이미 열린 창은 내용만 바꿈 (깜빡임 없음) */
     m.innerHTML = `<div class="mback"><div class="modal">${html}</div></div>`; m.firstChild.onclick = e => { if (e.target === m.firstChild) this.close(); }; this._oc = onClose; this._ub = pushBack(() => { this.close(); return true; }); sfx('tap', { vol: 0.4 }); return m; }
-  close() { $('#modal').innerHTML = ''; this._ub && this._ub(); this._ub = null; const f = this._oc; this._oc = null; f && f(); }
+  close() { $('#modal').innerHTML = ''; this._ub && this._ub(); this._ub = null; const f = this._oc; this._oc = null; f && f(); this.app.game?.flushUp?.(); }   /* 창 뒤에서 좋아진 설비는 창을 닫을 때 반짝 (테스터 #27) */
   // ── 쿠폰
   /* 쿠폰이 꺼지면 칸을 숨기고 왼쪽 단추 줄을 그 자리로 올림 · 창도 열지 않음 */
   cpUi() { const c = $('#cp'); c.hidden = !this.cpOn; if (!this.cpOn) { c.classList.remove('ready'); $('#cpt').textContent = ''; } $('#app').classList.toggle('nocp', !this.cpOn); }
@@ -238,9 +255,15 @@ export class UI {
       <button class="btn sm ${max || S.coins < c ? 'off' : ''}" data-s="${w.k}">${max ? 'MAX' : `<i class="c"></i>${fmt(c)}`}</button></div>`; }).join('') || '<p class="sm">바닥의 「직원 뽑기」 칸을 열면 직원이 생겨요</p>';
     const md = this.modal(`<h3>⬆ ${BRANCHES[S.bi].name} 업그레이드</h3>${this.upTabs(tab === 'shop' ? 'fac' : 'staff')}<div class="uplist">${tab === 'shop' ? html : sh}</div><p class="sm">설비를 더 열면 업그레이드도 늘어나요</p><button class="btn ghost" id="mOk">닫기</button>`); $('#mOk').onclick = () => this.close();
     md.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { const u = UPGRADES.find(x => x.id === b.dataset.u), lv = this.lv(u.id), c = upCost(u, lv, m); if (lv >= UP_MAX || S.coins < c) return; S.coins -= c;
-      const br = (S.branch[S.bi] ||= { unl: [], staff: [], paid: {} }); (br.lv ||= {})[u.id] = lv + 1; mission('up2'); save(); sfx('unlock', { vol: 0.6 }); this.toast(`${u.st ? stName(u.st) + ' · ' : ''}${u.name} Lv.${lv + 1}!`); const up = u.st ? this.app.game.restyle(u.st) : false; this.progress(); if (!up) this.upgrades(); });   /* 단계가 오르면 창을 다시 열지 않음 (새 모습 연출을 보여 줌) */
+      const br = (S.branch[S.bi] ||= { unl: [], staff: [], paid: {} }); (br.lv ||= {})[u.id] = lv + 1; mission('up2'); save(); this.upSfx(lv + 1);
+      const info = { lv: lv + 1, stat: upStat(u.id, lv + 1) }; this.toast(`${u.st ? stName(u.st) + ' · ' : ''}${u.name} Lv.${lv + 1}!${info.stat ? ' · ' + info.stat : ''}`);
+      const g = this.app.game, up = u.st ? g.restyle(u.st, true, info) : (g.upPing(null, info), false); this.progress(); if (!up) { this.upgrades(); this.upFlash(`[data-u="${u.id}"]`, upDelta(u.id, lv + 1)); } });   /* 단계가 오르면 창을 다시 열지 않음 (새 모습 연출을 보여 줌) · 아니면 다시 그린 줄을 반짝 + 수치 변화 칩 (테스터 #27) */
     this.wireTabs(md);
-    md.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const k = b.dataset.s, lv = this.slv(k), c = this.sCost(k); if (lv >= STAFF_UP.max || S.coins < c) return; S.coins -= c; const br = S.branch[S.bi]; (br.slv ||= {})[k] = lv + 1; save(); sfx('unlock', { vol: 0.6 }); this.toast(`${STAFF[k].name} Lv.${lv + 1}!`); this.progress(); this.upgrades(); }); }
+    md.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const k = b.dataset.s, lv = this.slv(k), c = this.sCost(k); if (lv >= STAFF_UP.max || S.coins < c) return; S.coins -= c; const br = S.branch[S.bi]; (br.slv ||= {})[k] = lv + 1; save(); this.upSfx(lv + 1); this.toast(`${STAFF[k].name} Lv.${lv + 1}!`); this.progress(); this.upgrades(); this.upFlash(`[data-s="${k}"]`, `${STAFF[k].up} Lv.${lv} → ${lv + 1}`); }); }
+  /* 업그레이드 손맛 (테스터 #27 · 12-03): 살 때마다 단계가 오를수록 조금씩 높아지는 「띠링」 + 동전 소리 · 산 줄은 금빛으로 번쩍 · Lv 숫자 튐 · 새 칸이 차오름 · 수치 변화 칩이 떠오름 */
+  upSfx(lv) { sfx('levelup', { vol: 0.32, rate: 0.92 + Math.min(lv, 10) * 0.045 }); sfx('coin', { vol: 0.3, rate: 1.45 }); }
+  upFlash(sel, txt) { const r = $('#modal')?.querySelector(sel)?.closest('.upr'); if (!r) return; r.classList.add('upd'); const on = r.querySelectorAll('.pips s.on'); on[on.length - 1]?.classList.add('new');
+    if (txt) { const c = document.createElement('div'); c.className = 'upchip'; c.textContent = txt; r.append(c); } }
   // ── 꾸미기: 지점마다 정해진 자리에 소품 · 「베이글 향」 = 손님 더 자주 + 팁
   decoCost(d) { return Math.round(d.cost * BRANCHES[S.bi].mult / 10) * 10; }
   cheapDeco() { const own = S.deco[S.bi] || []; return DECO.some(d => !d.gift && !own.includes(d.id) && S.coins >= this.decoCost(d)); }

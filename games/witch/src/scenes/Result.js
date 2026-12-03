@@ -56,7 +56,7 @@ export class ResultScene extends Phaser.Scene {
       return txt(this, x, y + 46, `+${fmt(v)}`, 40, '#FFFFFF');
     });
     // 처치·보스
-    txt(this, W / 2, top + 690, `몬스터 ${fmt(r.kills)} · 보스 ${r.bosses}${r.sRank ? ` (S ${r.sRank})` : ''}`, 40, '#FFE8A8');
+    txt(this, W / 2, top + 690, `몬스터 ${fmt(r.kills)} · 보스 ${r.bosses}${r.sRank ? ` (S ${r.sRank})` : ''}${r.bosses ? ` · 마법 구슬 +${r.bosses}` : ''}`, 40, '#FFE8A8');
     // 입양 진행
     let y = top + 790;
     const cat = out.pawCat || d.adopt;

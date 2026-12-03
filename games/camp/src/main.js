@@ -20,7 +20,7 @@ const W = 720, H = 1560, EL = 30 * Math.PI / 180, TAU = Math.PI * 2;
 /* 보이는 계절 (대표 제보 11-03 '가을로 바꾸려고 결제했는데 안 바뀜'): 가을 시즌이거나 '가을 외형'을 가진 사람이 켜 두면 캠프 전체(배경 · 옆 존 · 시설 · 꽃잎)가 가을
    게임 규칙의 계절(SEASON: 시즌 메뉴 · 미션 · 길 지도)은 날짜대로 · 보이는 것만 LOOK */
 let LOOK = SEASON;
-export const lookNow = () => SEASON === 'autumn' || (S.fskin && S.fskinOn !== false) ? 'autumn' : 'spring';
+export const lookNow = () => G.lookOf();   /* 규칙은 sim.js lookOf 한 곳 (봄 · 가을 · 겨울) */
 export function applyLook(force) { const look = lookNow(); if (look === LOOK && !force) return; LOOK = look; const LZ = D.SEASONS[look]; document.documentElement.dataset.look = look;
   const want = `assets/${LZ.bg}.webp`; for (const im of document.querySelectorAll('#frame .bgx, #bg')) if (!(im.getAttribute('src') || '').endsWith(want)) im.src = want;
   for (const l of petals) l.c = pick(LZ.petals); if (typeof scene !== 'undefined') makeOccluders(); if (typeof layer !== 'undefined') render(); }
@@ -100,7 +100,7 @@ world.append(layer.fac); layer.front.dataset.front = 1; document.getElementById(
 /* 3D 캔버스 위에 그려야 하는 것(시설 앞부분) 없음 → 시설은 사람 뒤(z 1), 표지 · 버튼은 사람 앞(taps z 4) */
 const facEl = {};
 /* 단계 그림 (art/fac/st · 필요할 때만 불러옴 — 첫 화면에 보이는 단계만 받음) · 폭을 판 px 로 바로 지정 */
-function stImg(kind, s, x, y, w, cls) { const im = document.createElement('img'); im.className = cls; im.src = IMG('fac/' + (kind || /^[ap]_/.test(s) ? G.facDir() : 'st') + '/' + (kind ? kind + '_' + s : s));   /* 시설 단계 · 소품은 계절판(st = 봄 · sta = 가을), 편의 설비는 공통 */ im.draggable = false; im.decoding = 'async'; Object.assign(im.style, { left: x + 'px', top: y + 'px', width: Math.round(w) + 'px' }); return im; }
+function stImg(kind, s, x, y, w, cls) { const im = document.createElement('img'); im.className = cls; im.src = IMG('fac/' + (kind || /^[apw]_/.test(s) ? G.facDir() : 'st') + '/' + (kind ? D.artOf(kind) + '_' + s : s));   /* 시설 단계 · 소품은 계절판(st = 봄 · sta = 가을 · stw = 겨울), 편의 설비는 공통 · v0.4 새 조리대는 같은 종류 그림(artOf) */ im.draggable = false; im.decoding = 'async'; Object.assign(im.style, { left: x + 'px', top: y + 'px', width: Math.round(w) + 'px' }); return im; }
 /* 짝수 레벨마다 시설 둘레에 작은 소품 (화분 · 등불 · 상자 …) — 이 단계 안에서 0~3개 · 자리마다 고정된 종류 (시설 id 로 골라 매번 같음) */
 const PROP_SLOT = [[-0.56, 0.06], [0.56, 0.1], [-0.42, -0.3]];
 /* 10단계 꾸밈 (v0.3): 3단계 등불 빛 · 5단계 나무 간판 · 7단계 반짝이 줄 조명 · 9단계 금빛 마감 */
@@ -113,8 +113,8 @@ export function newTag() { const d = document.createElement('div'); d.className 
 function stepDeco(im, name, sp, x, y, w, pk) { if (sp >= 3) im.classList.add('lit'); if (sp >= 9) im.classList.add('gold');
   if (sp >= 5) { const sg = document.createElement('div'); sg.className = 'fsign'; sg.textContent = name; sg.style.left = (x - w * 0.5) + 'px'; sg.style.top = (y - w * 0.22) + 'px'; sg.style.fontSize = Math.round(15 * pk) + 'px'; layer.fac.append(sg); }
   if (sp >= 7) { const gl = document.createElement('div'); gl.className = 'garland'; gl.style.left = x + 'px'; gl.style.top = (y - w * 0.78) + 'px'; for (let i = 0; i < 7; i++) { const d = document.createElement('i'); d.style.left = (i - 3) * w * 0.12 - 5 + 'px'; d.style.top = Math.abs(i - 3) ** 1.6 * 3 + 'px'; d.style.animationDelay = -i * 0.3 + 's'; gl.append(d); } layer.fac.append(gl); } }
-function propsAt(id, lv, x, y, w, pk, back) { const n = G.facDir() === 'sta' ? Math.min(3, D.propsOf(lv) + 1) : D.propsOf(lv);   /* 가을은 호박 · 담요 · 낙엽 하나를 기본으로 */ let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 997;
-  for (let i = 0; i < n; i++) { const [dx, dy] = PROP_SLOT[i], PL = G.facDir() === 'sta' ? D.SEASONS.autumn.props : D.STAGE.props, k = PL[(h + i * 3) % PL.length], im = stImg(null, k, x + dx * w, y + dy * w * 0.5 + (back ? -8 : 0), ((G.facDir() === 'sta' ? D.SEASONS.autumn.propM : D.STAGE.propM)[k] || 0.5) * D.PX_M * pk, 'fac prop'); im.dataset.p = id + i; if (i === 2 || back) layer.fac.prepend(im); else layer.fac.append(im); } }
+function propsAt(id, lv, x, y, w, pk, back) { const lk = G.lookOf(), SZ2 = lk !== 'spring' && D.SEASONS[lk].props ? D.SEASONS[lk] : null, n = SZ2 ? Math.min(3, D.propsOf(lv) + 1) : D.propsOf(lv);   /* 가을은 호박 · 담요 · 낙엽 · 겨울은 눈사람 · 썰매 · 선물 하나를 기본으로 */ let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 997;
+  for (let i = 0; i < n; i++) { const [dx, dy] = PROP_SLOT[i], PL = SZ2 ? SZ2.props : D.STAGE.props, k = PL[(h + i * 3) % PL.length], im = stImg(null, k, x + dx * w, y + dy * w * 0.5 + (back ? -8 : 0), ((SZ2 ? SZ2.propM : D.STAGE.propM)[k] || 0.5) * D.PX_M * pk, 'fac prop'); im.dataset.p = id + i; if (i === 2 || back) layer.fac.prepend(im); else layer.fac.append(im); } }
 let roofEl = null;   /* 키친 지붕 · 기둥 (배경 조각) — 오븐 단계 그림 앞에 */
 function makeRoof() { const img = document.getElementById('bg'); if (!img.complete || !img.naturalWidth) { img.addEventListener('load', makeRoof, { once: true }); return; }
   const kx = img.naturalWidth / 878, ky = img.naturalHeight / 1560, poly = D.OVEN_ROOF, xs = poly.map(p => p[0]), ys = poly.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, R = 2;
@@ -127,9 +127,10 @@ export function render() {
   const decoOn = new Set(Object.keys(S.deco).filter(k => S.deco[k] > 0)), setOn = S.shop.deco || performance.now() < decoUntil;
   for (const d of D.DECO) if (decoOn.has(d.id) && (!d.season || d.season === SEASON) && !(setOn && D.DECO_SHOP.deco.items.includes(d.id))) { const im = facImg(IMG(d.img), d.pos[0], d.pos[1], D.DECO_K * D.PERSP(d.pos[1])); layer.fac.append(im); facEl['deco_' + d.id] = im; }
   if (setOn) { const im = facImg(IMG('deco/set_sakura'), D.SET_POS[0], D.SET_POS[1] + 40, 0.44 * D.PERSP(D.SET_POS[1])); if (!S.shop.deco) im.style.filter = 'drop-shadow(0 0 10px #FFE38A)'; layer.fac.append(im); }   /* 벚꽃 정원 세트 전용 그림 (퀄리티 A4) */
-  if (SEASON === 'autumn') {   /* 가을 장식: 길 밖 작은 장식 5 + 7일 미션 보상 '수확 축제 장식' (걷는 곳에서는 막힘으로 빠져 있음 · data.js WALKMAP.autumn) */
-    for (const [k, [ax, ay], m] of D.AUTUMN_DECO) layer.fac.append(stImg(null, k, ax, ay, m * D.PX_M * D.PERSP(ay), 'fac prop'));
-    if (S.deco.harvest) { const [hx, hy] = D.HARVEST_POS; const im = document.createElement('img'); im.className = 'fac'; im.src = IMG('deco/set_harvest'); im.draggable = false; Object.assign(im.style, { left: hx + 'px', top: hy + 10 + 'px', width: Math.round(3.4 * D.PX_M * D.PERSP(hy)) + 'px' }); layer.fac.append(im); } }
+  if (SEASON === 'autumn' || SEASON === 'winter') {   /* 시즌 장식: 길 밖 작은 장식 5 + 7일 미션 보상 '수확 축제 장식' · '눈꽃 축제 장식' (걷는 곳에서는 막힘으로 빠져 있음 · data.js WALKMAP.autumn · winter) */
+    const ev = D.SEASON_EV[SEASON];
+    for (const [k, [ax, ay], m] of SEASON === 'winter' ? D.WINTER_DECO : D.AUTUMN_DECO) layer.fac.append(stImg(null, k, ax, ay, m * D.PX_M * D.PERSP(ay), 'fac prop'));
+    if (S.deco[ev.final.id]) { const [hx, hy] = D.HARVEST_POS; const im = document.createElement('img'); im.className = 'fac'; im.src = IMG(ev.final.img); im.draggable = false; Object.assign(im.style, { left: hx + 'px', top: hy + 10 + 'px', width: Math.round(3.4 * D.PX_M * D.PERSP(hy)) + 'px' }); layer.fac.append(im); } }
   if (S.owner) { const im = facImg(IMG('fac/lantern'), ...D.P(110, 1180), D.DECO_K * D.PERSP(D.P(110, 1180)[1])); im.style.filter = 'sepia(.6) saturate(1.8) hue-rotate(-12deg) drop-shadow(0 0 8px #FFE38A)'; layer.fac.append(im); }
   /* 시설 */
   const gt = UI.goalTarget(); lastGoalKey = gt.k + ':' + gt.v; UI.goalCard && UI.goalCard();   /* 반짝임과 목표 문구를 같은 틀에서 */
@@ -138,7 +139,7 @@ export function render() {
     if (b && b.lv > 0) { const f = D.FAC[p.fac], vl = G.working(p.id) ? b.lv - 1 : b.lv, st = D.stageOf(vl), sp = D.stepOf(vl), w = D.STAGE.ws(p.fac, sp) * pk, im = stImg(p.fac, st, x, y + 12 * pk, w, 'fac s' + st); (f.kind === 'seat' ? layer.front : layer.fac).append(im); facEl[p.id] = im; stepDeco(im, f.name, sp, x, y + 12 * pk, w, pk);
       propsAt(p.id, vl, x, y + 12 * pk, w, pk);
       fname(f.name, x, y + 46 * pk); tag(p.id, x, y + 18 * pk); hit(x, y - 20 * pk, Math.max(110, w * 1.05) * pk, Math.max(90, w * 0.8) * pk, () => { seen(p.id); stationTap(f.kind === 'cook' ? p.fac : null, () => UI.facDialog(p.id)); }, p.id); }   /* 누르면 확인 */
-    else if (G.zoneOpen(p.zone)) { const pd = document.createElement('div'); pd.className = 'pad' + (S.coin < G.padCost() ? ' cant' : ''); pd.dataset.pid = p.id; pd.style.left = x + 'px'; pd.style.top = y + 'px'; const aim = UI.tutPad() === p.id || (gt.k === 'build' && gt.v === p.id); if (aim) pd.classList.add('aim'); pd.innerHTML = (S.coin >= G.padCost() && p === D.PADS.find(q => G.canBuild(q.id))) || aim ? `<i class="ham"></i>${aim ? `<span>+ ${D.FAC[p.fac].name}</span>` : ''}` : '';   /* 지을 수 있을 때만 작은 망치 + 빛 · 빈자리 이름표는 목표 · 처음 안내가 그 자리를 가리킬 때만 (대표 11-03 · 세계 안 제자리 고정) */ pd.onclick = () => { sfx('tap'); UI.buildDialog(p.id); }; layer.ui.append(pd); }
+    else if (G.zoneOpen(p.zone)) { const pd = document.createElement('div'); pd.className = 'pad' + (S.coin < G.padCost(p.id) ? ' cant' : ''); pd.dataset.pid = p.id; pd.style.left = x + 'px'; pd.style.top = y + 'px'; const aim = UI.tutPad() === p.id || (gt.k === 'build' && gt.v === p.id); if (aim) pd.classList.add('aim'); pd.innerHTML = (S.coin >= G.padCost(p.id) && p === D.PADS.find(q => G.canBuild(q.id) && S.coin >= G.padCost(q.id))) || aim ? `<i class="ham"></i>${aim ? `<span>+ ${D.FAC[p.fac].name}</span>` : ''}` : '';   /* 지을 수 있을 때만 작은 망치 + 빛 · 빈자리 이름표는 목표 · 처음 안내가 그 자리를 가리킬 때만 (대표 11-03 · 세계 안 제자리 고정) */ pd.onclick = () => { sfx('tap'); UI.buildDialog(p.id); }; layer.ui.append(pd); }
   }
   /* 공용 키친 빵 오븐 (배경 그림 속 화덕) */
   { const vl = G.working('oven') ? S.oven.lv - 1 : S.oven.lv, st = D.stageOf(vl), sp = D.stepOf(vl), [ox, oy] = D.OVEN_AT, im = stImg('oven', st, ox, oy, D.STAGE.ws('oven', sp) * D.PERSP(oy), 'fac s' + st); layer.fac.append(im); facEl.oven = im; if (sp >= 3) im.classList.add('lit'); if (sp >= 9) im.classList.add('gold'); propsAt('oven', vl, ox - 6, oy + 4, 70, 0.8, true); if (roofEl) layer.fac.append(roofEl); }
@@ -270,11 +271,11 @@ const idlers = {};    /* 조리대가 아직 없는 요리사 id → { p } (키�
 const alive = p => p && people.has(p) && p.root.parent && Number.isFinite(p.root.position.x) && Number.isFinite(p.root.position.z);
 function syncStaff() {   /* 고용한 직원 = 화면의 직원 (대표 제보 11-03): 없거나 장면에서 빠졌거나 위치가 깨진 직원은 다시 세움 · 매초 staffTick 이 부름 */
   for (const id of Object.keys(idlers)) if (!(R.idle || []).includes(id) || !alive(idlers[id].p)) { drop(idlers[id].p); delete idlers[id]; }
-  for (const st of ['pot', 'drink']) { const id = R.cooks[st], pos = G.stationPos(st); if (cooks[st] && cooks[st].id === id && alive(cooks[st].p)) continue; if (cooks[st]) { drop(cooks[st].p); delete cooks[st]; } if (!id || !pos) continue;
+  for (const st of D.COOK_ST) { if (st === 'oven') continue; const id = R.cooks[st], pos = G.stationPos(st); if (cooks[st] && cooks[st].id === id && alive(cooks[st].p)) continue; if (cooks[st]) { drop(cooks[st].p); delete cooks[st]; } if (!id || !pos) continue;
     const look = C.LOOKS[D.STAFF.find(s => s.id === id).look], at = G.cookAt(st); const p = mk(look, ...at, 2 + Object.keys(cooks).length); prop(p, id); p.face(...pos, 0.55); cooks[st] = { id, p, at }; p.play('wave'); }
   for (const id of Object.keys(servers)) if (!R.servers.find(x => x.id === id) || !alive(servers[id].p)) { drop(servers[id].p); delete servers[id]; }
   for (const [i, id] of (R.idle || []).entries()) if (!idlers[id]) { const look = C.LOOKS[D.STAFF.find(s => s.id === id).look], at = [D.KITCHEN.pick[0] + 40 + i * 26, D.KITCHEN.pick[1] + 30]; G.walkMap.addAnchor(at); const p = mk(look, ...at, 11 + i); prop(p, id); p.face(360, 900, 0.5); idlers[id] = { p }; p.play('wave'); }
-  for (const sv of R.servers) if (!servers[sv.id]) { const look = C.LOOKS[D.STAFF.find(s => s.id === sv.id).look], home = (() => { const n = Object.keys(servers).length, h = [D.KITCHEN.pick[0] - n * 14, D.KITCHEN.pick[1] + n * 4]; G.walkMap.addAnchor(h); return h; })(); const p = mk(look, ...(sv.pos || home), 5 + Object.keys(servers).length); p.face(360, 900, 0.5); servers[sv.id] = { p, home }; prop(p, sv.id); p.play('wave'); }
+  for (const sv of R.servers) if (!servers[sv.id]) { const look = C.LOOKS[D.STAFF.find(s => s.id === sv.id).look], home = (() => { const n = Object.keys(servers).length, h = [D.KITCHEN.pick[0] - (n % 3) * 16, D.KITCHEN.pick[1] + (n % 3) * 4 + Math.floor(n / 3) * 18];   /* v0.4 서빙 6명: 세 명씩 두 줄 */ G.walkMap.addAnchor(h); return h; })(); const p = mk(look, ...(sv.pos || home), 5 + Object.keys(servers).length); p.face(360, 900, 0.5); servers[sv.id] = { p, home }; prop(p, sv.id); p.play('wave'); }
 }
 const guests = new Map();   /* gid → { p, bub, pup, g, gone } */
 /* 쉬는 서빙 직원: 손님 자리를 한 번 둘러보고 → 키친 앞으로 돌아옴 (QA 시트 10 '서빙 직원이 움직이지 않음': 요리를 직접 팔면 나를 게 없어 마지막 자리에 내내 서 있었음 · 예전 쉬는 동작은 제자리 ±8px)
@@ -313,7 +314,7 @@ function catGo() { cat.path = G.walkMap.route([cat.x, cat.y], [cat.tx, cat.ty]);
 
 /* ── 2D 효과 ── */
 const fx = document.getElementById('fx').getContext('2d'); const parts = [];
-const petals = Array.from({ length: 10 }, () => ({ x: rnd(0, W), y: rnd(-200, 1100), v: rnd(18, 34), ph: rnd(0, 6), s: rnd(7, 11), c: pick(SZ.petals) }));   /* 봄 = 벚꽃잎 · 가을 = 단풍잎 */
+const petals = Array.from({ length: 24 }, (_, i) => ({ x: rnd(0, W), y: rnd(-200, 1100), v: rnd(18, 34), ph: rnd(0, 6), s: i < 10 ? rnd(7, 11) : rnd(4, 8), c: pick(SZ.petals) }));   /* 봄 = 벚꽃잎 · 가을 = 단풍잎 (앞 10장) · 겨울 = 눈송이 24 */
 const flies = [0, 1, 2].map(i => ({ x: rnd(100, 600), y: rnd(500, 1100), ph: rnd(0, 6), c: ['#FFE38A', '#BFE0F6', '#F9D4DC'][i] }));
 function puff(x, y, n = 1) { for (let i = 0; i < n; i++) parts.push({ k: 'steam', x: x + rnd(-8, 8), y, vx: rnd(-6, 6), vy: rnd(-30, -22), life: rnd(1.4, 2.2), t: 0, r: rnd(7, 11) }); }
 export function burst(x, y, k = 'sparkle', n = 12) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), s = rnd(60, 200); parts.push({ k, x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (k === 'heart' ? 80 : 40), life: rnd(0.6, 1.1) * (k === 'heart' ? 1.5 : 1), t: 0, r: rnd(4, 8), c: pick(['#FFE38A', '#FFF6D0', '#F9D4DC', '#BFE6D6']) }); } }
@@ -362,13 +363,14 @@ function draw2d(dt, now) {
   const fp = G.padOf('firepit'); if (fp) { const [x, y] = fp.pos; fx.save(); fx.translate(x, y - 6); fx.scale(0.45, 0.45); for (const [c, s, o] of [['#FF8A3D', 1, 0], ['#FFB43D', 0.72, 1.3], ['#FFF0A0', 0.42, 2.6]]) { fx.fillStyle = c; fx.beginPath(); const h = 46 * s * (1 + 0.12 * Math.sin(now * 9 + o)), w = 26 * s, sw = 5 * Math.sin(now * 5 + o); fx.moveTo(-w, 0); fx.quadraticCurveTo(-w * 0.9, -h * 0.55, sw, -h); fx.quadraticCurveTo(w * 0.9, -h * 0.55, w, 0); fx.quadraticCurveTo(0, w * 0.35, -w, 0); fx.fill(); } fx.restore(); if (Math.random() < dt * 3) parts.push({ k: 'ember', x: x + rnd(-8, 8), y: y - 24, vx: rnd(-8, 8), vy: rnd(-50, -30), life: rnd(0.7, 1.2), t: 0 }); }
   /* 요리 김 */
   if (Math.random() < dt * (hero && hero.act === 'stir' ? 3 : 0.6)) puff(D.KITCHEN.oven[0], D.KITCHEN.oven[1] - 40);
-  for (const st of ['pot', 'drink']) { const c = cooks[st]; if (c && c.p.act === 'stir' && Math.random() < dt * 3) { const p = G.stationPos(st); puff(p[0], p[1] - 70); } }
+  for (const st of D.COOK_ST) { const c = st !== 'oven' && cooks[st]; if (c && c.p.act === 'stir' && Math.random() < dt * 3) { const p = G.stationPos(st); puff(p[0], p[1] - 70); } }
   /* 단계 시설 반짝 */
   for (const p of D.PADS) { const b = S.pads[p.id]; if (b && D.tierOf(b.lv) >= 1 && Math.random() < dt * 0.5 * D.tierOf(b.lv)) parts.push({ k: 'twinkle', x: p.pos[0] + rnd(-60, 60), y: p.pos[1] - rnd(10, 100), life: 0.9, t: 0, r: rnd(5, 9) }); }
   /* 꽃잎 · 나비 */
-  for (const l of petals) { l.y += l.v * dt; l.ph += dt * 1.6; const x = l.x + Math.sin(l.ph) * 26; if (l.y > 1200) { l.y = rnd(-80, -10); l.x = rnd(0, W); }
+  for (const [pi, l] of petals.entries()) { if (pi >= 10 && LOOK !== 'winter') break; l.y += l.v * dt; l.ph += dt * 1.6; const x = l.x + Math.sin(l.ph) * 26; if (l.y > 1200) { l.y = rnd(-80, -10); l.x = rnd(0, W); }
+    if (LOOK === 'winter') { fx.save(); fx.globalAlpha = 0.9; fx.fillStyle = l.c; fx.strokeStyle = 'rgba(150,175,210,.7)'; fx.lineWidth = 1; fx.beginPath(); fx.arc(x, l.y, l.s * 0.42, 0, TAU); fx.fill(); fx.stroke(); if (l.s > 9) { fx.translate(x, l.y); fx.rotate(l.ph * 0.4); fx.strokeStyle = '#FFFFFF'; fx.lineWidth = 1.4; for (let k = 0; k < 3; k++) { fx.rotate(Math.PI / 3); fx.beginPath(); fx.moveTo(-l.s * 0.8, 0); fx.lineTo(l.s * 0.8, 0); fx.stroke(); } } fx.restore(); continue; }   /* 겨울 = 눈송이 (작은 눈 · 큰 결정) */
     fx.save(); fx.translate(x, l.y); fx.rotate(Math.sin(l.ph * 1.3) * 0.9); fx.fillStyle = l.c; fx.strokeStyle = LOOK === 'autumn' ? '#9A4A26' : '#C98A9A'; fx.lineWidth = 1.5; const r = l.s * 0.8; fx.beginPath(); fx.moveTo(0, -r); fx.quadraticCurveTo(r, -r * 0.2, 0, r); fx.quadraticCurveTo(-r, -r * 0.2, 0, -r); fx.fill(); fx.stroke(); fx.restore(); }
-  for (const b of flies) { b.ph += dt; b.x += Math.cos(b.ph * 0.7) * 40 * dt; b.y += Math.sin(b.ph * 1.1) * 30 * dt; b.x = clamp(b.x, 40, W - 40); b.y = clamp(b.y, 380, 1150); const f = Math.abs(Math.sin(b.ph * 14));
+  for (const b of LOOK === 'winter' ? [] : flies) { b.ph += dt; b.x += Math.cos(b.ph * 0.7) * 40 * dt; b.y += Math.sin(b.ph * 1.1) * 30 * dt; b.x = clamp(b.x, 40, W - 40); b.y = clamp(b.y, 380, 1150); const f = Math.abs(Math.sin(b.ph * 14));
     fx.save(); fx.translate(b.x, b.y + Math.sin(b.ph * 3) * 6); fx.fillStyle = b.c; fx.strokeStyle = '#7A6A7A'; fx.lineWidth = 1.5; for (const s of [-1, 1]) { fx.beginPath(); fx.ellipse(s * 7 * f, -3, 8 * f + 1, 7, s * 0.4, 0, TAU); fx.fill(); fx.stroke(); fx.beginPath(); fx.ellipse(s * 5 * f, 5, 5 * f + 1, 5, -s * 0.3, 0, TAU); fx.fill(); fx.stroke(); } fx.fillStyle = '#7A6A7A'; fx.fillRect(-1.2, -6, 2.4, 13); fx.restore(); }
   for (let i = parts.length - 1; i >= 0; i--) {
     const q = parts[i]; q.t += dt; const k = q.t / q.life; if (k >= 1) { parts.splice(i, 1); continue; }
@@ -384,7 +386,7 @@ function draw2d(dt, now) {
 
 /* ── 직접 누르기 화면 (대표 피드백) ── 다 된 음식이 통통 튀며 반짝 → 누르면 '퐁' 손님에게 · 조리 중 연타 = 응원 · 머리 위 하트 팁 · 콤보 */
 const dishEls = new Map(), tipEls = new Map(); let lastTap = [360, 900];
-const dishSpot = (st, i) => { const b = st === 'oven' ? [D.OVEN_PICK[0] + 6, D.OVEN_PICK[1] - 34] : (() => { const p = G.stationPos(st) || [360, 900]; return [p[0] + (p[0] < 200 ? 62 : -62), p[1] - 46]; })(); return [b[0] + (i % 3) * 22 - (i > 2 ? 11 : 0), b[1] - Math.floor(i / 3) * 18 - (i % 3) * 4]; };
+const dishSpot = (st, i) => { const b = st === 'oven' ? [D.OVEN_PICK[0] + 6, D.OVEN_PICK[1] - 34] : (() => { const p = G.stationPos(st) || [360, 900]; return [p[0] + G.cookSide(st) * 62, p[1] - 46]; })(); return [b[0] + (i % 3) * 22 - (i > 2 ? 11 : 0), b[1] - Math.floor(i / 3) * 18 - (i % 3) * 4]; };
 function dishEl(o) { const d = document.createElement('div'); d.className = 'dishrdy'; d.dataset.st = o.st; d.dataset.menu = o.menu; d.innerHTML = `<img src="${IMG(D.MENU.find(m => m.id === o.menu).img)}" alt=""><i></i>`;
   d.onclick = ev => { ev.stopPropagation(); pressFx(d); const g = G.tapDish(o.st, o); if (!g) { d.classList.remove('no'); void d.offsetWidth; d.classList.add('no'); return; } lastTap = [parseFloat(d.style.left), parseFloat(d.style.top)]; };
   dishEls.set(o, d); layer.ui.append(d); restack(o.st); sfx('ding'); }
@@ -494,7 +496,7 @@ function drawDebug() {
   for (const [p, t] of recentPaths) { x.strokeStyle = `rgba(30,90,220,${Math.max(0.15, 1 - (performance.now() - t) / 12000)})`; x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); }
   const dot = (p, c, r = 5) => { if (!p) return; x.fillStyle = c; x.beginPath(); x.arc(p[0], p[1], r, 0, Math.PI * 2); x.fill(); };
   for (const s of R.seats) { dot([s.x, s.y], '#2E6AD0'); dot(G.serveAt(s), '#F08A2A', 4); }
-  for (const st of ['oven', 'pot', 'drink']) if (G.built(st)) { dot(G.cookAt(st), '#B040C0', 6); dot(G.pickAt(st), '#E0C020', 5); }
+  for (const st of D.COOK_ST) if (G.built(st)) { dot(G.cookAt(st), '#B040C0', 6); dot(G.pickAt(st), '#E0C020', 5); }
   dot(D.KITCHEN.pick, '#20A0A0', 6); dot(D.CAT_SPOT, '#FF6090', 6); dot(D.ENTRY[1], '#000', 6);
   for (const p of people) { const [a, b] = toScreen(p.root.position); x.strokeStyle = G.walkMap.walkable(a, b) ? '#0A0' : '#F00'; x.lineWidth = 3; x.beginPath(); x.arc(a, b, 7, 0, Math.PI * 2); x.stroke(); }
   x.fillStyle = '#000a'; x.fillRect(10, 1500, 520, 40); x.fillStyle = '#fff'; x.font = '16px monospace'; x.fillText(`walk frames ${walkStat.frames} checks ${walkStat.checks} bad ${walkStat.bad}`, 18, 1526);
@@ -618,7 +620,7 @@ function loop(t) {
   for (const [id, s] of Object.entries(servers)) patrol(id, s, rdt);
   if (hero.act === 'idle' && Math.random() < rdt * 0.05) { hero.play('wave'); setTimeout(() => hero.act === 'wave' && hero.play('idle'), 1600); }
   renderer.render(scene, cam); draw2d(Math.min(0.05, rdt), t / 1000); catTick(Math.min(0.05, rdt)); UI.tick(Math.min(0.1, rdt));
-  if ((acc += rdt) > 0.5) { acc = 0; for (const [o, el] of dishEls) if (!R.ready.includes(o)) { el.remove(); dishEls.delete(o); restack(o.st); } layer.ui.querySelectorAll('.lvtag').forEach(updTag); layer.ui.querySelectorAll('.pad').forEach(p => p.classList.toggle('cant', S.coin < G.padCost())); const zt = layer.ui.querySelectorAll('.fog .zt'); zt.forEach(z => { const id = z.closest('.fog').dataset.z, o = S.zones[id]; if (o.st === 'building') z.textContent = UI.clock(o.end - S.t); });
+  if ((acc += rdt) > 0.5) { acc = 0; for (const [o, el] of dishEls) if (!R.ready.includes(o)) { el.remove(); dishEls.delete(o); restack(o.st); } layer.ui.querySelectorAll('.lvtag').forEach(updTag); layer.ui.querySelectorAll('.pad').forEach(p => p.classList.toggle('cant', S.coin < G.padCost(p.dataset.pid))); const zt = layer.ui.querySelectorAll('.fog .zt'); zt.forEach(z => { const id = z.closest('.fog').dataset.z, o = S.zones[id]; if (o.st === 'building') z.textContent = UI.clock(o.end - S.t); });
     if (Q.get('debug') === 'walk') drawDebug();
     if (Q.get('fps') === '1') { let el = document.getElementById('fpsx'); if (!el) { el = document.createElement('div'); el.id = 'fpsx'; el.style.cssText = 'position:absolute;left:8px;bottom:4px;z-index:99;font:12px monospace;color:#5E4A42'; frame.append(el); } el.textContent = JSON.stringify(window.__stats()); } }
   if ((saveAt += rdt) > 10) save();

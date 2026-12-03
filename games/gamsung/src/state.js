@@ -16,7 +16,7 @@ const fresh = () => ({ v: 2, coins: 150, hearts: 5, xp: 0, lv: 1, beans: 40, si:
   day: '', sold: 0, soldBy: {}, orders: [], att: { last: '', streak: 0 }, coupon: null, set: { sfx: true, bgm: true }, last: Date.now(), id: Math.random().toString(36).slice(2, 10), tut: 0,
   fg: 0, art: {}, poem: { i: 0, n: 0 }, poems: [], jeong: 0, best: 0, cheer: { day: '', n: 0 }, owe: 0,
   /* 0.2.0 개편 */ boss: { walk: 0, hand: 0, tip: 0, greet: 0 }, ads: { day: '', n: 0 }, adp: { day: '', n: {} }, items: [], vipUntil: 0, inst: 0, apron: 'base', aprons: { base: 1 }, apronAd: {},
-  theme: {}, gift: { day: '' }, season: { id: '', xp: 0, got: {} }, truck: { day: '', n: 0, best: 0 }, ostat: { day: '', jobs: {}, fit: 0, out: 0 }, earned: 0, maxSi: 0, done: {}, tip: {}, born: Date.now(), boostUntil: 0, moved: 0 });   /* 2026-10-28: cheer 응원 원두(하루 횟수) · owe 외상 원두값 */   /* 2026-10-27 추가: fg 손가락 안내 단계 · art 라떼아트 도감 · poem 오늘의 시 진행 · poems 완성한 시 · jeong 정성 한 잔 수 · best 최고 연속 */
+  theme: {}, tile: {}, tiles: { base: 1 }, gift: { day: '' }, season: { id: '', xp: 0, got: {} }, truck: { day: '', n: 0, best: 0 }, ostat: { day: '', jobs: {}, fit: 0, out: 0 }, earned: 0, maxSi: 0, done: {}, tip: {}, born: Date.now(), boostUntil: 0, moved: 0 });   /* 2026-10-28: cheer 응원 원두(하루 횟수) · owe 외상 원두값 · 2026-12-03: tile 지점별 바닥 타일 · tiles 산 타일 */   /* 2026-10-27 추가: fg 손가락 안내 단계 · art 라떼아트 도감 · poem 오늘의 시 진행 · poems 완성한 시 · jeong 정성 한 잔 수 · best 최고 연속 */
 export let S = fresh();
 /* 저장 이사 v1 → v2: v1 의 모든 필드를 그대로 두고 새 필드 기본값만 채움 (매장 = 지점 · 지금 방 = 0단계 · 가구 좌표는 0단계 좌표 그대로) */
 export function migrate(o) { const s = { ...o, v: 2, migratedFrom: 1, migratedAt: Date.now() }; s.stores = {}; for (const [i, st] of Object.entries(o.stores || {})) if (STORES[i]) s.stores[i] = { ...st, open: [0], build: {} }; if (!s.stores[0]) s.stores[0] = newStore();
@@ -24,7 +24,7 @@ export function migrate(o) { const s = { ...o, v: 2, migratedFrom: 1, migratedAt
 export function loadSave() {
   try { let s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s) { const o = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); if (o && o.v === 1) { s = migrate(o); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* */ } } }
     if (s && s.v === 2) { S = Object.assign(fresh(), s); if (s.fg == null && (s.xp || 0) > 0) S.fg = 3; } } catch { /* 깨진 저장은 새로 · 예전 저장(손가락 안내 없던 때)은 안내를 건너뜀 */ }
-  for (const k of ['stores', 'inv', 'staff', 'reg', 'menuSold', 'soldBy', 'att', 'art', 'poem', 'cheer', 'boss', 'ads', 'adp', 'aprons', 'apronAd', 'theme', 'gift', 'season', 'truck', 'ostat', 'done', 'tip']) if (!S[k] || typeof S[k] !== 'object' || Array.isArray(S[k])) S[k] = fresh()[k];
+  for (const k of ['stores', 'inv', 'staff', 'reg', 'menuSold', 'soldBy', 'att', 'art', 'poem', 'cheer', 'boss', 'ads', 'adp', 'aprons', 'apronAd', 'theme', 'tile', 'tiles', 'gift', 'season', 'truck', 'ostat', 'done', 'tip']) if (!S[k] || typeof S[k] !== 'object' || Array.isArray(S[k])) S[k] = fresh()[k];
   if (!Array.isArray(S.items)) S.items = []; for (const k of ['walk', 'hand', 'tip', 'greet']) if (!Number.isFinite(S.boss[k])) S.boss[k] = 0; if (!S.adp.n || typeof S.adp.n !== 'object') S.adp.n = {};
   for (const k of ['vipUntil', 'inst', 'earned', 'maxSi', 'boostUntil', 'moved']) if (!Number.isFinite(S[k])) S[k] = 0;
   if (!Array.isArray(S.poems)) S.poems = []; for (const k of ['fg', 'jeong', 'best', 'owe']) if (!Number.isFinite(S[k])) S[k] = 0; if (!Number.isFinite(S.poem.i)) S.poem.i = 0; if (!Number.isFinite(S.poem.n)) S.poem.n = 0; if (!Number.isFinite(S.poem.p)) S.poem.p = 0;

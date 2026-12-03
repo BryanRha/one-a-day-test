@@ -133,7 +133,7 @@ export function toast(scene, msg, color = '#FFFFFF', y = H * 0.42) {
 }
 
 export function rewardText(r) {
-  const N = { coins: '코인', gems: '별가루', treats: '간식', crystals: '마력 결정', paws: '발바닥' };
+  const N = { coins: '코인', gems: '별가루', treats: '간식', crystals: '마력 결정', paws: '발바닥', orbs: '마법 구슬' };
   return Object.entries(r).map(([k, v]) => `${N[k]} ${fmt(v)}`).join(' · ');
 }
 

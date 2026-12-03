@@ -80,6 +80,55 @@ export function glow(obj, color, strength = 4) {
   return obj.preFX.addGlow(color, strength, 0, false, 0.1, 12);
 }
 
+// 판 중 마법탄 그림 (코드 아트 · 2026-12-03): 구슬 orb_<종류> · 탄 sp_<종류>
+const SP_RGB = { fan: [255, 217, 90], lance: [154, 240, 255], moth: [184, 255, 122], bloom: [255, 122, 184] };
+function spTextures(canvas) {
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  for (const [k, c] of Object.entries(SP_RGB)) {
+    /* 구슬: 바깥 빛 · 유리알 · 안쪽 무늬 (색이 바뀌어도 모양으로 구분되게) */
+    canvas(`orb_${k}`, 160, 160, (g) => {
+      const R0 = g.createRadialGradient(80, 80, 30, 80, 80, 80); R0.addColorStop(0, rgba(c, 0.75)); R0.addColorStop(1, rgba(c, 0));
+      g.fillStyle = R0; g.fillRect(0, 0, 160, 160);
+      const R1 = g.createRadialGradient(64, 58, 6, 80, 80, 52); R1.addColorStop(0, 'rgba(255,255,255,0.95)'); R1.addColorStop(0.35, rgba(c, 0.9)); R1.addColorStop(1, rgba(c.map(v => v * 0.35), 0.95));
+      g.fillStyle = R1; g.beginPath(); g.arc(80, 80, 50, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.stroke();
+      g.save(); g.translate(80, 82); g.strokeStyle = '#FFFFFF'; g.fillStyle = '#FFFFFF'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 6;
+      g.shadowColor = rgba(c.map(v => v * 0.3), 1); g.shadowBlur = 6;
+      if (k === 'fan') { for (const a of [-0.5, 0, 0.5]) { g.save(); g.rotate(a); g.beginPath(); g.moveTo(0, 22); g.lineTo(0, -22); g.stroke(); star(g, 0, -26, 8); g.restore(); } }
+      else if (k === 'lance') { g.beginPath(); g.moveTo(0, -32); g.lineTo(7, -14); g.lineTo(3, -14); g.lineTo(3, 22); g.lineTo(-3, 22); g.lineTo(-3, -14); g.lineTo(-7, -14); g.closePath(); g.fill(); g.lineWidth = 5; g.beginPath(); g.arc(0, 20, 14, Math.PI * 0.15, Math.PI * 0.85); g.stroke(); }
+      else if (k === 'moth') { for (const sx of [-1, 1]) { g.beginPath(); g.ellipse(sx * 15, -8, 14, 18, sx * 0.5, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(sx * 11, 14, 9, 11, -sx * 0.4, 0, Math.PI * 2); g.fill(); } g.fillStyle = rgba(c.map(v => v * 0.4), 1); g.fillRect(-3, -16, 6, 34); }
+      else { for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4); g.beginPath(); g.ellipse(0, -18, 6, 12, 0, 0, Math.PI * 2); g.fill(); g.restore(); } g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.fillStyle = rgba(c, 1); g.fill(); }
+      g.restore();
+      g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.ellipse(62, 54, 14, 8, -0.6, 0, Math.PI * 2); g.fill();
+    });
+  }
+  /* 탄 */
+  canvas('sp_fan', 64, 64, (g) => { const R = g.createRadialGradient(32, 32, 2, 32, 32, 30); R.addColorStop(0, '#FFFFFF'); R.addColorStop(0.4, rgba(SP_RGB.fan, 1)); R.addColorStop(1, rgba(SP_RGB.fan, 0)); g.fillStyle = R; star(g, 32, 32, 28); });
+  canvas('sp_lance', 40, 160, (g) => {
+    const L = g.createLinearGradient(0, 0, 0, 160); L.addColorStop(0, 'rgba(255,255,255,1)'); L.addColorStop(0.25, rgba(SP_RGB.lance, 0.95)); L.addColorStop(1, rgba(SP_RGB.lance, 0));
+    g.fillStyle = L; g.beginPath(); g.moveTo(20, 0); g.quadraticCurveTo(38, 40, 26, 160); g.lineTo(14, 160); g.quadraticCurveTo(2, 40, 20, 0); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.moveTo(20, 4); g.quadraticCurveTo(26, 40, 21, 120); g.lineTo(19, 120); g.quadraticCurveTo(14, 40, 20, 4); g.fill();
+  });
+  canvas('sp_moth', 72, 60, (g) => {
+    for (const sx of [-1, 1]) {
+      const R = g.createRadialGradient(36 + sx * 14, 22, 2, 36 + sx * 14, 24, 22); R.addColorStop(0, '#FFFFFF'); R.addColorStop(0.45, rgba(SP_RGB.moth, 1)); R.addColorStop(1, rgba(SP_RGB.moth, 0.15));
+      g.fillStyle = R; g.beginPath(); g.ellipse(36 + sx * 15, 22, 16, 20, sx * 0.5, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(36 + sx * 11, 44, 10, 12, -sx * 0.4, 0, Math.PI * 2); g.fill();
+    }
+    g.fillStyle = '#FFFFFF'; g.fillRect(34, 12, 4, 38);
+  });
+  canvas('sp_bloom', 88, 88, (g) => {
+    g.translate(44, 44);
+    for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4); const L = g.createLinearGradient(0, 0, 0, -40); L.addColorStop(0, '#FFFFFF'); L.addColorStop(1, rgba(SP_RGB.bloom, 0.2)); g.fillStyle = L; g.beginPath(); g.ellipse(0, -22, 9, 20, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+    const R = g.createRadialGradient(0, 0, 2, 0, 0, 20); R.addColorStop(0, '#FFFFFF'); R.addColorStop(1, rgba(SP_RGB.bloom, 1)); g.fillStyle = R; g.beginPath(); g.arc(0, 0, 18, 0, Math.PI * 2); g.fill();
+  });
+}
+function star(g, x, y, r) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  g.closePath(); g.fill();
+}
+
 export function makeTextures(scene) {
   const T = scene.textures;
   const canvas = (key, w, h, draw) => { if (T.exists(key)) return; const c = T.createCanvas(key, w, h); draw(c.getContext(), w, h); c.refresh(); };
@@ -99,6 +148,7 @@ export function makeTextures(scene) {
       g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.lineTo(-22, -256); g.lineTo(22, -256); g.fill(); g.rotate(Math.PI * 2 / 16);
     }
   });
+  spTextures(canvas);
   canvas('circle', 256, 256, (g) => {
     g.strokeStyle = '#FFFFFF'; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 110, 0, Math.PI * 2); g.stroke();
     g.lineWidth = 3; g.beginPath(); g.arc(128, 128, 88, 0, Math.PI * 2); g.stroke();

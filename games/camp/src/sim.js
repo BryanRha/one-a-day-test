@@ -41,7 +41,9 @@ export const save = () => JSON.parse(JSON.stringify(S));
 /* ── 시즌 (data.js SEASONS · 기기 날짜 또는 ?season= · 봇은 직접 정함) ── 시즌 상태는 S.sea = { id, start(일), prog{키:수}, got[] } · 다른 시즌이 오면 새로 */
 let SEASON = 'spring'; export const season = () => SEASON;
 export function setSeason(id) { SEASON = D.SEASONS[id] ? id : 'spring'; }
-export const facDir = () => SEASON === 'autumn' || (S.fskin && S.fskinOn !== false) ? 'sta' : 'st';   /* 시설 그림 폴더: 가을 시즌 또는 '가을 시설 외형'을 켠 사람 */
+/* 보이는 계절 (배경 · 옆 존 · 시설 · 소품 · 떨어지는 것): 가을 시즌 = 가을 · 겨울 시즌 = 겨울(가을 외형을 가진 사람이 '가을 모습'을 고르면 가을) · 그 밖 = 봄(가을 외형을 켜 두면 가을) */
+export const lookOf = () => SEASON === 'autumn' ? 'autumn' : SEASON === 'winter' ? (S.fskin && S.fskinW ? 'autumn' : 'winter') : (S.fskin && S.fskinOn !== false ? 'autumn' : 'spring');
+export const facDir = () => D.LOOK_DIR[lookOf()];   /* 시설 그림 폴더: st = 봄 · sta = 가을 · stw = 겨울 */
 export const seasonOn = id => SEASON === id && !!D.SEASON_EV[id];
 function seaState() { const ev = D.SEASON_EV[SEASON]; if (!ev) return null; if (!S.sea || S.sea.id !== SEASON) { S.sea = { id: SEASON, start: dayNo(S.t), prog: {}, got: [] }; for (const m of D.MENU) if (m.season === SEASON && !S.menu[m.id]) S.menu[m.id] = 1; } return S.sea; }   /* 시즌 첫날: 한정 메뉴 3종 맛 1을 바로 줌 */
 export const seasonDay = () => { const q = seaState(); return q ? Math.min(7, dayNo(S.t) - q.start + 1) : 0; };
@@ -80,7 +82,12 @@ function reroute() { for (const g of R.guests) { if (!((g.st === 'walk' || g.st 
   const np = W.route(at, end); if (!W.walkable(...at)) continue; g.path = np; g.t0 = S.t; g.left = W.pathLen(np) / SPEED.guest; on('reroute', { g, path: np, dur: g.left }); } }
 /* 서는 자리 */
 export const serveAt = seat => seat.pad ? (() => { const p = D.PADS.find(x => x.id === seat.pad), k = D.PERSP(p.pos[1]); return [seat.x, p.pos[1] + 24 * k]; })() : [seat.x, seat.y + 18];
-export const cookAt = st => { if (st === 'oven') return D.KITCHEN.stand; const p = stationPos(st); if (!p) return null; const k = D.PERSP(p[1]); return [p[0] + (p[0] < 200 ? 40 : -40) * k, p[1] + 6 * k]; };
+/* 요리사가 서는 쪽: 처음 둘(솥 · 음료 바)은 예전 그대로(화면 왼쪽이면 오른쪽에 섬) · 새 조리대는 걷는 곳인 쪽(길에 가까운 쪽) — 진열 접시도 같은 쪽 */
+const sideCache = {};
+export function cookSide(st) { if (st === 'oven') return -1; const p = stationPos(st); if (!p) return 1; if (!D.isExtraCook(st)) return p[0] < 200 ? 1 : -1;
+  const key = st + ':' + p.join(','); if (sideCache[key]) return sideCache[key]; const k = D.PERSP(p[1]), c = [1, -1].map(sd => ({ sd, at: [p[0] + sd * 40 * k, p[1] + 6 * k] })).map(o => ({ ...o, ok: W.walkable(...o.at), d: W.pathDist(...o.at) }));
+  const ok = c.filter(o => o.ok).sort((a, b) => a.d - b.d)[0]; if (ok) return (sideCache[key] = ok.sd); return c.sort((a, b) => a.d - b.d)[0].sd; }   /* 걷는 곳인 쪽만 기억 (존이 덜 열린 때 고른 값을 굳히지 않음) */
+export const cookAt = st => { if (st === 'oven') return D.KITCHEN.stand; const p = stationPos(st); if (!p) return null; const k = D.PERSP(p[1]); return [p[0] + cookSide(st) * 40 * k, p[1] + 6 * k]; };
 export const pickAt = st => st === 'oven' ? D.OVEN_PICK : (() => { const c = cookAt(st); return c && [c[0], c[1] + 14]; })();
 export function buildSeats() {
   const keep = R.seats || []; R.seats = [];
@@ -89,15 +96,15 @@ export function buildSeats() {
   for (const p of D.PADS) { const b = S.pads[p.id]; if (!b || b.lv < 1) continue; const off = SEAT_OFF[p.fac]; if (!off) continue;
     const vip = (D.FAC[p.fac].vip || 1) * (1 + 0.06 * (b.lv - 1)) * (1 + 0.25 * D.tierOf(b.lv));   /* 자리 강화 = 그 자리 손님이 내는 값 + */
     const k = D.PERSP(p.pos[1]); off.forEach(([dx, dy], i) => R.seats.push({ id: p.id + i, x: p.pos[0] + dx * k, y: p.pos[1] + dy * k, pad: p.id, vip, face: [p.pos[0], p.pos[1] + 12] })); }
-  for (const s of R.seats) { W.addAnchor([s.x, s.y]); W.addAnchor(serveAt(s)); } for (const st of ['oven', 'pot', 'drink']) { const c = built(st) && cookAt(st); if (c) { W.addAnchor(c); W.addAnchor(pickAt(st)); } } for (const a of [D.KITCHEN.pick, D.KITCHEN.stand, D.CAT_SPOT, D.VISIT_SPOT, D.GIFT_SPOT]) if (a) W.addAnchor(a);
+  for (const s of R.seats) { W.addAnchor([s.x, s.y]); W.addAnchor(serveAt(s)); } for (const st of D.COOK_ST) { const c = built(st) && cookAt(st); if (c) { W.addAnchor(c); W.addAnchor(pickAt(st)); } } for (const a of [D.KITCHEN.pick, D.KITCHEN.stand, D.CAT_SPOT, D.VISIT_SPOT, D.GIFT_SPOT]) if (a) W.addAnchor(a);
   R.seats = R.seats.map(s => { const k = keep.find(o => o.id === s.id); if (k) { Object.assign(k, { x: s.x, y: s.y, vip: s.vip, face: s.face }); return k; } s.guest = null; return s; });   /* 같은 자리는 같은 객체 (손님이 들고 있는 참조 유지) */
 }
 export function buildWorkers() {
   R.cooks = { oven: 'hero' }; const cooks = D.STAFF.filter(s => s.role === 'cook' && S.staff[s.id]).map(s => s.id);
-  if (built('pot') && cooks[0]) R.cooks.pot = cooks[0];
-  if (built('drink') && cooks[1]) R.cooks.drink = cooks[1]; else if (built('drink') && !R.cooks.pot && cooks[0]) R.cooks.drink = cooks[0];
+  /* 지은 조리대(빵 오븐 = 주인공 · 나머지는 COOK_ST 순서)에 고용한 요리사를 차례로 (v0.4: 조리대 9 · 요리사 8) — 예전 둘(솥 · 음료 바)의 배치 규칙과 같음 */
+  let ci = 0; for (const st of D.COOK_ST) { if (st === 'oven' || !built(st)) continue; if (ci < cooks.length) R.cooks[st] = cooks[ci++]; }
   const prev = R.servers || []; R.servers = D.STAFF.filter(s => s.role === 'serve' && S.staff[s.id]).map(s => prev.find(o => o.id === s.id) || { id: s.id, busy: 0 });
-  for (const st of ['oven', 'pot', 'drink']) if (!R.stations || !R.stations[st]) { R.stations = R.stations || {}; R.stations[st] = { busy: 0, cur: null }; }
+  for (const st of D.COOK_ST) if (!R.stations || !R.stations[st]) { R.stations = R.stations || {}; R.stations[st] = { busy: 0, cur: null }; }
   R.idle = cooks.filter(id => !Object.values(R.cooks).includes(id));   /* 조리대가 아직 없는 요리사도 캠프에 있음 (키친 옆에서 쉼 · 고용 수 = 보이는 직원 수) */
 }
 /* 직원 불변식 (대표 제보 11-03 '직원이 사라짐'): 고용한 직원은 모두 조리대 · 서빙 · 쉬는 자리 중 한 곳에 꼭 하나씩 */
@@ -117,10 +124,10 @@ export const menuOpen = m => {
 export const menuLv = m => S.menu[m.id] || 0;
 export function staffBonus(line) {
   let k = 0, crit = 0;
-  for (const st of D.STAFF) { const o = S.staff[st.id]; if (!o) continue; if (st.skill.line === line || st.skill.line === 'all') k += st.skill.k * (1 + o.fav * 0.1); k += D.FAV_BONUS[o.fav - 1] * 0.25; crit += D.FAV_CRIT[o.fav - 1] * 0.25; }
+  for (const st of D.STAFF) { const o = S.staff[st.id]; if (!o) continue; const w = st.extra ? D.FAV_W.extra : D.FAV_W.base; if (st.skill.line === line || st.skill.line === 'all') k += st.skill.k * (1 + o.fav * 0.1); k += D.FAV_BONUS[o.fav - 1] * w; crit += D.FAV_CRIT[o.fav - 1] * w; }
   return { k, crit };
 }
-export const appeal = () => Object.entries(S.deco).reduce((a, [id, n]) => a + (n ? (D.DECO.find(d => d.id === id) || { appeal: 0 }).appeal : 0), 0) + (S.shop.deco ? D.DECO_SHOP.deco.appeal : 0) + (S.skin ? D.DECO_SHOP.skin.appeal : 0) + (S.owner ? D.OWNER_DECO.appeal : 0) + (S.deco && S.deco.harvest ? D.SEASON_EV.autumn.final.appeal : 0);
+export const appeal = () => Object.entries(S.deco).reduce((a, [id, n]) => a + (n ? (D.DECO.find(d => d.id === id) || { appeal: 0 }).appeal : 0), 0) + (S.shop.deco ? D.DECO_SHOP.deco.appeal : 0) + (S.skin ? D.DECO_SHOP.skin.appeal : 0) + (S.owner ? D.OWNER_DECO.appeal : 0) + Object.values(D.SEASON_EV).reduce((a, ev) => a + (S.deco && S.deco[ev.final.id] ? ev.final.appeal : 0), 0);   /* 시즌 7일 미션 장식 (가을 수확 · 겨울 눈꽃) */
 function basePrice(m, mlv, vip = 1) { const line = D.LINES.find(l => l.id === m.line), lv = stLv(line.st), sb = staffBonus(m.line);
   return D.TAP.priceK * D.price0(m) * D.menuMult(mlv) * D.UP.effK ** (lv - 1) * (1 + 0.5 * D.tierOf(lv)) * (1 + sb.k) * vip * (1 + appeal() * 0.004); }
 export function dishPrice(m, vip = 1) {
@@ -132,18 +139,24 @@ export function dishPrice(m, vip = 1) {
 }
 export const critP = line => Math.min(0.6, D.CRIT.base + staffBonus(line).crit + (buffOn('crit') ? D.CRIT.adP : 0));
 export const buffOn = k => (S.buff[k] || 0) > S.t;
-export const cycleOf = st => { const l = D.LINES.find(x => x.st === st); return l.cycle / (buffOn('speed') ? 2 : 1) / (1 + 0.15 * D.tierOf(stLv(st))) * (S.t - (S.created || S.t) < D.FIRST_FAST.sec ? D.FIRST_FAST.k : 1); };   /* 처음 10분은 빨리 구움 (5~8초마다 무언가 오름) */
-export function menuFor(st) { const line = D.LINES.find(l => l.st === st).id; return D.MENU.filter(m => m.line === line && menuLv(m) > 0 && (!m.season || seasonOn(m.season))); }
+export const cycleOf = st => { const l = D.LINES.find(x => x.id === D.lineOfSt(st)); return l.cycle / (buffOn('speed') ? 2 : 1) / (1 + 0.15 * D.tierOf(stLv(st))) * (S.t - (S.created || S.t) < D.FIRST_FAST.sec ? D.FIRST_FAST.k : 1); };   /* 처음 10분은 빨리 구움 (5~8초마다 무언가 오름) */
+export function menuFor(st) { const line = D.lineOfSt(st); return D.MENU.filter(m => m.line === line && menuLv(m) > 0 && (!m.season || seasonOn(m.season))); }
 /* 지금 수입/초 추정 (보상 = 수입 × N초 · 쉬는 동안 정산) */
 export function incomeRate() {
   let r = 0; const seatCap = R.seats.length, flow = Math.min(seatCap / 9, 1 / spawnGap());
   const sts = Object.keys(R.cooks).filter(st => built(st)); let sum = 0, n = 0;
   for (const st of sts) { const ms = menuFor(st); if (!ms.length) continue; const avg = ms.reduce((a, m) => a + dishPrice(m), 0) / ms.length; sum += avg / cycleOf(st); n++; r += avg; }
-  if (!n) return 0; const perGuest = r / n; return Math.min(sum, flow * perGuest) * (1 + critP('bread') * 2);
+  if (!n) return 0; const perGuest = r / n, svFlow = ((R.servers || []).length + 1) / D.SERVE_SEC;   /* v0.4: 서빙 직원이 나를 수 있는 만큼 (쉬는 동안은 직원이 나름 · +1 = 주인공 몫) */
+  return Math.min(sum, flow * perGuest, svFlow * perGuest) * (1 + critP('bread') * 2);
 }
 export const minsOf = m => Math.max(10, incomeRate() * 60 * m);
 export const repAvg = () => (S.rep && S.rep.avg) || 4.5;   /* 캠프 평판 (별 1~5 · 최근 손님들의 평균) */
-export const spawnGap = () => Math.max(D.SPAWN.min, D.SPAWN.base / (1 + R.seats.length * 0.08 + appeal() * 0.01) / (1 + (repAvg() - 4.5) * 0.12));   /* 평판이 좋으면 손님이 조금 더 자주 */
+/* v0.4: 조리대가 늘면 손님도 더 자주 (조리대 3 → 9 이면 약 1.9배 · 예전 3개일 때는 그대로) */
+export const liveCooks = () => Object.keys(R.cooks || {}).filter(st => built(st) && menuFor(st).length).length;
+export const shelfMax = () => D.TAP.shelf + 3 * Math.max(0, liveCooks() - 3);   /* 진열 칸: 처음 8 · 조리대가 하나 늘 때마다 +3 */
+/* 손님이 cookFlowK 배 더 자주 오는 만큼 손님 한 명의 경험치는 1/cookFlowK (레벨 속도는 그대로 · 붐빔 · 수입만 오름) */
+export const cookFlowK = () => (Math.max(3, liveCooks()) / 3) ** D.SPAWN.cookK;
+export const spawnGap = () => Math.max(D.SPAWN.min / cookFlowK(), D.SPAWN.base / (1 + R.seats.length * 0.08 + appeal() * 0.01) / (1 + (repAvg() - 4.5) * 0.12) / cookFlowK());   /* 평판이 좋으면 손님이 조금 더 자주 */
 
 /* ── 재화 · 경험치 ── */
 /* NEW (대표 11-03 '배치된 위치가 확인되면 지워도 되겠다'): 새로 생긴 시설 · 설비 · 꾸미기 → 확인(놓인 자리 보기 · 누르기 · 화면 가운데 2초 · 목록에서 보기)하면 지움 · 다시 안 나옴
@@ -171,10 +184,10 @@ const spend = (k, n) => { if (!(S[k] >= n) || !(n >= 0)) return false; S[k] -= n
 
 /* ── 짓기 · 강화 ── */
 export const zoneOpen = z => S.zones[z] && S.zones[z].st === 'open';
-export const padCost = () => D.padCostOf(Math.max(0, Object.keys(S.pads).length - 1));   /* 처음부터 있는 식탁 하나는 빼고 셈 */
+export const padCost = pid => { const p = pid && D.PADS.find(x => x.id === pid); if (p && p.cost) return p.cost; return D.padCostOf(Math.max(0, Object.keys(S.pads).filter(k => !(D.PADS.find(x => x.id === k) || {}).cost).length - 1)); };   /* 처음부터 있는 식탁 하나는 빼고 셈 · v0.4 조리대 자리(cost 고정)는 따로 — 다른 짓기 값을 밀어 올리지 않음 */
 export function canBuild(pid) { const p = D.PADS.find(x => x.id === pid); return p && zoneOpen(p.zone) && !(S.pads[pid] && S.pads[pid].lv > 0); }
 export function build(pid) {
-  if (!canBuild(pid)) return '아직 지을 수 없는 자리예요'; const c = padCost(); if (!spend('coin', c)) return '숲 코인이 조금 모자라요';
+  if (!canBuild(pid)) return '아직 지을 수 없는 자리예요'; const c = padCost(pid); if (!spend('coin', c)) return '숲 코인이 조금 모자라요';
   const p = D.PADS.find(x => x.id === pid); S.pads[pid] = { fac: p.fac, lv: 1, base: c }; markNew(pid); S.builds++; S.stats.builds++;
   syncWalk(); reroute(); buildSeats(); buildWorkers(); addXp(10); count('build'); on('build', { pid, fac: p.fac }); return null;
 }
@@ -188,7 +201,7 @@ export function stampPet() { if (S.pet) return '이미 함께해요'; if (!spend
 export function fillCost(cost, click) { const short = Math.ceil(cost - S.coin); if (!(short > 0)) return null; const rate = (S.rate || incomeRate()) * D.TAP.autoK * D.OFFLINE.eff; if (!(rate > 0)) return null;
   const sec = short / rate; if (sec > D.FILL.capSec) return null; if (!click && (short < S.coin * D.FILL.minFrac || sec < D.FILL.minSec)) return null; return { short, sec, gem: D.fillGem(sec) }; }   /* click: 이미 단추를 본 사람이 누른 때 — '숨김' 기준(10% · 1분)은 보일 때만 적용 (대표 제보 11-03: 단추는 보이는데 누르면 '조금만 기다려') */
 /* 숲 코인 값은 한 곳에서 (단추 · 실행 · 검사가 같은 값을 씀) */
-export const coinCostOf = (a, v) => a === 'up' ? upCostOf(v) : a === 'build' || a === 'b' ? padCost() : a === 'amen' ? amenCost(v) : a === 'menu' ? menuNewCost(D.MENU.find(m => m.id === v)) : a === 'hire' ? (D.STAFF.find(s => s.id === v) || {}).cost : null;
+export const coinCostOf = (a, v) => a === 'up' ? upCostOf(v) : a === 'build' || a === 'b' ? padCost(v) : a === 'amen' ? amenCost(v) : a === 'menu' ? menuNewCost(D.MENU.find(m => m.id === v)) : a === 'hire' ? (D.STAFF.find(s => s.id === v) || {}).cost : null;
 export function fillByGem(cost, shown) { const f = fillCost(cost, true); if (!f) return '지금은 채울 수 없어요'; const g = shown && shown >= f.gem ? shown : f.gem;   /* 확인 창에 적힌 값 그대로 뺌 (대가 일치) */ if (!spend('gem', g)) return '솔방울이 조금 모자라요'; f.gem = g; payLog('gem', 'fill', g); S.coin += f.short; S.stats.fill = (S.stats.fill || 0) + f.gem; count('fill'); return null; }
 export function fillByGold(cost) { const f = fillCost(cost, true); if (!f) return null; payLog('gold', 'fill', f.gem); S.coin += f.short; S.stats.fill = (S.stats.fill || 0) + f.gem; return f; }   /* ui 가 bm.spend('inst' + gem) 성공 뒤 */
 export const amenCost = id => id ? D.amenCostOf(id) : Math.min(...Object.keys(D.AMEN).filter(a => !S.amen[a]).map(D.amenCostOf), Infinity);
@@ -204,7 +217,7 @@ export function upgrade(target) {
   o.lv++; S.stats.ups++; addXp(2); count('upgrade');
   const ti = D.UP.tiers.indexOf(o.lv); if (ti >= 0) { const dur = D.UP.tierBuild[ti]; o.work = { start: S.t, end: S.t + dur, dur }; on('work', { target, dur });
     /* 공사를 시작한 조리대에 밀려 있던 주문은 바로 다른 요리로 바꿈 (QA 시트 11 '강화하면 음식이 안 만들어짐': 예전엔 손님이 공사 중인 조리대 요리를 90초씩 기다렸음) */
-    const st = target === 'oven' ? 'oven' : o.fac; if (R.orders && !cookOpen(st)) for (const od of R.orders.filter(x => x.st === st)) { const g = R.guests.find(x => x.id === od.gid); if (g && g.st === 'wait') order(g, true); } }
+    const st = target === 'oven' ? 'oven' : o.fac, ln = D.lineOfSt(st), lineOpen = Object.keys(R.cooks).some(x => D.lineOfSt(x) === ln && stLive(x) && cookOpen(x)); if (R.orders && !lineOpen) for (const od of R.orders.filter(x => (x.line || D.lineOfSt(x.st)) === ln)) { const g = R.guests.find(x => x.id === od.gid); if (g && g.st === 'wait') order(g, true); } }
   on('upgrade', { target, lv: o.lv, tier: ti >= 0 }); buildSeats(); return null;
 }
 export const working = target => { const o = target === 'oven' ? S.oven : S.pads[target]; return o && o.work && o.work.end > S.t ? o.work : null; };
@@ -220,8 +233,16 @@ export function menuUp(id) {
 }
 export const menuNewCost = m => Math.ceil(D.price0(m) * 8);
 /* ── 직원 ── */
+/* 고용할 수 있나 (v0.4 '계속 고용'): 같은 일(요리 · 서빙)은 차례로 한 명씩 · 새 요리사는 요리사가 없는 조리대가 있을 때 · 새 서빙은 레벨 */
+export const emptyCookSt = () => D.COOK_ST.filter(st => st !== 'oven' && built(st)).length - D.STAFF.filter(s => s.role === 'cook' && S.staff[s.id]).length;
+export function hireWhy(id) { const st = D.STAFF.find(s => s.id === id); if (!st) return '없어요'; if (S.staff[id]) return '이미 함께해요';
+  const before = D.STAFF.slice(0, D.STAFF.indexOf(st)).filter(x => x.role === st.role && x.extra && !S.staff[x.id]); if (before.length) return `${before[0].name}${D.josa(before[0].name, '이/가')} 먼저 와요`;
+  if (st.needLv && S.lv < st.needLv) return `레벨 ${st.needLv}부터 와요`;
+  if (st.extra && st.role === 'cook' && emptyCookSt() <= 0) return '요리사가 없는 조리대가 생기면 와요';
+  return null; }
+export const nextHires = () => ['cook', 'serve'].map(r => D.STAFF.find(s => s.role === r && !S.staff[s.id])).filter(Boolean);
 export function hire(id) {
-  const st = D.STAFF.find(s => s.id === id); if (!st || S.staff[id]) return '이미 함께해요'; if (!spend('coin', st.cost)) return '숲 코인이 조금 모자라요';
+  const st = D.STAFF.find(s => s.id === id); if (!st || S.staff[id]) return '이미 함께해요'; const why = hireWhy(id); if (why) return why; if (!spend('coin', st.cost)) return '숲 코인이 조금 모자라요';
   S.staff[id] = { fav: 1, exp: 0 }; buildWorkers(); on('hire', { id }); return null;
 }
 export function feed(id, big = false) {
@@ -327,7 +348,7 @@ export function offline(now) {
   const coin = Math.floor(rate * D.TAP.autoK * sec * D.OFFLINE.eff),   /* 쉬는 동안은 도우미가 파는 값(반값) */ rp = Math.floor(restPerMin() * sec / 60 * D.OFFLINE.eff), served = Math.floor(sec / spawnGap() * 0.12);
   return { away, sec, coin, rp, served, capped: away > offlineCapH() * 3600 };
 }
-export function takeOffline(o, mult = 1) { if (!o) return; S.coin += o.coin * mult; src('offline', 'coin', o.coin * mult); S.rp += o.rp * mult; S.stats.earned += o.coin * mult; S.stats.served += o.served; addXp(o.served);   /* 쉬는 동안 대접한 손님도 경험치 */ on('gain', { r: { coin: o.coin * mult, rp: o.rp * mult }, why: 'offline' }); }
+export function takeOffline(o, mult = 1) { if (!o) return; S.coin += o.coin * mult; src('offline', 'coin', o.coin * mult); S.rp += o.rp * mult; S.stats.earned += o.coin * mult; S.stats.served += o.served; addXp(o.served / Math.sqrt(cookFlowK()));   /* 쉬는 동안 손님 경험치: 조리대가 늘어 손님이 늘어난 만큼의 절반 정도만 (켜 둔 사람 · 쉬는 사람 레벨 속도를 예전과 맞춤 · 봇 human · lazy) */   /* 쉬는 동안 대접한 손님도 경험치 */ on('gain', { r: { coin: o.coin * mult, rp: o.rp * mult }, why: 'offline' }); }
 
 /* ── 한 걸음 (dt 초) ── */
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -346,7 +367,7 @@ export function step(dt) {
   for (const st of Object.keys(R.cooks)) {
     if (!built(st)) continue; const s = R.stations[st];
     if (s.cur) { s.cur.left -= dt; if (s.cur.left <= 0) { const o = s.cur; s.cur = null; if (waiting(o) && !R.ready.some(x => x.gid === o.gid)) { o.readyAt = S.t; R.ready.push(o); on('cooked', { st, o }); } } }   /* 주인이 이미 먹는 중이면 진열에 안 올림 */
-    else if (R.ready.length < D.TAP.shelf && cookOpen(st)) {   /* 진열 8칸이 차면 더 굽지 않음 */ const i = R.orders.findIndex(o => o.st === st); if (i >= 0) { const o = R.orders.splice(i, 1)[0]; o.left = cycleOf(st) * (R.fastCook > 0 ? (R.fastCook--, 0.3) : 1); s.cur = o; on('cook', { st, o, dur: o.left }); } }
+    else if (R.ready.length < shelfMax() && cookOpen(st)) {   /* 진열이 차면 더 굽지 않음 · v0.4 같은 줄의 주문은 비어 있는 조리대가 가져감 (줄마다 조리대 여럿) */ const ln = D.lineOfSt(st), i = R.orders.findIndex(o => (o.line || D.lineOfSt(o.st)) === ln); if (i >= 0) { const o = R.orders.splice(i, 1)[0]; o.st = st; o.left = cycleOf(st) * (R.fastCook > 0 ? (R.fastCook--, 0.3) : 1); s.cur = o; on('cook', { st, o, dur: o.left }); } }
   }
   cloudTick(dt); giftTick(dt); visitorTick(dt);
   /* 응원 게이지 회복 · 팁 사라짐 */
@@ -394,14 +415,14 @@ function order(g, again) {
   if (!sts.length) return;
   if (again) { R.orders = R.orders.filter(o => o.gid !== g.id); }
   const regFav = g.reg ? D.REGULARS.find(r => r.id === g.reg).likes : null;
-  let m = regFav ? D.MENU.find(x => x.id === regFav) : null; if (!m || menuLv(m) < 1 || !sts.includes(D.LINES.find(l => l.id === m.line).st)) { const st = pick(sts); m = pick(menuFor(st)); }
-  const st = D.LINES.find(l => l.id === m.line).st, o = { gid: g.id, st, menu: m.id }; g.menu = m.id; R.orders.push(o); on('order', { g, m: m.id });
+  let m = regFav ? D.MENU.find(x => x.id === regFav) : null; if (!m || menuLv(m) < 1 || !sts.some(x => D.lineOfSt(x) === m.line)) { const st = pick(sts); m = pick(menuFor(st)); }   /* 조리대를 고르고 그 줄 메뉴 → 줄마다 주문 수가 조리대 수에 비례 */
+  const st0 = sts.find(x => D.lineOfSt(x) === m.line) || D.LINES.find(l => l.id === m.line).st, o = { gid: g.id, st: st0, line: m.line, menu: m.id }; g.menu = m.id; R.orders.push(o); on('order', { g, m: m.id });
 }
 function payCoins(g, tap) {   /* 값 받기 (누른 접시는 건네는 순간 바로 · 아니면 다 먹고 나서) */
   const m = D.MENU.find(x => x.id === g.menu); const crit = RNG() < critP(m.line); let c = dishPrice(m, g.seat.vip || 1) * (crit ? D.CRIT.mult : 1) * (g.tapMult || g.autoMult || 1);
   if (g.tapMult) R.tapStats.bonus += Math.ceil(c - c / g.tapMult);
   c = Math.ceil(c); S.coin += c; src('sale', 'coin', c); S.stats.earned += c; R.earned += c; S.stats.served++; count('serve'); if (m.season) count('smenu'); if (crit) { S.stats.crits++; count('crit'); }
-  addXp(1); const wait = Math.max(0, S.t - (g.orderT || S.t)), stars = Math.max(3, Math.min(5, 5 - Math.floor(Math.max(0, wait - 6) / 9) + (tap ? 0 : 0))); S.rep = S.rep || { avg: 4.5, n: 0 }; S.rep.n++; S.rep.avg += (stars - S.rep.avg) * 0.06; if (stars === 5) count('star5');   /* 빨리 받을수록 별이 많음 */
+  addXp(1 / cookFlowK()); const wait = Math.max(0, S.t - (g.orderT || S.t)), stars = Math.max(3, Math.min(5, 5 - Math.floor(Math.max(0, wait - 6) / 9) + (tap ? 0 : 0))); S.rep = S.rep || { avg: 4.5, n: 0 }; S.rep.n++; S.rep.avg += (stars - S.rep.avg) * 0.06; if (stars === 5) count('star5');   /* 빨리 받을수록 별이 많음 */
   on('paid', { g, c, crit, tap: !!tap, stars }); g.prepaid = true; return c;
 }
 function pay(g) {
@@ -481,7 +502,7 @@ const GOALS = [
   ['ftable', '숲속 피크닉 식탁 짓기', () => [S.pads.F2 ? 1 : 0, 1], 20, () => padCost()],
   ['fridge', '공용 냉장고 들이기', () => [S.amen.fridge ? 1 : 0, 1], 20, () => amenCost('fridge')],
   ['oven10', '빵 오븐 Lv10 (단계 업!)', () => [S.oven.lv, 10], 30, () => upCostOf('oven')],
-  ['pine', '애견 · 솔숲 존 열기', () => [S.zones.pine.st === 'open' ? 1 : 0, 1], 30],
+  ['pine', '애견 동반 존 열기', () => [S.zones.pine.st === 'open' ? 1 : 0, 1], 30],
   ['dtable', '애견 존 피크닉 식탁 짓기', () => [S.pads.D1 ? 1 : 0, 1], 30, () => padCost()],
   ['valley', '계곡 열기', () => [S.zones.valley.st === 'open' ? 1 : 0, 1], 40],
   ['stay', '스테이 · 루프탑 열기', () => [S.zones.stay.st === 'open' ? 1 : 0, 1], 50],
@@ -509,6 +530,9 @@ function stepGoal() {
   const ts = ['oven', ...Object.keys(S.pads)].filter(t => !working(t) && (t === 'oven' ? S.oven : S.pads[t]).lv < D.UP.max).sort((a, b) => upCostOf(a) - upCostOf(b));
   const m = D.MENU.filter(x => menuOpen(x) && menuLv(x) > 0 && menuLv(x) < D.MENU_MAX).sort((a, b) => D.menuCost(a, menuLv(a)) - D.menuCost(b, menuLv(b)))[0];
   if (m && S.rp >= D.menuCost(m, menuLv(m))) return { id: 'step', text: `${m.name} 맛 올리기`, cost: 0, act: { k: 'tab', v: 'menu', w: m.line } };
+  /* v0.4: 지금 살 수 있는 새 조리대 · 다음 직원 (살 수 있을 때만 · 기다리게 하지 않음) */
+  { const kp = D.PADS.find(p => p.cost && canBuild(p.id) && S.coin >= p.cost); if (kp) return { id: 'step', text: `${D.FAC[kp.fac].name} 짓기`, cost: kp.cost, act: { k: 'build', v: kp.id } }; }
+  { const nh = nextHires().find(x => !hireWhy(x.id) && S.coin >= x.cost); if (nh) return { id: 'step', text: `${nh.role === 'cook' ? '요리사' : '서빙 직원'} ${nh.name} 데려오기`, cost: nh.cost, act: { k: 'tab', v: 'staff', name: nh.name } }; }
   if (ts.length) { const t = ts[0], o = t === 'oven' ? S.oven : S.pads[t]; return { id: 'step', text: `${t === 'oven' ? '빵 오븐' : D.FAC[o.fac].name} Lv${o.lv + 1} 만들기`, cost: upCostOf(t), act: { k: 'up', v: t } }; }
   return { id: 'step', text: '다 된 요리 직접 팔기', cost: 0, act: { k: 'tap' } };
 }

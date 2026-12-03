@@ -125,11 +125,11 @@ export function dots() {
   if (popEl && !popEl.querySelector('.dlg') && popEl.style.pointerEvents !== 'none') popEl.style.pointerEvents = 'none';   /* 창이 없는데 빈 창 층이 누름을 먹지 않게 (덮인 버튼 0 · 구조적) */
   if (hudEl) hudEl.classList.toggle('thin', S.hudOpen !== true);   /* 위쪽 칸은 처음부터 얇게(목표 한 줄) · 접기 단추로 펼침 · 접힘 상태는 저장 (대표 11-03 '접어도 안 접혀': 예전엔 처음 안내 동안 여기서 늘 펼침으로 되돌렸음) */
   const pads = D.PADS.filter(p => G.canBuild(p.id)), zoneOk = D.ZONES.some(z => S.zones[z.id].st === 'locked' && G.zoneNeedOk(z.id));
-  const amen = Object.keys(D.AMEN).some(a => !S.amen[a] && S.coin >= G.amenCost(a)) && D.PADS.every(p => !G.canBuild(p.id) || S.coin < G.padCost());
-  const fac = zoneOk || (pads.length && S.coin >= G.padCost()) || amen;
+  const amen = Object.keys(D.AMEN).some(a => !S.amen[a] && S.coin >= G.amenCost(a)) && D.PADS.every(p => !G.canBuild(p.id) || S.coin < G.padCost(p.id));
+  const fac = zoneOk || pads.some(p => S.coin >= G.padCost(p.id)) || amen;
   const menuNew = D.MENU.some(m => G.menuOpen(m) && G.menuLv(m) === 0 && S.coin >= G.menuNewCost(m) && lineReady(m.line));
   const menuUp = D.MENU.some(m => G.menuLv(m) > 0 && G.menuLv(m) < D.MENU_MAX && S.rp >= D.menuCost(m, G.menuLv(m)));
-  const staff = D.STAFF.some(s => !S.staff[s.id] && S.coin >= s.cost) || D.REGULARS.some(r => (S.regs[r.id] || {}).fav > (S.regs[r.id] || {}).read);
+  const staff = D.STAFF.some(s => !S.staff[s.id] && !G.hireWhy(s.id) && S.coin >= s.cost) || D.REGULARS.some(r => (S.regs[r.id] || {}).fav > (S.regs[r.id] || {}).read);
   const mis = G.dailyList().filter(m => !m.got && m.p >= m.n).length + (G.dailyAllReady() ? 1 : 0) + G.repeatList().filter(q => !q.done && q.have >= q.need).length + (G.attendReady() ? 1 : 0) + G.playReady().filter(p => p.ready).length + G.seasonList().filter(m => m.open && !m.got && m.p >= m.n).length;
   const shop = (bm.info.ok && G.adLeft('box') > 0 && bm.info.ads.reward) || S.gem >= D.BOX.cost;
   const T = barEl.querySelectorAll('.tab');
@@ -225,7 +225,7 @@ let stageBusy = false; export const busy = () => stageBusy;   /* 검사용 (payc
 export function refreshOpen() { if (curDlg && curDlg.live && curDlg.el.isConnected) curDlg.live(); if (cur) cur.refresh(true); }
 let payBusy = false;   /* 솔방울 · 골드로 채우기 창이 떠 있는 동안 같은 단추를 또 눌러도 창이 또 뜨지 않음 (중복 결제 방지) */
 async function fillFlow(a, v, b, me, after) { if (payBusy) return; const act0 = a === 'b' ? 'build' : a, cost = G.coinCostOf(act0, v);   /* 값은 단추에 적힌 data-cost 가 아니라 지금 그 일의 값으로 (화면이 늦게 다시 그려져도 같은 값) */
-  if (cost == null) return; const blocked = () => (act0 === 'up' && (stageBusy || G.working(v) || (v === 'oven' ? S.oven : S.pads[v]).lv >= D.UP.max)) || (act0 === 'build' && !G.canBuild(v)) || (act0 === 'amen' && S.amen[v]) || (act0 === 'hire' && S.staff[v]);   /* 대가를 받기 전에 그 일을 지금 할 수 있는지 먼저 (대가 일치 검사로 찾음: 새 단장 연출 중 강화가 막혀 솔방울만 빠짐) */
+  if (cost == null) return; const blocked = () => (act0 === 'up' && (stageBusy || G.working(v) || (v === 'oven' ? S.oven : S.pads[v]).lv >= D.UP.max)) || (act0 === 'build' && !G.canBuild(v)) || (act0 === 'amen' && S.amen[v]) || (act0 === 'hire' && (S.staff[v] || G.hireWhy(v)));   /* 대가를 받기 전에 그 일을 지금 할 수 있는지 먼저 (대가 일치 검사로 찾음: 새 단장 연출 중 강화가 막혀 솔방울만 빠짐) */
   if (blocked()) return toast(stageBusy ? '잠깐만요 · 새 단장 중이에요' : '지금은 할 수 없어요');
   if (S.coin >= cost) { if (act0 === 'build' && after) { const err = G.build(v); if (!err) after(); return; } return act(act0, v, null, b, me); }   /* 그새 숲 코인이 모였으면 그냥 함 */
   const f00 = G.fillCost(cost, true); if (!f00) return toast('지금은 솔방울로 채울 수 없어요 · 너무 많이 모자라요');
@@ -246,7 +246,7 @@ async function fillFlow(a, v, b, me, after) { if (payBusy) return; const act0 = 
 export function fittingRoom(id) {
   const isPet = id === 'pet', isF = id === 'fskin', w = isPet ? D.PET : isF ? D.FAC_SKIN : D.WARDROBE.find(x => x.id === id); if (!w) return;
   const draw = d => { const own = isPet ? !!S.pet : isF ? !!S.fskin : G.hasLook(id), worn = (S.wear || (S.skin ? 'skin' : 'base')) === id, p = bm.info.ok && w.sku && bm.price(w.sku);
-    let h; if (own) h = isPet ? btn('peton', S.petOn === false ? '데리고 다니기' : '함께하는 중 ✓ · 쉬게 하기', 'go') : isF ? (G.season() === 'autumn' ? '<b style="color:#5E9E82">가지고 있어요 ✓</b>' : btn('fskin', S.fskinOn === false ? '가을 모습 켜기' : '봄 모습으로', 'go')) : worn ? '<b style="color:#5E9E82">입고 있어요 ✓</b>' : btn('wear:' + id, '입기', 'go');
+    let h; if (own) h = isPet ? btn('peton', S.petOn === false ? '데리고 다니기' : '함께하는 중 ✓ · 쉬게 하기', 'go') : isF ? (G.season() === 'autumn' ? '<b style="color:#5E9E82">가지고 있어요 ✓</b>' : G.season() === 'winter' ? btn('fskin', S.fskinW ? '겨울 모습으로' : '가을 모습 켜기', 'go') : btn('fskin', S.fskinOn === false ? '가을 모습 켜기' : '봄 모습으로', 'go')) : worn ? '<b style="color:#5E9E82">입고 있어요 ✓</b>' : btn('wear:' + id, '입기', 'go');
     else h = `${p ? btn('gold:' + w.sku, `${ic('gold')} ${p}`, 'yl') : ''}${w.stamp ? btn(isPet ? 'stampp' : 'stampw:' + id, `${ic('stamp')} ${w.stamp}`, 'go', S.stamp < w.stamp) : ''}${isF ? '' : btn('tryc:' + id, '캠프에서 15초', 'sky')}`;
     const el = d.querySelector('.fbtn'); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; el.querySelectorAll('[data-a]').forEach(b => { const [a, v, x] = b.dataset.a.split(':'); b.onclick = () => act(a, v, x, b, null); }); } };
   const stageHtml = isF ? `<div class="fcmp">${['tent_3', 'table_2'].map(k => `<div><figure><img src="${IMG('fac/st/' + k)}" alt=""><figcaption>봄</figcaption></figure><figure><img src="${IMG('fac/sta/' + k)}" alt=""><figcaption>가을</figcaption></figure></div>`).join('')}</div>` : '<div class="fstage"></div>';
@@ -295,7 +295,8 @@ async function act(a, v, w, b, me, repeat) {
   else if (a === 'stampw') { err = G.stampLook(v); if (!err) { sfx('box', { rar: 's' }); confetti(24); ctx.wearNow(); toast('새 옷을 받았어요 · 바로 입었어요!', true); } }
   else if (a === 'stampp') { err = G.stampPet(); if (!err) { sfx('box', { rar: 's' }); confetti(24); ctx.wearNow(); toast('몽이가 캠프에 왔어요!', true); } }
   else if (a === 'peton') { S.petOn = S.petOn === false; ctx.wearNow(); toast(S.petOn ? '몽이와 함께해요' : '몽이는 텐트에서 쉬어요', true); }
-  else if (a === 'fskin') { S.fskinOn = S.fskinOn === false; ctx.applyLook(); ctx.render(); ctx.save(); toast(S.fskinOn ? '시설이 가을 모습이 됐어요' : '시설이 봄 모습으로 돌아왔어요', true); }
+  else if (a === 'fskin') { if (G.season() === 'winter') { S.fskinW = !S.fskinW; ctx.applyLook(); ctx.render(); ctx.save(); toast(S.fskinW ? '캠프가 가을 모습이 됐어요' : '캠프가 겨울 모습으로 돌아왔어요', true); return; }   /* 겨울 시즌: 기본은 겨울 · 가을 외형을 가진 사람은 가을로 바꿀 수 있음 */
+    S.fskinOn = S.fskinOn === false; ctx.applyLook(); ctx.render(); ctx.save(); toast(S.fskinOn ? '시설이 가을 모습이 됐어요' : '시설이 봄 모습으로 돌아왔어요', true); }
   else if (a === 'try' && v !== 'skin' && v !== 'deco') { ctx.tryOn(15, v); return toast(v === 'pet' ? '15초 동안 몽이와 함께해 볼게요!' : '15초 동안 입어 볼게요 · 셰프를 봐 주세요!', true); }
   else if (a === 'try') { if (v === 'skin') ctx.tryOn(15, 'skin'); else ctx.previewDeco(15); return toast(v === 'skin' ? '15초 동안 입어 볼게요 · 셰프를 봐 주세요!' : '15초 동안 잔디 왼쪽에 놓아 볼게요', true); }
   else if (a === 'charge') { const r = G.claimCharge(v); if (r) { flyR(r, at); sfx('gift'); ctx.render(); } }
@@ -375,8 +376,8 @@ const PANELS = {
     if (sub === 'fac') {
       let h = `<div class="sec">강화할수록 그림이 반짝이고 값이 올라요 · 길게 누르면 계속 강화</div>` + facCard('oven');
       for (const p of D.PADS) if (S.pads[p.id]) h += facCard(p.id);
-      const can = D.PADS.filter(p => G.canBuild(p.id)), c = G.padCost();
-      if (can.length) { h += `<div class="sec">새로 지을 수 있어요</div>`; for (const p of can) { const f = D.FAC[p.fac]; h += card('b' + p.id, IMG(f.img), f.name, `${f.desc}${p.dog ? ' · 애견 동반' : ''}`, costBtn('build:' + p.id, `짓기<small>${cn(c)}</small>`, c, 'go', 'style="flex-direction:column;min-width:150px"')); } }
+      const can = D.PADS.filter(p => G.canBuild(p.id));
+      if (can.length) { h += `<div class="sec">새로 지을 수 있어요</div>`; for (const p of can) { const f = D.FAC[p.fac], c = G.padCost(p.id); h += card('b' + p.id, IMG(f.img), f.name, `${f.desc}${p.dog ? ' · 애견 동반' : ''}${f.kind === 'cook' && f.art ? ` · <b style="color:#3F7A5A">요리사 자리 +1</b>` : ''}`, costBtn('build:' + p.id, `짓기<small>${cn(c)}</small>`, c, 'go', 'style="flex-direction:column;min-width:150px"')); } }
       const lock = D.PADS.filter(p => !S.pads[p.id] && !G.zoneOpen(p.zone)); if (lock.length) { h += `<div class="sec">구역을 열면 지을 수 있어요</div>`; for (const p of lock) { const f = D.FAC[p.fac], z = D.ZONES.find(x => x.id === p.zone); h += card('l' + p.id, IMG(f.img), f.name, `${z.name}`, '', { cls: 'lock' }); } }
       return h;
     }
@@ -401,16 +402,21 @@ const PANELS = {
       else if (lv === 0) { const c = G.menuNewCost(m); s = `새 메뉴 · 한 접시 ${fmt(D.price0(m))}부터`; right = costBtn('menu:' + m.id, `출시<small>${cn(c)}</small>`, c, 'pk', 'style="flex-direction:column;min-width:150px"'); }
       else if (lv >= D.MENU_MAX) { s = `한 접시 ${fmt(G.dishPrice(m))} · 최고 맛`; right = '<b style="color:#5E9E82">최고 ✓</b>'; }
       else { const c = D.menuCost(m, lv); s = `한 접시 ${fmt(G.dishPrice(m))} → ${fmt(G.dishPrice(m) * 1.22)}`; right = btn('menu:' + m.id, `맛 올리기<small>${ic('rp')}${fmt(c)}</small>`, 'go', S.rp < c, 'style="flex-direction:column;min-width:150px"'); }
-      h += card(m.id, IMG(m.img), `${m.season ? `<span class="seab"><img src="${IMG('ui/leaf')}" alt="">${D.SEASONS[m.season].name.split(' ')[0]} 한정</span>` : ''}${m.name}${lv ? ` <small style="font-size:18px">맛 ${lv}/${D.MENU_MAX}</small>` : ''}`, s, right, { cls: open ? '' : 'lock', bar: lv ? lv / D.MENU_MAX : null, bg: { bread: '#FDE7D4', soup: '#DDF2E8', drink: '#DCEBF8' }[sub] }); }
+      h += card(m.id, IMG(m.img), `${m.season ? `<span class="seab"><img src="${IMG(D.SEASONS[m.season].icon)}" alt="">${D.SEASONS[m.season].name.split(' ')[0]} 한정</span>` : ''}${m.name}${lv ? ` <small style="font-size:18px">맛 ${lv}/${D.MENU_MAX}</small>` : ''}`, s, right, { cls: open ? '' : 'lock', bar: lv ? lv / D.MENU_MAX : null, bg: { bread: '#FDE7D4', soup: '#DDF2E8', drink: '#DCEBF8' }[sub] }); }
     return h;
   } },
   staff: { title: '직원 · 단골', subs: [['staff', '직원'], ['regs', '단골 이야기']], render(sub) {
     let h = '';
     if (sub === 'staff') { h += `<div class="sec">간식을 주면 친해지고, 친할수록 값 · 대박 확률이 올라요 · 간식 ${S.treat} · 도시락 ${S.big}</div><div class="odds">서빙 직원은 내가 누르지 않은 요리를 ${D.TAP.autoWait}초 뒤에 대신 날라요(반값) · 직접 팔면 나를 게 없어 손님 자리를 둘러보며 쉬어요</div>`;
-      for (const st of D.STAFF) { const o = S.staff[st.id], role = st.role === 'cook' ? '요리사' : '서빙', sk = `${st.skill.line === 'all' ? '모든 메뉴' : D.LINES.find(l => l.id === st.skill.line).name} 값 +${Math.round(st.skill.k * 100)}%`;
-        if (!o) { h += card(st.id, ctx.portrait(st.look), `${st.name} <small style="font-size:17px">${role}</small>`, `${sk} · "${st.line}"`, costBtn('hire:' + st.id, `고용<small>${cn(st.cost)}</small>`, st.cost, 'pk', 'style="flex-direction:column;min-width:140px"'), { bg: '#FCEFF2' }); continue; }
-        const need = D.FAV_EXP[o.fav - 1]; h += card(st.id, ctx.portrait(st.look), `${st.name} <small style="font-size:17px">${role} · 친밀도 ${o.fav}</small>`, `${sk}${D.FAV_BONUS[o.fav - 1] ? ` · 친밀 보너스 값 +${Math.round(D.FAV_BONUS[o.fav - 1] * 25)}%` : ''}${D.FAV_CRIT[o.fav - 1] ? ` · 대박 +${Math.round(D.FAV_CRIT[o.fav - 1] * 25)}%p` : ''}${o.fav < 10 ? `<br>더 친해지면: 값 +${Math.round(D.FAV_BONUS[o.fav] * 25)}%${D.FAV_CRIT[o.fav] ? ` · 대박 +${Math.round(D.FAV_CRIT[o.fav] * 25)}%p` : ''}` : ''}`,
+      /* v0.4 (테스터 시트 13 '계속 고용'): 함께하는 직원 + 다음에 올 요리사 · 서빙 한 명씩 (조리대를 지으면 요리사 자리 · 레벨이 오르면 서빙 자리) */
+      { const nc = D.STAFF.filter(x => x.role === 'cook' && S.staff[x.id]).length, ns = D.STAFF.filter(x => x.role === 'serve' && S.staff[x.id]).length, tc = D.STAFF.filter(x => x.role === 'cook').length, ts = D.STAFF.filter(x => x.role === 'serve').length, cs = D.COOK_ST.filter(x => G.built(x)).length;
+        h += `<div class="odds">요리사 ${nc}/${tc} · 서빙 ${ns}/${ts} · 조리대 ${cs}/${D.COOK_ST.length} — 조리대를 지으면 요리사를, 레벨이 오르면 서빙 직원을 더 데려올 수 있어요</div>`; }
+      const nexts = G.nextHires();
+      for (const st of [...D.STAFF.filter(x => S.staff[x.id]), ...nexts]) { const o = S.staff[st.id], role = st.role === 'cook' ? '요리사' : '서빙', sk = `${st.skill.line === 'all' ? '모든 메뉴' : D.LINES.find(l => l.id === st.skill.line).name} 값 +${Math.round(st.skill.k * 100)}%`;
+        if (!o) { const why = G.hireWhy(st.id); h += card(st.id, ctx.portrait(st.look), `${st.name} <small style="font-size:17px">${role} · 다음에 올 직원</small>`, why ? `${why}${why.includes('조리대') ? ' · 시설 › 새로 지을 수 있어요' : ''}` : `${sk} · "${st.line}"`, why ? `<b style="color:#9A8A7A;font-size:18px">${cn(st.cost)}</b>` : costBtn('hire:' + st.id, `고용<small>${cn(st.cost)}</small>`, st.cost, 'pk', 'style="flex-direction:column;min-width:140px"'), { bg: '#FCEFF2', cls: why ? 'lock' : '' }); continue; }
+        const need = D.FAV_EXP[o.fav - 1], fw = 100 * (st.extra ? D.FAV_W.extra : D.FAV_W.base); h += card(st.id, ctx.portrait(st.look), `${st.name} <small style="font-size:17px">${role} · 친밀도 ${o.fav}</small>`, `${sk}${D.FAV_BONUS[o.fav - 1] ? ` · 친밀 보너스 값 +${Math.round(D.FAV_BONUS[o.fav - 1] * fw)}%` : ''}${D.FAV_CRIT[o.fav - 1] ? ` · 대박 +${Math.round(D.FAV_CRIT[o.fav - 1] * fw)}%p` : ''}${o.fav < 10 ? `<br>더 친해지면: 값 +${Math.round(D.FAV_BONUS[o.fav] * fw)}%${D.FAV_CRIT[o.fav] ? ` · 대박 +${Math.round(D.FAV_CRIT[o.fav] * fw)}%p` : ''}` : ''}`,
           o.fav >= 10 ? '<b style="color:#5E9E82">최고로 친해요</b>' : `<div style="display:flex;flex-direction:column;gap:8px">${btn('feed:' + st.id, `${ic('treat')} 쿠키`, 'go', S.treat < 1)}${btn('feed:' + st.id + ':big', `${ic('big')} 도시락`, 'yl', S.big < 1)}</div>`, { bar: o.fav >= 10 ? 1 : o.exp / need, bg: '#FCEFF2' }); }
+      { const left = D.STAFF.filter(x => !S.staff[x.id] && !nexts.includes(x)).length; if (left) h += `<div class="sec">앞으로 ${left}명이 더 캠프에 올 수 있어요</div>`; }
       return h; }
     h += `<div class="sec">단골손님은 하루 한 번 와요 · 올 때마다 이야기가 하나씩 열려요</div>`;
     for (const r of D.REGULARS) { const o = S.regs[r.id] || { fav: 0 }; const open = S.lv >= r.needLv;
@@ -421,9 +427,10 @@ const PANELS = {
   mission: { title: '미션', get subs() { const b = [['daily', '오늘'], ['repeat', '성장'], ['attend', '출석'], ['play', '머문 시간']]; return G.seasonList().length ? [['season', D.SEASONS[G.season()].name], ...b] : b; }, render(sub) {
     let h = '';
     if (sub === 'season') { const L = G.seasonList(), ev = D.SEASON_EV[G.season()], done = L.filter(m => m.got).length, has = !!S.deco[ev.final.id];   /* 시즌 미션 7일 (하루에 하나씩 열림 · 놓친 날은 나중에) */
-      h += `<div class="seahd"><img src="${IMG('ui/leaf')}" alt=""><div><b>${D.SEASONS[G.season()].name} · ${G.seasonDay()}일째</b><small>한정 메뉴 3 · 단풍 여행자 · 하루 하나씩 열리는 미션 7개</small></div></div>`;
-      h += card('sfinal', IMG('deco/set_harvest'), `7개 다 하면 · ${ev.final.name}`, `${done}/7 · 캠프에 놓이고 매력 +${ev.final.appeal}`, has ? '<b style="color:#5E9E82">받았어요 ✓</b>' : `<b>${done}/7</b>`, { bar: done / 7, bg: '#FBE3CC' });
-      for (const m of L) h += card(m.id, IMG({ smenu: 'food/kabocha', cloud: 'deco/sheep', visit: 'ui/sparkle', upgrade: 'ui/hammer', tapsell: 'food/bagel', giftpick: 'deco/gift', crit: 'ui/sparkle' }[m.key] || 'ui/leaf'), `<span class="seab"><img src="${IMG('ui/leaf')}" alt="">${m.day}일째</span>${m.name.replace('{n}', m.n)}`, m.open ? `${m.p}/${m.n} · ${rtxt(m.r)}` : `${m.day}일째에 열려요`, m.got ? '<b style="color:#5E9E82">✓</b>' : m.open ? btn('season:' + m.id, '받기', 'go', m.p < m.n) : `<img src="${IMG('ui/lock')}" style="width:34px" alt="">`, { cls: m.open ? '' : 'lock', bar: m.open ? m.p / m.n : null });
+      const SI = IMG(D.SEASONS[G.season()].icon), gname = ev.guest.name.split(' ').slice(0, 2).join(' '), smenu = D.MENU.find(m => m.season === G.season());
+      h += `<div class="seahd"><img src="${SI}" alt=""><div><b>${D.SEASONS[G.season()].name} · ${G.seasonDay()}일째</b><small>한정 메뉴 3 · ${gname} · 하루 하나씩 열리는 미션 7개</small></div></div>`;
+      h += card('sfinal', IMG(ev.final.img), `7개 다 하면 · ${ev.final.name}`, `${done}/7 · 캠프에 놓이고 매력 +${ev.final.appeal}`, has ? '<b style="color:#5E9E82">받았어요 ✓</b>' : `<b>${done}/7</b>`, { bar: done / 7, bg: '#FBE3CC' });
+      for (const m of L) h += card(m.id, IMG({ smenu: smenu ? smenu.img : 'food/kabocha', cloud: 'deco/sheep', visit: 'ui/sparkle', upgrade: 'ui/hammer', tapsell: 'food/bagel', giftpick: 'deco/gift', crit: 'ui/sparkle' }[m.key] || D.SEASONS[G.season()].icon), `<span class="seab"><img src="${SI}" alt="">${m.day}일째</span>${m.name.replace('{n}', m.n)}`, m.open ? `${m.p}/${m.n} · ${rtxt(m.r)}` : `${m.day}일째에 열려요`, m.got ? '<b style="color:#5E9E82">✓</b>' : m.open ? btn('season:' + m.id, '받기', 'go', m.p < m.n) : `<img src="${IMG('ui/lock')}" style="width:34px" alt="">`, { cls: m.open ? '' : 'lock', bar: m.open ? m.p / m.n : null });
       return h; }
     if (sub === 'daily') { const L = G.dailyList(), done = L.filter(m => m.got).length;
       h += card('all', IMG('deco/gift'), '오늘의 할 일 모두 끝내기', `${done}/${L.length} · 보상 ${rtxt(D.DAILY_BONUS)}`, S.daily.all ? '<b style="color:#5E9E82">받았어요 ✓</b>' : btn('dailyAll', '받기', 'yl', !G.dailyAllReady()), { bar: done / L.length, bg: '#FFF0B8' });
@@ -439,6 +446,7 @@ const PANELS = {
     let h = '';
     if (sub === 'stall') {
       /* 맨 위: 입문 묶음(1번만) · 가을엔 '가을 니트' 추천 (퀄리티 v2 사업) */
+      if (G.season() === 'winter' && !G.hasLook('out_fire')) h += `<div class="card feat" data-k="ffire" style="background:linear-gradient(135deg,#E4EDF8,#D3E2F2)"><div class="im" style="width:120px;height:130px;overflow:hidden;background:#F3F7FC"><img src="${ctx.lookArt('out_fire')}" style="width:130px;height:160px;object-fit:cover;object-position:50% 0"></div><div class="tx"><b><span class="seab"><img src="${IMG('ui/snowflake')}" alt="">겨울 추천</span>셰프 의상 · 밤 캠프파이어</b><span>체크 플란넬 + 목도리 · 눈 오는 밤에 딱 · 모습만 바뀌어요</span></div><div>${btn('fit:out_fire', '입어 보기', 'sky')}</div></div>`;   /* 겨울 캠프 (v0.4) */
       if (G.season() === 'autumn' && !G.hasLook('out_knit')) h += `<div class="card feat" data-k="fknit" style="background:linear-gradient(135deg,#FBE3CC,#F6D3B0)"><div class="im" style="width:120px;height:130px;overflow:hidden;background:#FFF4E6"><img src="${ctx.lookArt('out_knit')}" style="width:130px;height:160px;object-fit:cover;object-position:50% 0"></div><div class="tx"><b><span class="seab"><img src="${IMG('ui/leaf')}" alt="">가을 추천</span>셰프 의상 · 가을 니트</b><span>단풍 철에 딱 · 모습만 바뀌어요</span></div><div>${btn('fit:out_knit', '입어 보기', 'sky')}</div></div>`;
       if (bm.info.ok && bm.price('starter') && !S.starter) h += `<div class="card feat" data-k="gstarter" style="background:linear-gradient(135deg,#FFF3C9,#FDE3B8)"><div class="im" style="width:120px;height:130px;overflow:hidden;background:#FFFBEF"><img src="${ctx.lookArt('out_walk')}" style="width:130px;height:160px;object-fit:cover;object-position:50% 0"></div><div class="tx"><b>입문 묶음 · 1번만</b><span>${ic('gem')}330 + 봄 산책 의상 + ${ic('treat') || '간식'} 5</span></div><div>${btn('gold:starter', `${ic('gold')} ${bm.price('starter')}`, 'yl')}</div></div>`;
       /* 위: 솔방울 묶음 (원어데이 골드 · 클수록 보너스) */
@@ -469,7 +477,7 @@ const PANELS = {
     { const own = !!S.pet; h += `<div class="card" data-k="pet" style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:14px;align-items:center"><div class="im" style="width:140px;height:160px;background:#EEF4FB;overflow:hidden"><img src="${ctx.petArt()}" style="width:150px;height:174px;object-fit:cover"></div><div class="tx"><b>${D.PET.name}</b><span>${D.PET.desc}</span></div></div>
         <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">${own ? btn('peton', S.petOn === false ? '데리고 다니기' : '텐트에서 쉬게 하기', S.petOn === false ? 'go' : 'sky') : `${btn('fit:pet', '함께해 보기', 'sky')}${gbtn(D.PET.sku)}${btn('stampp', `${ic('stamp')} ${D.PET.stamp}`, 'go', S.stamp < D.PET.stamp)}`}</div></div>`; }
     { const own = !!S.fskin; h += `<div class="card" data-k="fskin" style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:14px;align-items:center"><div class="im" style="width:120px;height:140px;background:#FBE3CC"><img src="${IMG('fac/sta/tent_3')}" style="width:112px;height:auto;max-height:132px;object-fit:contain"></div><div class="tx"><b>${D.FAC_SKIN.name}</b><span>${D.FAC_SKIN.desc} · 무료 길: ${D.FAC_SKIN.free}</span></div></div>
-        <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">${own ? (G.season() === 'autumn' ? '<b style="color:#5E9E82;flex:1;text-align:center">가지고 있어요 ✓ · 지금은 가을이에요</b>' : btn('fskin', S.fskinOn === false ? '가을 모습 켜기' : '봄 모습으로', 'go')) : `${btn('fit:fskin', '봄 ↔ 가을 보기', 'sky')}${gbtn(D.FAC_SKIN.sku)}`}</div></div>`; }
+        <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">${own ? (G.season() === 'autumn' ? '<b style="color:#5E9E82;flex:1;text-align:center">가지고 있어요 ✓ · 지금은 가을이에요</b>' : G.season() === 'winter' ? btn('fskin', S.fskinW ? '겨울 모습으로' : '가을 모습 켜기', 'go') : btn('fskin', S.fskinOn === false ? '가을 모습 켜기' : '봄 모습으로', 'go')) : `${btn('fit:fskin', '봄 ↔ 가을 보기', 'sky')}${gbtn(D.FAC_SKIN.sku)}`}</div></div>`; }
     if (bm.info.ok) { h += `<div class="sec">특별 꾸미기 · 원어데이 골드 · 계정에 남아요</div>`;
       for (const k of ['skin', 'deco']) { const g = GOLD[k], p = bm.price(k); if (!p) continue; const own = g.own();
         h += `<div class="card" data-k="g${k}" style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:14px;align-items:center"><div class="im" style="width:150px;height:170px;background:${k === 'skin' ? '#FFF6D0' : '#FCEFF2'}"><img src="${g.art()}" style="width:146px;height:166px"></div><div class="tx"><b>${g.name}</b><span>${g.desc}</span></div></div>
@@ -491,14 +499,16 @@ const MIS_E = Object.fromEntries(Object.entries({ serve: 'ui/serve', upgrade: 'u
 
 /* ── 지도에서 누른 시설 (작은 창 · 길게 눌러 계속 강화) ── */
 /* 강화 창 그림 = 지금 모습 → 다음 모습 (Lv5 · 10 · 20 단계 그림 · 열 때만 불러옴) — 다음 단계가 손에 잡히게 */
-function stageArt(t, lv) { const kind = t === 'oven' ? 'oven' : S.pads[t].fac, vl = G.working(t) ? lv - 1 : lv, st = D.stageOf(vl), nx = D.STAGE.at[st + 1];
-  const cw = 130, nw = nx ? Math.round(cw * D.STAGE.w(kind, st + 1) / D.STAGE.w(kind, st)) : 0;   /* 그림 폭 = 단계별 실제 폭 비율 (다음 모습이 더 크게 · QA 3) */
+function stageArt(t, lv) { const kind0 = t === 'oven' ? 'oven' : S.pads[t].fac, kind = D.artOf(kind0), vl = G.working(t) ? lv - 1 : lv, st = D.stageOf(vl), nx = D.STAGE.at[st + 1];
+  const cw = 130, nw = nx ? Math.round(cw * D.STAGE.w(kind0, st + 1) / D.STAGE.w(kind0, st)) : 0;   /* 그림 폭 = 단계별 실제 폭 비율 (다음 모습이 더 크게 · QA 3) */
   const cur = `<img src="${IMG(`fac/${G.facDir()}/${kind}_${st}`)}" style="animation:none;width:${cw}px;height:auto;max-height:none">`;
   const sp = D.stepOf(vl), nsl = D.STAGE.steps[sp + 1], stepTxt = `<b>${sp + 1}/10단계</b>${nsl ? ` · Lv.${nsl}에 ${D.STAGE.look[sp + 1]}` : ' · 최고 단계'}`;   /* 10단계 (v0.3) */
   if (!nx) return `<div class="art">${cur}</div><div class="stnext">${stepTxt}</div>`;
   return `<div class="art stg">${cur}<span class="arr">▶</span><span class="nx"><img src="${IMG(`fac/${G.facDir()}/${kind}_${st + 1}`)}" style="animation:none;width:${nw}px;height:auto;max-height:none"><small>Lv.${nx} 새 단장</small></span></div><div class="stnext">${stepTxt}<br>${nx - vl}번 더 강화하면 새 모습</div>`; }
 /* 단계 공사 안내 (QA 시트 11): 공사 전에 미리 · 공사 중에도 무엇이 쉬고 무엇이 도는지 한 줄 (말없이 멈추지 않음) */
-function workNote(t, fac, before) { if (fac.kind !== 'cook') return before ? '공사 중에도 그대로 쓸 수 있어요' : '새 단장 공사 중 · 그대로 쓸 수 있어요'; const st = t === 'oven' ? 'oven' : S.pads[t].fac, others = D.LINES.some(l => l.st !== st && lineReady(l.id) && G.menuFor(l.st).length && !G.working(l.st === 'oven' ? 'oven' : (G.padOf(l.st) || {}).id));
+function workNote(t, fac, before) { if (fac.kind !== 'cook') return before ? '공사 중에도 그대로 쓸 수 있어요' : '새 단장 공사 중 · 그대로 쓸 수 있어요'; const st = t === 'oven' ? 'oven' : S.pads[t].fac, ln = D.lineOfSt(st);
+  if (D.COOK_ST.some(x => x !== st && D.lineOfSt(x) === ln && G.built(x) && G.R.cooks[x] && !G.working(x === 'oven' ? 'oven' : (G.padOf(x) || {}).id))) return before ? '공사 중엔 같은 줄의 다른 조리대가 이 요리를 대신 구워요' : '새 단장 공사 중 · 같은 요리는 다른 조리대가 구워요';   /* v0.4 같은 줄 조리대가 여럿 */
+  const others = D.LINES.some(l => l.st !== st && lineReady(l.id) && G.menuFor(l.st).length && !G.working(l.st === 'oven' ? 'oven' : (G.padOf(l.st) || {}).id));
   return before ? (others ? '공사 중엔 이 요리를 쉬고 손님은 다른 요리를 주문해요' : '다른 조리대가 없어 공사 중에도 요리는 계속해요') : (others ? '새 단장 공사 중 · 이 요리는 잠시 쉬고 손님은 다른 요리를 주문해요' : '새 단장 공사 중 · 요리는 계속해요'); }
 export function facDialog(t) {
   const draw = d => { const { fac, lv, tier, nextT, eff } = facInfo(t), w = G.working(t), cost = G.upCostOf(t);
@@ -539,7 +549,7 @@ export function instDialog(key) {
   const me = dlg('<div class="body2"></div>', { live: d => draw(d) }); draw(me.el);
 }
 export function buildDialog(pid) {
-  const p = D.PADS.find(x => x.id === pid), f = D.FAC[p.fac], c = G.padCost();
+  const p = D.PADS.find(x => x.id === pid), f = D.FAC[p.fac], c = G.padCost(pid);
   const me = dlg(`<div class="art"><img src="${IMG(f.img)}"></div><h3>${f.name}</h3><p>${f.desc}${p.dog ? '<br>애견 동반 손님이 앉는 자리예요' : ''}</p><div class="row">${costBtn('b', `짓기 · ${cn(c)}`, c, 'go')}</div>`);
   me.el.querySelector('[data-a]').onclick = e => { if (e.currentTarget.dataset.a.startsWith('fill:')) return fillFlow('build', pid, e.currentTarget, null, () => me.close()); const err = G.build(pid); if (err) return nope(e.currentTarget, err); me.close(); toast(`${f.name}${josa(f.name)} 생겼어요! ${praise()}`, true); ctx.save(); };
 }
@@ -608,7 +618,7 @@ export function onEvent(e) {
     const z = D.ZONES.find(x => x.need.lv === e.lv); if (z) setTimeout(() => toast(`${z.name}${josa(z.name, '을/를')} 열 수 있게 됐어요 (시설 ${z.need.built}개)`, true), 1600); }
   else if (e.type === 'zoneOpen') { const z = D.ZONES.find(x => x.id === e.z); celebrate(`${z.name.split(' · ')[0]} 열림!`, `${ic('gem')}${z.reward} · 새 자리가 생겼어요`, 'fac/tent'); sfx('unlock'); }
   else if (e.type === 'goalDone') { banner('목표 달성!', `${e.text} · ${rtxt(e.r)}`); sfx('reward'); fly('gem', 360, 220, 4); }
-  else if (e.type === 'seasonFinal') { lastCele = 0; celebrate('수확 축제 장식 도착!', `캠프 잔디에 놓였어요 · 매력 +${D.SEASON_EV.autumn.final.appeal}`, 'deco/set_harvest'); sfx('tier'); }
+  else if (e.type === 'seasonFinal') { lastCele = 0; { const fin = (D.SEASON_EV[G.season()] || D.SEASON_EV.autumn).final; celebrate(`${fin.name} 도착!`, `캠프 잔디에 놓였어요 · 매력 +${fin.appeal}`, fin.img); } sfx('tier'); }
   else if (e.type === 'menuNew') { const m = D.MENU.find(x => x.id === e.id); if (m) celebrate('새 메뉴!', m.name, m.img); }
   else if (e.type === 'hire') { const st = D.STAFF.find(x => x.id === e.id); if (st) celebrate(`${st.name} 합류!`, st.line, 'deco/heart'); }
   else if (e.type === 'story') storyPop(e.id, e.fav - 1);
@@ -671,7 +681,7 @@ export function loopPop(force) { if (!force && S.loopShown) return; S.loopShown 
   enqueue(force ? 1 : 4, () => { const me = dlg(`<h3>${force ? '캠프가 돌아가는 법' : '어서 오세요! 캠프는 이렇게 돌아가요'}</h3><div class="loop">${st.map(([, t, im], i) => `<div style="animation-delay:${i * 0.12}s"><img src="${IMG(im)}" alt=""><span>${t}</span></div>`).join('<i>→</i>')}</div><p>${force ? '' : '손님에게 요리를 팔아 캠프를 키우는 힐링 경영 게임이에요<br>'}목표 칸을 누르면 지금 할 일로 바로 가요</p><div class="row">${btn('ok', force ? '알겠어요!' : '시작할게요!', 'go')}</div>`); me.intro = !force;   /* 첫 소개 창 뒤에서도 캠프는 그대로 (첫 베이글이 늦지 않게) */ me.el.querySelector('[data-a]').onclick = () => me.close(); }); }
 /* 크게 축하 (레벨업 · 해금 · 목표) */
 /* 시즌 시작 안내 (시즌마다 한 번) */
-export function seasonIntro() { const q = S.sea; if (!q || !D.SEASON_EV[G.season()] || q.intro) return; if (tutOn() && S.tut < 3) return setTimeout(seasonIntro, 8000);   /* 처음 안내 2단계가 끝난 뒤 (퀄리티 v2 B5) */ q.intro = 1; lastCele = 0; celebrate(`${D.SEASONS[G.season()].name} 시작!`, '한정 메뉴 3가지 · 단풍 여행자 · 7일 미션', 'ui/leaf'); }
+export function seasonIntro() { const q = S.sea; if (!q || !D.SEASON_EV[G.season()] || q.intro) return; if (tutOn() && S.tut < 3) return setTimeout(seasonIntro, 8000);   /* 처음 안내 2단계가 끝난 뒤 (퀄리티 v2 B5) */ q.intro = 1; lastCele = 0; celebrate(`${D.SEASONS[G.season()].name} 시작!`, `한정 메뉴 3가지 · ${D.SEASON_EV[G.season()].guest.name.split(' ').slice(0, 2).join(' ')} · 7일 미션`, D.SEASONS[G.season()].icon); }
 /* 시설 단계 업 (Lv5 · 10 · 20) — 새 모습 그림으로 크게 축하 */
 export function stageUp(t, st) { const kind = t === 'oven' ? 'oven' : S.pads[t].fac, name = t === 'oven' ? '빵 오븐' : D.FAC[kind].name; lastCele = 0; celebrate(`${name} 새 단장!`, `${['', '조금 더 아늑해졌어요', '훨씬 근사해졌어요', '숲속 최고 명소가 됐어요'][st]} · 손님이 더 좋아해요`, `fac/${G.facDir()}/${kind}_${st}`); }
 let lastCele = 0; function celebrate(title, sub, img) { notice(() => { const d = document.createElement('div'); d.className = 'celebrate'; d.innerHTML = `<div class="rays"></div><div class="cc"><img src="${IMG(img)}" alt=""><b>${title}</b><span>${sub}</span></div>`; flyEl.appendChild(d); confetti(60); setTimeout(() => d.classList.add('out'), 1900); setTimeout(() => d.remove(), 2400); }, 2400, `${title} ${sub}`); }

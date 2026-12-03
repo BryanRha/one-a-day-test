@@ -36,12 +36,17 @@ export class ResultScene extends Phaser.Scene {
       /* 홈 카드와 같은 형식 (QA 20): '보상' 꼬리표 + 한 줄에 한 항목 */
       if (nm) this.rwNext = rewardBlock(this, 250, cy + 236, [M.milestoneLine(nm), `지금 최고 웨이브 ${nm.best} · 처음 도달하면 받아요`], { size: 28, gap: 44 });
     }
-    if (r.rank) this.rankCard(r, r.mode === 'run' ? cy + 520 : cy + 310);   /* 메인 원정은 위에 이정표 안내 · 제단 단추가 있어 그 아래로 (11-28) */
+    const rkY = r.rank ? (r.mode === 'run' ? cy + 520 : cy + 310) : 0;   /* 메인 원정은 위에 이정표 안내 · 제단 단추가 있어 그 아래로 (11-28) */
+    if (r.rank) this.rankCard(r, rkY);
     if (r.items) T(this, W / 2, cy - 222, `아이템 ${r.items}번 사용한 판`, 22, C.dim, { w: 800 });
-    const by = Math.min(H - 150, cy + (r.rank && r.mode === 'run' ? 780 : 700));   /* 메인 원정 순위 카드가 있으면 단추를 한 칸 아래로 (11-28) */
     // 광고 보고 수정 2배 (원어데이 안 · 하루 3번 · 소장자는 바로) — 판을 살리는 게 아니라 받은 보상만 한 번 더
     const add = Math.min(BM.AD.x2Cap, r.crystals || 0);
-    if (add > 0 && BM.oadOn() && BM.x2Left() && (BM.owned() || BM.adReady()) && !r.bot) {
+    const showX2 = add > 0 && BM.oadOn() && BM.x2Left() && (BM.owned() || BM.adReady()) && !r.bot;
+    /* 단추 줄 자리: 순위 카드(높이 190)가 있으면 맨 위 단추(2배 단추 윗변 by-225 · 없으면 다시 입장 윗변 by-70)가 카드 아랫변 + 36 밑에서 시작 (QA 33 · 12-03 — 예전엔 2배 단추가 카드 아래 60px 를 덮음) */
+    let by = cy + 700;
+    if (r.rank) by = Math.max(by, rkY + 95 + 36 + (showX2 ? 225 : 70));
+    by = Math.min(H - 150, by);
+    if (showX2) {
       const own = BM.owned();
       this.x2 = btn(this, W / 2, by - 170, 700, 110, own ? `소장 혜택 · 수정 2배  ◆+${add}` : `광고 보고 수정 2배  ◆+${add}`, async () => {
         if (this.busy) return; this.busy = true; const run = this.runId, res = await BM.doubleReward(r.crystals); if (run !== this.runId) return; this.busy = false;

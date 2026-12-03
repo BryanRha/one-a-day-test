@@ -12,6 +12,7 @@ function fresh() {
     totals: { runs: 0, dist: 0, kills: 0, bosses: 0, coins: 0, sRank: 0, items: 0 },
     missions: { date: '', list: [] }, daily: { last: '', streak: 0 }, ach: {},
     walk: { cat: null, until: 0 }, ads: { day: '' }, outfit: null, help: { day: '', n: 0, streak: 0 },
+    orbs: 1, orbPick: null, outfitAds: 0,   /* 마법 구슬 개수 · 출발 때 쓸 종류(null = 안 씀) · 오로라 망토 광고 모은 횟수 (2026-12-03) */
     sfx: true, music: true, tutorial: false, tips: {}, createdAt: Date.now(),
   };
 }

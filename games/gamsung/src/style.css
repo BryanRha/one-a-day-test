@@ -350,3 +350,7 @@ body.wide .hint { width: auto; text-align: left; }
 .opin.on { display: block; } .opin:active { filter: brightness(.9); }   /* scale 은 쓰지 않음: translate 로 놓인 요소에 scale 을 주면 자리째 원점 쪽으로 움직여 손을 뗄 때 다른 곳이 눌림 */ body.decoing .opin { display: none; }
 .opin span { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; } .opin span img.gi { width: 100%; height: 100%; } .opin span b.gi.none { background: var(--red); }
 .opin i { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; } .opin i::after { content: ''; position: absolute; left: 26px; top: -7px; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 10px solid var(--red); }
+/* 바닥 타일 (테스터 시트 16) */
+.fi.tile i .tth { width: 58px; height: 58px; display: block; margin: -2px auto 0; border-radius: 10px; box-shadow: inset 0 0 0 1px #0000001a, 0 2px 0 var(--line); } .fi.tile.cur { outline: 2px solid var(--red); }
+/* 꾸미기 카드 값의 동전이 .fi i(큰 아이콘 칸) 규칙을 받아 큰 원으로 줄바꿈되던 것 → 글자 크기 동전 (12-03 바닥 타일 때 같이 고침) */
+.fi span .c { display: inline-block; font-size: inherit; margin-right: 2px; }

@@ -213,6 +213,16 @@ export class Board {
   // 아래 조각 바꾸기 (판 안 광고 · QA 시트 #6): 새 묶음 3개 (놓을 수 있는 묶음을 고르는 규칙 그대로)
   redeal() { this.deal(); return this.tray; }
   checkOver() { this.over = !this.tray.some(t => !t.used && this.anyFit(t.shape)); return this.over; }
+  // 막혔을 때 광고 보상 (테스터 시트 8 · 대표 12-03): 위쪽 n줄을 비워 줌 — 점수 · 콤보 · 줄 수는 그대로 · 돌려줌 [[r, c, 색]]
+  //   이어하기(가운데 4×4)와 같은 칸 수(16)지만 판 가장자리라 효과는 더 작음(tools/rowstest.js 로 잼) · 그래도 놓을 곳이 없으면 새 조각
+  clearTop(n = 2) {
+    const list = []; for (let r = 0; r < n; r++) for (let c = 0; c < N; c++) list.push([r, c]);
+    const out = this.clearCells(list);
+    this.over = false; this.checkOver(); if (this.over) this.deal();
+    return out;
+  }
+  // 위쪽 n줄에 블록이 몇 칸 있나 (권유할 만한지 — 거의 비었으면 권하지 않음)
+  topFilled(n = 2) { let k = 0; for (let r = 0; r < n; r++) for (let c = 0; c < N; c++) if (this.g[r][c] >= 0) k++; return k; }
   // 이어하기: 가운데 4×4 를 비워 줌 (광고 보상 자리)
   revive() { this.revived = true; for (let r = 2; r < 6; r++) for (let c = 2; c < 6; c++) { if (this.orig[r][c]) { this.orig[r][c] = false; const ca = this.goals.find(g => g.type === 'clearAll'); if (ca) ca.have++; } this.g[r][c] = -1; this.gem[r][c] = -1; } this.over = false; this.checkOver(); if (this.over) this.deal(); }
 }
