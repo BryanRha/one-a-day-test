@@ -4,9 +4,9 @@
                최적 풀이가 큰 짐을 손에 한 번도 안 올려(0/90) 장치가 죽어서 바꿈 · 큰 짐 + 한 장 = 터짐) · ~ 바로 위 타일과 밧줄(D2 · 함께만 움직임 · 손에 실으면 풀림)
                flips 손 칸 안에서 뒤집기 횟수(9장 · 수 { k:'hf', f }) · fam 1 = '?' 에 집안 색(10장 · 짝 두 그림 중 하나)
                (1막 2026-11-30) lock [[줄, 척]] 닻 내린 섬 — 배가 n척(닫힘 + 터짐) 떠나기 전엔 그 줄에서 꺼내지도 놓지도 못함
-                                order [그림…] 출항 순서(12-03 QA 고침) — 다 모인 줄은 깃발 차례가 올 때까지 그 자리에서 기다렸다가(줄은 둘 수 있음) 차례가 오면 바로 떠남
-                                   · 손에서만 '못 둠': 차례 아닌 그림 3장째를 손에 넣는 수는 둘 수 없음(손이 대기 짐으로 막히지 않게)
-                                   (11-30 '줄 닫힘까지 못 둠'은 다 모은 줄에 마지막 한 장을 못 놓아 다른 줄이 다 묶이는 막다른 길을 만들었음 — QA 2 · 8)
+                                order [그림…] 출항 순서(12-04 QA 2차) — 깃발은 '줄이 떠나는 차례'만 정함: 다 모인 줄은 차례가 올 때까지 그 자리에서 기다렸다 바로 떠남
+                                   · 손의 터짐은 언제나 됨(깃발이 어떤 수도 막지 않음) · 차례 그림이 손에서 다 터져 판에 없으면 그 깃발은 저절로 넘어감
+                                   (11-30 '줄 닫힘까지 못 둠' · 12-03 '손 3장째 못 둠'은 둘 다 수를 막아 판 26 · 28 진행 불가를 만들었음)
    공통 규칙: 줄 끝 타일(같은 그림 덩어리)을 같은 그림 위나 빈 줄로 · 손(기본 3칸)에 맡김 · 손에 같은 그림 3장 = 터짐
               한 줄이 그 그림의 '남은 장수 전부'로 차면(다 보이고 손에 같은 그림 없음) 닫힘 · '?' 는 끝에 드러날 때 열림
    수: { k:'m', from, to } 줄→줄 · { k:'tin', from } 줄→손 · { k:'tout', f, to } 손(그림 f)→줄 · { k:'hf', f } 손의 f 한 장 뒤집기
@@ -150,14 +150,8 @@
   }
   function won(s) { return s.cols.every(c => !c.length) && !s.tray.length; }
   /* 출항 순서(못 둠): 이 수를 두면 일어나는 떠남(닫힘 · 터짐)이 깃발 차례대로인가 — 순서를 끄고 둬 본 뒤 사건 차례를 셈 */
-  function orderOK(s, m) {
-    const o = s.order; if (!o || o.idx >= o.seq.length) return true;
-    /* 둬 본 뒤 손에 차례를 기다리는 같은 그림 3장(큰 짐은 두 장 몫)이 남으면 못 둠 — 줄은 기다려도 됨 */
-    const x = clone(s); apply(x, m);
-    const cnt = {}; for (const t of x.tray) cnt[t.f] = (cnt[t.f] || 0) + (t.w || 1);
-    for (const f in cnt) if (cnt[f] >= 3) return false;
-    return true;
-  }
+  /* 깃발은 어떤 수도 막지 않음(12-04) — 예전 호출 자리를 위해 남김 */
+  function orderOK() { return true; }
   /* 다 모였지만 깃발 차례를 기다리는 줄(화면 표시) */
   function waiting(s, c) {
     if (!s.order || s.order.idx >= s.order.seq.length) return false;
@@ -215,7 +209,7 @@
       changed = false;
       /* 손에 같은 그림 3장(큰 짐은 두 장 몫) → 터짐 */
       const cnt = {}; for (const t of s.tray) cnt[t.f] = (cnt[t.f] || 0) + (t.w || 1);
-      for (const f in cnt) if (cnt[f] >= 3 && mayGo(s, +f)) {
+      for (const f in cnt) if (cnt[f] >= 3) {
         const ids = []; let wsum = 0;
         for (const t of s.tray) if (t.f === +f && wsum < 3) { ids.push(t.id); wsum += t.w || 1; }
         s.tray = s.tray.filter(t => !ids.includes(t.id)); s.rem[f] -= wsum; s.bursts++; step++;
@@ -236,6 +230,8 @@
   /* 출항 순서: 차례 그림이 떠나면 깃발 하나 넘어감 · 닻: 떠난 배 수가 닻 척 수에 닿으면 풀림 사건 */
   function goNext(s, f, ev, step) {
     if (s.order && s.order.idx < s.order.seq.length && s.order.seq[s.order.idx] === f) { s.order.idx++; ev.push({ k: 'flag', idx: s.order.idx, f, step }); }
+    /* 차례 그림이 판 · 손에 하나도 안 남았으면(손에서 다 터짐) 그 깃발은 저절로 넘어감 — 기다리는 줄이 영영 못 떠나는 일 막기 */
+    while (s.order && s.order.idx < s.order.seq.length && !s.rem[s.order.seq[s.order.idx]]) { const g = s.order.seq[s.order.idx]; s.order.idx++; ev.push({ k: 'flag', idx: s.order.idx, f: g, step }); }
     for (const L of s.lock || []) if (sent(s) === L.need && !ev.some(e => e.k === 'unlock' && e.c === L.c)) ev.push({ k: 'unlock', c: L.c, step });
   }
   function apply(s, m) {

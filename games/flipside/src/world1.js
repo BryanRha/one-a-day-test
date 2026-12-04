@@ -143,10 +143,10 @@
     const C = o.chapters[o.sel], CC = CH[o.sel];
     let st = 0; for (const l of o.lv) st += l.stars;
     h += `<div class="card" style="left:20px;right:20px;top:568px;height:96px">${tile(CC.f, 16, 18, 46)}
-      <div class="abs" style="left:78px;top:14px;right:14px"><div class="k" style="color:${R.col}">${R.name} · ${chL(o.sel)}${C.boss ? ' · 보스' : ''}</div><div class="h" style="font-size:19px;margin-top:4px">${CC.name}</div>
+      <div class="abs" style="left:78px;top:14px;right:14px"><div class="k" style="color:${R.col}">${o.reg === 'cross' ? '1막 매듭 · 군도 4장' : R.name + ' · ' + chL(o.sel)}${C.boss ? ' · 보스' : ''}</div><div class="h" style="font-size:19px;margin-top:4px">${CC.name}</div>
         <div class="s" style="margin-top:4px">${CC.mech}</div></div><div class="abs s" style="right:16px;top:16px">${star(1)} ${st} / 30</div></div>`;
     h += `<div class="wlvs">${o.lv.map(l => `<div class="wlv${l.open ? '' : ' lockd'}${l.next ? ' next' : ''}${l.boss ? ' boss' : ''}${l.rest ? ' rest' : ''}" data-w="lv" data-n="${l.n}">
-       <div class="no">${l.open ? l.n : lock('#6f7f8c', 12)}</div><div class="st">${l.open ? [0, 1, 2].map(i => star(i < l.stars, 9)).join('') : ''}</div></div>`).join('')}</div>`;
+       <div class="no${l.n >= 100 ? " n3" : ""}">${l.open ? l.n : lock("#6f7f8c", 12)}</div><div class="st">${l.open ? [0, 1, 2].map(i => star(i < l.stars, 9)).join('') : ''}</div></div>`).join('')}</div>`;
     const nx = o.lv.find(l => l.next) || o.lv.find(l => l.open && !l.stars);
     h += `<div class="wbtn" data-w="chgo" style="left:20px;right:20px;top:766px;height:56px"><b>${C.open ? '출항' : '잠김'}</b><i>${!C.open ? '앞 장을 마치면 열려요' : nx ? `${chL(o.sel)} · 판 ${nx.n}` : `${chL(o.sel)} · 다시 하기`}</i></div>`;
     if (o.replay) h += `<div class="abs w1replay" data-w="replay" data-c="${o.sel}" style="right:24px;top:676px">장 끝 장면 다시 보기</div>`;

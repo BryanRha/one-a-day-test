@@ -205,6 +205,7 @@
     else if (a === 'helpno') { closeModal(); track('help_decline', { lv: G.lv.n }); }
     else if (a === 'restart0') { closeModal(); failMark(); delete PW().resume[G.lv.n]; startLevel(G.lv.n); }
     else if (a === 'freeundo') { closeModal(); doUndo(true); }
+    else if (a === 'stallhint') { closeModal(); doHint(); }
     else if (a === 'deadundo') { closeModal(); if (G.undo < 99) G.undo--; doUndo(true, +b.dataset.k || 1); }
     else if (a === 'undoad') { closeModal(); undoByAd(+b.dataset.k || 1); }
     else if (a === 'lobbygo') { closeModal(); if (window.OADBACK) window.OADBACK.exitToOAD(); }
@@ -256,7 +257,7 @@
       modal(`<h2>규칙 · ${MODE === 3 && G && G.lv.n > 90 ? '1막 매듭 · 건넴' : '뒤집힌 군도'}</h2><div class="rules">${ex.length ? `<div class="r" style="display:block;text-align:left;color:#ffe2a0">이 판의 장치 · ${ex.join('<br>')}</div>` : ''}
         <div class="r"><div class="ic">${tile(0)}</div><div>줄 <b>끝 타일</b>을 <b>같은 그림 위</b>나 <b>빈 줄</b>에 놓아요</div></div>
         <div class="r"><div class="ic">${tile(3)}</div><div>집은 타일을 <b>아래 손(3칸)</b>에 맡길 수 있어요 · 손의 그림을 끌어 다시 내려놓아요</div></div>
-        <div class="r"><div class="ic">${tile(4)}</div><div>손에 <b>같은 그림 3장</b>이 모이면 터져요 · 그 그림은 <b>남은 장수만</b> 모으면 줄이 닫혀요</div></div>
+        <div class="r"><div class="ic">${tile(4)}</div><div>손에 <b>같은 그림 3장</b>이 모이면 터져요 · 그 그림은 <b>남은 장수만</b> 한 줄에 모아도 닫혀요(타일에 '남은 n' · 줄 아래 'n장이면 닫힘')</div></div>
         <div class="r"><div class="ic">${tile(0, true)}</div><div>? 는 줄 끝에 드러날 때 열려요 · 손이 꽉 차면 막힐 수 있어요</div></div>
         </div><div class="btns"><div class="bm" data-a="close">알겠어요</div></div>`, 150);
       return;
@@ -349,7 +350,7 @@
       lit: litCount(), total: 100, bar: [doneIn(1, 30) + doneIn(91, 100), doneIn(31, 60), doneIn(61, 90)],
       chips: { hand: doneIn(1, 30) >= 30, flip: doneIn(31, 60) >= 30, ded: doneIn(61, 90) >= 30 }, ch: chs, cur: allDone ? 0 : c, lockText,
       card: allDone ? { kicker: '1막 세 물가 · 완주', name: '먼 등대에 불이 켜졌다', sub: `${W.star(1)} 별 ${starCount()} / 300 · 2막은 준비 중`, btn: '해도', col: '#e9c47c' }
-        : { kicker: `${R.name} · ${chLab(c)} · 판 ${n}`, name: lv.name, sub: tk, btn: P.open > 1 ? '이어서' : '출항', col: R.col },
+        : { kicker: `${reg === 'cross' ? '1막 매듭 · 군도 4장' : R.name + ' · ' + chLab(c)} · 판 ${n}`, name: lv.name, sub: tk, btn: P.open > 1 ? '이어서' : '출항', col: R.col },
       daily: { sub: dd.day === dayKey() && dd.done ? '오늘 완료' : '맑음 · 군도', done: dd.day === dayKey() && dd.done },
       log: { open: logOpen(), stamps: L.n ? ((L.n - 1) % 7) + 1 : 0, sub: L.streak >= 2 ? `${L.streak}일 연속` : `도장 ${L.n}` },
       bag: Object.keys(PW().bag).length, practice: [1, 2, 3].filter(m => practiceOpen(m)).length,
@@ -573,7 +574,7 @@
   /* 판 이벤트 칸(사업 4-2): 방식 · 트릭 */
   const modeOf = lv => (lv.eng || (EM === 1 ? 'flip' : EM === 2 ? 'ded' : 'hand')) + (lv.eng === 'hand' && lv.flips ? '+' : '');
   const trickOf = lv => !lv ? '' : lv.lock ? 'anchor' : lv.order ? 'order' : lv.eng === 'flip' && lv.flips ? 'ice' : lv.fog ? 'fog' : lv.eng === 'hand' && lv.flips ? 'handoff' : lv.eng === 'ded' && /l( |$)/.test(lv.cols.join(' ')) ? 'beam' : lv.eng === 'ded' && /s( |$)/.test(lv.cols.join(' ')) ? 'soot' : lv.eng === 'flip' && /o( |$)/.test(lv.cols.join(' ')) ? 'one' : /~/.test(lv.cols.join(' ')) ? 'rope' : '';
-  const TRICK0 = { anchor: ['닻 내린 섬', '장부지기', '배 {n}척이 떠나기 전엔 닻 줄에서 꺼내지도 놓지도 못해요.'], order: ['출항 순서', '장부지기', '차례가 아닌 그림은 줄에서 기다리고, 손엔 셋을 못 모아요.'],
+  const TRICK0 = { anchor: ['닻 내린 섬', '장부지기', '배 {n}척이 떠나기 전엔 닻 줄에서 꺼내지도 놓지도 못해요.'], order: ['출항 순서', '장부지기', '다 모인 줄은 깃발 차례가 올 때까지 그 자리에서 기다려요.'],
     ice: ['얼음 수면', '등불지기', '이 판의 뒤집기는 {n}번까지예요. 아껴서 건너요.'], fog: ['물안개', '', '‘?’에 짝 색만 보여요. 뒤집어서 원하는 면으로 써요.'], soot: ['짙은 그을음', '정원사', '짙은 ‘?’는 색도 안 보여요. 납선과 남은 장수로 읽어요.'],
     beam: ['빛 한 줄기', '정원사', '빛이 든 줄은 ‘?’가 다 보여요. 거기서부터 읽어요.'], handoff: ['건넴', '등불지기', '손에 든 짐을 눌러 짝으로 뒤집어요. 이 판은 {n}번까지.'],
     one: ['비치지 않는 짐', '', '테두리가 굵은 짐은 물에 비치지 않아요. 뒤집을 수 없어요.'], rope: ['밧줄 짐', '장부지기', '밧줄로 묶인 두 짐은 함께 옮겨요. 손에 실으면 풀려요.'] };
@@ -740,6 +741,10 @@
       const tied = t.r != null && col[i - 1] && col[i - 1].id === t.r, rp = el.querySelector(':scope > .rope');
       if (tied && !rp) el.insertAdjacentHTML('beforeend', '<div class="rope" style="left:-6px;top:-20px;height:42px"></div>'); else if (!tied && rp) rp.remove();
       place(el, c, i, i === col.length - 1);
+      /* 남은 n(QA 7): 손에서 터진 그림의 끝 타일에 남은 장수 */
+      const sh = EM === 3 && MODE === 3 && !t.h && i === col.length - 1 && G.s.rem && G.s.rem[t.f] > 0 && G.s.rem[t.f] < G.s.H ? G.s.rem[t.f] : 0;
+      let sb = el.querySelector(':scope > .remt'); if (sh && !sb) { el.insertAdjacentHTML('beforeend', '<div class="remt"></div>'); sb = el.querySelector(':scope > .remt'); }
+      if (sb) { sb.textContent = sh ? '남은 ' + sh : ''; sb.style.display = sh ? '' : 'none'; }
       if (fresh) el.animate([{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none' }], { duration: 260 * SPD + 1, delay: (c * 25 + i * 18) * SPD, fill: 'backwards', easing: 'ease-out' });
     }));
     for (const [id, el] of EL) if (!alive.has(id)) { el.remove(); EL.delete(id); }
@@ -864,6 +869,14 @@
     if (c == null || !G.s.cols[c] || !G.s.cols[c].length) { SND.play('no'); toast('뒤집을 줄 끝 타일을 먼저 눌러요'); return; }
     if (!FS.canFlip(G.s, c)) { const t = FS.top(G.s.cols[c]); SND.play('no'); toast(t && t.o ? '테두리가 굵은 짐은 뒤집히지 않아요' : t && t.h ? '? 는 열린 뒤에 뒤집어요' : '얼음이 다 깨졌어요 · 되돌리기로 아껴 볼까요'); return; }
     doFlip(c);
+  }
+
+  /* 남은 장수 카드(처음 한 번 · 규칙 창에도 같은 줄) */
+  function shortCard(f, rem) {
+    const t = () => `<span class="sct">${TK.one("f" + f)}</span>`;
+    modal(`<h2>남은 ${rem}장이면 닫혀요</h2><p>손에서 세 장이 터진 그림은<br><b style="color:#ffe2a0">남은 ${rem}장만 한 줄에 모아도</b> 줄이 닫혀요</p>
+      <div style="display:flex;justify-content:center;gap:14px;align-items:center;margin:14px 0">${t()}${t()}${t()}<b style="font:900 16px/1 P;color:#9fb0bd;white-space:nowrap">터짐 →</b>${Array(rem).fill(0).map(t).join('')}<b style="font:900 14px/1 P;color:#9ff0de;white-space:nowrap">닫힘</b></div>
+      <p style="font-size:12px">그 그림 타일과 줄에 남은 장수가 표시돼요</p><div class="btns"><div class="bm" data-a="close">알겠어요</div></div>`, 220);
   }
 
   /* ---------- ③ 손 3칸 ---------- */
@@ -1309,7 +1322,7 @@
     const ev = FS.apply(G.s, m);
     /* 긴 판(기준 40수 넘음) 진행 저장 — 나갔다 와도 그 자리에서(사업 요청 11) */
     if (MODE === 3 && !G.tut && !G.lv.daily && G.lv.par > 40) { (G.mv || (G.mv = [])).push(m.keepDrag ? { k: m.k, c: m.c } : m); PW().resume[G.lv.n] = { mv: G.mv, t: Date.now() }; save(); }
-    if (MODE === 3 && !G.tut) deadCheck();
+    if (MODE === 3 && !G.tut) { G.deadTry = 0; deadCheck(); stallCheck(ev); }
     if (m.k === 'f' || m.k === 'fm') { G.tutorFlipDone = true; }
     /* 뒤집은 뒤 그 줄을 계속 집고 있을지: 탭으로 옮기기 방식 · 끄는 중 뒤집기일 때만(스와이프 방식의 탭 뒤집기는 내려놓음) */
     const keepSel = m.k === 'f' && G.s.cols[m.c].length && (SET.tapMove || m.keepDrag) ? m.c : null;
@@ -1328,20 +1341,67 @@
   /* 얼음 · 건넴이 모자라 이미 못 푸는 길이면 바로 알림(해결기 판정 · 요청 4) — 연출 뒤에 짧게 */
   /* 막다른 길 바로 알림(QA 2 · 8 근본 원인 — 예전엔 '둘 수가 하나도 없을 때'만 알렸고, 둘 수는 있지만 끝까지 못 가는 길은 말없이 헤매게 됨)
      모든 방식 · 매 수 뒤: 해결기가 지금 판을 못 풀고(넓은 폭으로 한 번 더) 몇 수 전 판은 풂 → 그 수만큼 되돌리라고 창으로 · 해결기가 시간 안에 모르면 말하지 않음 */
+  const DEAD_TIERS = [[60, 300], [250, 1500], [600, 3500]];
   const solveT = (s, w, ms) => (EM === 2 ? FS.solve(s, w, 200, { ms, timeout: 1 }) : FS.solve(s, w, 240, { ms, timeout: 1 }));
+  /* 일꾼(deadworker.js)이 넓은 해결기를 화면 밖에서 돌림 — 새 수를 두면 하던 일은 버리고 새로(늦게 온 답은 판 · 수가 같을 때만 씀) · 일꾼을 못 쓰면 예전처럼 이 화면에서 단계별로 */
+  let DW = null, DWbusy = 0, DWid = 0;
+  function dwPost(msg) {
+    try {
+      if (DW && DWbusy) { DW.terminate(); DW = null; }
+      if (!DW) { DW = new Worker('src/deadworker.js'); DW.onmessage = e => { DWbusy = 0; dwDone(e.data); }; DW.onerror = () => { DWbusy = 0; DW = null; DEAD_NOWORKER = 1; }; }
+      DWbusy = 1; DW.postMessage(msg); return true;
+    } catch (e) { DEAD_NOWORKER = 1; return false; }
+  }
+  let DEAD_NOWORKER = 0, DWreq = null;
+  function dwDone(r) {
+    const q = DWreq; if (!q || r.id !== q.id || G !== q.g || G.gen !== q.gen || G.hist.length !== q.n0) return;
+    DWreq = null;
+    if (r.res !== 'dead') return;
+    showDead(r.k);
+  }
+  function showDead(k) {
+    if (!G || G.busy || D || $('modal').classList.contains('on') || FS.won(G.s)) return;
+    G.deadK = k; G.stuckSeen = 1; G.progMax = Math.max(G.progMax || 0, FS.progress(G.s));
+    if (G.lv.flips) { G.iceShort = 1; track('ice_short', { lv: G.lv.n, mode: modeOf(G.lv), k }); }
+    G.softK = k;
+    if (k && contEligible()) { contSheet(); return; }
+    deadSheet(k, G.lv.flips && EM === 1 ? '얼음이 모자라요.' : G.lv.flips ? '건넴이 모자라요.' : '');
+  }
+  /* 헤맴 알림(구조적 안전망 · QA 12-04): 해결기가 시간 안에 판정 못 하는 큰 판에서도 — 같은 판 모양이 세 번째로 나오거나,
+     닫힘 · 터짐 · 새로 열림 없이 (기준 수의 절반, 최소 14수) 이어지면 [힌트][처음부터 다시][계속] 창 · 한 번 뜨면 다시 그만큼 지나야 또 뜸 */
+  function stallCheck(ev) {
+    const prog = ev.some(e => e.k === 'close' || e.k === 'burst' || e.k === 'reveal');
+    if (prog) { G.idleMv = 0; } else G.idleMv = (G.idleMv || 0) + 1;
+    const k = FS.key(G.s); G.seen = G.seen || new Map(); const c = (G.seen.get(k) || 0) + 1; G.seen.set(k, c);
+    const lim = Math.max(14, Math.ceil(G.lv.par / 2));
+    if ((c >= 3 || G.idleMv >= lim) && !(G.stallAt && G.s.moves - G.stallAt < lim)) {
+      G.stallAt = G.s.moves;
+      setTimeout(() => {
+        if (!G || G.busy || D || $('modal').classList.contains('on') || FS.won(G.s)) return;
+        track('stall', { lv: G.lv.n, mode: modeOf(G.lv), rep: c, idle: G.idleMv });
+        modal(`<h2>길이 잘 안 보이나요?</h2><p>${c >= 3 ? '같은 모양으로 돌아왔어요' : '한동안 줄이 닫히지 않았어요'}<br>힌트는 지금 실제로 되는 한 수를 짚어 줘요</p><div class="btns">${G.hint > 0 || PW().hints > 0 ? '<div class="bm" data-a="stallhint">힌트 보기</div>' : ''}<div class="bs" data-a="restart">처음부터 다시 (무료)</div><div class="bs" data-a="close">계속하기</div></div>`, 260);
+      }, 900 * SPD);
+    }
+  }
   function deadCheck() {
     const g = G, gen = G.gen, n0 = G.hist.length;
     setTimeout(() => {
-      if (G !== g || G.gen !== gen || G.hist.length !== n0 || G.busy || FS.won(G.s) || D || $('modal').classList.contains('on')) return;
-      let r = solveT(G.s, 60, 120); if (r && !r.timeout) return;
-      if (!r) { r = solveT(G.s, 250, 900); if (r) return; } else return; /* 시간 넘김 = 모름 */
+      if (G !== g || G.gen !== gen || G.hist.length !== n0 || FS.won(G.s)) return;
+      /* 빠른 확인은 여기서(폭 60 · 0.3초) — 풀리면 끝 · 아니면 일꾼에게 넓게 */
+      const r0 = solveT(G.s, 60, 300); if (r0 && r0.path) return;
+      if (!DEAD_NOWORKER) {
+        const hist = []; for (let i = 1; i <= Math.min(10, G.hist.length); i++) hist.push(G.hist[G.hist.length - i].s);
+        DWreq = { id: ++DWid, g, gen, n0 };
+        if (dwPost({ id: DWid, em: EM, s: G.s, hist })) return;
+      }
+      /* 일꾼 없음: 이 화면에서 단계별(예전 방식) */
+      const tier = DEAD_TIERS[G.deadTry || 0];
+      const r = solveT(G.s, tier[0], tier[1]);
+      if (r && r.path) return;
+      if ((G.deadTry || 0) < DEAD_TIERS.length - 1) { G.deadTry = (G.deadTry || 0) + 1; setTimeout(() => { if (G === g && G.hist.length === n0) deadCheck(); }, 120); return; }
+      if (r && r.timeout) return;
       let k = 0; for (let i = 1; i <= Math.min(10, G.hist.length); i++) { const q = solveT(G.hist[G.hist.length - i].s, 120, 300); if (q && q.path) { k = i; break; } }
-      /* k 를 못 찾으면(아주 오래전 실수) 처음부터 다시만 */
-      G.deadK = k; G.stuckSeen = 1; G.progMax = Math.max(G.progMax || 0, FS.progress(G.s));
-      if (G.lv.flips) { G.iceShort = 1; track('ice_short', { lv: G.lv.n, mode: modeOf(G.lv), k }); }
-      G.softK = k;
-      if (contEligible()) { contSheet(); return; }
-      deadSheet(k, G.lv.flips && EM === 1 ? '얼음이 모자라요.' : G.lv.flips ? '건넴이 모자라요.' : '');
+      showDead(k);
     }, 650 * SPD);
   }
   /* 긴 판 이어 하기: 저장된 수를 조용히 다시 둠(둘 수 없는 수가 나오면 거기까지) */
@@ -1494,7 +1554,12 @@
     if (ev.some(e => e.k === 'burst') && !totalCloses && !FS.won(s)) {
       const b = ev.find(e => e.k === 'burst');
       const rem = G.s.rem[b.f], nm = NAME[b.f];
-      at(t0 + 10 + (steps.length - 1) * STEP + 180, () => praise('터짐!', rem > 0 ? `손이 비었어요 · ${nm}${josa(nm, '은', '는')} 남은 ${rem}장만 모으면 닫혀요` : `${nm}${josa(nm, '을', '를')} 손에서 다 모았어요`));
+      at(t0 + 10 + (steps.length - 1) * STEP + 180, () => {
+        praise('터짐!', rem > 0 ? `손이 비었어요 · ${nm}${josa(nm, '은', '는')} 남은 ${rem}장만 모으면 닫혀요` : `${nm}${josa(nm, '을', '를')} 손에서 다 모았어요`);
+        /* QA 7(12-04): 남은 장수로 닫히는 규칙을 처음 터질 때 한 번 그림 카드로 — 그다음부턴 타일의 '남은 n' 표와 줄 아래 'n장이면 닫힘' 표 */
+        if (rem > 0 && MODE === 3 && !G.tut && !PW().seen) PW().seen = {};
+        if (rem > 0 && MODE === 3 && !G.tut && !PW().seen.short) { PW().seen.short = 1; save(); setTimeout(() => { if (G && !G.ended && !$('modal').classList.contains('on')) shortCard(b.f, rem); }, 900 * SPD); }
+      });
     }
     if (totalCloses && !FS.won(s)) {
       at(t0 + 10 + (steps.length - 1) * STEP + 180, () => {
@@ -2156,7 +2221,9 @@
     get drag() { return D ? { x0: D.x0, y0: D.y0, x: D.x, y: D.y, tf: D.ids && EL.get(D.ids[0]) ? EL.get(D.ids[0]).style.transform : '', kind: D.kind, c: D.c, started: !!D.started, hover: D.hover ? D.hover.c : null, ok: D.hover ? D.hover.ok : false, ids: D.ids } : null; }, DRAG, HAND,
     flickPick: () => (D ? flickTarget() : null),
     get PW() { return PROGS[3].w; }, contSheetTest: () => contSheet(), PROGS, startDaily, dailyLevel, showIntro, showScene, drawRegion, contEligible, handGeo, get HANDGEO() { return Object.assign({}, HAND); }, failMark, nextAfterClear, stampLog,
-    tutStep: () => tutStep(), playCut, preLevel, get EM() { return EM; }, regionOf, trickOf, par3: L => par3(L),
+    tutStep: () => tutStep(), playCut,
+    /* 봇용: 일꾼과 같은 단계로 이 판이 막다른 길인가('alive' | 'dead' | 'unknown') */
+    deadVerdict() { if (FS.won(G.s)) return 'alive'; if (FS.isStuck(G.s)) return 'dead'; let r = null; for (const [w, ms] of [[60, 300], [250, 1500], [600, 4000], [1500, 15000]]) { r = solveT(G.s, w, ms); if (r && r.path) return 'alive'; } if (r && r.timeout) return 'unknown'; if (G.s.cols.reduce((a, c) => a + c.length, 0) + (G.s.tray ? G.s.tray.length : 0) <= 40) { const q = solveT(G.s, 3000, 25000); if (q && q.path) return 'alive'; } return 'dead'; }, preLevel, get EM() { return EM; }, regionOf, trickOf, par3: L => par3(L),
     redraw() { for (const el of EL.values()) el.remove(); EL.clear(); $('board').innerHTML = ''; layout(); buildCols(); renderAll(false); drawHud(); },
     modalOn: () => $('modal').classList.contains('on'),
     /* 화면에 보이는 것과 상태가 맞나(그림 = 판정) */
