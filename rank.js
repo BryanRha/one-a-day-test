@@ -223,7 +223,7 @@ async function nickSave(b) {
 
 /* ── 마감 보상 받기 창 (앱을 열 때 · 로그인) — 칭찬 먼저 → 숫자 → 다음 주 한 줄 (bm.md 2-1 · '아쉽게' 같은 말 없음) ── */
 export async function gifts() {
-  if (!X || !X.A.current()) return;
+  if (!SHOW || !X || !X.A.current()) return;
   const r = await post({ act: 'rank', sub: 'gifts' }); const now = Date.now(), list = (r && r.gifts || []).filter(g => now >= g.from);
   if (!list.length || !X.sheetHidden()) return;
   const sum = list.reduce((a, g) => a + g.gold, 0);
@@ -249,6 +249,9 @@ async function claimGo(b) {
      prio 50 이상(맨 앞 공지): 첫 장 + 다른 장 NOTICE_EVERY 장마다 다시 · 그 아래는 다른 종류와 번갈아 · 기간(from ~ to) 밖이면 안 나옴 (서버 · 앱 둘 다 거름)
    섞기 = 종류가 번갈아(rank → notice/event → luck → neorang → live → rank …) · 3.5초마다 위로 한 장 · 손으로 넘김 · 동작 줄이기면 멈춤 · 서버 값은 2분마다 다시 받아 그 자리에서 바꿈
    보여 줄 게 하나도 없으면 카드 자체를 숨김 (참가 하한 · 비로그인 · 운세 생년월일 없음 상태에서도 빈 칸 없음) */
+/* 랭킹 노출 스위치 (2026-12-03 첫 플레이 감상 · team/dev/tasks/261203-oad-first-play A): 지금은 순위를 보여 주지 않음 — 코드 · 기록 보내기는 그대로 두고 노출만 끔
+   false 면: 전광판은 공지 · 이벤트만(없으면 숨김) · 게임 상세 순위 줄 · 점방 대박 줄 · 너랑 많이 본 작품 줄 · 순위 선물 창 · 설정의 순위 이름 줄을 그리지 않음 */
+export const SHOW = false;
 const TK = { i: 0, slides: [], t: 0, r: 0, pause: 0, hover: false, el: null, busy: false };
 export const KINDS = ['rank', 'notice', 'luck', 'neorang', 'live'];
 export const NOTICE_EVERY = 4, NOTICE_TOP = 50;
@@ -271,6 +274,7 @@ export function mix(Q, notices = [], o = {}) {
 }
 export function slides() {
   const Q = { rank: [], luck: [], neorang: [], live: [] };
+  if (!SHOW) return mix(Q, (TOP && TOP.notices) || [], { login: !!(X.A && X.A.current()) });   /* 랭킹을 끈 동안: 공지 · 이벤트만 */
   const d = TOP;
   if (d && d.boards) for (const b of d.boards) { if (!X.G(b.game)) continue; const n = Math.min(3, b.top.length);
     b.top.slice(0, 3).forEach((x, k) => Q.rank.push({ kind: 'rank', key: 'r:' + b.board + ':' + k, icon: { game: b.game }, eb: `${titleOf(b.board)} · 이번 주 순위`, medal: k + 1, main: x.nick, tag: x.tag, right: sc(b.board, x.score), sayx: `${k + 1}위 ${x.nick} ${sc(b.board, x.score)}${UNIT[b.board] ? '' : '점'}`, go: { type: 'board', to: b.board }, k, n })); }
@@ -367,6 +371,7 @@ export const tickerIndex = () => TK.i;
 export const boardsFor = gid => ((TOP && TOP.open) || []).filter(b => b === gid || b.startsWith(gid + ':'));
 const mainBoard = gid => { const bs = boardsFor(gid); return bs.find(x => x === gid) || bs.find(x => /:normal$/.test(x)) || bs[0] || null; };
 export function detailRows(gid) {
+  if (!SHOW) return '';
   const b = mainBoard(gid); if (!b) return '';
   const tp = TOP && TOP.boards && TOP.boards.find(x => x.board === b), td = TODAY && TODAY.games && TODAY.games[gid];
   const mine = DM.get(b), sub = mine && mine.me ? (mine.me.rank ? `${fmt(mine.me.rank)}위${mine.me.tier ? ` · 상위 ${mine.me.tier}%` : ''}` : mine.me.tier ? `상위 ${mine.me.tier}% 안` : '참가 중') : tp ? `${fmt(tp.total)}명 참가` : '순위표 보기';
@@ -375,6 +380,7 @@ export function detailRows(gid) {
 }
 const DM = new Map();
 export async function detailLoad(gid) {
+  if (!SHOW) return;
   const board = mainBoard(gid); if (!board || !X.A.current()) return;
   const m = await post({ act: 'rank', sub: 'mine', board }); if (!m || !m.ok) return;
   DM.set(board, m);
@@ -382,6 +388,7 @@ export async function detailLoad(gid) {
 }
 /* 점방 '오늘의 대박 띠 · 년생 · 월생' (서버가 매일 운세 공식으로 셈 · 보여 주기만 · 누르면 오늘 운세로) */
 export function luckHTML() {
+  if (!SHOW) return '';
   const L = TODAY && TODAY.luck; if (!L || !L.zodiac || !L.zodiac.length) return '';
   const z = L.zodiac[0], y = L.year[0], m = L.month[0];
   return `<button class="rk-luck" type="button" data-rk-luck aria-label="오늘의 대박: ${z.name}띠 · ${y.y}년생 · ${m.m}월생"><span class="rk-lk">${ic('spark')}오늘의 대박</span><span class="rk-lv"><b>${z.name}띠</b><i aria-hidden="true">·</i><b>${String(y.y).slice(2)}년생</b><i aria-hidden="true">·</i><b>${m.m}월생</b></span>${ic('chev')}</button>`;
@@ -396,6 +403,7 @@ export function luckSheet() {
 }
 /* 너랑 '오늘 많이 본 작품' (오늘 대화한 사람 수 · 하한 미만은 서버가 숨김 · 누르면 그 작품으로) */
 export function nrHTML(works) {
+  if (!SHOW) return '';
   const W = TODAY && TODAY.works; if (!W || !W.length || !works) return '';
   const w = W.map(x => ({ ...x, work: works(x.w) })).filter(x => x.work);
   if (!w.length) return '';

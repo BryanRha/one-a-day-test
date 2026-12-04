@@ -343,10 +343,27 @@ let busy = false, editing = null;
 const ctxOf = (r = route()) => { const w = W(r[1]); if (!w || r[0] !== 'room') return null; return { w, st: RS(w.id) }; };
 const statNow = c => c.st.room.stat || Object.fromEntries((c.w.stat || []).map(d => [d.k, d.type === 'list' ? String(d.init || '').split(/\s*,\s*/).filter(Boolean) : d.init]));
 const bondNow = c => { const s = statNow(c), d = (c.w.stat || []).find(x => x.k === 'bond'); return s.bond || (d && d.init) || STD_STAGES[0]; };
+/* 이야기 진행률 (2026-12-03 첫 플레이 감상 '너랑은 왜 해야 하는지 모름' · team/dev/tasks/261203-oad-first-play A)
+   이미 있는 값만: 관계 단계(상태 창 stage 의 steps 중 지금 칸) + 찾은 비밀 수 / 작품의 비밀 수 → '이야기 n%' 와 다음 사건(다음 비밀이 열리는 관계 단계)
+   숫자 호감 게이지는 그대로 숨김(decisions 10-29) — 퍼센트는 호감이 아니라 '이야기를 얼마나 왔나' */
+function progOf(c) {
+  const w = c.w, d = (w.stat || []).find(x => x.k === 'bond' && x.type === 'stage') || (w.stat || []).find(x => x.type === 'stage');
+  const steps = (d && d.steps && d.steps.length ? d.steps : STD_STAGES), cur = bondNow(c), idx = Math.max(0, steps.indexOf(cur));
+  const secs = (w.secrets || []).filter(x => x && x.n), got = new Set(c.st.secrets || []), found = secs.filter(x => got.has(x.n)).length;
+  const units = (steps.length - 1) + secs.length, pct = units ? Math.max(0, Math.min(100, Math.round((idx + found) / units * 100))) : 0;
+  const left = secs.filter(x => !got.has(x.n)).map(x => ({ ...x, at: steps.indexOf(x.need) })).sort((a, b) => (a.at < 0 ? 99 : a.at) - (b.at < 0 ? 99 : b.at));
+  const nx = left[0];
+  /* 비밀이 열리는 때 = 서버 nr_room.js 와 같은 조건: 관계 단계가 need 이상 + 장면 수(room.turn)가 turn 이상 */
+  const tl = nx ? Math.max(0, (nx.turn | 0) - ((c.st.room && c.st.room.turn) || c.st.turns || 0)) : 0;
+  const next = nx ? (nx.at < 0 || nx.at <= idx ? (tl ? `장면 ${tl}번 더 이어 가면 비밀 하나` : '곧 비밀 하나가 열려요') : `관계가 '${nx.need}'${josa(nx.need, '이', '가')} 되면 비밀 하나${tl ? ` · 장면 ${tl}번 더` : ''}`)
+    : idx < steps.length - 1 ? `다음 관계 '${steps[idx + 1]}'` : '끝까지 왔어요 · 이야기는 계속돼요';
+  return { pct, next, found, total: secs.length };
+}
+const progLine = c => { const p = progOf(c); return `<div class="sprog" id="sprog" aria-label="이야기 ${p.pct}% · 다음 사건 ${esc(p.next)}"><span class="pl"><b>이야기 ${p.pct}%</b><i class="pb"><i style="width:${Math.max(3, p.pct)}%"></i></i>${p.total ? `<small>비밀 ${p.found}/${p.total}</small>` : ''}</span><span class="pn">다음 · ${esc(p.next)}</span></div>`; };
 function statBar(c) {
   const s = statNow(c), defs = c.w.stat || [], on = defs.filter(d => d.show !== 'fold' && d.k !== 'bond'), fold = defs.filter(d => d.show === 'fold');
   const val = d => { const v = s[d.k]; if (d.type === 'num') { const pc = d.max ? Math.max(0, Math.min(100, Math.round(((Number(v) || 0) - (d.min || 0)) / ((d.max - (d.min || 0)) || 1) * 100))) : null; return `<b>${esc(v ?? '—')}</b>${pc != null && d.max <= 1000 ? `<i class="mb"><i style="width:${pc}%"></i></i>` : ''}`; } return `<b>${esc(Array.isArray(v) ? v.join(' · ') || '—' : v || '—')}</b>`; };
-  return `<div class="stat" id="stat"><span class="bondb">${esc(bondNow(c))}</span>${on.map(d => `<span class="si ${d.type}"><small>${esc(d.label)}</small>${val(d)}</span>`).join('')}${fold.length ? `<button class="sfold" data-fold="1" aria-label="상태 창 더 보기">${I('down', 'xs')}</button>` : ''}
+  return `${progLine(c)}<div class="stat" id="stat"><span class="bondb">${esc(bondNow(c))}</span>${on.map(d => `<span class="si ${d.type}"><small>${esc(d.label)}</small>${val(d)}</span>`).join('')}${fold.length ? `<button class="sfold" data-fold="1" aria-label="상태 창 더 보기">${I('down', 'xs')}</button>` : ''}
     ${fold.length ? `<div class="sx ${S.statOpen ? '' : 'hide'}">${fold.map(d => `<span class="si"><small>${esc(d.label)}</small>${val(d)}</span>`).join('')}</div>` : ''}</div>`;
 }
 const chBubble = (w, lines, noav) => `<div class="lg-c">${noav ? '<span class="sp"></span>' : av(w, 34)}<div class="stack">${noav ? '' : `<span class="who">${esc(w.ch.short)}</span>`}${lines.map(x => `<div class="bb${x.k === 'safe' ? ' safe' : ''}">${esc(x.t)}</div>`).join('')}</div></div>`;
@@ -420,7 +437,7 @@ const PV_STORE = () => Q.get('os') === '1';   /* 셸이 원스토어 안이면 �
 function refreshRoom() {
   const c = ctxOf(); if (!c || !$('#log')) return;
   const tl = $('#tl'); if (tl) tl.textContent = goldNow() == null ? '0' : gnum(goldNow()); const tf = $('#tf'); if (tf) tf.textContent = H.left.light + H.left.free + H.left.ad;
-  const sb = $('#stat'); if (sb) sb.outerHTML = statBar(c);
+  const sb = $('#stat'); if (sb) { const sp = $('#sprog'); if (sp) sp.remove(); sb.outerHTML = statBar(c); }
   const d = $('#dock'); if (d) { const had = d.querySelector('#say'), v = had ? had.value : ''; d.innerHTML = dockHtml(c); const n = d.querySelector('#say'); if (n && v) n.value = v; }
 }
 function redrawLog() { const c = ctxOf(); const lg = $('#log'); if (!c || !lg) return; lg.innerHTML = logHtml(c); }

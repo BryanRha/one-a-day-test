@@ -45,10 +45,10 @@ function gameSt(X) {
 function gameCard(X, G0) {
   if (G0.st === 'none') return `<article class="u-card u-todo u-row2 u-press" data-hub="game" data-hst="none" ${KB}><i class="u-ti g">${ic('sun')}</i><div class="u-lt"><span class="u-eb g">오늘의 게임</span><b>게임은 곧 하나씩 열려요</b><span>준비가 끝난 게임부터 매일 하나씩 공개할게요</span></div></article>`;
   const { g, id } = G0;
-  if (G0.done) return doneCard('g', `<div class="u-av sq u-ph">${img(X, g.icon, '', 'loading="lazy"')}</div>`, `data-hub="game" data-hst="done" data-play="${id}" data-from="hub" aria-label="${esc(g.title)} 한 판 더"`, '게임 · 다 했어요', esc(g.title), `오늘 ${G0.n}판 · 게임 링 닫힘`, [`${ic('play')}한 판 더`]);
+  if (G0.done) return doneCard('g', `<div class="u-av sq u-ph">${img(X, g.icon, '', 'loading="lazy"')}</div>`, `data-hub="game" data-hst="done" data-play="${id}" data-from="hub" aria-label="${esc(g.title)} 한 판 더"`, '게임 · 다 했어요', esc(g.title), `오늘 ${G0.n}판${X.todo ? '' : ' · 게임 링 닫힘'}`, [`${ic('play')}한 판 더`]);
   return `<article class="u-card u-todo u-press" data-hub="game" data-hst="${G0.st}" data-play="${id}" data-from="hub" ${KB} aria-label="오늘의 게임 ${esc(g.title)} 플레이">
-    <div class="u-tp u-ph" data-vt>${img(X, g.cover, '', 'decoding="async"')}<span class="u-rb">게임 링 0/1</span></div>
-    <div class="u-tb2"><div class="u-lt"><span class="u-eb g">오늘의 게임 · ${esc(g.time)}</span><b>${esc(g.title)}</b><span>한 판이면 게임 링이 채워져요</span></div><span class="u-btn sm fill g">${ic('play')}플레이</span></div></article>`;
+    <div class="u-tp u-ph" data-vt>${img(X, g.cover, '', 'decoding="async"')}<span class="u-rb">${X.todo ? '보상 2배' : '게임 링 0/1'}</span></div>
+    <div class="u-tb2"><div class="u-lt"><span class="u-eb g">오늘의 게임 · ${esc(g.time)}</span><b>${esc(g.title)}</b><span>${X.todo ? '오늘의 할 일 게임 칸이 2배예요' : '한 판이면 게임 링이 채워져요'}</span></div><span class="u-btn sm fill g">${ic('play')}플레이</span></div></article>`;
 }
 
 /* ── 점방 (fortune.js 계산 그대로 · 엔진이 아직이면 이름 · 점수 없이) ── */
@@ -64,13 +64,13 @@ function fortCard(X, F) {
   if (F.st === 'yes') {
     /* 사업 B1: 홈에는 가격 없이 오늘 운세에서 이어지는 질문 한 줄만 (가격은 점방 시트에서) */
     const h = F.f && F.m.hookOf(F.f, F.key, X.bought(F.m, F.me)), PR = h && F.m.paidOf(h.id);
-    return doneCard('f', `<div class="u-av u-ph"><img src="${art}" alt="" style="object-position:50% 12%"></div>`, `data-hub="fort" data-hst="yes" aria-label="점방 · 오늘 운세 다시 보기"`, '점방 · 다 했어요',
+    return doneCard('f', `<div class="u-av u-ph"><img src="${art}" alt="" style="object-position:50% 12%"></div>`, `data-hub="fort" data-hst="yes" aria-label="운세 · 오늘 운세 다시 보기"`, '운세 · 다 했어요',
       c ? `${esc(c.name)} · ${F.f.total}점 · ${esc(F.f.key)}의 날` : '오늘 운세 봤어요', PR ? esc(PR.hook || PR.title) : '', PR ? ['풀이 보기', `data-paid="${h.id}"`] : ['다시 보기']);
   }
 
   const o = F.st === 'none'
-    ? { k: '점방 · 오늘의 신점 · 매일 무료', q: '오늘 너를 읽어 줄 점쟁이가 기다린다', s: '생년월일만 넣으면 끝', go: '무료로 보기' }
-    : { k: c ? `점방 · ${c.name}의 오늘의 신점` : '점방 · 오늘의 신점', q: `${esc(F.me.name)}, 오늘 네 하루를 읽어 뒀다`, s: '점수와 한 줄은 열어야 보여요', go: '열기' };
+    ? { k: '운세 · 오늘의 신점 · 매일 무료', q: '오늘 너를 읽어 줄 점쟁이가 기다린다', s: '생년월일만 넣으면 끝', go: '무료로 보기' }
+    : { k: c ? `운세 · ${c.name}의 오늘의 신점` : '운세 · 오늘의 신점', q: `${esc(F.me.name)}, 오늘 네 하루를 읽어 뒀다`, s: '점수와 한 줄은 열어야 보여요', go: '열기' };
   return `<article class="u-card u-todo u-row2 u-press" data-hub="fort" data-hst="${F.st}" ${KB}><div class="u-av u-ph"><img src="${art}" alt="" style="object-position:50% 12%"></div>
     <div class="u-lt"><span class="u-eb f">${esc(o.k)}</span><b class="u-q">${o.q}</b><span>${o.s}</span></div><span class="u-btn sm fill f">${o.go}</span></article>`;
 }
@@ -228,7 +228,36 @@ function streakCard(X) {
 }
 
 /* ── 허브 한 덩어리 (#hub — 늦게 온 값으로 이 덩어리만 다시 그림) ── */
+/* 12-04 첫 경험 개편 B (rules.js TODO_ON · todo.js): 첫 화면 = [가이드] → 오늘의 할 일 → 오늘의 운세 카드 · 진행 링 · 이번 주 링은 뺌
+   진열장 아래(html2 · #hub2) = 오늘의 한 단어 · 게임 · 너랑 카드 · 내일도 여기서 — 상태 셈은 그대로 */
+function top(X) {
+  const { f: F, n: N } = states(X);
+  if (N.done) markNr(X);
+  return `<div class="u-hub u-hubt" id="hub">${X.TD.guideHTML(X)}${X.TD.html(X, ATT.st, ATT.fail)}${fortCard(X, F)}</div>`;
+}
+export function html2(X) {
+  if (!X.todo) return '';
+  const { g: G0, n: N } = states(X);
+  const nrOut = !NR_SERIAL && N.left && N.left.free === 0 && !(N.left.ad > 0) && N.st !== 'first' && N.st !== 'pick' && N.st !== 'soon';
+  const cards = [[G0, gameCard(X, G0)], [N, nrCard(X, N)]];
+  const todo = [...cards.filter(([x]) => !x.done && !(x === N && nrOut)), ...cards.filter(([x]) => x === N && nrOut), ...cards.filter(([x]) => x.done && !(x === N && nrOut))].map(([, h]) => h).join('');
+  return `<div class="u-hub u-hub2" id="hub2">
+    <div class="u-sh"><h3 class="t-title">더 해 볼 것</h3><span class="t-sub">이야기 · 오늘의 한 단어</span></div>
+    ${owCard(X)}${todo}${N.st === 'soon' || N.st === 'first' ? '' : lunchStrip(N)}
+    <div class="u-sh"><h3 class="t-title">내일도 여기서</h3></div>
+    ${tmrHTML(X, N)}</div>`;
+}
+function tmrHTML(X, N) {
+  const tg = X.R.gameOn(X.R.dayIndex() + 1), fresh = tg && !X.R.state().library[tg];
+  const tmrN = N.st === 'soon' ? ['너랑 · 곧 공개돼요', '매일 밤 9시'] : NR_SERIAL && N.w && N.st !== 'first' ? [`너랑 · ${N.open + 1}화`, `밤 9시 · ${N.w.short}`] : [`너랑 무료 ${(NR.home && NR.home.price && NR.home.price.freeDay) || 10}번 다시`, '밤 9시'];
+  return `<section class="u-card u-tmr">
+      ${tg ? `<div class="u-row u-press" data-hub="tmr_game" data-hst="${fresh ? 'new' : 'ret'}" data-hgo="games" ${KB}><i class="u-ti g">${ic('sun')}</i><div class="u-lt"><b>${fresh ? '처음 만나는 오늘의 게임' : '내일의 오늘의 게임'}</b><span>내일 0시 · 오늘의 할 일이 새로 시작돼요</span></div><span class="u-cd u-num" data-cd>--:--:--</span></div>`
+    : `<div class="u-row u-press" data-hub="tmr_fort" data-hst="tmr" ${KB}><i class="u-ti f">${ic('moon')}</i><div class="u-lt"><b>내일의 신점</b><span>내일 0시 · 운세</span></div><span class="u-cd u-num" data-cd>--:--:--</span></div>`}
+      <div class="u-row u-press" data-hub="tmr_nr" data-hst="${N.st}" data-nr="" ${KB}><i class="u-ti n">${ic('chat')}</i><div class="u-lt"><b>${esc(tmrN[0])}</b><span>${esc(tmrN[1])}</span></div><span class="u-cd u-num" data-cd9>${toNine()}</span></div>
+    </section>`;
+}
 export function html(X) {
+  if (X.todo) return top(X);
   const { g: G0, f: F, n: N } = states(X);
   if (N.done) markNr(X);
   /* 진행 링: 오늘 할 수 있는 것만 셈 — 실서버에서 게임이 아직 없거나(none) 너랑이 곧 공개(soon)면 분모에서 뺌 (테스트 · 개발은 늘 3) */
@@ -239,7 +268,7 @@ export function html(X) {
   const c = F.f && F.m.CHARS[F.f.ch];
   const lg = [
     ['g', '게임', G0, G0.st === 'none' ? '곧 열려요' : G0.done ? `${G0.g.title} · 오늘 ${G0.n}판` : `${G0.g.title} 한 판`],
-    ['f', '점방', F, F.st === 'none' ? '생년월일만 넣으면 무료' : F.done ? (F.f ? `오늘 운세 ${F.f.total}점 · 봤어요` : '오늘 운세 봤어요') : `${c ? c.name + '의 ' : ''}오늘 운세 열기`],
+    ['f', '운세', F, F.st === 'none' ? '생년월일만 넣으면 무료' : F.done ? (F.f ? `오늘 운세 ${F.f.total}점 · 봤어요` : '오늘 운세 봤어요') : `${c ? c.name + '의 ' : ''}오늘 운세 열기`],
     ['n', '너랑', N, N.st === 'soon' ? '곧 공개돼요' : N.st === 'first' ? '첫 이야기 고르기' : !N.w ? (N.done ? '오늘 이어 갔어요' : N.st === 'pick' ? '이야기 고르기' : '한 장면 이어 가기') : N.done ? `${N.w.ch.short}${josa(N.w.ch.short, '와', '과')} 오늘 이어 갔어요` : `${N.w.ch.short}${josa(N.w.ch.short, '와', '과')} 한 장면 이어 가기`],
   ].map(([k, t, x, s]) => `<div class="u-lg ${k}${x.done ? ' d' : ''}"><i></i><div><b>${t} <span class="u-num">${x.done ? 1 : 0}/1</span></b><small>${esc(s)}</small></div></div>`).join('');
   const v3 = [G0.done ? 1 : 0, F.done ? 1 : 0, N.done ? 1 : 0];
@@ -267,7 +296,7 @@ export function html(X) {
     <div class="u-sh"><h3 class="t-title">내일도 여기서</h3></div>
     <section class="u-card u-tmr">
       ${tg ? `<div class="u-row u-press" data-hub="tmr_game" data-hst="${fresh ? 'new' : 'ret'}" data-hgo="games" ${KB}><i class="u-ti g">${ic('sun')}</i><div class="u-lt"><b>${fresh ? '처음 만나는 게임' : '다시 만나는 게임'}</b><span>내일 0시 · 링이 새로 시작돼요</span></div><span class="u-cd u-num" data-cd>--:--:--</span></div>`
-    : `<div class="u-row u-press" data-hub="tmr_fort" data-hst="tmr" ${KB}><i class="u-ti f">${ic('moon')}</i><div class="u-lt"><b>내일의 신점</b><span>내일 0시 · 점방</span></div><span class="u-cd u-num" data-cd>--:--:--</span></div>`}
+    : `<div class="u-row u-press" data-hub="tmr_fort" data-hst="tmr" ${KB}><i class="u-ti f">${ic('moon')}</i><div class="u-lt"><b>내일의 신점</b><span>내일 0시 · 운세</span></div><span class="u-cd u-num" data-cd>--:--:--</span></div>`}
       <div class="u-row u-press" data-hub="tmr_nr" data-hst="${N.st}" data-nr="" ${KB}><i class="u-ti n">${ic('chat')}</i><div class="u-lt"><b>${esc(tmrN[0])}</b><span>${esc(tmrN[1])}</span></div><span class="u-cd u-num" data-cd9>${toNine()}</span></div>
     </section></div>
   </div>`;

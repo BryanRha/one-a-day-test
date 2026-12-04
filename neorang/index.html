@@ -365,7 +365,14 @@ img { display: block; }
 .lg-end b { display: block; font-size: 16px; margin-bottom: 4px; } .lg-end p { margin: 0 0 12px; font-size: 13px; color: var(--ink2); }
 .typing { display: inline-flex; gap: 4px; padding: 14px; } .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--ntx2); animation: ty 1s infinite; } .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes ty { 50% { opacity: .25; transform: translateY(-2px); } }
-.dock { position: sticky; bottom: 0; z-index: 20; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(22,19,58,0), var(--nt) 18%); }
+.dock { position: sticky; bottom: 0; z-index: 20; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); background: var(--nt); box-shadow: 0 -1px 0 rgba(255,255,255,.08), 0 -14px 18px -6px var(--nt); }   /* 2026-12-03 첫 플레이 감상: 투명 그라데이션 위로 대화 글이 비쳐 입력창과 겹쳐 보임 → 바탕을 채우고 위에 짧은 그림자만 */
+.room .log { padding-bottom: 22px; }
+/* 이야기 진행률 줄 (2026-12-03 · nr.js progLine) */
+.sprog { display: flex; align-items: center; gap: 10px; padding: 0 12px 8px; font-size: 11.5px; color: var(--ntx3); }
+.sprog .pl { display: inline-flex; align-items: center; gap: 6px; flex: none; } .sprog .pl b { color: #fff; font-weight: 800; font-size: 12px; }
+.sprog .pb { display: inline-block; width: 64px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; } .sprog .pb i { display: block; height: 100%; border-radius: 3px; background: var(--gd); }
+.sprog .pl small { font-size: 11px; color: var(--ntx2); font-weight: 700; }
+.sprog .pn { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sugs { display: grid; gap: 7px; margin-bottom: 9px; }
 .sugs button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 11px 14px; border-radius: 15px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); font-size: 14.5px; color: #fff; line-height: 1.4; }
 .sugs button:active { background: rgba(91,72,226,.5); }

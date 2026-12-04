@@ -24,6 +24,9 @@ const P = {
   people: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.7-3.1 2.9-4.8 5.5-4.8s4.8 1.7 5.5 4.8"/><path d="M15.5 5.6a3 3 0 010 5.8M17 14.9c1.9.5 3.1 2 3.5 4.6"/>',
   bell: '<path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15zM10 20.5a2 2 0 004 0"/>',
   spark: '<path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z"/>',
+  /* 2026-12-03 첫 플레이 감상: 머리줄 도움말(?) · 진열장 게임 설명(ⓘ) */
+  help: '<circle cx="12" cy="12" r="8.8"/><path d="M9.6 9.4a2.5 2.5 0 014.9.7c0 1.7-2.5 2.2-2.5 3.9"/><circle cx="12" cy="16.9" r=".4" fill="currentColor"/>',
+  info: '<circle cx="12" cy="12" r="8.8"/><path d="M12 11v5.5"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/>',
 };
 export const ic = (k, cls = '') => `<svg class="u-ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[k] || ''}</svg>`;
 /* 골드 동전 (직접 그림 · 🪙 대신) */

@@ -1,9 +1,9 @@
-// One a Day 앱 화면: 아래 탭 [오늘 · 점방 · 너랑 · 보관함] + 설정 시트(머리줄 톱니) + 게임 실행(iframe) + 잠금 해제(테스트 광고)
+// One a Day 앱 화면: 아래 탭 [홈 · 운세 · 너랑 · MY] (2026-12-03 이름만 바꿈 · 안쪽 이름 today · fortune · neorang · box 그대로 — 예전 이름 오늘 · 점방 · 너랑 · 보관함) + 설정 시트(머리줄 톱니) + 게임 실행(iframe) + 잠금 해제(테스트 광고)
 //   2026-10-30 대표 A안 확정 (lab/story-mock/oad.html) — 예전 탭 오늘 · 라이브러리 · 컬렉션 · 설정은 게임 · 보관함 칸 · 설정 시트로 옮김
 //   2026-11-04 대표 '오늘 허브'(lab/home-hub/b 4칸 안): 첫 탭 = 오늘 허브(게임 · 점방 · 너랑 카드) + 그 아래 이번 주 게임(달력 · 진열장) — hub.js
 import * as OS from './onestore.js?v=0.99.148';   /* 원스토어 앱 안이면 SDK 를 불러 초기화 (OS.ready) — 밖에서는 아무것도 안 함 */
 import * as PV from './provider.js?v=0.99.148';
-import { PLANNED, TEASE } from './catalog.js?v=0.99.148';
+import { PLANNED, TEASE, START } from './catalog.js?v=0.99.148';
 import * as R from './rules.js?v=0.99.148';
 import * as I from './install.js?v=0.99.148';
 import * as T from './track.js?v=0.99.148';
@@ -13,6 +13,7 @@ import * as C from './cloud.js?v=0.99.148';
 import * as SY from './sync.js?v=0.99.148';   /* 계정 기준 앱 상태 (2026-11-27): 링 · 출석 · 게임 기록 · 하루 열기 · 이용권 · 화면 모드 · (동의하면) 점방 내 정보 */
 import * as BM from './bm.js?v=0.99.148';
 import * as HUB from './hub.js?v=0.99.148';
+import * as TD from './todo.js?v=0.99.148';   /* 12-04 첫 경험 개편 B: 오늘의 할 일 · 첫 실행 가이드 (테스트 서버만 · rules.js TODO_ON) */
 import * as O from './operator.js?v=0.99.148';
 import * as LK from './oslinks.js?v=0.99.148';   /* 원스토어 앱 안 링크 지킴이 (11-28): 새 창 링크가 원스토어 틀을 벗기지 않게 */
 import * as RS from './rank.js?v=0.99.148';   /* 공통 랭킹 (2026-11-27): 순위표 · 이름 · 전광판 · 상세 줄 · 점방 대박 · 너랑 많이 본 작품 · 받기 · 오프라인 보관 */
@@ -147,7 +148,7 @@ function moveNote(force) {
   if ((v.shown && !force) || (force && v.shown === 2) || (new Date(k) - new Date(v.at)) / 864e5 >= 7 || !player.hidden || $('.tabtip')) return;
   v.shown = 2; try { localStorage.setItem('oad_tabs4', JSON.stringify(v)); } catch { /* */ }
   const el = document.createElement('div'); el.className = 'tabtip'; el.setAttribute('role', 'status');
-  el.innerHTML = `<span>📦 라이브러리와 컬렉션은 <b>보관함</b>으로 옮겼어요</span><button type="button">확인</button>`;
+  el.innerHTML = `<span>📦 라이브러리와 컬렉션은 <b>MY</b>로 옮겼어요</span><button type="button">확인</button>`;
   const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 250); };
   el.onclick = e => { bye(); if (!e.target.closest('button') && tab !== 'box') go('box', 'tab'); };
   document.body.append(el); setTimeout(bye, 9000);
@@ -162,11 +163,13 @@ function tabDot() { let seen = false; try { seen = localStorage.getItem('oad_nr_
 
 /* 머리줄 오른쪽 (2026-11-26 시안 3): 골드 알약(로그인했을 때) · 내 정보(= 설정 시트 · 계정이 맨 위) · 예전 톱니는 사람 아이콘으로 */
 const gearBtn = () => `<button class="u-avatar u-press" data-settings aria-label="내 정보 · 설정">${ic('person')}</button>`;
+/* 이용 방법 (2026-12-03 첫 플레이 감상 A): 진열장 아래 글자 링크 대신 머리줄 오른쪽 위 ? — 어느 탭에서나 언제든 */
+const helpBtn = () => `<button class="u-avatar u-help u-press" type="button" data-intro aria-label="이용 방법">${ic('help')}</button>`;
 const goldChip = () => A.current() ? `<button class="u-gp u-press goldchip" data-shop aria-label="내 골드 ${gnum(goldOf())}">${coin(16)}<b class="u-num">${gnum(goldOf())}</b></button>` : '';
 /* 머리줄: 게임 탭 = 로고 · 연속 · 톱니(시안 01) · 다른 탭 = 제목 · 골드 · 톱니(시안 02 · 04) — 설정은 톱니 → 시트 */
 /* 2026-11-26 시안 3: 큰 제목(위에 작은 설명) + 오른쪽 골드 · 내 정보 → 스크롤하면 위에 작은 머리줄(.u-navbar · body.scrolled) */
 function header(title, cap = '') {
-  return `<div class="u-navbar" aria-hidden="true">${title}</div><header class="u-large top"><div><div class="t-cap">${cap}</div><h1 class="t-large">${title}</h1></div><span class="tchips u-hr">${goldChip()}${gearBtn()}</span></header>`;
+  return `<div class="u-navbar" aria-hidden="true">${title}</div><header class="u-large top"><div><div class="t-cap">${cap}</div><h1 class="t-large">${title}</h1></div><span class="tchips u-hr">${goldChip()}${helpBtn()}${gearBtn()}</span></header>`;
 }
 /* 큰 제목이 접히는 때: 44px 넘게 내리면 (오늘 · 보관함) */
 const onScroll = () => document.body.classList.toggle('scrolled', (tab === 'today' || tab === 'box') && window.scrollY > 44);
@@ -179,23 +182,50 @@ if (new URLSearchParams(location.search).has('still')) document.documentElement.
 // ── 오늘 (2026-11-26 대표 "3 피트니스" · 시안 lab/ui-apple/3): 큰 제목 '오늘' → 오늘 허브(hub.js — 링 · 연속 기록 · 다음 할 일 · 이번 주 · 내일) → 설치 띠 → 게임 진열장
 //   예전 '이번 주 게임'(달력 · 오늘의 게임 큰 카드 · 내일 예고 · 만난 게임 줄)은 허브의 다음 할 일 · 이번 주 링 · 내일도 여기서 · 보관함 기록으로 옮김 — 진열장(잠긴 게임 → 상세)은 그대로
 const hubX = () => ({ R, G, webp, fmtDate, PROD: R.PROD, NR_OFF: R.NR_OFF, FT: () => FT, ft, OW: () => OWM, owLoad, bought: boughtFn, isNew: homeSt() === 'new' && !(JSON.parse(localStorage.getItem('nr_v2') || localStorage.getItem('nr_v1') || '{}') || {}).onboarded,
-  gold: A.current() ? goldOf() : null, first: !!(A.current() && A.current().first) || !A.current(), nrAd: !R.BM_OFF && (PV.store() ? PV.canReward('neorang') : !R.PROD), fill: !!(R.fillable() && PV.canReward()) });
+  gold: A.current() ? goldOf() : null, first: !!(A.current() && A.current().first) || !A.current(), nrAd: !R.BM_OFF && (PV.store() ? PV.canReward('neorang') : !R.PROD), fill: !!(R.fillable() && PV.canReward()),
+  todo: R.TODO_ON, TD, A, cfg: () => payCfg });
 /* 늦게 온 값(운세 엔진 · 너랑 작품 · 서버 home)으로 허브 덩어리만 다시 그림 — 스크롤 · 아래 게임 칸은 그대로 */
 let hubLast = '';
 /* 링 애니메이션 표시(진행 중 지연 · 멈춤)만 다른 것은 같은 화면으로 봄 → 다시 그리지 않음 (대표 11-26 '링이 두 번 움직여') */
 const hubNorm = h => h.replace(/;animation-delay:-?\d+ms/g, '').replace(/class="u-rf[^"]*"/g, 'class="u-rf"');
-const hubRedraw = () => { const el = $('#hub'); if (!el || tab !== 'today') return; let h = ''; try { h = HUB.html(hubX()); } catch (er) { console.error(er); return; } if (hubNorm(h) === hubNorm(hubLast)) return; hubLast = h; const x = document.createElement('div'); x.innerHTML = h; el.replaceWith(x.firstElementChild); tick(); tabDot(); };
+let hub2Last = '';
+const hub2Redraw = () => { const el = $('#hub2'); if (!el || tab !== 'today') return; let h = ''; try { h = HUB.html2(hubX()); } catch (er) { console.error(er); return; } if (hubNorm(h) === hubNorm(hub2Last)) return; hub2Last = h; const x = document.createElement('div'); x.innerHTML = h; el.replaceWith(x.firstElementChild); };   /* 12-04: 진열장 아래 덩어리 */
+const hubRedraw = () => { const el = $('#hub'); if (!el || tab !== 'today') return; hub2Redraw(); let h = ''; try { h = HUB.html(hubX()); } catch (er) { console.error(er); return; } if (hubNorm(h) === hubNorm(hubLast)) return; hubLast = h; const x = document.createElement('div'); x.innerHTML = h; el.replaceWith(x.firstElementChild); tick(); tabDot(); };
 const hubHTML = () => { try { return (hubLast = HUB.html(hubX())); } catch (er) { console.error(er); return '<div class="u-hub" id="hub"></div>'; } };
-const hubLoad = () => { try { HUB.load(hubX(), hubRedraw); } catch (er) { console.error(er); } };
+const hub2HTML = () => { try { return (hub2Last = HUB.html2(hubX())); } catch (er) { console.error(er); return ''; } };
+const hubLoad = () => { try { HUB.load(hubX(), hubRedraw); TD.load(hubX(), hubRedraw); } catch (er) { console.error(er); } };
 function renderToday() {
   R.checkIn();   /* 들어오기만 해도 출석 */
   const games = R.DAILY.length ? `<section class="u-games" id="hgames" data-blk="games">
-    <div class="u-sh"><h3 class="t-title">게임 진열장</h3><span class="t-sub">${R.DAILY.length}개 · ${R.RULES.openAll ? '모두 무료' : '돌아오는 날엔 무료'}</span></div>
+    <div class="u-sh"><h3 class="t-title">게임 진열장</h3><span class="t-sub">${R.DAILY.length}개 · ${R.RULES.openAll ? '모두 무료 · 언제든' : '돌아오는 날엔 무료'}</span></div>
     ${shelf()}
-    <p class="u-foot" data-blk="howto">매일 0시, 모두에게 같은 게임 하나가 열려요<br><button class="u-lnk" type="button" data-intro>이용 방법 보기</button></p>
+    <p class="u-foot" data-blk="howto">아이콘을 누르면 바로 시작 · <i class="u-ii">${ic('info')}</i> 는 게임 설명</p>
   </section>` : '';
-  return `<div class="today u-today">${header('오늘', fmtDate(R.now()))}<div class="u-page">${RS.tickerHTML()}${hubHTML()}${installBanner()}${games}</div></div>`;
+  /* 12-04 B 첫 화면 줄이기: 오늘의 할 일 · 오늘의 운세(허브 위) → 진열장(+콜라보 · 처음이라면 3개) → 나머지(허브 아래 덩어리 · 설치 띠) */
+  if (R.TODO_ON) return `<div class="today u-today">${header('홈', fmtDate(R.now()))}<div class="u-page">${RS.tickerHTML()}${hubHTML()}${brandStrip()}${starters()}${games}${hub2HTML()}${installBanner()}${siteFoot()}</div></div>`;
+  return `<div class="today u-today">${header('홈', fmtDate(R.now()))}<div class="u-page">${RS.tickerHTML()}${brandStrip()}${hubHTML()}${installBanner()}${starters()}${games}${siteFoot()}</div></div>`;
 }
+/* 2026-12-03 첫 플레이 감상 A (team/dev/tasks/261203-oad-first-play) ───────────────
+   게임 꼬리표: 난이도 · 한 판 시간 (catalog.js level · time) — 장르 · 난이도가 제각각이라 처음 고르기 어렵다는 감상 */
+const gameTag = g => [g.level, g.time].filter(Boolean).join(' · ');
+/* 진열장 · 추천 줄 · 브랜드관 공통: 할 수 있는 게임 = 누르면 바로 시작 · 잠긴 게임 = 상세(오늘 하려면) — 잠금 규칙은 그대로(C 결정 대기) */
+const tapAttr = gid => R.canPlay(gid) ? `data-play="${gid}"` : `data-open="${gid}"`;
+const infoBtn = (gid, title) => `<button class="u-gi-i" type="button" data-open="${gid}" aria-label="${title} 설명 보기">${ic('info')}</button>`;
+/* 콜라보 브랜드관: 홈 위쪽에 늘 (진열장 순서 · 잠김과 상관없이) */
+function brandStrip() {
+  if (!R.BRAND.length) return '';
+  const row = R.BRAND.map(gid => { const g = G(gid); return `<div class="u-bs u-press" ${tapAttr(gid)} data-from="home_brand" ${KB} aria-label="${g.title} · 콜라보"><div class="im">${img(g.icon, 0, 'loading="lazy"')}</div><span class="u-lt"><b>${g.title}</b><small>${g.genre} · ${gameTag(g)}</small></span>${infoBtn(gid, g.title)}</div>`; }).join('');
+  return `<section class="u-brand" data-blk="brand"><div class="u-sh"><h3 class="t-title">콜라보 브랜드관</h3><span class="t-sub">브랜드와 함께 만든 게임</span></div><div class="u-card u-bsrow">${row}</div></section>`;
+}
+/* 처음이라면 이 3개: 쉽고 짧은 게임 (catalog.js START · 실서버에 없는 게임은 빠짐 · 지금 할 수 있는 게임 먼저) */
+function starters() {
+  const ids = START.filter(id => R.DAILY.includes(id) && G(id)).sort((a, b) => R.canPlay(b) - R.canPlay(a)).slice(0, 3);
+  if (ids.length < 2) return '';
+  const tiles = ids.map(gid => { const g = G(gid); return `<div class="u-st u-press" ${tapAttr(gid)} data-from="home_start" ${KB} aria-label="${g.title} · ${gameTag(g)}"><div class="im">${img(g.icon, 0, 'loading="lazy"')}</div><span class="u-lt"><b>${g.title}</b><small>${g.genre}</small><em>${gameTag(g)}</em></span>${infoBtn(gid, g.title)}</div>`; }).join('');
+  return `<section class="u-start" data-blk="start"><div class="u-sh"><h3 class="t-title">처음이라면 이 3개</h3><span class="t-sub">쉽고 한 판이 짧아요</span></div><div class="u-card u-strow">${tiles}</div></section>`;
+}
+/* 맨 아래 회사 정보 · copyright (operator.js 한 곳 — 값이 아직 없으면 '등록 예정' 자리만 · 대표가 서버 환경변수로 채움) */
+const siteFoot = () => `<footer class="u-site bizfoot" data-blk="foot">${O.footerHTML()}<p class="opcopy">© ${new Date().getFullYear()} ${esc(O.current().name)} · One a Day. All rights reserved.</p></footer>`;
 /* 게임 진열장: 오늘 → 내일 → 다시 돌아오는 순서 · 잠김 = 'D-n 무료'(누르면 상세 · 광고 · 골드) · 아직 공개 전 = ? (목록에서 내린 게임은 DAILY 에 없어 자동 제외) */
 function shelf() {
   const n = R.DAILY.length, di = R.dayIndex(), ids = [];
@@ -203,8 +233,9 @@ function shelf() {
   const tiles = ids.map((gid, k) => {
     const g = G(gid), a = R.access(gid);
     if (k > 0 && !R.isReleased(gid)) return `<div class="u-gt u-press" data-wk="${gid}" data-off="${k}" ${KB} aria-label="${k === 1 ? '내일' : k + '일 뒤'} 공개 · ${g.genre}"><div class="im">${img(g.icon, 0, 'loading="lazy" class="blur"')}<span class="q">?</span></div><b>${k === 1 ? '내일 공개' : `D-${k} 공개`}</b><small>${g.genre}</small></div>`;
-    const lab = { today: ['today', '오늘 무료'], owned: ['open', '소장'], unlocked: ['open', '오늘 열림'], free: ['open', '자유 플레이'] }[a] || ['ad', `D-${k} 무료`];
-    return `<div class="u-gt u-press" data-open="${gid}" ${KB} aria-label="${g.title} · ${lab[1]}"><div class="im">${img(g.icon, 0, 'loading="lazy"')}${a === 'owned' ? `<i class="u-own">${ic('cloud')}</i>` : ''}${a === 'today' ? '<i class="u-tdm"></i>' : ''}${R.isBrand(gid) ? '<span class="u-collab">콜라보</span>' : ''}</div><b>${g.title}</b><small class="${lab[0]}">${lab[1]}</small></div>`;
+    const lab = { today: ['today', R.FREE_PLAY ? '오늘 · 보상 2배' : '오늘 무료'], owned: ['open', '소장'], unlocked: ['open', '오늘 열림'], free: ['open', R.FREE_PLAY ? '무료' : '자유 플레이'] }[a] || ['ad', `D-${k} 무료`];   /* 12-04 F1: 전부 열림 → '무료' · 오늘의 게임은 오늘의 할 일 보상 2배 */
+    /* 2026-12-03: 할 수 있으면 아이콘을 누르는 즉시 시작 · 설명은 오른쪽 위 작은 ⓘ · 이름 아래 난이도 · 한 판 시간 */
+    return `<div class="u-gt u-press" ${tapAttr(gid)} data-from="home_shelf" ${KB} aria-label="${g.title} · ${lab[1]} · ${gameTag(g)}"><div class="im">${img(g.icon, 0, 'loading="lazy"')}${a === 'owned' ? `<i class="u-own">${ic('cloud')}</i>` : ''}${a === 'today' ? '<i class="u-tdm"></i>' : ''}${R.isBrand(gid) ? '<span class="u-collab">콜라보</span>' : ''}</div>${infoBtn(gid, g.title)}<b>${g.title}</b><small class="${lab[0]}">${lab[1]}</small><small class="u-tag">${gameTag(g)}</small></div>`;
   });
   return `<section class="u-card u-shelf" data-blk="shelf">${tiles.join('')}</section>`;
 }
@@ -250,7 +281,11 @@ const won = n => n.toLocaleString('ko-KR') + '원';
    shown(원스토어 상품 ID, 웹 가격[, 기본가격]) · 운세도 원스토어 기본가격 = 웹 가격(19,900 → 결제가 21,890 · 11-29 대표 '콘솔에 맞춰 앱에서') */
 const shown = (pid, web, base = web) => (PV.store() ? OS.paidPrice(pid, base) : web);
 const fprice = (id, web) => shown('oad_fortune_' + id, web);   /* 원스토어 기본가격 = 웹 가격 그대로(11-29 대표 · 서버 FORTUNE_BASE) → 결제가 = 웹 × 1.1 */
-const fwon = (id, web) => won(fprice(id, web));
+/* 12-04 F3 (rules.js GOLD_FORT · 테스트 서버만): 점방 유료 풀이는 골드만 · 값은 서버 gold.js FORT_GOLD(/api/pay/config fort) → 가격 글자가 전부 'N골드'로 바뀜 · 원화 결제 버튼은 골드 쓰기로 감
+   서버 값이 오기 전에는 같은 임시 표(FORT_GOLD0) — 서버 표와 같게 둠 */
+const FORT_GOLD0 = { monthly: 190, exam: 190, wealth: 490, newyear: 690, compat: 690, reunion: 690, inner: 690, cheating: 890, forbidden: 890, after: 990, pack: 1290 };
+const fgold = (id, web) => (R.GOLD_FORT ? ((payCfg.fort && payCfg.fort[id]) || FORT_GOLD0[id] || Math.round((web || 0) / 10)) : Math.round((web || 0) / 10));
+const fwon = (id, web) => (R.GOLD_FORT ? `${gnum(fgold(id, web))}골드` : won(fprice(id, web)));
 // ── 골드 상점 (1골드 = 10원 · 보너스는 무상 골드 · 가격은 서버가 다시 확인) ──
 const PACKS = [['g100', 1000, 100, 0], ['g315', 3000, 300, 15], ['g550', 5000, 500, 50], ['g1100', 10000, 1000, 100], ['g2300', 20000, 2000, 300], ['g6000', 50000, 5000, 1000]];
 const gnum = n => Number(n || 0).toLocaleString('ko-KR');
@@ -283,20 +318,22 @@ const agreeNote = (kind = 'fortune') => `<p class="paynote agree">${kind === 'go
    need: 모자란 골드 — 그만큼 채우는 가장 작은 묶음 하나만 '이걸로 충분해요' (근거 없는 '인기' 같은 말은 쓰지 않음) · 가격은 원스토어 결제가 그대로(shown) */
 let shopCtx = { ctx: 'home', need: 0, pid: '' };
 const NRP = () => ({ basic: 2, deep: 6 });   /* 너랑 한 번 값 기본 (서버 nr_room.js NR_PRICE · 너랑 home 응답과 같은 값) */
-const fortCost = pid => { const m = FT; const p = m && m.paidOf(pid || 'reunion'); return p ? Math.round(p.price / 10) : 1490; };
+const fortCost = pid => { const m = FT; const p = m && m.paidOf(pid || 'reunion'); return p ? fgold(p.id, p.price) : 1490; };
 const setCost = () => Math.min(2500, setCount() * 300);
 function useLine(g, ctx, pid) {
   if (ctx === 'nr') { const P0 = NRP(); return `기본 대화 ${gnum(Math.floor(g / P0.basic))}번 · 깊은 대화 ${gnum(Math.floor(g / P0.deep))}번`; }
-  if (ctx === 'fort') { const c = fortCost(pid), n = Math.floor(g / c), t = FT ? FT.paidOf(pid || 'reunion').title : '풀이'; return n ? `${t} ${n}편${g - n * c >= 10 ? ` + 하루 열기 ${Math.floor((g - n * c) / 10)}번` : ''}` : `입문 운세 ${Math.floor(g / 390)}편 · 하루 열기 ${Math.floor(g / 10)}번`; }
+  if (ctx === 'fort') { const c = fortCost(pid), n = Math.floor(g / c), t = FT ? FT.paidOf(pid || 'reunion').title : '풀이'; return n ? `${t} ${n}편${!R.FREE_PLAY && g - n * c >= 10 ? ` + 하루 열기 ${Math.floor((g - n * c) / 10)}번` : ''}` : `입문 운세 ${Math.floor(g / fortCost('monthly'))}편${R.FREE_PLAY ? '' : ` · 하루 열기 ${Math.floor(g / 10)}번`}`; }
   const sc = setCost();
   if (sc && g >= sc && setCount() > 1) return `전체 소장 + ${gnum(g - sc)}골드 남음`;
+  if (R.FREE_PLAY) { const own = Math.floor(g / 300); return own ? `게임 ${own}개 소장 · 너랑 대화 ${gnum(Math.floor((g - own * 300) / NRP().basic))}번` : `너랑 대화 ${gnum(Math.floor(g / NRP().basic))}번 · 입문 운세 ${Math.floor(g / fortCost('monthly'))}편`; }
   const own = Math.floor(g / 300), day = Math.floor((g - own * 300) / 10);
   return own ? `${own === 1 && day < 5 ? '게임 1개 소장' : `소장 ${own}개`}${day >= 5 ? ` + 하루 열기 ${day}번` : ''}` : `하루 열기 ${day}번`;
 }
 function wallet(g, ctx, pid) {
   const cell = (n, u, t) => `<span><b class="u-num">${gnum(n)}</b>${u}<small>${t}</small></span>`;
   if (ctx === 'nr') { const P0 = NRP(); return `<div class="u-can">${cell(Math.floor(g / P0.basic), '번', '기본 대화')}${cell(Math.floor(g / P0.deep), '번', '깊은 대화')}</div>`; }
-  if (ctx === 'fort') return `<div class="u-can">${cell(Math.floor(g / fortCost(pid)), '편', FT ? FT.paidOf(pid || 'reunion').title : '풀이')}${cell(Math.floor(g / 10), '번', '하루 열기')}</div>`;
+  if (ctx === 'fort') return `<div class="u-can">${cell(Math.floor(g / fortCost(pid)), '편', FT ? FT.paidOf(pid || 'reunion').title : '풀이')}${R.FREE_PLAY ? cell(Math.floor(g / fortCost('monthly')), '편', '입문 운세') : cell(Math.floor(g / 10), '번', '하루 열기')}</div>`;
+  if (ctx === 'home' && R.FREE_PLAY) return `<div class="u-can three">${cell(Math.floor(g / NRP().basic), '번', '너랑 대화')}${cell(Math.floor(g / fortCost('monthly')), '편', '입문 운세')}${cell(Math.floor(g / 300), '개', '게임 소장')}</div>`;   /* 12-04 F1: 하루 열기 없음 */
   if (ctx === 'home') return `<div class="u-can three">${cell(Math.floor(g / 10), '번', '하루 열기')}${cell(Math.floor(g / NRP().basic), '번', '너랑 대화')}${cell(Math.floor(g / fortCost('monthly')), '편', '입문 운세')}</div>`;
   return `<div class="u-can">${cell(Math.floor(g / 10), '번', '하루 열기')}${cell(Math.floor(g / 300), '개', '게임 소장')}</div>`;
 }
@@ -412,7 +449,7 @@ async function storeBuy(productId, after) {
 function goldDone(name) { T.track('gold_bought'); shop(`${name} 충전 완료! 고마워요 ✨`); }
 async function goldHistory() {
   let r; try { r = await A.call({ act: 'history' }); } catch (e) { return toast(e.message); }
-  const W = { buy: '충전', grant: '선물', own: '게임 소장', day: '하루 열기', set: '전체 소장', fortune: '점방', refund: '환불', back: '돌려받음' };   /* back = 너랑 미리 뺀 골드를 답이 안 나와 돌려줌 (2026-11-27) */
+  const W = { buy: '충전', grant: '선물', own: '게임 소장', day: '하루 열기', set: '전체 소장', fortune: '점방', refund: '환불', back: '돌려받음', mission: '오늘의 할 일', install: '설치 선물' };   /* back = 너랑 미리 뺀 골드를 답이 안 나와 돌려줌 (2026-11-27) */
   openSheet(`<div class="intro"><h2>골드 내역</h2><div class="ghist">${(r.ledger || []).map(l => `<div><span>${W[l.reason] || l.reason}<small>${new Date(l.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${l.kind === 'free' ? ' · 무료 골드' : ''}</small></span><b class="${l.amount > 0 ? 'p' : 'm'}">${l.amount > 0 ? '+' : ''}${gnum(l.amount)}</b></div>`).join('') || '<p class="fsub">아직 내역이 없어요</p>'}</div>
     <div class="stack"><button class="btn ghost" data-shop>상점으로</button><button class="btn ghost" data-close>닫기</button></div></div>`);
 }
@@ -473,10 +510,10 @@ function nudgeOwn(id) {
 const SAVES_OK = id => C.hasLocal(id) || false;
 // 운세를 골드로: 서버가 골드를 빼고 영수증을 줌 → 이 기기에 보관 → 전체 풀이 (상품은 버튼의 data-gfort)
 async function fortuneGold(b) {
-  const id = b.dataset.gfort || 'cheating';
+  const id = b.dataset.gfort || b.dataset.buy || 'cheating';
   if (!A.current()) { sdClose(); return needLogin('골드로 열려면 로그인해 주세요'); }
   const m = await ft(), PR = m.paidOf(id), me0 = m.loadMe(), me = m.toInput(me0), pt = m.toInput(m.pairOf(id, me0)), label = b.textContent;
-  const adult = m.isAdultFortune(id); if (adult) { if (m.isUnder19(me0)) return adultOnly(); if (!(await adultCheck(id, `🪙 ${gnum(PR.price / 10)}골드로 열기`))) return paidPage(id); }
+  const adult = m.isAdultFortune(id); if (adult) { if (m.isUnder19(me0)) return adultOnly(); if (!(await adultCheck(id, `🪙 ${gnum(fgold(id, PR.price))}골드로 열기`))) return paidPage(id); }
   b.disabled = true; b.textContent = '여는 중…';
   try { const r = await A.call({ act: 'spend', what: id, me, partner: pt, adult }); P.keepReceipt(r.receipt, me, pt); T.track('gold_spend', { what: id }); A.refresh().catch(() => {}); sdClose(); toast('전체 풀이가 열렸어요'); paidPage(id); }
   catch (e) { if (e.short) { sdClose(); const have = e.paidOnly ? (e.gold && e.gold.paid) || 0 : (e.gold && e.gold.total) || 0; return shop(`${e.paidOnly ? '충전한 ' : ''}골드가 ${gnum(e.need - have)}개 모자라요${e.paidOnly ? ' (보너스 골드는 입문 운세에만 쓸 수 있어요)' : ''}`, 'fort', e.need - have, id); } toast(e.message); b.disabled = false; b.textContent = label; }
@@ -604,12 +641,12 @@ function fortuneBody(m, me, f, date, past) {
   const EL = ['wood', 'fire', 'earth', 'metal', 'water'], EN = { wood: '木', fire: '火', earth: '土', metal: '金', water: '水' };
   const lg = m.luckyGame(f, R.openGames()), lucky = lg && G(lg);
   const bar = (k, v) => `<div class="sbar"><span>${k}</span><div><s style="width:${v}%"></s></div><b>${v}</b></div>`;
-  const PK = m.PACK, pkWon = fwon('pack', PK.price), single = [PK.base, ...PK.picks].map(id => fprice(id, m.paidOf(id).price)), maxSum = single[0] + single.slice(1).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0), minSum = single[0] + single.slice(1).sort((a, b) => a - b).slice(0, 2).reduce((a, b) => a + b, 0);
-  const packCard = `<div class="sdp pk" data-fpack ${KB}>${face(m, 'wolryeong', 'sm')}<div class="sdpi"><small>월령선생 · 묶음</small><b>${PK.title} · ${pkWon}</b><p>“신년운세 + 원하는 풀이 2개”</p><ul><li>재물·횡재 · 우리 궁합 · 이번 달 · 합격운 중 2개</li><li>낱개로 사면 ${won(minSum)}~${won(maxSum)}</li></ul><em>구성 고르기 → ${pkWon} (충전 골드 ${gnum(PK.price / 10)})</em></div><span class="seal sm">月令</span></div>`;
+  const PK = m.PACK, pkWon = fwon('pack', PK.price), single = [PK.base, ...PK.picks].map(id => (R.GOLD_FORT ? fgold(id, m.paidOf(id).price) : fprice(id, m.paidOf(id).price))), money = n => (R.GOLD_FORT ? `${gnum(n)}골드` : won(n)), maxSum = single[0] + single.slice(1).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0), minSum = single[0] + single.slice(1).sort((a, b) => a - b).slice(0, 2).reduce((a, b) => a + b, 0);
+  const packCard = `<div class="sdp pk" data-fpack ${KB}>${face(m, 'wolryeong', 'sm')}<div class="sdpi"><small>월령선생 · 묶음</small><b>${PK.title} · ${pkWon}</b><p>“신년운세 + 원하는 풀이 2개”</p><ul><li>재물·횡재 · 우리 궁합 · 이번 달 · 합격운 중 2개</li><li>낱개로 사면 ${money(minSum)}~${money(maxSum)}</li></ul><em>구성 고르기 → ${pkWon}${R.GOLD_FORT ? '' : ` (충전 골드 ${gnum(PK.price / 10)})`}</em></div><span class="seal sm">月令</span></div>`;
   /* 만 19세 미만(내 생년 기준): 연애 독설 5종은 새로 사는 카드를 빼고(산 건 그대로) 맨 아래 안내 한 칸 */
   const young = m.isUnder19(me), bought = boughtFn(m, me), list = m.PAID.filter(p => !(young && m.isAdultFortune(p.id) && !bought(p.id)));
   const youngCard = young && list.length < m.PAID.length ? `<div class="sdp young"><div class="sdpi"><b>연애 운세는 만 19세부터 열려요</b><p>대신 오늘은 궁합이랑 이번 달 운세 어때요?</p><div class="sdbtns" style="margin-top:8px"><button class="sdbtn ghost" data-paid="compat">우리 궁합 보기</button><button class="sdbtn ghost" data-paid="monthly">이번 달 내 운세</button></div></div></div>` : '';
-  const paid = (bought(PK.base) ? '' : packCard) + list.map(p => `<div class="sdp${bought(p.id) ? ' own' : ''}" data-paid="${p.id}" ${KB}>${m.isAdultFortune(p.id) ? '<span class="a19" aria-label="만 19세 이상 이용 가능">19+</span>' : ''}${face(m, p.ch, 'sm')}<div class="sdpi"><small>${m.CHARS[p.ch].name}${p.entry ? ' · 입문' : ''}</small><b>${p.title} · ${fwon(p.id, p.price)}</b><p>“${p.hook}”</p><ul>${p.tease.map(t => `<li>${t}</li>`).join('')}</ul><em>${bought(p.id) ? '✓ 열림 · 전체 풀이 다시 보기' : `무료 미리보기 → 전체 ${fwon(p.id, p.price)}${p.entry ? ' · 보너스 골드 OK' : ''}`}</em></div><span class="seal sm">${m.CHARS[p.ch].seal}</span></div>`).join('') + youngCard;
+  const paid = (bought(PK.base) ? '' : packCard) + list.map(p => `<div class="sdp${bought(p.id) ? ' own' : ''}" data-paid="${p.id}" ${KB}>${m.isAdultFortune(p.id) ? '<span class="a19" aria-label="만 19세 이상 이용 가능">19+</span>' : ''}${face(m, p.ch, 'sm')}<div class="sdpi"><small>${m.CHARS[p.ch].name}${p.entry ? ' · 입문' : ''}</small><b>${p.title} · ${fwon(p.id, p.price)}</b><p>“${p.hook}”</p><ul>${p.tease.map(t => `<li>${t}</li>`).join('')}</ul><em>${bought(p.id) ? '✓ 열림 · 전체 풀이 다시 보기' : `무료 미리보기 → 전체 ${fwon(p.id, p.price)}${p.entry && !R.GOLD_FORT ? ' · 보너스 골드 OK' : ''}`}</em></div><span class="seal sm">${m.CHARS[p.ch].seal}</span></div>`).join('') + youngCard;
   return `<div class="sdhero">${face(m, f.ch, 'lg')}<div class="sdheroin"><div class="sdtag">${c.name} · ${fmtDate(date)} · ${f.today.ko}일</div><h1>${me.name},<br>${past ? '그날은' : '오늘은'} <em>${f.key}</em>의 날${past ? '이었다' : '이다'}</h1><div class="sdscore big"><b>${f.total}</b><small>/100</small></div></div><span class="seal lg">${c.seal}</span></div>
     ${!past ? `<div class="rk-luckslot">${RS.luckHTML()}</div>` : ''}
     ${!past && EX ? EX.chat.entry(m, me, f, XC()) : ''}
@@ -627,7 +664,7 @@ function fortuneBody(m, me, f, date, past) {
     <p class="sdfoot">명리학(사주팔자) 규칙으로 계산한 전통 풀이이며 재미로 참고해 주세요. 행운 숫자는 복권 당첨을 예측하지 않아요. 특정인을 단정하지 않아요. 생년월일 원본은 내 폰에만 · AI 상담 때는 해석 요약만 보내고 저장하지 않아요.</p>`;
 }
 /* ── 운세 탭 (2026-10-30 A안 · 시안 shots/oad/02): 예전 운세 전체 화면을 탭으로 — 닫기 ✕ 대신 머리줄(운세 · 골드 · 톱니)과 아래 탭 ── */
-const ftop = () => `<div class="ftop"><h1 class="ttl"><img class="jblogo" src="fortune/brand/c/logo_dark.svg" alt="점방" height="28"><span class="sr">점방 · 너의 하루를 안내하는 점방</span></h1><span class="tchips">${goldChip()}${gearBtn()}</span></div>`;
+const ftop = () => `<div class="ftop"><h1 class="ttl"><img class="jblogo" src="fortune/brand/c/logo_dark.svg" alt="점방" height="28"><span class="sr">점방 · 너의 하루를 안내하는 점방</span></h1><span class="tchips">${goldChip()}${helpBtn()}${gearBtn()}</span></div>`;
 function renderFortune() {
   let me = null; try { me = JSON.parse(localStorage.getItem('oad_fortune_me') || 'null'); } catch { /* */ }
   const via = FVIA;
@@ -704,7 +741,7 @@ async function paidPage(id = 'cheating') {
   if (rc) { try { rp = await P.report(rc, m.toInput(me), m.toInput(pt)); paid = true; } catch (e) { toast(e.message); } }
   const pk = paid ? null : (await import('./fortune/peek.js?v=0.99.148')).peek(id, rp, me, pt, m);   /* 궁금증 설계: 개인화 부제 · 첫 문장 앞부분 · 절벽 (fortune/peek.js) */
   let lk = 0;
-  const lvlCol = PR.cols[rp.grade.level], locked = rp.sections.filter(s => !s.free).length, gold = gnum(PR.price / 10), life = rp.line === 'life', paidGold = PR.price > 3900, prWon = fwon(id, PR.price);
+  const lvlCol = PR.cols[rp.grade.level], locked = rp.sections.filter(s => !s.free).length, gold = gnum(fgold(id, PR.price)), life = rp.line === 'life', paidGold = !R.GOLD_FORT && PR.price > 3900, prWon = fwon(id, PR.price);
   /* 가려진 시기: 미리보기엔 ██ · 결제 후 서버가 계산한 같은 값 */
   const teas = rp.teasers && rp.teasers.length ? `<div class="tzs">${rp.teasers.map(t => `<div class="tz"><small>${t.label}</small><b>${t.value || '██'}</b></div>`).join('')}</div>` : '';
   const chart = rp.chart ? `<section class="rsec"><small>2027 · 열두 달</small><h3>월별 총운 그래프</h3><div class="ych">${rp.chart.map(x => `<div><s style="height:${Math.max(6, x.score - 30)}px"></s><b>${x.score}</b><small>${x.label}</small></div>`).join('')}</div></section>` : '';
@@ -725,7 +762,7 @@ async function paidPage(id = 'cheating') {
     ${rp.sections.filter(s => s.free).map(sec).join('')}
     ${paid ? '' : `<div class="pcliff"><small>${pk.who}</small><p>${pk.cliff}</p></div>`}
     ${paid ? '' : `<div class="paywall"><b>${life ? '여기서부터 자세히 볼게요.' : '여기서부터 진짜다.'}</b><p>남은 ${locked}개 풀이 — ${PR.lock}${teas ? ' · 위에 가려진 시기도 실제 계산값 그대로 열려요' : ''}</p>
-      <button class="sdbtn" data-buy="${id}">전체 풀이 열기 · ${prWon}</button>${A.ON ? `<button class="sdbtn ghost gfort" data-gfort="${id}">🪙 ${gold}골드로 열기${paidGold ? ' (충전 골드)' : ''}${A.current() ? ` · 내 골드 ${gnum(goldOf())}` : ''}</button>` : ''}<small>한 번 결제하면 ${PR.monthly ? `${rp.ym ? Number(rp.ym.slice(5)) : ''}월 풀이는` : PR.solo ? '내 풀이는' : '이 두 사람 풀이는'} 계속 볼 수 있어요${paidGold ? ' · 보너스 골드는 입문 운세에만 쓸 수 있어요' : ' · 보너스 골드도 쓸 수 있어요'}${PR.monthly ? ' · 21일부터는 다음 달 운세로 팔아요' : ''}</small>${agreeNote()}</div>`}
+      <button class="sdbtn" data-buy="${id}">${R.GOLD_FORT ? coin(18) : ''}전체 풀이 열기 · ${prWon}</button>${R.GOLD_FORT && A.current() ? `<small class="gfmine">내 골드 ${gnum(goldOf())}${goldOf() < fgold(id, PR.price) ? ` · ${gnum(fgold(id, PR.price) - goldOf())}골드 모자라면 상점에서 채워요` : ''}</small>` : ''}${A.ON && !R.GOLD_FORT ? `<button class="sdbtn ghost gfort" data-gfort="${id}">🪙 ${gold}골드로 열기${paidGold ? ' (충전 골드)' : ''}${A.current() ? ` · 내 골드 ${gnum(goldOf())}` : ''}</button>` : ''}<small>한 번 결제하면 ${PR.monthly ? `${rp.ym ? Number(rp.ym.slice(5)) : ''}월 풀이는` : PR.solo ? '내 풀이는' : '이 두 사람 풀이는'} 계속 볼 수 있어요${R.GOLD_FORT ? ' · 모은 골드(보너스 포함)로 열어요' : paidGold ? ' · 보너스 골드는 입문 운세에만 쓸 수 있어요' : ' · 보너스 골드도 쓸 수 있어요'}${PR.monthly ? ' · 21일부터는 다음 달 운세로 팔아요' : ''}</small>${R.GOLD_FORT ? '' : agreeNote()}</div>`}
     ${chart}${cal}
     ${rp.sections.filter(s => !s.free).map(sec).join('')}
     ${paid ? '' : `<div class="paywall"><button class="sdbtn" data-buy="${id}">🔓 ${prWon}에 전부 열기</button></div>`}
@@ -737,17 +774,17 @@ async function paidPage(id = 'cheating') {
 /* ── 신년 패키지: 신년운세 + 2개 고르기 (이미 산 건 빼고 표시 · 가격 먼저) ── */
 async function fortunePack() {
   const m = await ft(), me = m.loadMe(); if (!me) return fortuneForm();
-  const PK = m.PACK, has = boughtFn(m, me), gold = gnum(PK.price / 10), pkWon = fwon('pack', PK.price);
+  const PK = m.PACK, has = boughtFn(m, me), gold = gnum(fgold('pack', PK.price)), pkWon = fwon('pack', PK.price);
   if (has(PK.base)) return toast('신년운세를 이미 가지고 있어요 · 나머지는 낱개로 골라 보세요');
   const row = id => { const p = m.paidOf(id), owned = has(id), needPt = id === 'compat' && !m.loadPartner('compat');
     return `<label class="pkrow${owned ? ' off' : ''}"><input type="checkbox" name="pk" value="${id}" ${owned ? 'disabled' : ''}><b>${p.title}</b><span>${owned ? '이미 있어요' : `낱개 ${fwon(id, p.price)}${needPt ? ' · 상대 정보 필요' : ''}`}</span></label>`; };
-  sdOff(); fSheet(`<form class="intro paysheet" id="pkForm"><h2>🎁 ${PK.title}</h2><p class="fsub">${pkWon} · 충전 골드 ${gold} — 신년운세(${fwon(PK.base, m.paidOf(PK.base).price)})에 아래에서 <b>2개</b>를 더해요</p>
+  sdOff(); fSheet(`<form class="intro paysheet" id="pkForm"><h2>🎁 ${PK.title}</h2><p class="fsub">${R.GOLD_FORT ? pkWon : `${pkWon} · 충전 골드 ${gold}`} — 신년운세(${fwon(PK.base, m.paidOf(PK.base).price)})에 아래에서 <b>2개</b>를 더해요</p>
     <div class="pkrow on"><b>2027 정미년 신년운세</b><span>기본 포함</span></div>${PK.picks.map(row).join('')}
-    <p class="paynote">이번 달 운세 · 합격운은 지금 팔리는 달(${Number(m.curYm().slice(5))}월) 기준이에요. 결제 후 고른 풀이가 모두 바로 열려 단순 변심 환불은 제한돼요.</p>${agreeNote()}
-    <div class="stack"><button class="sdbtn" type="submit" data-how="won" data-label="${pkWon}로 결제하기" disabled>2개를 골라 주세요</button>${A.ON ? `<button class="sdbtn ghost" type="submit" data-how="gold" disabled>🪙 충전 골드 ${gold}로 열기</button>` : ''}<button class="btn ghost" type="button" data-close>닫기</button></div></form>`);
+    <p class="paynote">이번 달 운세 · 합격운은 지금 팔리는 달(${Number(m.curYm().slice(5))}월) 기준이에요. 결제 후 고른 풀이가 모두 바로 열려 단순 변심 환불은 제한돼요.</p>${R.GOLD_FORT ? '' : agreeNote()}
+    <div class="stack"><button class="sdbtn" type="submit" data-how="${R.GOLD_FORT ? 'gold' : 'won'}" data-label="${R.GOLD_FORT ? `🪙 ${gold}골드로 열기` : `${pkWon}로 결제하기`}" disabled>2개를 골라 주세요</button>${A.ON && !R.GOLD_FORT ? `<button class="sdbtn ghost" type="submit" data-how="gold" disabled>🪙 충전 골드 ${gold}로 열기</button>` : ''}<button class="btn ghost" type="button" data-close>닫기</button></div></form>`);
   $('#sheet .panel').classList.add('sdpanel');
   const f = $('#pkForm'), picks = () => [...f.querySelectorAll('input[name=pk]:checked')].map(x => x.value);
-  f.onchange = e => { if (picks().length > 2) e.target.checked = false; const n = picks().length; f.querySelectorAll('input[name=pk]:not([disabled])').forEach(x => x.parentElement.classList.toggle('pkdim', n >= 2 && !x.checked)); f.querySelectorAll('[data-how]').forEach(b => { b.disabled = n !== 2; }); const won1 = f.querySelector('[data-how=won]'); won1.textContent = n === 2 ? won1.dataset.label : `${2 - n}개 더 골라 주세요`; };
+  f.onchange = e => { if (picks().length > 2) e.target.checked = false; const n = picks().length; f.querySelectorAll('input[name=pk]:not([disabled])').forEach(x => x.parentElement.classList.toggle('pkdim', n >= 2 && !x.checked)); f.querySelectorAll('[data-how]').forEach(b => { b.disabled = n !== 2; }); const won1 = f.querySelector('[data-label]'); won1.textContent = n === 2 ? won1.dataset.label : `${2 - n}개 더 골라 주세요`; };
   f.onsubmit = e => { e.preventDefault(); const how = (e.submitter && e.submitter.dataset.how) || 'won'; packBuy(picks(), how, e.submitter); };
 }
 async function packBuy(picks, how, btn) {
@@ -759,7 +796,7 @@ async function packBuy(picks, how, btn) {
     if (!A.current()) { closeSheet(); return needLogin('골드로 열려면 로그인해 주세요'); }
     btn.disabled = true; btn.textContent = '여는 중…';
     try { const r = await A.call({ act: 'spend', what: 'pack', me, partner: pt, ...extra }); keepMany(r.receipts || []); T.track('gold_spend', { what: 'pack' }); A.refresh().catch(() => {}); closeSheet(); toast('신년 패키지가 열렸어요'); paidPage('newyear'); }
-    catch (e) { if (e.short) { closeSheet(); return shop(`충전한 골드가 ${gnum(e.need - ((e.gold && e.gold.paid) || 0))}개 모자라요 (보너스 골드는 입문 운세에만)`); } toast(e.message); btn.disabled = false; btn.textContent = '다시 시도'; }
+    catch (e) { if (e.short) { closeSheet(); return R.GOLD_FORT ? shop(`골드가 ${gnum(e.need - ((e.gold && e.gold.total) || 0))}개 모자라요`, 'fort', e.need - ((e.gold && e.gold.total) || 0), 'pack') : shop(`충전한 골드가 ${gnum(e.need - ((e.gold && e.gold.paid) || 0))}개 모자라요 (보너스 골드는 입문 운세에만)`); } toast(e.message); btn.disabled = false; btn.textContent = '다시 시도'; }
     return;
   }
   if (PV.store()) return storeBuy('oad_fortune_pack', async x => {   /* 원스토어: 패키지 값의 충전 골드 → 바로 그 골드로 엶 (os = 이 결제 · 받은 골드만큼 정확히) */
@@ -981,13 +1018,13 @@ function renderBox() {
   const mine = ids.length ? `<div class="u-sh"><h3 class="t-title">내 게임</h3><span class="t-sub">소장 먼저 · 최근 순</span></div>${grid([...own, ...rest])}`
     : `<div class="u-card u-empty-box">${R.DAILY.length ? `<p>아직 비어 있어요.<br>오늘의 게임을 하면 여기에 모여요</p><button class="u-btn fill g u-press" data-tab-go="today">오늘의 게임 보러 가기</button>` : `<p>게임은 곧 하나씩 열려요.<br>열리면 플레이한 게임이 여기에 모여요</p><button class="u-btn fill f u-press" data-tab-go="fortune">오늘의 운세 무료로 보기</button>`}</div>`;   /* 실서버에 보이는 게임이 아직 없으면 점방으로 안내 */
   if (!R.NR_OFF) try { HUB.load(hubX(), boxContRedraw); } catch { /* */ }
-  return `<div class="boxtab u-box">${header('보관함', '내 기록')}<div class="u-page">
+  return `<div class="boxtab u-box">${header('MY', '내 기록')}<div class="u-page">
     ${stats}
     <!-- 배지 선반 자리 (다음 단계 intent — 연속 · 첫 소장 · 만난 게임 · 너랑 첫 장면) -->
     <div id="boxcont">${boxCont()}</div>
     ${mine}
     ${R.BRAND.length ? `<div class="u-sh"><h3 class="t-title">브랜드관</h3><span class="t-sub">브랜드와 함께 만든 게임</span></div>${grid(R.BRAND)}` : ''}
-    <p class="u-foot">소장한 게임은 광고 없이 언제든 · 기록은 계정에</p></div></div>`;
+    <p class="u-foot">소장한 게임은 광고 없이 언제든 · 기록은 계정에</p>${siteFoot()}</div></div>`;
 }
 /* 이어 하기: 최근에 한 게임 · 너랑 방을 섞어 최근 순 5개 */
 function boxCont() {
@@ -1232,7 +1269,7 @@ function settingsHTML() {
       ${giftOpen() ? '<div><span>🎁 설치 선물 50골드</span><button data-igift>받기</button></div>' : ''}
       ${I.hosted() ? '' : '<div><span>설치가 안 돼요<br><small style="color:var(--mute)">내 폰 · 브라우저를 살펴보고 알려 드려요</small></span><button data-idiag>진단</button></div>'}
       <div><span>이용 방법 다시 보기</span><button data-intro>보기</button></div>
-      ${A.current() ? '<div><span>순위에 보일 이름<br><small style="color:var(--mute)">게임 순위에는 이 이름만 보여요 · 하루 한 번 바꿀 수 있어요</small></span><button data-rk-nick>바꾸기</button></div>' : ''}
+      ${A.current() && RS.SHOW ? '<div><span>순위에 보일 이름<br><small style="color:var(--mute)">게임 순위에는 이 이름만 보여요 · 하루 한 번 바꿀 수 있어요</small></span><button data-rk-nick>바꾸기</button></div>' : ''}
       <div><span>버전</span><span class="badge">v${VERSION}</span></div>
     </div>
     ${owTypeRow()}
@@ -1403,7 +1440,7 @@ function detail(id, from) {
   setTimeout(() => RS.detailLoad(id), 0);
   const html = `<div class="u-sheethead"><span></span><button class="u-x u-press" data-close aria-label="닫기">${ic('x')}</button></div>
     <div class="u-dsc"><div class="u-dcv u-ph cover" role="img" aria-label="${g.title}" data-vt>${img(g.cover, 0, 'decoding="async"')}</div>
-    <div class="u-dti">${img(g.icon, 0, 'class="u-li"')}<div class="u-lt"><span class="u-eb">${g.genre} · ${g.time}</span><h1 class="t-title">${g.title}</h1><span>${g.tagline || ''}</span></div></div>
+    <div class="u-dti">${img(g.icon, 0, 'class="u-li"')}<div class="u-lt"><span class="u-eb">${g.genre} · ${gameTag(g)}</span><h1 class="t-title">${g.title}</h1><span>${g.tagline || ''}</span></div></div>
     ${lib || R.ratingBadge(id) ? `<div class="u-meta">${lib ? `<span>${fmtKey(lib.first)} 첫 플레이 · ${lib.plays}판</span>` : ''}${R.ratingBadge(id)}</div>` : ''}
     ${RS.detailRows(id)}
     ${body}
@@ -1435,6 +1472,46 @@ async function attClaimGo(b) {
     <div class="u-card u-group">${rows}</div>
     <div class="stack"><button class="btn ghost" data-close>좋아요</button></div></div>`);
 }
+/* ── 12-04 오늘의 할 일 · 첫 실행 가이드 (todo.js · 테스트 서버만) ──
+   data-mclaim="fort|game|ad|all" 칸 골드 받기 · data-todo="fort|ad" 하기 · data-guide="fort|game|ad|skip|claim|restart" */
+let tdBusy = false;
+const tdAd = from => { T.track('ad_view', { what: 'todo', from }); return PV.reward('app', from === 'guide' ? '가이드' : '오늘의 할 일').then(r => { if (!r.ok) { adFail(r); return false; } BM.useApp(); TD.markAd(hubX()); T.track('todo_ad', { from }); hubRedraw(); toast(from === 'guide' ? '좋아요! 마지막 단계까지 왔어요' : '광고 한 번 · 받기를 눌러 골드를 받아요'); return true; }); };
+async function tdClaim(id, b) {
+  if (tdBusy) return;
+  if (!A.current()) return needLogin(id === 'guide' ? '로그인하면 가이드 선물 골드가 지갑에 들어가요' : '로그인하면 오늘의 할 일 골드가 지갑에 쌓여요');
+  tdBusy = true; if (b) b.disabled = true;
+  try {
+    const r = await TD.claim(hubX(), id); T.track('todo_claim', { id, amount: r.amount || 0 });
+    if (id === 'guide') { TD.guideGot(); guideDone(r.amount); } else toast(`+${gnum(r.amount)}골드 받았어요 · 내 골드 ${gnum(goldOf())}`);
+  } catch (e) {
+    if (e.state) TD.setState(e.state);
+    if (e.used && id === 'guide') { TD.guideGot(); toast('이 계정은 가이드 선물을 이미 받았어요'); }
+    else toast(e.used ? '오늘은 이미 받았어요' : e.off ? '아직 열지 않은 기능이에요' : e.message);
+  } finally { tdBusy = false; hubRedraw(); refreshChips(); }
+}
+const refreshChips = () => view.querySelectorAll('.tchips').forEach(e => { const c = e.querySelector('.goldchip'); if (c) c.outerHTML = goldChip(); else if (A.current()) e.insertAdjacentHTML('afterbegin', goldChip()); });
+function guideDone(n) {
+  openSheet(`<div class="intro u-attdone"><div class="u-attbadge big">${ic('gift')}</div><h2>${gnum(n || 0)}골드가 지갑에 들어왔어요</h2>
+    <p class="fsub">원어데이 한 바퀴 끝! 매일 오늘의 할 일을 하면 골드가 계속 쌓여요</p>
+    <div class="u-card u-group"><div class="u-row"><i class="u-ti f">${ic('moon')}</i><span class="u-lt"><b>점방 깊은 풀이</b><span>모은 골드로 열어요 · 모자라면 상점에서 채워요</span></span></div>
+    ${R.NR_OFF ? '' : `<div class="u-row"><i class="u-ti n">${ic('chat')}</i><span class="u-lt"><b>너랑 대화</b><span>무료를 다 쓴 뒤에도 골드로 이어 가요</span></span></div>`}
+    <div class="u-row"><i class="u-ti g">${ic('cloud')}</i><span class="u-lt"><b>게임 소장</b><span>광고 없이 · 기록은 계정에 안전하게</span></span></div></div>
+    <div class="stack"><button class="btn" data-close>좋아요</button></div></div>`);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-mclaim],[data-guide],[data-todo]'); if (!t || !player.hidden) return;
+  const d = t.dataset;
+  if (d.guide === 'restart') { TD.guideStart(); closeSheet(); go('today', 'tab'); try { window.scrollTo(0, 0); } catch { /* */ } T.track('guide_start', { how: 'help' }); return; }
+  if (!view.contains(t)) return;
+  if (d.mclaim) return tdClaim(d.mclaim, t);
+  const k = d.guide || d.todo, from = d.guide ? 'guide' : 'todo';
+  T.track('todo_tap', { k, from });
+  if (k === 'fort') { FFROM = from; return go('fortune', 'tab'); }
+  if (k === 'game') { const id = R.todayId() || START.find(x => R.canPlay(x)); if (id) { PFROM = from; play(id); } return; }
+  if (k === 'ad') return tdAd(from);
+  if (k === 'skip') { TD.guideSkip(); hubRedraw(); return toast('언제든 오른쪽 위 ? 에서 다시 볼 수 있어요'); }
+  if (k === 'claim') return tdClaim('guide', t);
+});
 /* 하루 열기권 쓰기 (상세 시트 · 잠긴 게임) */
 function useTicketGo(id) { if (!R.useTicket(id)) return toast('하루 열기권이 없어요'); T.track('ticket_use', { game: id }); openLog(id); closeSheet(); toast(`${G(id).title} 오늘 하루 열림!`); PFROM = 'ticket'; play(id); }
 /* 화면 모드: auto(폰 설정) · light · dark — index.html 첫 스크립트(__oadTheme)가 html[data-theme] 를 다시 정함 */
@@ -1477,11 +1554,12 @@ function intro() {
     <div class="stack"><button class="btn" data-close>시작하기</button></div></div>`);
     R.state().intro = true; R.save(); return;
   }
-  openSheet(`<div class="intro"><h2 data-home role="link" style="cursor:pointer">🌙 One a Day</h2><p style="color:var(--sub);margin:4px 0 6px">하루에 하나, 새로운 게임을 만나요</p>
-    <div class="step"><div class="num">1</div><div><b>매일 자정, 새 게임 공개</b><p>모든 플레이어에게 같은 게임이 열려요. 친구와 오늘 기록을 겨뤄 보세요.</p></div></div>
-    <div class="step"><div class="num">2</div><div><b>플레이하면 보관함에</b><p>한 번 만난 게임은 내 보관함에 차곡차곡 모여요.</p></div></div>
-    <div class="step"><div class="num">3</div><div><b>또 하고 싶다면</b><p>오늘의 게임이 아닌 날엔 광고를 보거나 소장해서 다시 즐길 수 있어요.</p></div></div>
-    <div class="stack"><button class="btn" data-close>시작하기</button></div></div>`);
+  openSheet(`<div class="intro"><h2 data-home role="link" style="cursor:pointer">🌙 One a Day</h2><p style="color:var(--sub);margin:4px 0 6px">${R.FREE_PLAY ? '매일 운세 · 게임 · 이야기를 챙기는 무료 앱' : '하루에 하나, 새로운 게임을 만나요'}</p>
+    <div class="step"><div class="num">1</div><div><b>${R.FREE_PLAY ? '매일 자정, 오늘의 게임' : '매일 자정, 새 게임 공개'}</b><p>${R.FREE_PLAY ? '모든 플레이어에게 같은 오늘의 게임이 정해져요. 오늘의 운세도 매일 새로 나와요.' : '모든 플레이어에게 같은 게임이 열려요. 친구와 오늘 기록을 겨뤄 보세요.'}</p></div></div>
+    <div class="step"><div class="num">2</div><div><b>아이콘을 누르면 바로 시작</b><p>진열장 아이콘을 누르면 곧바로 플레이 · 작은 ⓘ 는 게임 설명이에요. 한 번 만난 게임은 MY 에 모여요.</p></div></div>
+    <div class="step"><div class="num">3</div><div><b>${R.FREE_PLAY ? '모든 게임 무료 · 언제든' : '또 하고 싶다면'}</b><p>${R.FREE_PLAY ? '오늘의 게임은 오늘의 할 일 보상이 2배예요. 막힌 곳은 광고 한 편으로 열리고, 골드는 광고 대신 쓰는 지름길이에요.' : '오늘의 게임이 아닌 날엔 광고를 보거나 소장해서 다시 즐길 수 있어요.'}</p></div></div>
+    ${R.TODO_ON ? `<div class="step"><div class="num">4</div><div><b>오늘의 할 일로 골드 모으기</b><p>출석 · 운세 · 게임 한 판 · 광고 한 번마다 골드가 쌓여요. 모은 골드로 점방 풀이 · 너랑 대화를 열어요.</p></div></div>` : ''}
+    <div class="stack">${R.TODO_ON ? '<button class="btn" data-guide="restart">처음 가이드 다시 따라 하기</button><button class="btn ghost" data-close>닫기</button>' : '<button class="btn" data-close>시작하기</button>'}</div></div>`);
   R.state().intro = true; R.save();
 }
 
@@ -1654,7 +1732,7 @@ async function gameReq(gid, d) {
     return done({ ok: true, v: 1, group: grp, login: !!me, owned, noAds: owned, gold: me ? (me.gold && me.gold.total) || 0 : null,
       prices: on ? Object.fromEntries(Object.entries(shopOf()).filter(([, v]) => !v.off).map(([k, v]) => [k, v.gold])) : {}, items: me ? (me.items || []).filter(x => x.startsWith('item:' + gid + ':')).map(x => x.split(':')[2]) : [],
       ads: { reward: on && BM.rewardLeft(gid) > 0 && PV.canReward(gid), rewardLeft: on && PV.canReward(gid) ? BM.rewardLeft(gid) : 0, inter: grp === 'C' && !owned && PV.canInter(gid) }, help: BM.helpOn(),
-      env: R.FLAGS.env, coupon: R.FLAGS.coupon, fortune: { seed: fortuneSeed() } });   /* coupon: 브랜드 매장 쿠폰 발급 여부 (실서버 끔 — catalog.js BRAND_COUPON_PROD) */
+      env: R.FLAGS.env, coupon: R.FLAGS.coupon, fortune: { seed: fortuneSeed() }, today: gid === R.todayId(), double: R.FREE_PLAY && gid === R.todayId(), adFirst: R.FREE_PLAY });   /* today · double: 12-04 F1 오늘의 게임이면 게임 안 보상 2배를 걸 수 있게 · adFirst: F2 막는 곳은 광고로 뚫고 골드는 지름길(게임마다 사업 PD 가 반영) · coupon: 브랜드 매장 쿠폰 발급 여부 (실서버 끔 — catalog.js BRAND_COUPON_PROD) */
   }
   if (fn === 'rewardedAd') {
     const place = String(a[0] || '').slice(0, 20);
@@ -1789,7 +1867,7 @@ document.addEventListener('click', e => {
   else if ('trackOff' in d) { T.setOptOut(!T.optedOut()); go('settings'); toast(T.optedOut() ? '이용 기록을 보내지 않아요' : '이용 기록 보내기를 다시 켰어요'); }
   else if ('sdClose' in d) { if (sdOpen) history.back(); else sdClose(); }
   else if (d.paid) { T.track('paid_click', { product: d.paid, from: FFROM || 'other' }); partnerForm(d.paid); }
-  else if ('buy' in d) { T.track('buy_click', { product: d.buy }); buy(d.buy); }
+  else if ('buy' in d) { T.track('buy_click', { product: d.buy, gold: R.GOLD_FORT ? 1 : 0 }); if (R.GOLD_FORT) fortuneGold(t); else buy(d.buy); }   /* 12-04 F3: 테스트 서버는 원화 결제 대신 골드 */
   else if ('fortune' in d) fortuneDetail();
   else if ('fortuneEdit' in d) fortuneForm();
   else if ('fortuneDel' in d) { localStorage.removeItem('oad_fortune_me'); SY.fmeDel(); closeSheet(); go(tab); toast('사주 정보를 지웠어요'); }
@@ -1906,10 +1984,10 @@ RS.init({ openSheet, closeSheet, toast, A, T, G, R, needLogin, openOut: LK.openO
   openGame: id => detail(id), toGames: () => toGames(true), rankRedraw, goTab: t => go(t, 'tab'),
   work: id => (R.NR_OFF || !NRW ? null : NRW.find(w => w.id === id) || null) });
 if (!R.NR_OFF) nrWorks().then(() => rankRedraw());   /* 전광판 너랑 장(작품 이름)이 쓰도록 작품 목록을 미리 받음 */
-A.onChange(m => { if (m) { RS.resend(); setTimeout(() => { if (tab === 'today' && sheet.hidden && player.hidden) RS.gifts(); }, 1500); } });
+A.onChange(m => { if (R.TODO_ON && tab === 'today') TD.load(hubX(), hubRedraw); /* 계정이 바뀐 때만 다시 받음(todo.js load · 같은 계정은 1분 묶음) — 강제로 받으면 응답의 골드가 다시 onChange 를 불러 돌고 돎 */ if (m) { RS.resend(); setTimeout(() => { if (tab === 'today' && sheet.hidden && player.hidden) RS.gifts(); }, 1500); } });
 /* 처음 열 때: 주소(#fortune · #box · #game … · 옛 #library · #collection · #settings)대로 · 없으면 오늘 허브 */
 { const r = parseRoute(location.hash) || { tab: 'today' }; go(r.tab, 'open', r.seg); if (r.games) setTimeout(() => toGames(false), 60); if (r.settings) setTimeout(openSettings, 300); setTimeout(() => moveNote(r.moved), 1200); }
-if (!R.state().intro && !LAND) setTimeout(intro, 400);   /* 공유 링크로 온 첫 방문은 친구 화면 먼저 · 소개는 다음에 */
+if (!R.state().intro && !LAND) { if (R.TODO_ON) { TD.guideStart(); R.state().intro = true; R.save(); T.track('guide_start', { how: 'first' }); } else setTimeout(intro, 400); }   /* 12-04 B: 테스트 서버는 소개 창 대신 홈 맨 위 따라 하기 가이드 */   /* 공유 링크로 온 첫 방문은 친구 화면 먼저 · 소개는 다음에 */
 window.__oad = { R, go, play, SY, PV, exitGame };   /* 시험 손잡이 (PV: adsound_check 가 원스토어 광고를 띄움 · exitGame: oneword_place_check 가 게임 뒤 띠를 봄) */
 /* 원스토어 앱 안 (onestore.js): 백키는 200ms 안에 동기로 답함 — 열린 창 닫기 → 게임에게 바로 묻기(첫 화면이면 게임 닫기) → 오늘 탭으로 → 그다음은 원스토어의 '종료할까요'
    종료(exit): 게임 화면 저장은 onestore.js 가 먼저(동기) · 소장 게임은 계정 저장도 보냄(keepalive) · 첫 화면을 그린 뒤 로딩 화면을 걷음(startGameAsync) */

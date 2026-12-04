@@ -23,8 +23,18 @@ export const DAILY = DAILY0.filter(shown), ORDER = ORDER0.filter(shown), BRAND =
 // 게임에 알려 주는 스위치 (hello() 응답) — coupon: 브랜드 매장 쿠폰 발급 (실서버는 계약 · 게임위 자문 전까지 끔)
 export const FLAGS = { env: ENV, coupon: PROD ? BRAND_COUPON_PROD : BRAND_COUPON_TEST };
 
+/* 첫 경험 개편 스위치 (대표 12-04 「진행하자」 · decisions.md 2026-12-03 F1~F3 추천안 · team/dev/tasks/261203-oad-first-play)
+   전부 테스트 · 개발에서만 켬 — 실서버는 대표와 따로 정함(F2 광고 전환은 실서버 광고 연결 뒤 · F3 는 원스토어 상품 재심사와 순서 맞춤) → 그때 PROD_* 를 true 로
+   FREE_PLAY  F1 전 게임 상시 열림(잠금 · D- 순서 열기 없음) · '오늘의 게임'은 오늘의 할 일 보상 2배로 끌어당김
+   GOLD_FORT  F3 점방 유료 풀이는 원화 결제 없이 골드만(모자라면 상점) · 골드 가격은 서버 gold.js FORT_GOLD(테스트 값) · 무상 골드도 씀
+   TODO_ON    B 오늘의 할 일(출석 + 미션 · 칸마다 골드 숫자) · 첫 실행 가이드(운세 → 게임 한 판 → 광고 한 번 → 골드) · 첫 화면 줄이기 */
+export const PROD_FREE_PLAY = false, PROD_GOLD_FORT = false, PROD_TODO_ON = false;
+export const FREE_PLAY = PROD ? PROD_FREE_PLAY : true;
+export const GOLD_FORT = PROD ? PROD_GOLD_FORT : true;
+export const TODO_ON = PROD ? PROD_TODO_ON : true;
+
 export const RULES = {
-  openAll: PROD ? PROD_OPEN_ALL : (() => { try { return localStorage.getItem('oad_strict') === '0'; } catch { return false; } })(),   // 2026-10-28 대표: 테스트도 서비스 상태(하루 한 게임)가 기본 · 설정의 '테스트: 하루 한 게임 규칙'을 끄면 모든 게임 자유 플레이
+  openAll: PROD ? PROD_OPEN_ALL || PROD_FREE_PLAY : (() => { try { const v = localStorage.getItem('oad_strict'); return v === null ? FREE_PLAY : v === '0'; } catch { return FREE_PLAY; } })(),   /* 12-04 F1: 테스트 기본 = 전부 열림 · 설정의 '테스트: 하루 한 게임 규칙'을 켜면 예전(하루 한 게임)으로 돌려 볼 수 있음 */   // 2026-10-28 대표: 테스트도 서비스 상태(하루 한 게임)가 기본 · 설정의 '테스트: 하루 한 게임 규칙'을 끄면 모든 게임 자유 플레이
   todayFree: true,          // 오늘의 게임은 하루 종일 무료
   adUnlock: 'day',          // 광고로 연 게임: 'day' = 그날 하루 동안 / 'once' = 한 판
   adSeconds: 5,             // 테스트용 가짜 광고 길이
