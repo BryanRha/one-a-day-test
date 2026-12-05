@@ -149,7 +149,8 @@
        <div class="no${l.n >= 100 ? " n3" : ""}">${l.open ? l.n : lock("#6f7f8c", 12)}</div><div class="st">${l.open ? [0, 1, 2].map(i => star(i < l.stars, 9)).join('') : ''}</div></div>`).join('')}</div>`;
     const nx = o.lv.find(l => l.next) || o.lv.find(l => l.open && !l.stars);
     h += `<div class="wbtn" data-w="chgo" style="left:20px;right:20px;top:766px;height:56px"><b>${C.open ? '출항' : '잠김'}</b><i>${!C.open ? '앞 장을 마치면 열려요' : nx ? `${chL(o.sel)} · 판 ${nx.n}` : `${chL(o.sel)} · 다시 하기`}</i></div>`;
-    if (o.replay) h += `<div class="abs w1replay" data-w="replay" data-c="${o.sel}" style="right:24px;top:676px">장 끝 장면 다시 보기</div>`;
+    /* 장 끝 장면 다시 보기: 지도 오른쪽 위(켜진 불 맞은편) — 12-05 테스터: 예전 자리(판 칸 줄과 같은 높이 676px)는 7~10 판 칸 위에 겹쳤음 */
+    if (o.replay) h += `<div class="abs w1replay" data-w="replay" data-c="${o.sel}" style="right:20px;top:84px"><svg viewBox="0 0 16 16" width="12" height="12"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 5.2L11 8L6.4 10.8Z" fill="currentColor"/></svg><span>${chL(o.sel)} 끝 장면 다시 보기</span></div>`;
     return h;
   }
 

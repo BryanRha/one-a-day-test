@@ -108,7 +108,7 @@
     const b = s.cols[to];
     if (b.length >= capOf(s, to)) return s.cap && capOf(s, to) === 1 ? '부표에는 한 장만 맡길 수 있어요' : '이 줄은 꽉 찼어요';
     const t = from >= 0 ? top(s.cols[from]) : null;
-    if (t && t.o) return '테두리가 굵은 짐은 물에 비치지 않아요 · 그대로 놓을 곳을 찾아요';
+    if (t && t.o) return '자물쇠 테 짐은 물에 비치지 않아요 · 그대로 놓을 곳을 찾아요';
     return '같은 그림 위나 빈 줄에만 놓을 수 있어요';
   }
 
