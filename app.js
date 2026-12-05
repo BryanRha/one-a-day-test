@@ -760,7 +760,7 @@ async function paidPage(id = 'cheating') {
       <div class="gauge"><div class="gv" style="--p:${rp.score};--c:${lvlCol}"><b>${rp.score}</b><small>${rp.gauge || '바람기 지수'}</small></div><div class="gl" style="color:${lvlCol}">${rp.grade.label}</div></div></div><span class="seal lg">${C.seal}</span></div>
     ${paid ? '' : `<div class="pcbuy"><div><b>전체 풀이 · 잠긴 ${locked}장</b><small>아래 목차와 무료 미리보기를 먼저 읽어 보세요</small></div><button class="sdbtn" data-buy="${id}">전체 풀이 열기 · ${prWon}</button></div>`}
     <section><blockquote>“${rp.grade.summary}”</blockquote>${rp.factors.length ? `<div class="factors">${rp.factors.map(f => `<span${f.points < 0 ? ' style="opacity:.6"' : ''}>${f.points < 0 ? '−' : ''}${f.label}</span>`).join('')}</div>` : ''}</section>
-    ${teas}${rp.share ? `<div class="shbtn"><button class="sdbtn ghost" data-share="${id}">💌 궁합 결과 링크 보내기 (점수 · 한 줄만)</button><button class="sdbtn ghost" data-sharecard="${id}">🖼 카드 이미지 저장</button></div>` : ''}
+    ${teas}${rp.share ? `<div class="shbtn"><button class="sdbtn ghost" data-share="${id}"><span class="nos">💌 궁합 결과 링크 보내기 (점수 · 한 줄만)</span><span class="yos">🔗 링크 복사</span></button><button class="sdbtn ghost" data-sharecard="${id}">🖼 카드 이미지 저장</button></div>` : ''}
     ${paid ? '' : `<section class="ptoc"><h3>이 풀이에 들어 있는 것 <small>${rp.sections.length}장 중 ${rp.sections.length - locked}장 무료</small></h3><ol>${rp.sections.map(s => `<li class="${s.free ? 'fr' : 'lk'}"><i>${s.free ? '무료' : '🔒'}</i><div><b>${s.title}</b>${!s.free && pk.sub[s.id] ? `<small>${pk.sub[s.id]}</small>` : ''}</div></li>`).join('')}</ol></section>`}
     ${rp.sections.filter(s => s.free).map(sec).join('')}
     ${paid ? '' : `<div class="pcliff"><small>${pk.who}</small><p>${pk.cliff}</p></div>`}
@@ -838,7 +838,7 @@ const SITE = 'https://oneaday.kr/';
 const shareBase = () => (R.PROD && !window.OAD_VIEW ? SITE : location.origin + location.pathname.replace(/[^/]*$/, ''));
 const shareTo = (path, what) => (PV.store() ? `${shareBase()}store/?utm_source=share&utm_medium=onestore&utm_content=${encodeURIComponent(what)}` : shareBase() + path);
 async function shareLink(title, text, url) {
-  if (navigator.share) { try { await navigator.share({ title, text, url }); return 'link'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }
+  if (navigator.share && !LK.active()) { try { await navigator.share({ title, text, url }); return 'link'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }   /* 원스토어 앱 안은 공유 창이 막혀 있어 바로 복사(12-05) */
   /* 2026-12-01 대표 실서버 제보: 원스토어 앱 안(틀 속 iframe)은 공유 창 · clipboard API 가 다 막혀 긴 주소가 알림으로 그대로 떴음 → 옛 복사(execCommand)까지 · 그래도 안 되면 주소 칸 시트(눌러 길게 복사) */
   if (await I.copyText(`${text} ${url}`)) { toast('링크를 복사했어요 · 친구에게 붙여 넣어 보내 주세요'); return 'copy'; }
   linkSheet(url); return 'shown';
