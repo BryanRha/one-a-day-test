@@ -792,3 +792,10 @@ html.still .u-tdr.ready .u-btn { animation: none; }
 .u-ntr b { flex: 1; min-width: 0; font: 600 .9375rem var(--u-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .u-ntl-empty { margin: 8px 4px; color: var(--u-label2); font: 500 .9375rem var(--u-font); }
 .u-collab.u-new { background: #E5484D; letter-spacing: .02em; }
+
+/* 게임 상세 — 전부 열림일 때 '무료 · 언제든' 줄과 '선택' 소장 (12-05) */
+.u-freeln { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 0; font-size: 14px; color: var(--u-label); }
+.u-freeln svg { width: 16px; height: 16px; color: #1fa463; }
+.u-freeln b { color: #1fa463; font-weight: 700; }
+.u-opt { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; vertical-align: 2px; color: var(--u-label2); background: var(--u-fill); }
+.u-ways-opt .u-wb { opacity: .85; }

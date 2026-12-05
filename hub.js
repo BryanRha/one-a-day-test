@@ -219,7 +219,7 @@ function streakCard(X) {
   };
   const nx = A0 ? (A0.done ? (A0.cell % 7) + 1 : A0.cell) : 0, rest = R.restLeft && R.restLeft() ? ' · 이번 주 쉬는 날 1번 남음' : '';
   const note = !A0 ? `${ATT.fail ? '인터넷에 연결되면 출석판이 열려요' : '출석판을 불러오는 중이에요'}${rest}` : A0.done ? `오늘 받았어요 · 다음 ${nx}칸: ${attTxt(cells[nx - 1] || {})}${rest}` : `오늘 ${nx}칸: ${attTxt(cells[nx - 1] || {})} · 칸을 눌러 받아요`;
-  const tk = R.tickets ? R.tickets() : 0;
+  const tk = R.tickets && !(R.RULES && R.RULES.openAll) ? R.tickets() : 0;   /* 12-05: 전부 열림이면 잠긴 게임이 없어 '하루 열기권' 줄을 숨김 */
   const fill = X.fill ? `<button class="u-fillrow" type="button" data-stampfill data-blk="stamp">${ic('tv')}<span>어제를 놓쳤어요 · 광고 보고 연속 이어 가기</span>${ic('chev')}</button>` : '';
   return `<section class="u-card u-streak" data-blk="streak">
     <div class="u-sk"><span class="u-fl">${ic('flame')}</span><div><b class="u-num">${c}일</b><span>${c ? '연속으로 왔어요' : '오늘부터 시작해요'}</span></div><span class="u-gift">${ic('gift')}<small>${gift}</small></span></div>

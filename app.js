@@ -1048,7 +1048,7 @@ const boxContRedraw = () => { const el = $('#boxcont'); if (!el || tab !== 'box'
 /* 내 게임 칸: 아이콘 · 이름 · 소장(구름) · 오늘의 게임(파란 점) · 콜라보 */
 function boxTile(id) {
   const g = G(id), a = R.access(id);
-  const sub = { today: '오늘 무료', owned: '소장', unlocked: '오늘 열림', free: '자유 플레이' }[a] || '돌아오는 날 무료';
+  const sub = { today: R.RULES.openAll ? '오늘의 게임' : '오늘 무료', owned: '소장', unlocked: '오늘 열림', free: '무료' }[a] || '돌아오는 날 무료';   /* 12-05: 전부 열림이면 '오늘 무료'가 다른 게임은 유료처럼 읽힘 */
   return `<div class="u-gi u-press" data-open="${id}" ${KB} aria-label="${g.title} · ${sub}"><div class="im">${img(g.icon, 0, 'loading="lazy"')}${a === 'owned' ? `<i class="u-own">${ic('cloud')}</i>` : a === 'today' ? '<i class="u-tdm"></i>' : ''}${R.isBrand(id) ? '<span class="u-collab">콜라보</span>' : ''}</div><b>${g.title}</b></div>`;
 }
 
@@ -1420,8 +1420,14 @@ function detail(id, from) {
   let body;
   if (a !== 'locked') {
     const canOwn = A.ON && !own && !R.BM_OFF;   /* 브랜드 게임도 소장 가능 (2026-11-09 대표: 브랜드 게임도 일반 게임과 같은 골드 규칙) */
+    /* 전부 열림(12-05 대표 지적): 무료 게임이 유료처럼 읽히지 않게 — [플레이] 밑에 '무료 · 언제든'을 분명히, 소장은 '선택'인 덤으로 낮춤 · 하루 한 게임 규칙(오늘의 게임 · 오늘 열림)은 예전 문구 */
+    const always = R.RULES.openAll && a !== 'owned';
+    const ownBox = always
+      ? `<div class="u-sh in"><h3 class="t-head">더 편하게 하려면 <span class="u-opt">선택</span></h3>${gold}</div><div class="u-card u-ways u-ways-opt">${ownWay('광고 없이 · 기록은 계정에 남아요')}</div>`
+      : `<div class="u-sh in"><h3 class="t-head">언제든 하려면</h3>${gold}</div><div class="u-card u-ways">${ownWay('광고 없이 · 기록은 계정에 안전하게')}</div>`;
     body = `${where}<button class="u-btn block fill g u-press" data-play="${id}">${ic('play')}플레이</button>
-      ${canOwn ? `<div class="u-sh in"><h3 class="t-head">언제든 하려면</h3>${gold}</div><div class="u-card u-ways">${ownWay('광고 없이 · 기록은 계정에 안전하게')}</div>${cashBtn('own', id) ? `<div class="u-cash">${cashBtn('own', id)}</div>` : ''}` : ''}`;
+      ${always ? `<p class="u-freeln">${ic('check')}<b>무료</b> · 언제든 할 수 있어요</p>` : ''}
+      ${canOwn ? `${ownBox}${cashBtn('own', id) ? `<div class="u-cash">${cashBtn('own', id)}</div>` : ''}` : ''}`;
   } else {
     const bd = brand ? null : backDay(id), W = ['일', '월', '화', '수', '목', '금', '토'];
     const cnt = bd ? `<div class="u-card u-cnt"><div class="u-ct"><b>${bd.d.getMonth() + 1}월 ${bd.d.getDate()}일 ${W[bd.d.getDay()]}요일엔 무료</b><span class="u-num">D-${bd.k}</span></div><div class="u-cb"><i style="width:${Math.max(4, (bd.n - bd.k) / bd.n * 100)}%"></i></div><small>오늘의 게임으로 돌아오는 날까지 기다려도 돼요</small></div>` : '';
@@ -1997,7 +2003,7 @@ NT.init({ R, A, T, G, img: (src, w, extra) => img(src, w, extra), openSheet, clo
   free: () => tab === 'today' && sheet.hidden && player.hidden && !sdOpen && !$('#ow') && !document.hidden && !LAND });
 NT.boot();
 document.addEventListener('click', e => { if (e.target.closest('[data-nt-inbox]')) NT.openInbox(); });
-window.__oad = { R, go, play, SY, PV, exitGame };   /* 시험 손잡이 (PV: adsound_check 가 원스토어 광고를 띄움 · exitGame: oneword_place_check 가 게임 뒤 띠를 봄) */
+window.__oad = { R, go, play, SY, PV, exitGame, detail };   /* 시험 손잡이 (PV: adsound_check 가 원스토어 광고를 띄움 · exitGame: oneword_place_check 가 게임 뒤 띠를 봄 · detail: prod_view_check 가 상세 문구를 봄) */
 /* 원스토어 앱 안 (onestore.js): 백키는 200ms 안에 동기로 답함 — 열린 창 닫기 → 게임에게 바로 묻기(첫 화면이면 게임 닫기) → 오늘 탭으로 → 그다음은 원스토어의 '종료할까요'
    종료(exit): 게임 화면 저장은 onestore.js 가 먼저(동기) · 소장 게임은 계정 저장도 보냄(keepalive) · 첫 화면을 그린 뒤 로딩 화면을 걷음(startGameAsync) */
 if (OS.looks) OS.ready.then(on => { if (!on) { refreshSettings(); return; }
