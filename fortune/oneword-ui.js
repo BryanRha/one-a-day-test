@@ -310,7 +310,7 @@ function result() {
   const open = tintsOpen();
   return `<div class="owres"><div class="rhdr"><button class="ib" data-ow="close" aria-label="닫기">${ic('x')}</button><b>오늘의 한 단어</b><span class="aipill">${view.by === 'ai' || view.by === 'cache' ? '<b>AI</b> 선택' : '규칙으로 고름'}</span></div>
     ${tabs}<div class="preview">${card(S, view)}</div>
-    <div class="share"><button class="sb main" data-ow="save">${ic('dl')}<span>그림 저장</span></button><button class="sb" data-ow="link">${ic('link')}<span class="nos">친구랑 비교하기</span><span class="yos">링크 복사</span></button></div>
+    <div class="share"><button class="sb main" data-ow="save">${ic('dl')}<span>그림 저장</span></button><button class="sb" data-ow="link">${ic('link')}<span>친구랑 비교하기</span></button></div>
     ${S.pair ? `<button class="morerow pairrow" data-ow="cmp"><span class="mt"><b>친구 카드와 나란히 보기</b><small>오늘의 합 · 같은 답 격자</small></span>${ic('arrow')}</button>` : ''}
     <button class="morerow" data-ow="dex"><span class="ri">📒</span><span class="mt"><b>도감에 넣었어요 · ${dk} / ${dexTotal()}</b><small>${V.THEMES[I.th].ko} 칸 ${thGot} / ${thL.length}${S.fresh && I.rare ? ' · ✦ 희귀 첫 획득' : ''}</small></span><em>보기</em></button>
     ${S.more ? `<div class="morerow done"><span class="ri">🪙</span><span class="mt"><b>다른 주제 · ${V.THEMES[S.more.th].ko}도 받았어요</b><small>위 칸을 눌러 두 카드를 바꿔 봐요</small></span></div>`
@@ -365,7 +365,7 @@ function compare() {
     <div class="pair"><div><small>나 · ${V.AGE_SHORT[S.age]}</small>${card(S, S.res, { mini: 1, type: '' })}</div><span class="x">×</span><div><small>친구 · ${V.AGE_SHORT[fRec.age]}</small>${fI ? card(fRec, fRes, { mini: 1, type: '' }) : ''}</div></div>
     <div class="hap"><small>오늘의 합</small><b>${esc(H.name)}</b><p>${esc(H.line)}</p>${tp ? `<p class="tp">${esc(tp)}</p>` : ''}</div>
     ${grid ? `<div class="grid"><small>같은 질문 5개 · ${grid.filter(Boolean).length}개 같은 답</small><div>${grid.map(x => `<i class="${x ? 'same' : ''}"></i>`).join('')}</div></div>` : '<div class="grid"><small>질문 세트가 달라 같은 답 격자는 빠져요</small></div>'}
-    <div class="share"><button class="sb main" data-ow="cmpsave">${ic('dl')}<span>비교 카드 저장</span></button><button class="sb" data-ow="link">${ic('link')}<span class="nos">다른 친구 부르기</span><span class="yos">링크 복사</span></button></div>
+    <div class="share"><button class="sb main" data-ow="cmpsave">${ic('dl')}<span>비교 카드 저장</span></button><button class="sb" data-ow="link">${ic('link')}<span>다른 친구 부르기</span></button></div>
     <p class="ownote">친구가 링크로 들어와 같은 질문에 답하면 바로 생겨요 · 오늘 카드 두 장으로 만든 재미용 한 줄이에요</p></div>`;
 }
 

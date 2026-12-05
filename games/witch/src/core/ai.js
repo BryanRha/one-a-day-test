@@ -1,6 +1,6 @@
 // 자동 비행 판단 (봇 밸런싱·브라우저 자동 테스트 공용)
 //   2026-12-03: 6칸 · 출현 패턴(V자 · 계단 · 두 무리 · 흐르는 줄 · 행렬) · 마법 구슬에 맞춰 '칸마다 제때 뚫을 수 있나'로 다시 짬
-import { LANES, LANE_W, W, HIT } from './run.js?v=0.99.148';
+import { LANES, LANE_W, W, HIT } from './run.js?v=0.99.149';
 
 // 한 칸에 쏟는 초당 피해 (특수 마법탄은 한 칸 기준으로 어림)
 function laneDps(s) {
