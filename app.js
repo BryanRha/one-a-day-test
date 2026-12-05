@@ -26,7 +26,7 @@ if (OS.looks) PV.use({ name: 'onestore', reward: async () => ({ ok: false, reaso
 let FT = null; const ft = () => FT ? Promise.resolve(FT) : import('./fortune/fortune.js?v=0.99.148').then(m => (FT = m));
 /* 운세 덧붙이기(2026-10-28 과제 F): 오늘의 타로 · 사주 유형 · AI 상담 실험 — 새 파일로 나눠 두고 여기선 연결만 */
 let EX = null; const ex = () => EX ? Promise.resolve(EX) : Promise.all([ft(), import('./fortune/tarot.js?v=0.99.148'), import('./fortune/types.js?v=0.99.148'), import('./fortune/chat.js?v=0.99.148'), import('./fortune/oneword-ui.js?v=0.99.148')]).then(([, tarot, types, chat, ow]) => (EX = { tarot, types, chat, ow }));
-const XC = () => ({ H, $, ft, R, T, P, A, won, fwon, face, openSheet: fSheet, closeSheet, sdClose, toast, go, paidPage, partnerForm, fortuneForm, shareLink, saveImage, shareBase, needLogin, goldOf, gnum, rewardAd: label => PV.reward('app', label).then(x => { if (!x.ok) adFail(x); return x.ok; }) });
+const XC = () => ({ H, $, ft, R, T, P, A, won, fwon, face, openSheet: fSheet, closeSheet, sdClose, toast, go, paidPage, partnerForm, fortuneForm, shareLink, saveImage, shareBase, shareTo, needLogin, goldOf, gnum, rewardAd: label => PV.reward('app', label).then(x => { if (!x.ok) adFail(x); return x.ok; }) });
 /* 「AI 가 본 나, 한 단어」 (2026-11-02 대표 확정 B안 · fortune/oneword-ui.js): 운세 탭 진입 카드 → 겹 화면 · 닫으면 진입 카드만 다시 그림 */
 let owF = null;
 const owOpen = (from, pair = null) => ex().then(E => E.ow.open({ ...XC(), onClose: () => { const el = $('.owentry'); if (el && tab === 'fortune') el.outerHTML = E.ow.entry(XC(), owF); if (tab === 'today') hubRedraw(); } }, from, pair)).catch(er => { console.error(er); toast('잠시 뒤 다시 열어 주세요'); });
@@ -831,7 +831,12 @@ async function freebieClaim(id, b) {
 }
 /* 링크 공유 (2026-11-02 대표 제보): 그림 파일을 같이 보내면 안드로이드 카카오톡 · 인스타가 글 · 주소를 버리고 그림만 보냄 → 받은 사람이 들어올 길이 없었음
    그래서 공유 단추는 주소만 보냄 — 주소의 공유 페이지(s/…, tools/share_og.mjs)가 메신저 미리보기에 카드 그림을 크게 띄움 · 공유 창이 없으면 복사 */
-const shareBase = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+/* 공유 주소를 채널별로 (12-05 대표 · 토스페이먼츠 붙기 전까지 원스토어와 웹을 따로 관리 · team/dev/inbox/261205-director-share-split.md)
+   원스토어 앱 안(PV.store) → 받는 사람도 원스토어로: <사이트>store/?utm_source=share&utm_medium=onestore&utm_content=<무엇> (공유 글의 점수 · 유형은 그대로)
+   웹 → 실서버 빌드는 늘 https://oneaday.kr/ (원스토어 앱이 www 로 열어도 www 없이) · 테스트 서버 · 실서버 미리보기(OAD_VIEW)는 지금 주소 그대로 */
+const SITE = 'https://oneaday.kr/';
+const shareBase = () => (R.PROD && !window.OAD_VIEW ? SITE : location.origin + location.pathname.replace(/[^/]*$/, ''));
+const shareTo = (path, what) => (PV.store() ? `${shareBase()}store/?utm_source=share&utm_medium=onestore&utm_content=${encodeURIComponent(what)}` : shareBase() + path);
 async function shareLink(title, text, url) {
   if (navigator.share) { try { await navigator.share({ title, text, url }); return 'link'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }
   /* 2026-12-01 대표 실서버 제보: 원스토어 앱 안(틀 속 iframe)은 공유 창 · clipboard API 가 다 막혀 긴 주소가 알림으로 그대로 떴음 → 옛 복사(execCommand)까지 · 그래도 안 되면 주소 칸 시트(눌러 길게 복사) */
@@ -861,7 +866,7 @@ async function compatShare(id) {
 }
 async function shareCompat(id) {
   const c = await compatShare(id); if (!c) return;
-  const how = await shareLink(`우리 궁합 ${c.sh.score}점 · ${c.sh.label}`, `우리 궁합 ${c.sh.score}점 · ${c.sh.label} — 원어데이에서 내 오늘의 운세도 무료로 봐요 →`, `${shareBase()}s/c/${c.g}.html`);
+  const how = await shareLink(`우리 궁합 ${c.sh.score}점 · ${c.sh.label}`, `우리 궁합 ${c.sh.score}점 · ${c.sh.label} — 원어데이에서 내 오늘의 운세도 무료로 봐요 →`, shareTo(`s/c/${c.g}.html`, 'compat'));
   T.track('share_card', { product: id, score: c.sh.score, how });
 }
 async function saveCompatCard(id) {
@@ -2003,7 +2008,7 @@ NT.init({ R, A, T, G, img: (src, w, extra) => img(src, w, extra), openSheet, clo
   free: () => tab === 'today' && sheet.hidden && player.hidden && !sdOpen && !$('#ow') && !document.hidden && !LAND });
 NT.boot();
 document.addEventListener('click', e => { if (e.target.closest('[data-nt-inbox]')) NT.openInbox(); });
-window.__oad = { R, go, play, SY, PV, exitGame, detail };   /* 시험 손잡이 (PV: adsound_check 가 원스토어 광고를 띄움 · exitGame: oneword_place_check 가 게임 뒤 띠를 봄 · detail: prod_view_check 가 상세 문구를 봄) */
+window.__oad = { R, go, play, SY, PV, exitGame, detail, shareTo, shareLink };   /* 시험 손잡이 (PV: adsound_check 가 원스토어 광고를 띄움 · exitGame: oneword_place_check 가 게임 뒤 띠를 봄 · detail: prod_view_check 가 상세 문구를 봄) */
 /* 원스토어 앱 안 (onestore.js): 백키는 200ms 안에 동기로 답함 — 열린 창 닫기 → 게임에게 바로 묻기(첫 화면이면 게임 닫기) → 오늘 탭으로 → 그다음은 원스토어의 '종료할까요'
    종료(exit): 게임 화면 저장은 onestore.js 가 먼저(동기) · 소장 게임은 계정 저장도 보냄(keepalive) · 첫 화면을 그린 뒤 로딩 화면을 걷음(startGameAsync) */
 if (OS.looks) OS.ready.then(on => { if (!on) { refreshSettings(); return; }

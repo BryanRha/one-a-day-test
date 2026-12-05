@@ -47,7 +47,7 @@ export async function open(X) {
 }
 /* 공유 (2026-11-02 대표 제보): 그림 파일을 같이 보내면 안드로이드 카카오톡 · 인스타가 글 · 주소를 버리고 그림만 보냄 → 받은 친구가 들어올 길이 없었음
    그래서 공유 단추는 링크만 보냄: s/t/<유형>.html(tools/share_og.mjs 가 만듦)이 메신저 미리보기에 유형 카드 그림을 크게 띄우고, 누르면 /?type=<유형>&from=share 로 */
-export const shareUrl = (X, id) => `${X.shareBase()}s/t/${id}.html`;
+export const shareUrl = (X, id) => (X.shareTo ? X.shareTo(`s/t/${id}.html`, 'type') : `${X.shareBase()}s/t/${id}.html`);   /* 원스토어 앱이면 /store (12-05 · app.js shareTo) */
 export async function share(X, id) {
   const t = TYPES[id]; if (!t) return;
   const how = await X.shareLink(`나는 ${t[2]}! 너는 무슨 유형이야?`, `나는 ${t[2]}(${t[0]}${t[1]})! 너는 무슨 유형이야? 우리 궁합도 봐 줘 →`, shareUrl(X, id));

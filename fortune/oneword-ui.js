@@ -509,7 +509,8 @@ function shareUrl(res, rec = S, c = C) {
   if (myType()) q.set('m', myType());
   const T = myTags(c); if (T.o) q.set('o', T.o); if (T.u) q.set('u', T.u);
   if (res.th === 'nature') { q.set('c', res.c); q.set('w', res.w); }
-  return `${c.shareBase()}s/w/${res.th === 'nature' ? id : 't-' + res.th}.html?${q}`;
+  const path = `s/w/${res.th === 'nature' ? id : 't-' + res.th}.html?${q}`;
+  return c.shareTo ? c.shareTo(path, 'oneword') : c.shareBase() + path;   /* 원스토어 앱이면 /store (12-05 · app.js shareTo) — 받은 사람은 원스토어에서 새로 시작(비교 정보는 웹 링크에만) */
 }
 /* 앱 주소(?from=oneword&r=…)에서 비교 정보 읽기 */
 export function parsePair(sp) {
