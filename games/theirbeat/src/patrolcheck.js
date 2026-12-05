@@ -1,9 +1,9 @@
 // 올린 순찰 정리 · 모양 검사 — 서버가 받은 그대로 믿지 않는다(벽 통과 경비 · 순간 이동 · 한도 넘기 · 엉뚱한 자리 카메라를 막음).
 // 통과하면 정리된 순찰(우리가 아는 필드만)을 돌려준다. 그다음 validate.js 3단계를 서버에서 다시 돌린다.
-import * as M from './map.js?v=0.99.149';
-import { limits } from './patrol.js?v=0.99.149';
-import { kindsHere } from './plankinds.js?v=0.99.149';
-import { LEVELS, DEFAULT_LEVEL, useLevel } from '../levels/index.js?v=0.99.149';
+import * as M from './map.js?v=0.99.150';
+import { limits } from './patrol.js?v=0.99.150';
+import { kindsHere } from './plankinds.js?v=0.99.150';
+import { LEVELS, DEFAULT_LEVEL, useLevel } from '../levels/index.js?v=0.99.150';
 
 export function cleanPatrol(p) {
   const bad = why => ({ ok: false, why });

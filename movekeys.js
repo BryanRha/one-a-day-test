@@ -2,7 +2,7 @@
 //   www.oneaday.kr(원스토어 고정판)과 oneaday.kr(웹)은 저장 공간이 따로 → 웹 첫 실행에 한 번 www 쪽 저장을 받아 옴
 //   받는 쪽(move-in.html) · 보내는 쪽(www 고정판 move.html — tools/os_pin.mjs 가 이 목록을 그대로 심음) 둘 다 이 목록만 주고받음
 //   새 게임 저장은 catalog.js SAVES 에 넣으면 따라옴 · 앱 키는 아래 APP 에 (기기 전용 · 임시 값은 넣지 않음)
-import { SAVES, SAVES_ALWAYS } from './catalog.js?v=0.99.149';
+import { SAVES, SAVES_ALWAYS } from './catalog.js?v=0.99.150';
 
 /* 앱 상태 (계정 없이 이 기기에만 있는 것): 하루 기록 · 링 · 출석 · 영수증 · 점방 내 정보 · 한 단어 · 설치 · 화면 모드 · 기기 번호 */
 const APP = ['oneaday_v1', 'oad_days', 'oad_did', 'oad_first', 'oad_set_at', 'oad_theme', 'oad_tab', 'oad_tabs4',

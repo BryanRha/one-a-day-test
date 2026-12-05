@@ -1,10 +1,10 @@
 // 로딩: 인물 · 단서 · 서재 썸네일 · 효과음 · 코드 텍스처 (화별 그림은 loadEp)
-import { W, H, TITLE } from '../config.js?v=0.99.149';
-import { SFX, audio } from '../audio.js?v=0.99.149';
-import { makeTextures } from '../ui.js?v=0.99.149';
-import { EPISODES, S3_OPEN } from '../episodes.js?v=0.99.149';
-import { SPECIAL } from '../special.js?v=0.99.149';
-import { bm } from '../oad_bm.js?v=0.99.149';
+import { W, H, TITLE } from '../config.js?v=0.99.150';
+import { SFX, audio } from '../audio.js?v=0.99.150';
+import { makeTextures } from '../ui.js?v=0.99.150';
+import { EPISODES, S3_OPEN } from '../episodes.js?v=0.99.150';
+import { SPECIAL } from '../special.js?v=0.99.150';
+import { bm } from '../oad_bm.js?v=0.99.150';
 // 처음엔 공통(인물 · 단서 · 서재 썸네일)만 · 화별 그림(맵 · 증거 · 웹툰)은 그 화를 열 때 loadEp 로
 const WEBP = ['bg_flower', 'bg_office', 't1_2', 'c_seoyun_smile', 'c_seoyun_doubt', 'c_seoyun_shock', 'c_dohyun_smile', 'c_dohyun_nervous', 'c_dohyun_serious', 'c_jia', 'c_jia_smile', 'c_jia_sad', 'c_mother', 'c_hana', 'c_taejun', 'c_jia_doubt', 'c_jia_shock', 'c_jia_firm', 'c_seojin_smile', 'c_seojin_serious', 'c_father', 'c_oh', 'c_oh_angry', 'c_oh_shock', 't11_2'];
 // 시즌 3 (열린 곳에서만 · 실서버는 안 불러옴): 편집국 배경 · 서재 표지 · 새 인물 표정
