@@ -6,6 +6,7 @@ import { audio } from '../audio.js?v=0.99.148';
 import { BUILDS, CROPS, MAP, ZONE, RECIPES } from '../data.js?v=0.99.148';
 import { load, save, open, objAt, freeRect, cropReady, tickFactory, tickAnimal, animTime, digSpot, productOf, train, trainN, trainCount, zooCoins, pop } from '../state.js?v=0.99.148';
 import { TRAINS } from '../data.js?v=0.99.148';
+import { TAP_SLOP, multiDown } from '../tapguard.js?v=0.99.148';
 
 export const TW = 180, TH = 90, OX = MAP * TW / 2 + 260, OY = 260;
 export const iso = (gx, gy) => [OX + (gx - gy) * TW / 2, OY + (gx + gy) * TH / 2];
@@ -25,9 +26,13 @@ export class TownScene extends Phaser.Scene {
     this.ground = this.add.container(0, 0); this.layer = this.add.container(0, 0); this.fx = null; this.walkers = [];   // 주민은 건물과 같은 층(layer)에서 앞뒤로 가려짐 · 건물을 다시 그려도 살아 있음
     this.drawGround(); this.drawObjs(); this.drawStation();
     const cam = this.cameras.main; cam.setBounds(0, 0, WORLD_W, WORLD_H); cam.setZoom(1.05); const [cx, cy] = iso(MAP / 2, MAP / 2); cam.centerOn(cx, cy);
-    this.input.addPointer(1);
+    this.input.addPointer(1); this.press = null; this.pinch = null;
+    /* 위 장면(Hud)의 버튼 위를 손가락이 지나가도 마을이 손가락을 계속 받게 (v0.21.1 · 테스터 12-05)
+       기본값(globalTopOnly)은 위 장면 버튼에 닿는 순간 아래 장면 입력을 끊음 → 지도 끌기가 오른쪽 버튼 줄에서 멈추고 · 떼는 것도 못 받아 버튼만 눌렸음
+       버튼 · 막대 · 창 위에서 시작한 누름은 down() 이 hud.blocking 으로 따로 막음 · 버튼 쪽 오작동은 tapguard.js 가 막음 */
+    this.input.setGlobalTopOnly(false);
     this.input.on('pointerdown', p => this.down(p)); this.input.on('pointermove', p => this.move(p)); this.input.on('pointerup', p => this.up(p));
-    this.input.on('wheel', (p, o, dx, dy) => this.zoom(cam.zoom * (dy > 0 ? 0.9 : 1.1)));
+    this.input.on('wheel', (p, o, dx, dy) => { if (this.hud && this.hud.blocking(p)) return; this.zoom(cam.zoom * (dy > 0 ? 0.9 : 1.1)); });   /* 창 · 버튼 위 휠은 지도 확대 아님 */
     this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tick() });
     this.scene.launch('Hud'); this.hud = this.scene.get('Hud'); window.__town = this;
     this.fx = this.add.container(0, 0); this.time.addEvent({ delay: 1800, loop: true, callback: () => this.walk() }); this.time.addEvent({ delay: 700, loop: true, callback: () => this.puffs() }); this.time.delayedCall(300, () => { this.walk(); this.walk(); });
@@ -240,7 +245,9 @@ export class TownScene extends Phaser.Scene {
   arriveAnim(t, ti = 0) { this.anim[ti] = true; let off = -10; const ev = this.time.addEvent({ delay: 16, loop: true, callback: () => { off += Math.max(0.012, -off * 0.06); if (off >= 0) { off = 0; ev.remove(); this.anim[ti] = false; audio.play('sfx_whistle', { volume: 0.5 }); } this.buildTrain(t, off, ti); } }); }
   // ── 입력: 끌면 화면 이동 · 두 손가락 확대 · 짧게 누르면 선택
   down(p) {
-    if (this.hud && this.hud.blocking(p)) { this.press = null; return; } this.press = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, moved: false, t: Date.now() }; this.pinch = null;
+    /* 두 번째 손가락 = 줌 시작: 첫 손가락의 누름은 그대로 두고 '움직임'으로 바꿈(뗄 때 누르기 · 꾹 누르기 안 됨) · 새 누름을 만들지 않음 */
+    if (multiDown(this)) { const pr = this.press; if (pr) { pr.moved = true; pr.multi = true; if (pr.ring && pr.ring.active && !pr.long) pr.ring.destroy(); } return; }
+    if (this.hud && this.hud.blocking(p)) { this.press = null; return; } this.press = { id: p.id, x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, moved: false, t: Date.now() }; this.pinch = null;
     if (this.mode && this.ghost) { const w = this.cameras.main.getWorldPoint(p.x, p.y), [gx, gy] = grid(w.x, w.y), g = this.ghost, m = 1; this.press.onGhost = gx >= g.gx - m && gx < g.gx + g.sz + m && gy >= g.gy - m && gy < g.gy + g.sz + m; }
     if (this.plantK) { const f = this.fieldAt(p); if (f && !f.crop) { this.press.plant = true; this.hud.plantOne(f, this.plantK); } }
     // 꾹 누르기 (0.5초) → 옮기기 · 돌리기 (타운십처럼 · 창에는 옮기기 버튼을 두지 않음)
@@ -250,15 +257,22 @@ export class TownScene extends Phaser.Scene {
   fieldAt(p) { const w = this.cameras.main.getWorldPoint(p.x, p.y), [gx, gy] = grid(w.x, w.y), o = objAt(gx, gy); return o && o.b === 'field' ? o : null; }
   move(p) {
     const a = this.input.pointer1, b = this.input.pointer2;
-    if (a.isDown && b.isDown) { const dd = Math.hypot(a.x - b.x, a.y - b.y); if (!this.pinch) this.pinch = { d: dd, z: this.cameras.main.zoom }; else this.zoom(this.pinch.z * dd / this.pinch.d); if (this.press) this.press.moved = true; return; }
-    const pr = this.press; if (!pr || !p.isDown) return; if (pr.plant && this.plantK) { const f = this.fieldAt(p); if (f && !f.crop) this.hud.plantOne(f, this.plantK); pr.moved = true; return; }   // 심기 모드: 문지르면 지나간 빈 밭마다 심음
-    const dx = p.x - pr.x, dy = p.y - pr.y; if (Math.hypot(dx, dy) > 14) { pr.moved = true; if (pr.ring && pr.ring.active && !pr.long) pr.ring.destroy(); } if (!pr.moved) return;
+    /* 두 손가락 줌: 손가락이 오른쪽 버튼 줄에 걸쳐도 됨 (버튼은 tapguard 가 막음) · 창이 떠 있을 땐 지도 확대 아님 */
+    if (a.isDown && b.isDown) { if (this.hud && this.hud.modal()) return; const dd = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)); if (!this.pinch) this.pinch = { d: dd, z: this.cameras.main.zoom }; else this.zoom(this.pinch.z * dd / this.pinch.d); if (this.press) { this.press.moved = true; this.press.multi = true; } return; }
+    const pr = this.press; if (!pr || !p.isDown || p.id !== pr.id) return;
+    /* 줌 뒤 한 손가락만 남음: 그 자리 · 지금 화면에서 끌기를 다시 시작 (줌 전 시작점으로 계산하면 지도가 튐) */
+    if (pr.multi) { if (this.pinch || !pr.rebased) { this.pinch = null; pr.rebased = true; pr.x = p.x; pr.y = p.y; pr.sx = this.cameras.main.scrollX; pr.sy = this.cameras.main.scrollY; } } if (pr.plant && this.plantK) { const f = this.fieldAt(p); if (f && !f.crop) this.hud.plantOne(f, this.plantK); pr.moved = true; return; }   // 심기 모드: 문지르면 지나간 빈 밭마다 심음
+    const dx = p.x - pr.x, dy = p.y - pr.y; if (Math.hypot(dx, dy) > (pr.multi ? 0 : 14)) { pr.moved = true; if (pr.ring && pr.ring.active && !pr.long) pr.ring.destroy(); } if (!pr.moved) return;
     if (this.mode && (pr.onGhost || pr.long)) { this.dragAt = { x: p.x, y: p.y }; this.ghostTo(p.x, p.y); return; }   // 건물을 잡고 끌기 (가장자리에 닿으면 지도가 따라 움직임 · update)
     this.dragAt = null;
     const z = this.cameras.main.zoom; this.cameras.main.setScroll(pr.sx - dx / z, pr.sy - dy / z);
   }
   ghostTo(sx, sy) { const w = this.cameras.main.getWorldPoint(sx, sy), [gx, gy] = grid(w.x, w.y + TH * 0.3); this.moveGhost(gx - Math.floor(this.ghost.sz / 2), gy - Math.floor(this.ghost.sz / 2)); }
-  up(p) { this.dragAt = null; const pr = this.press; this.press = null; this.dragGhost = false; if (pr && pr.ring && pr.ring.active) { this.tweens.killTweensOf(pr.ring); pr.ring.destroy(); } if (!pr || pr.moved || pr.plant || pr.long) return; const w = this.cameras.main.getWorldPoint(p.x, p.y); this.tap(w.x, w.y); }
+  up(p) {
+    /* 손가락 하나만 뗌(줌 끝): 남은 손가락이 누름을 이어받음 — 마을 누르기는 하지 않음 */
+    if (this.press && multiDown(this)) { const pr = this.press, rest = this.input.manager.pointers.find(q => q.isDown && q !== p); pr.moved = true; pr.multi = true; pr.rebased = false; this.pinch = null; if (rest) pr.id = rest.id; return; }
+    if (this.press && this.press.id !== p.id) { this.press = null; this.pinch = null; return; }
+    this.dragAt = null; const pr = this.press; this.press = null; this.pinch = null; this.dragGhost = false; if (pr && pr.ring && pr.ring.active) { this.tweens.killTweensOf(pr.ring); pr.ring.destroy(); } if (!pr || pr.moved || pr.plant || pr.long) return; const w = this.cameras.main.getWorldPoint(p.x, p.y); this.tap(w.x, w.y); }
   // 누른 자리의 물건 (건물 지붕이 뒤 칸을 덮으므로 앞쪽 2칸 건물을 먼저)
   // 그림의 실제로 칠해진 곳을 눌렀는지 (투명한 가장자리는 아님)
   opaque(im, wx, wy) { const pc = im.parentContainer, ox = pc ? pc.x : 0, oy = pc ? pc.y : 0, lx = (wx - ox - im.x) / im.scaleX + im.width * im.originX, ly = (wy - oy - im.y) / im.scaleY + im.height * im.originY; if (lx < 0 || ly < 0 || lx >= im.width || ly >= im.height) return false;

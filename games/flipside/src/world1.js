@@ -175,16 +175,32 @@
     const pane = (x, y, c, o) => `<rect x="${x}" y="${y}" width="46" height="70" rx="20" fill="${c}" opacity="${o}" stroke="#cdb787" stroke-opacity=".5"/>`;
     return `<path d="M90 400V250A106 80 0 0 1 302 250V400Z" fill="#1a1622" stroke="#cdb787" stroke-opacity=".5"/>` + [0, 1, 2].map(i => pane(110 + i * 58, 270, ch === 9 ? ['#f6b947', '#5a88ec', '#c477d6'][i] : '#3a3044', ch === 9 ? .6 : .9)).join('') + (ch === 8 ? `<circle cx="196" cy="300" r="12" fill="#f3ead7" opacity=".3"/>` : '');
   }
+  /* 장 끝 장면 그림 = 1막 원화 한 장의 한 부분(장 글과 맞는 순간) · [폴더, 컷 번호 또는 바탕 이름, 초점 x% y%, 확대 시작]
+     12-05 대표 제보: 4장 끝(판 100)이 코드 도형 두 개만 있어 미완성처럼 보임 → 모든 장 끝을 원화 액자로 · 원화를 못 읽으면 코드 그림(motif)이 그 자리에 남음 */
+  const SCENE_ART = {
+    1: ['cut', 'CS-00/3', '50% 64%'], 2: ['cut', 'CS-01/1', '50% 34%'], 3: ['bg', 'isles', '50% 22%'],
+    4: ['cut', 'CS-02/1', '50% 74%'], 5: ['cut', 'CS-02/2', '50% 50%'], 6: ['bg', 'lake', '50% 80%'],
+    7: ['bg', 'green', '50% 48%'], 8: ['cut', 'CS-05/1', '50% 30%'], 9: ['cut', 'CS-04/2', '58% 34%'],
+    10: ['cut', 'CS-10/2', '50% 46%'] };
+  const sceneSrc = ch => { const a = SCENE_ART[ch]; if (!a) return null; return a[0] === 'bg' ? `assets/bg/${a[1]}.webp` : `assets/cut/${a[1]}_full.webp`; };
+  /* 액자 자리(앱 좌표) — 판 카드 안 위쪽 · 글은 그 아래 일지 줄 위 */
+  const FR = { x: 38, y: 142, w: 314, h: 318 };
   function scene(ch, o) {
-    const lines = endLines(ch), R = REG[regOfCh(ch)], r = rng(ch * 7);
-    let rule = ''; for (let y = 150; y < 600; y += 30) rule += `<path d="M44 ${y}H346" />`;
+    const lines = endLines(ch), R = REG[regOfCh(ch)], r = rng(ch * 7), src = sceneSrc(ch), A = SCENE_ART[ch];
+    let rule = ''; for (let y = 512; y < 640; y += 30) rule += `<path d="M44 ${y}H346" />`;
+    let motes = ''; for (let i = 0; i < 7; i++) motes += `<i style="left:${(8 + r() * 84).toFixed(1)}%;top:${(30 + r() * 60).toFixed(1)}%;animation-delay:${(-r() * 7).toFixed(2)}s;animation-duration:${(6 + r() * 4).toFixed(1)}s"></i>`;
     let h = `<div class="abs" style="inset:0;background:radial-gradient(90% 60% at 50% 40%,#1d2a33,#0a1015 75%)"></div>
      <div class="abs wpage" style="left:22px;right:22px;top:76px;height:580px;border-radius:10px;background:linear-gradient(180deg,#1f2b34,#18222a);box-shadow:0 20px 40px rgba(0,0,0,.5),inset 0 0 0 1px rgba(205,183,135,.25)"></div>
-     <svg class="abs" style="left:0;top:0" width="390" height="844"><defs>${defs()}</defs><g stroke="#cdb787" stroke-width=".7" opacity=".12">${rule}</g>${motif(ch, r)}</svg>`;
+     <svg class="abs" style="left:0;top:0;pointer-events:none" width="390" height="844"><g stroke="#cdb787" stroke-width=".7" opacity=".12">${rule}</g></svg>`;
+    /* 액자: 아래 = 코드 그림(원화를 못 읽을 때 보임) · 위 = 원화(천천히 다가감) · 물빛 결 · 떠다니는 빛 · 금 테 */
+    h += `<div class="abs wart${o && o.lite ? ' lite' : ''}${src ? '' : ' noart'}" style="left:${FR.x}px;top:${FR.y}px;width:${FR.w}px;height:${FR.h}px;--c:${R.col}">
+      <svg class="wmotif" width="${FR.w}" height="${FR.h}" viewBox="${FR.x} ${FR.y + 80} ${FR.w} ${FR.h}"><defs>${defs()}</defs>${motif(ch, r)}</svg>
+      ${src ? `<img class="wimg" src="${src}" alt="" draggable="false" style="object-position:${A[2]}" onload="this.classList.add('on')" onerror="this.parentNode.classList.add('noart');this.remove()">` : ''}
+      <b class="wshade"></b><b class="wsheen"></b><span class="wmotes">${motes}</span><b class="wedge"></b></div>`;
     h += `<div class="skip" data-w="sceneskip">닫기</div>`;
-    h += `<div class="abs" style="left:44px;top:100px"><div class="k" style="color:${R.col}">${R.name} · ${chL(ch)} 끝</div><div style="font:800 12px/1.3 P;color:#8c9aa6;margin-top:4px">${CH[ch].name}</div></div>`;
-    h += `<div class="abs wfade" style="left:44px;right:44px;top:478px"><div style="font:800 18px/1.65 P;color:#f3ead7">${lines[0]}<br><span style="color:#cdb787">${lines[1] || ''}</span></div></div>`;
-    if (o && o.reward) h += `<div class="abs" style="left:0;right:0;top:672px;text-align:center"><span class="wchip g">${o.reward}</span>${o.item ? `<div class="s" style="margin-top:8px;font-size:12px;color:#c9b99a;padding:0 40px">${o.item}</div>` : ''}</div>`;
+    h += `<div class="abs" style="left:44px;top:96px"><div class="k" style="color:${R.col}">${R.name} · ${chL(ch)} 끝</div><div style="font:800 12px/1.3 P;color:#8c9aa6;margin-top:4px">${CH[ch].name}</div></div>`;
+    h += `<div class="abs wfade" style="left:44px;right:44px;top:482px"><div style="font:800 18px/1.65 P;color:#f3ead7;word-break:keep-all">${lines[0]}<br><span style="color:#cdb787">${lines[1] || ''}</span></div></div>`;
+    if (o && o.reward) h += `<div class="abs" style="left:0;right:0;top:672px;text-align:center"><span class="wchip g">${o.reward}</span>${o.item ? `<div class="s" style="margin-top:8px;font-size:12px;color:#c9b99a;padding:0 40px;word-break:keep-all">${o.item}</div>` : ''}</div>`;
     h += `<div class="wbtn" data-w="scenenext" style="left:70px;right:70px;top:752px;height:54px"><b>${(o && o.btn) || '해도로'}</b></div>`;
     return h;
   }
@@ -200,5 +216,5 @@
     return `<div class="w1mode${inCut ? ' incut' : ''}" style="--c:${col}"><div class="tag">새 방식 · ${c.title.split(' · ')[0]}</div><div class="mt">${c.desc}</div><div class="pic">${pic}</div>${inCut ? '' : `<div class="wbtn" data-w="cardgo" style="position:relative;left:0;top:18px;height:52px"><b>시작</b><i>${c.title}</i></div>`}</div>`;
   }
 
-  window.WORLD1 = { REG, CH, regOfCh, routeMap, regionMap, scene, modeCard, endLines, itemOf };
+  window.WORLD1 = { REG, CH, regOfCh, routeMap, regionMap, scene, modeCard, endLines, itemOf, SCENE_ART, sceneSrc };
 })();

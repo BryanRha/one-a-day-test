@@ -8,6 +8,7 @@ import { installBack } from './oad.js?v=0.99.148';
 import { installNav } from './nav.js?v=0.99.148';
 import { initBM } from './store.js?v=0.99.148';
 import { bm } from './oad_bm.js?v=0.99.148';
+import { installTapGuard } from './tapguard.js?v=0.99.148';
 
 // 오류 알림: 같은 오류는 한 번만 · 최근 5개는 저장 (thefarm_err)
 const seen = new Set();
@@ -19,7 +20,7 @@ function report(err, where) { const msg = String(err && err.message || err).slic
 addEventListener('error', e => report(e.error || e.message, 'window')); addEventListener('unhandledrejection', e => report(e.reason, 'promise'));
 
 async function start() {
-  installNav();
+  installNav(); installTapGuard();   /* 버튼은 '그 자리에서 누르고 뗀 한 손가락'만 (끌기 · 줌 손가락이 버튼을 누르지 않게 · v0.21.1) */
   try { await Promise.all(['700', '800', '900'].map(w => document.fonts.load(`${w} 48px Pretendard`))); } catch { /* */ }
   const game = new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', width: W, height: BASE_H, backgroundColor: '#7CC26A',

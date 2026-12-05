@@ -760,3 +760,35 @@ html.still .u-tdr.ready .u-btn { animation: none; }
 .u-w7big b { color: var(--u-label); }
 .u-hub2 { margin-top: 8px; }
 .gfmine { display: block; margin: 6px 0 2px; font-size: .75rem; color: var(--sub, var(--u-label2)); text-align: center; }
+
+/* ── 12-05 알림 창 · 알림함 (notice.js · 설계 261202-onestore-free-gold 3장) ── */
+.u-nt { display: flex; flex-direction: column; gap: 10px; padding: 4px 4px 2px; touch-action: pan-y; }
+.u-nt-art { width: 100%; aspect-ratio: 1200 / 630; border-radius: 16px; overflow: hidden; background: var(--u-fill2); }
+.u-nt-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.u-nt-art.ico { aspect-ratio: auto; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; color: var(--u-game); background: var(--u-fill); }
+.u-nt-art.ico .u-ico { width: 28px; height: 28px; }
+.u-nt-art.ico.k-urgent { color: #E5484D; } .u-nt-art.ico.k-event { color: var(--u-gold-ink, #8A5A00); background: var(--u-gold-fill, #FFE29A); }
+.u-nt-chip { align-self: flex-start; font: 700 .75rem/1 var(--u-font); padding: 5px 9px; border-radius: 999px; background: var(--u-fill); color: var(--u-game); }
+.u-nt-chip.k-urgent { background: rgba(229,72,77,.14); color: #E5484D; } .u-nt-chip.k-event { background: var(--u-gold-fill, #FFE29A); color: var(--u-gold-ink, #6B4500); }
+.u-nt-t { margin: 0; font: 750 1.25rem/1.35 var(--u-font); letter-spacing: -.02em; color: var(--u-label); word-break: keep-all; }
+.u-nt-b { margin: 0; font: 450 .9375rem/1.55 var(--u-font); color: var(--u-label2); word-break: keep-all; }
+.u-nt-b.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.u-nt-more { align-self: flex-start; margin-top: -6px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--u-game); font: 650 .8125rem var(--u-font); cursor: pointer; }
+.u-nt-p { margin: 0; font: 600 .8125rem var(--u-font); color: var(--u-label2); }
+.u-nt .u-btn.block { margin-top: 6px; }
+.u-nt-f { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.u-nt-off { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font: 500 .8125rem var(--u-font); color: var(--u-label2); cursor: pointer; }
+.u-nt-off input { width: 18px; height: 18px; margin: 0; accent-color: var(--u-game); }
+.u-nt-x { min-height: 44px; min-width: 64px; padding: 0 6px; border: 0; background: none; color: var(--u-label); font: 650 .9375rem var(--u-font); cursor: pointer; text-align: right; }
+.u-nt-dots { display: flex; justify-content: center; gap: 2px; }
+.u-nt-dots button { width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; position: relative; }
+.u-nt-dots button::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--u-label3); }
+.u-nt-dots button.on::after { background: var(--u-label); }
+.u-nt-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #E5484D; vertical-align: middle; margin-left: 4px; }
+.u-ntl { display: flex; flex-direction: column; gap: 14px; }
+.u-ntl .t-title { margin: 4px 4px 0; }
+.u-ntr { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 14px; cursor: pointer; }
+.u-ntr + .u-ntr { border-top: .5px solid var(--u-sep); }
+.u-ntr b { flex: 1; min-width: 0; font: 600 .9375rem var(--u-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-ntl-empty { margin: 8px 4px; color: var(--u-label2); font: 500 .9375rem var(--u-font); }
+.u-collab.u-new { background: #E5484D; letter-spacing: .02em; }

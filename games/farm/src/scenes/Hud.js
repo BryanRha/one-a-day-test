@@ -53,7 +53,12 @@ export class HudScene extends Phaser.Scene {
     const h = location.hostname, site = /(^|\.)oneaday\.kr$/.test(h) ? `${location.protocol}//${h}/` : 'https://oneaday.kr/';   /* 테스트 서버에서 열었으면 그 서버 첫 화면 */
     try { this.game.sound.stopAll(); } catch { /* */ } location.href = site; }
   zone(x, y, w, h, fn) { this.zones.push({ x, y, w, h }); if (fn) this.add.zone(x + w / 2, y + h / 2, w, h).setInteractive().on('pointerup', fn); }
-  blocking(p) { if (this.spUi) return true; if (this.children.list.some(o => o.depth >= 1000)) return true; return this.zones.some(z => p.x >= z.x && p.x <= z.x + z.w && p.y >= z.y && p.y <= z.y + z.h); }
+  modal() { return !!this.spUi || this.children.list.some(o => o.depth >= 1000 && !o.__toast); }   /* 창 · 놀이 화면이 떠 있음 (지도 조작 전부 막음) · 잠깐 뜨는 알림(toast)은 아님 — 예전엔 알림이 떠 있는 1.7초 동안 지도 끌기 · 줌이 통째로 멈췄음 (v0.21.1) */
+  blocking(p) { if (this.modal()) return true; return this.zones.some(z => p.x >= z.x && p.x <= z.x + z.w && p.y >= z.y && p.y <= z.y + z.h); }
+  /* 오른쪽 버튼 줄 (v0.21.1): 보이는 버튼만 위에서부터 · 화면이 짧으면(PC · 가로 넓은 창 H 1920) 간격을 줄여 아래 막대와 겹치지 않게
+     — 간격 최대 160 · 터치 칸은 간격만큼(130 × 최소 150 = 폰 390 폭에서 54pt 이상) · 칸 사이가 붙어 손가락이 '버튼 없는 틈'에 떨어져 지도가 움찔하지 않게 */
+  layoutSide() { const v = this.sideBtns.filter(b => b.visible), top = 230, last = H - 200 - 92, step = v.length > 1 ? Math.max(150, Math.min(160, (last - top) / (v.length - 1))) : 160;
+    v.forEach((b, k) => { const y = Math.round(top + k * step); b.y = y; b.zr.y = y - step / 2 - 5; b.zr.h = step + 10; }); }
   side(x, y, ic, n, fn) { const c = this.add.container(x, y), g = this.add.graphics(); g.fillStyle(0xFFF6E0, 1).fillCircle(0, 0, 60).lineStyle(5, 0x8A5A2B, 1).strokeCircle(0, 0, 60); c.add(g); c.add(ic.length <= 2 ? T(this, 0, -4, ic, 52, '#000', { w: 900 }) : icon(this, 0, -4, ic, 92));
     const lg = this.add.graphics(); lg.fillStyle(0x8A5A2B, 1).fillRoundedRect(-54, 44, 108, 38, 19); c.add([lg, T(this, 0, 63, n, 22, '#FFFFFF', { w: 900 })]); c.badge = T(this, 44, -46, '', 24, '#FFFFFF', { w: 900 }); c.bg = this.add.circle(44, -46, 20, 0xE8352E).setVisible(false); c.add([c.bg, c.badge]);
     c.setSize(130, 150).setInteractive({ useHandCursor: true }).on('pointerup', () => { if (this.town.mode) return; audio.play('sfx_tap', { volume: 0.6 }); fn(); }); this.zone(x - 65, y - 75, 130, 160); return c; }
@@ -73,6 +78,7 @@ export class HudScene extends Phaser.Scene {
     this.sideBtns[2].setAlpha(t ? 1 : 0.45);
     { const sb = this.sideBtns[8]; sb.setVisible(oadOn()); if (sb.input) sb.input.enabled = oadOn(); sb.zr.w = oadOn() ? 130 : 0; }   /* 골드 상점: 원어데이 안에서만 */
     { const sb = this.sideBtns[9], n = adTotal(), on = n > 0; sb.setVisible(on); if (sb.input) sb.input.enabled = on; sb.zr.w = on ? 130 : 0; badge(sb, n); }   /* 광고 혜택 입구 (테스터 시트 15): 원어데이 안 · 광고 켜진 그룹 · 오늘 남은 광고가 있을 때만 (그룹 A · 단독 링크 = 안 보임) */
+    this.layoutSide();
     { const rs = raceState(), a = album(); badge(this.sideBtns[7], coopBadge()); badge(this.sideBtns[6], evBadge()); badge(this.sideBtns[5], 0); }
     this.qBanner.removeAll(true); if (q) { const g = this.add.graphics(), done = questDone(); g.fillStyle(done ? 0x5AAE3C : 0xFFF6E0, 0.96).fillRoundedRect(-300, -36, 600, 72, 36).lineStyle(4, 0x8A5A2B, 1).strokeRoundedRect(-300, -36, 600, 72, 36); this.qBanner.add([g, T(this, 0, 0, `📜 ${q.n}  ${done ? '완료! 눌러서 받기' : questProg()}`, 26, done ? '#FFFFFF' : '#3E2A14', { w: 900 })]); }
     this.qHint.removeAll(true); { const h = this.questHint(); if (h) { const t = T(this, 0, 0, h, 21, '#FFFFFF', { w: 800, wrap: 660 }), g = this.add.graphics(), bh = Math.max(44, t.height + 16); g.fillStyle(0x3E2A14, 0.82).fillRoundedRect(-t.width / 2 - 22, -bh / 2, t.width + 44, bh, 22); this.qHint.add([g, t]); } }
@@ -391,7 +397,7 @@ export class HudScene extends Phaser.Scene {
        ① 마을: 아래 「건설」 단추 (코인 · 레벨이 모자라면 주문 단추) ② 건설 창: 지을 건물 카드(buildPanel · hk) ③ 놓기: 빈 자리에 미리 놓고 「여기에 지어요」 + 「✓ 확인」
      예전엔 ① 이 14번 퀘스트 뒤 코인이 모자라면 사라졌고, 생산 퀘스트가 건물(광산 등)을 먼저 요구하면 14번 뒤엔 아예 없었고, ③ 놓기 중에는 손가락이 꺼졌음 · tools/build_guide_check.mjs */
   guide() { if (!this.gHand) { this.gHand = this.add.container(0, 0).setDepth(990); const ring = this.add.circle(0, 0, 54, 0xFFE27A, 0).setStrokeStyle(8, 0xFFE27A, 0.95), hand = T(this, 34, 50, '👆', 78, '#000', { w: 900 }); this.gHand.add([ring, hand]); this.gHand.ring = ring; this.tweens.add({ targets: ring, scale: 1.3, alpha: 0.4, duration: 650, yoyo: true, repeat: -1 }); this.tweens.add({ targets: hand, y: 64, x: 40, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); }
-    const q = quest(), d = this.d, t = this.town, busy = this.spUi || this.children.list.some(o => o.depth >= 1000) || t.plantK; let pt = null;
+    const q = quest(), d = this.d, t = this.town, busy = this.modal() || t.plantK;   /* 잠깐 뜨는 알림(toast)은 손가락을 숨기지 않음 (v0.21.1 · build_guide_check ③ 흔들림의 원인) */ let pt = null;
     const side = id => { const b = this.sideBtns.find(b => b.id === id); return b ? [b.x, b.y] : null; }, bb = (this.bottomBtns || []).find(b => b.id === '건설'), build = bb ? [bb.x, bb.y - 10] : [150, H - 130];
     const qb = this.questBuild();
     /* ③ 놓기 중: 퀘스트 건물(또는 장식 퀘스트의 장식)을 놓는 중이면 확인 단추 */

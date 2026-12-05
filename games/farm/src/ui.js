@@ -129,7 +129,7 @@ export function popup(sc, w, h, o = {}) {
   return { root, box, content, close, kill, scroll: sc2 };
 }
 export function toast(sc, msg, y = H * 0.42) {
-  y += sc.cameras.main.scrollY; const c = sc.add.container(W / 2, y).setDepth(2000), t = T(sc, 0, 0, msg, 34, C.text, { w: 800 }), bg = sc.add.rectangle(0, 0, t.width + 70, 84, 0x2E1A2A, 0.92).setStrokeStyle(2, 0xFF9DB6, 0.6);
+  y += sc.cameras.main.scrollY; const c = sc.add.container(W / 2, y).setDepth(2000); c.__toast = true; const t = T(sc, 0, 0, msg, 34, C.text, { w: 800 }), bg = sc.add.rectangle(0, 0, t.width + 70, 84, 0x2E1A2A, 0.92).setStrokeStyle(2, 0xFF9DB6, 0.6);
   c.add([bg, t]); c.setAlpha(0); sc.tweens.add({ targets: c, alpha: 1, y: y - 20, duration: 200, hold: 1300, yoyo: true, onComplete: () => c.destroy() });
 }
 // 원형 글로우·반짝이 텍스처

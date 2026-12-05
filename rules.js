@@ -28,10 +28,15 @@ export const FLAGS = { env: ENV, coupon: PROD ? BRAND_COUPON_PROD : BRAND_COUPON
    FREE_PLAY  F1 전 게임 상시 열림(잠금 · D- 순서 열기 없음) · '오늘의 게임'은 오늘의 할 일 보상 2배로 끌어당김
    GOLD_FORT  F3 점방 유료 풀이는 원화 결제 없이 골드만(모자라면 상점) · 골드 가격은 서버 gold.js FORT_GOLD(테스트 값) · 무상 골드도 씀
    TODO_ON    B 오늘의 할 일(출석 + 미션 · 칸마다 골드 숫자) · 첫 실행 가이드(운세 → 게임 한 판 → 광고 한 번 → 골드) · 첫 화면 줄이기 */
-export const PROD_FREE_PLAY = false, PROD_GOLD_FORT = false, PROD_TODO_ON = false;
+/* 2026-12-05 대표 "테스트 서버에 적용한 운영원칙으로 실서버 올린다고" → 실서버도 테스트와 같게 전부 켬 (F1 전 게임 열림 · F3 점방 골드만 · B 오늘의 할 일 · 가이드 · F2 광고 먼저)
+   서버 짝: story.js FREE_PLAY_PROD · gold.js GOLD_FORT_PROD · MISSION_PROD (build.mjs 확인) · 실서버 할 일 '광고 한 번'은 서버가 확인한 광고(원스토어 포스트백)만 셈 — 진짜 광고가 없는 웹은 그 칸을 숨김 */
+export const PROD_FREE_PLAY = true, PROD_GOLD_FORT = true, PROD_TODO_ON = true, PROD_AD_FIRST = true;
 export const FREE_PLAY = PROD ? PROD_FREE_PLAY : true;
 export const GOLD_FORT = PROD ? PROD_GOLD_FORT : true;
 export const TODO_ON = PROD ? PROD_TODO_ON : true;
+/* '오늘의 게임 보상 2배'는 오늘의 할 일 골드에 붙은 것 → 할 일이 꺼진 곳(실서버)에선 글자 · 표시 · 게임에 주는 double 모두 없음 · AD_FIRST = F2 막힌 곳 광고 먼저(실서버 광고 연결 뒤) */
+export const DOUBLE = FREE_PLAY && TODO_ON;
+export const AD_FIRST = FREE_PLAY && (PROD ? PROD_AD_FIRST : true);
 
 export const RULES = {
   openAll: PROD ? PROD_OPEN_ALL || PROD_FREE_PLAY : (() => { try { const v = localStorage.getItem('oad_strict'); return v === null ? FREE_PLAY : v === '0'; } catch { return FREE_PLAY; } })(),   /* 12-04 F1: 테스트 기본 = 전부 열림 · 설정의 '테스트: 하루 한 게임 규칙'을 켜면 예전(하루 한 게임)으로 돌려 볼 수 있음 */   // 2026-10-28 대표: 테스트도 서비스 상태(하루 한 게임)가 기본 · 설정의 '테스트: 하루 한 게임 규칙'을 끄면 모든 게임 자유 플레이

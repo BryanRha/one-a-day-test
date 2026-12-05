@@ -50,9 +50,11 @@ export const guideSkip = () => put(GKEY, { ...guide(), skip: 1 });
 export const guideGot = () => put(GKEY, { ...guide(), got: 1, on: 0 });
 export const guideOn = X => { const g = guide(); return !!(X.R.TODO_ON && g.on && !g.skip && !g.got); };
 /* 가이드 세 단계: 지금까지 한 번이라도 했으면 끝(첫날이 아니어도) */
+/* 광고를 볼 수 있는 곳인지 (12-05 실서버: 원스토어 앱 = 진짜 광고 · 실서버 웹 = 광고 없음 → 가이드 · 할 일의 광고 칸을 뺌 · 서버도 웹 계정은 두 가지로 보너스) */
+const adOn = X => (X.adOn ? !!X.adOn() : true);
 function gsteps(X) {
   const days = ls('oad_days') || {}, lib = X.R.state().library || {};
-  return { fort: Object.values(days).some(d => d && d.f), game: Object.keys(lib).length > 0, ad: !!guide().ad };
+  return { fort: Object.values(days).some(d => d && d.f), game: Object.keys(lib).length > 0, ad: !adOn(X) || !!guide().ad };
 }
 export const guideReady = X => { const s = gsteps(X); return s.fort && s.game && s.ad; };
 
@@ -63,12 +65,12 @@ export function guideHTML(X) {
     ['fort', '오늘의 운세 보기', '생년월일만 넣으면 매일 무료 · 점쟁이가 오늘을 읽어 줘요', '운세 보기'],
     ['game', '게임 한 판', tg ? `${esc(tg.title)} · 아이콘을 누르면 바로 시작해요` : '진열장 아이콘을 누르면 바로 시작해요', '한 판 하기'],
     ['ad', '광고 한 번 보기', '원어데이는 광고로 무료예요 · 막힌 곳은 광고 한 편으로 열려요', '광고 보기'],
-  ];
+  ].filter(([k]) => k !== 'ad' || adOn(X));
   const cur = L.findIndex(([k]) => !s[k]), all = cur < 0, n = L.filter(([k]) => s[k]).length;
   const li = ([k, t, sub, go], i) => `<li class="${s[k] ? 'ok' : i === cur ? 'now' : ''}"><i class="u-gn" aria-hidden="true">${s[k] ? ic('check') : i + 1}</i><span class="u-lt"><b>${t}</b><span>${sub}</span></span>${i === cur ? `<button class="u-btn sm fill g u-press" type="button" data-guide="${k}">${go}</button>` : ''}</li>`;
-  return `<section class="u-card u-guide" data-blk="guide" aria-label="첫 실행 가이드 ${n}/3">
-    <div class="u-gdh"><span class="u-eb g">처음이라면 · ${n}/3</span>${all ? '' : '<button class="u-lnk" type="button" data-guide="skip">건너뛰기</button>'}</div>
-    <h2 class="t-title">${all ? '다 했어요! 선물을 받아요' : `세 가지만 따라 하면 ${coin(18)}<b class="u-num">${T.guide}</b>골드`}</h2>
+  return `<section class="u-card u-guide" data-blk="guide" aria-label="첫 실행 가이드 ${n}/${L.length}">
+    <div class="u-gdh"><span class="u-eb g">처음이라면 · ${n}/${L.length}</span>${all ? '' : '<button class="u-lnk" type="button" data-guide="skip">건너뛰기</button>'}</div>
+    <h2 class="t-title">${all ? '다 했어요! 선물을 받아요' : `${L.length === 3 ? '세' : '두'} 가지만 따라 하면 ${coin(18)}<b class="u-num">${T.guide}</b>골드`}</h2>
     <ol class="u-gds">${L.map(li).join('')}</ol>
     ${all ? `<button class="u-btn block fill gold u-press" type="button" data-guide="claim">${coin(18)}${T.guide}골드 받기</button>` : '<p class="u-gnote">언제든 오른쪽 위 ? 에서 다시 볼 수 있어요</p>'}
   </section>`;
@@ -97,13 +99,13 @@ export function html(X, att, attFail) {
     attRow,
     row('f', 'fort', ic('moon'), '오늘의 운세 보기', '매일 무료 · 생년월일만 있으면 돼요', T.fort, D.fort, `<button class="u-btn sm tint f u-press" type="button" data-todo="fort">보기</button>`),
     row('g', 'game', ic('play'), '게임 한 판', D.game && !D.todayGame ? '오늘의 게임으로 하면 보상 2배였어요' : tg ? `오늘의 게임 ${esc(tg.title)}은 2배 · 다른 게임 +${T.game}` : `아무 게임이나 +${T.game}`, gAmt, D.game, tid ? `<button class="u-btn sm tint g u-press" type="button" data-play="${tid}" data-from="todo">하기</button>` : ''),
-    row('w', 'ad', ic('tv'), '광고 한 번 보기', '짧은 광고 한 편 · 원어데이를 무료로 만드는 힘', T.ad, D.ad, `<button class="u-btn sm tint w u-press" type="button" data-todo="ad">보기</button>`),
-  ].join('');
-  const three = ['fort', 'game', 'ad'], nDid = three.filter(k => got(k)).length, allReady = nDid === 3;
-  const bonus = got('all') ? `<div class="u-tdb got">${ic('check')}<span>세 가지 다 했어요 · 보너스 받음</span></div>`
-    : `<div class="u-tdb${allReady ? ' ready' : ''}">${ic('gift')}<span>세 가지를 다 받으면 보너스 ${coin(13)}<b class="u-num">+${T.all}</b></span>${allReady ? '<button class="u-btn sm fill gold u-press" type="button" data-mclaim="all">받기</button>' : `<em class="u-num">${nDid}/3</em>`}</div>`;
+    adOn(X) && row('w', 'ad', ic('tv'), '광고 한 번 보기', '짧은 광고 한 편 · 원어데이를 무료로 만드는 힘', T.ad, D.ad, `<button class="u-btn sm tint w u-press" type="button" data-todo="ad">보기</button>`),
+  ].filter(Boolean).join('');
+  const three = adOn(X) ? ['fort', 'game', 'ad'] : ['fort', 'game'], nDid = three.filter(k => got(k)).length, allReady = nDid === three.length, NW = three.length === 3 ? '세' : '두';
+  const bonus = got('all') ? `<div class="u-tdb got">${ic('check')}<span>${NW} 가지 다 했어요 · 보너스 받음</span></div>`
+    : `<div class="u-tdb${allReady ? ' ready' : ''}">${ic('gift')}<span>${NW} 가지를 다 받으면 보너스 ${coin(13)}<b class="u-num">+${T.all}</b></span>${allReady ? '<button class="u-btn sm fill gold u-press" type="button" data-mclaim="all">받기</button>' : `<em class="u-num">${nDid}/${three.length}</em>`}</div>`;
   const earned = (MS.st && MS.st.got || []).reduce((a, id) => a + (id === 'game' ? (D.todayGame ? T.today : T.game) : T[id] || 0), 0);
-  const total = 1 + 3, doneN = (A0 && A0.done ? 1 : 0) + three.filter(k => got(k) || (!on && D[k])).length;
+  const total = 1 + three.length, doneN = (A0 && A0.done ? 1 : 0) + three.filter(k => got(k) || (!on && D[k])).length;
   const note = !login ? '<p class="u-tdn">골드는 계정 지갑에 쌓여요 · 받으려면 로그인해 주세요</p>' : '';
   const fill = X.fill ? `<button class="u-fillrow" type="button" data-stampfill data-blk="stamp">${ic('tv')}<span>어제를 놓쳤어요 · 광고 보고 연속 이어 가기</span>${ic('chev')}</button>` : '';
   return `<section class="u-card u-todo2" data-blk="todo" aria-label="오늘의 할 일 ${doneN}/${total}">

@@ -406,7 +406,7 @@
     SC = { ch, k: 0, after, reward, btn, item };
     show('scene'); drawScene();
   }
-  function drawScene() { $('scene').innerHTML = W1.scene(SC.ch, { reward: SC.reward, btn: SC.btn, item: SC.item }); }
+  function drawScene() { $('scene').innerHTML = W1.scene(SC.ch, { reward: SC.reward, btn: SC.btn, item: SC.item, lite: SET.lite }); }
   function sceneNext() {
     if (!SC) return;
     const a = SC.after; SC = null; a ? a() : show('region');
@@ -419,7 +419,7 @@
     const it = W1.itemOf(ch);
     const reward = first ? `여행 가방 · ${it.name} · 보관 힌트 +${big ? 3 : 1}` : '';
     /* 판 100 짝 물건은 반쪽만(나머지는 2막 — 사업 요청 10) */
-    showScene(ch, () => { const id = CUT_AFTER[ch * 10]; if (id && (!PW().cut[id] || !first) && first) playCut(id, after); else after(); }, reward, ch === 10 ? '세계 지도로' : '다음', first ? (it.pair ? it.desc + ' (반쪽 · 나머지는 2막)' : it.desc) : '');
+    showScene(ch, () => { const id = CUT_AFTER[ch * 10]; if (id && (!PW().cut[id] || !first) && first) playCut(id, after); else after(); }, reward, ch === 10 ? '세계 지도로' : '다음', first ? (it.pair ? it.desc + ' 나머지 반쪽은 2막에서 찾아요.' : it.desc) : '');
   }
   /* 오늘의 물빛: 열린 장의 판 하나를 날마다 다른 모습으로(줄 순서 · 그림 바꿈 — 구조가 같아 풀림 · 운 0 그대로) · 600 밖 */
   function hashStr(t) { let h = 2166136261; for (const ch of t) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -874,8 +874,10 @@
   /* 남은 장수 카드(처음 한 번 · 규칙 창에도 같은 줄) */
   function shortCard(f, rem) {
     const t = () => `<span class="sct">${TK.one("f" + f)}</span>`;
+    /* 12-05 대표 제보: 타일 6 + 글 2 를 한 줄에 늘어놓아 창 밖으로 넘침 → '터짐 3장' · '닫힘 n장' 두 묶음(타일 아래 이름) · 좁으면 묶음째 다음 줄 */
+    const grp = (n, lab, col) => `<div class="scg"><div class="sct3">${Array(n).fill(0).map(t).join('')}</div><b style="color:${col}">${lab}</b></div>`;
     modal(`<h2>남은 ${rem}장이면 닫혀요</h2><p>손에서 세 장이 터진 그림은<br><b style="color:#ffe2a0">남은 ${rem}장만 한 줄에 모아도</b> 줄이 닫혀요</p>
-      <div style="display:flex;justify-content:center;gap:14px;align-items:center;margin:14px 0">${t()}${t()}${t()}<b style="font:900 16px/1 P;color:#9fb0bd;white-space:nowrap">터짐 →</b>${Array(rem).fill(0).map(t).join('')}<b style="font:900 14px/1 P;color:#9ff0de;white-space:nowrap">닫힘</b></div>
+      <div class="scrow">${grp(3, '손에서 터짐', '#9fb0bd')}<span class="scar">→</span>${grp(rem, `${rem}장이면 닫힘`, '#9ff0de')}</div>
       <p style="font-size:12px">그 그림 타일과 줄에 남은 장수가 표시돼요</p><div class="btns"><div class="bm" data-a="close">알겠어요</div></div>`, 220);
   }
 
@@ -1379,7 +1381,7 @@
       setTimeout(() => {
         if (!G || G.busy || D || $('modal').classList.contains('on') || FS.won(G.s)) return;
         track('stall', { lv: G.lv.n, mode: modeOf(G.lv), rep: c, idle: G.idleMv });
-        modal(`<h2>길이 잘 안 보이나요?</h2><p>${c >= 3 ? '같은 모양으로 돌아왔어요' : '한동안 줄이 닫히지 않았어요'}<br>힌트는 지금 실제로 되는 한 수를 짚어 줘요</p><div class="btns">${G.hint > 0 || PW().hints > 0 ? '<div class="bm" data-a="stallhint">힌트 보기</div>' : ''}<div class="bs" data-a="restart">처음부터 다시 (무료)</div><div class="bs" data-a="close">계속하기</div></div>`, 260);
+        stallSheet(c);
       }, 900 * SPD);
     }
   }
@@ -1404,11 +1406,16 @@
       showDead(k);
     }, 650 * SPD);
   }
+  function stallSheet(c) {
+    modal(`<h2>길이 잘 안 보이나요?</h2><p>${c >= 3 ? '같은 모양으로 돌아왔어요' : '한동안 줄이 닫히지 않았어요'}<br>힌트는 지금 실제로 되는 한 수를 짚어 줘요</p><div class="btns">${G.hint > 0 || PW().hints > 0 ? '<div class="bm" data-a="stallhint">힌트 보기</div>' : ''}<div class="bs" data-a="restart">처음부터 다시 (무료)</div><div class="bs" data-a="close">계속하기</div></div>`, 260);
+  }
   /* 긴 판 이어 하기: 저장된 수를 조용히 다시 둠(둘 수 없는 수가 나오면 거기까지) */
   function resumeOffer(lv) {
     const R = PW().resume[lv.n]; if (!R || !R.mv || !R.mv.length || lv.par <= 40) return;
-    setTimeout(() => { if (G && G.lv === lv && !G.s.moves) modal(`<h2>이어서 할까요?</h2><p>지난번에 ${R.mv.length}수까지 두었어요</p><div class="btns"><div class="bm" data-a="resumego">그 자리에서 이어서</div><div class="bs" data-a="resumeno">처음부터</div></div>`, 260); }, 500 * SPD);
+    setTimeout(() => { if (G && G.lv === lv && !G.s.moves) resumeSheet(R.mv.length); }, 500 * SPD);
   }
+  function resumeSheet(n) { modal(`<h2>이어서 할까요?</h2><p>지난번에 ${n}수까지 두었어요</p><div class="btns"><div class="bm" data-a="resumego">그 자리에서 이어서</div><div class="bs" data-a="resumeno">처음부터</div></div>`, 260); }
+  function undoAdSheet() { modal(`<h2>되돌리기</h2><p>무료 되돌리기를 썼어요<br>광고를 보면 한 번 더 되돌릴 수 있어요</p><div class="btns"><div class="bm" data-a="undoad" data-k="1">광고 보고 되돌리기</div><div class="bs" data-a="close">괜찮아요</div></div>`, 260); }
   function resumeApply() {
     const R = PW().resume[G.lv.n]; if (!R) return;
     G.mv = [];
@@ -1751,7 +1758,7 @@
     if (G.busy) return;
     if (!G.hist.length) { toast('처음 상태예요'); SND.play('no'); return; }
     if (!free && G.undo <= 0) {
-      if (MODE === 3 && !G.tut && G.undoAd > 0 && adOK()) { modal(`<h2>되돌리기</h2><p>무료 되돌리기를 썼어요<br>광고를 보면 한 번 더 되돌릴 수 있어요</p><div class="btns"><div class="bm" data-a="undoad" data-k="1">광고 보고 되돌리기</div><div class="bs" data-a="close">괜찮아요</div></div>`, 260); return; }
+      if (MODE === 3 && !G.tut && G.undoAd > 0 && adOK()) { undoAdSheet(); return; }
       toast('되돌리기를 다 썼어요 · 다시 시작은 언제나 무료예요'); SND.play('no'); return;
     }
     if (!free && G.undo < 99) G.undo--;
@@ -1981,6 +1988,11 @@
     const n = G.lv.n; PW().fails[n] = (PW().fails[n] || 0) + 1; G.stuckSeen = 0; save();
     track('stage_fail', { lv: n, mode: modeOf(G.lv), trick: trickOf(G.lv), cause: G.iceShort ? 'ice' : 'stuck', prog: Math.round((G.progMax || 0) * 100) });
   }
+  function helpSheet(big) {
+    modal(`<h2>응원 선물</h2><p class="praiseline">여기까지 온 것도 대단해요</p><p>이번 판에 힌트 +${big ? 3 : 2} · 되돌리기 +${big ? 2 : 1}을 챙겨 드릴게요</p>
+        <div class="btns"><div class="bm" data-a="helptake">받기</div><div class="bs" data-a="helpno">혼자 해 볼게요</div>
+        <div class="two"><div class="bs" data-a="practicego">연습장 한 판</div><div class="bs" data-a="daily">오늘의 물빛</div></div></div>`, 220);
+  }
   function helpCheck(lv) {
     const f = PW().fails[lv.n] || 0; if (f !== 3 && f !== 6) return;
     const H = PW().help; if (H.day !== dayKey()) { H.day = dayKey(); H.n = 0; }
@@ -1993,9 +2005,7 @@
     setTimeout(() => {
       if (!G || G.lv !== lv) return;
       track('help_offer', { lv: lv.n, fails: f });
-      modal(`<h2>응원 선물</h2><p class="praiseline">여기까지 온 것도 대단해요</p><p>이번 판에 힌트 +${big ? 3 : 2} · 되돌리기 +${big ? 2 : 1}을 챙겨 드릴게요</p>
-        <div class="btns"><div class="bm" data-a="helptake">받기</div><div class="bs" data-a="helpno">혼자 해 볼게요</div>
-        <div class="two"><div class="bs" data-a="practicego">연습장 한 판</div><div class="bs" data-a="daily">오늘의 물빛</div></div></div>`, 220);
+      helpSheet(big);
       PW().retry = lv.n; save();
       G.helpBig = big;
     }, 900 * SPD);
@@ -2222,6 +2232,11 @@
     flickPick: () => (D ? flickTarget() : null),
     get PW() { return PROGS[3].w; }, contSheetTest: () => contSheet(), PROGS, startDaily, dailyLevel, showIntro, showScene, drawRegion, contEligible, handGeo, get HANDGEO() { return Object.assign({}, HAND); }, failMark, nextAfterClear, stampLog,
     tutStep: () => tutStep(), playCut,
+    /* 창 넘침 검사 봇(tools/sheetcheck.mjs)이 모든 창을 하나씩 열어 봄 */
+    sheets: { settings: () => settingsSheet(false), settingsGame: () => settingsSheet(true), rules: () => rulesSheet(), log: () => logSheet(), bag: () => bagSheet(), practice: () => practiceSheet(), stats: () => statsSheet(),
+      short3: () => shortCard(G.s.faces ? G.s.faces[0] : 0, 3), short5: () => shortCard(G.s.faces ? G.s.faces[0] : 0, 5), stall: () => stallSheet(3), resume: () => resumeSheet(57), undoAd: () => undoAdSheet(), help: () => helpSheet(true),
+      stuck: () => stuckSheet(), dead: () => deadSheet(2, '손에 맡길 칸이 없어요'), dead0: () => deadSheet(0), cont: () => contSheet(), tools: () => toolsOffer(), pause: () => pauseSheet(), clear: () => clearLevel() },
+    modeCardScreen,
     /* 봇용: 일꾼과 같은 단계로 이 판이 막다른 길인가('alive' | 'dead' | 'unknown') */
     deadVerdict() { if (FS.won(G.s)) return 'alive'; if (FS.isStuck(G.s)) return 'dead'; let r = null; for (const [w, ms] of [[60, 300], [250, 1500], [600, 4000], [1500, 15000]]) { r = solveT(G.s, w, ms); if (r && r.path) return 'alive'; } if (r && r.timeout) return 'unknown'; if (G.s.cols.reduce((a, c) => a + c.length, 0) + (G.s.tray ? G.s.tray.length : 0) <= 40) { const q = solveT(G.s, 3000, 25000); if (q && q.path) return 'alive'; } return 'dead'; }, preLevel, get EM() { return EM; }, regionOf, trickOf, par3: L => par3(L),
     redraw() { for (const el of EL.values()) el.remove(); EL.clear(); $('board').innerHTML = ''; layout(); buildCols(); renderAll(false); drawHud(); },
