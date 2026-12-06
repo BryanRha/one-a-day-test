@@ -1,23 +1,23 @@
-import { iso } from './Town.js?v=0.99.150';
+import { iso } from './Town.js?v=0.99.151';
 // 화면 고정 UI: 위 막대 · 버튼 · 건물/밭 창 · 주문 게시판 · 기차 · 헛간 · 건설 · 땅 넓히기 · 퀘스트 · 대화
-import { W, H } from '../config.js?v=0.99.150';
-import { T, C, btn, popup, toast } from '../ui.js?v=0.99.150';
-import { audio } from '../audio.js?v=0.99.150';
-import { ITEMS, CROPS, RECIPES, BUILDS, XP_NEED, BARN, CHARS, ZONE, MAP, MINIS, seedCost, VOYAGES } from '../data.js?v=0.99.150';
-import { evBadge, onOrder, onTrainCar, onHarvest, login, loginClaim, LOGIN, fest, raceState, album, voyage, voyageSend, voyageBack } from '../events.js?v=0.99.150';
-import { carGem, trainN, trainCount, upgradeFactory, plane, loadCrate, PLANE_BONUS, zooCoins, zooCollect, matCount, payCost, missing, gemFill, matDrop, lastMats, newSite, finishSite, relic, relicClaim, market, marketBuy, lab, rl, labStart, bonusCrop, jobLeft, jobDur, finishJob, finishField, finishLab } from '../state.js?v=0.99.150';
-import { RESEARCH, RES_MAX, resCost, resTime } from '../data.js?v=0.99.150';
-import { taskCheck, coopBadge } from '../coop.js?v=0.99.150';
-import { spOpen, SP } from '../sparrow.js?v=0.99.150';
-import { wtOpen } from '../water.js?v=0.99.150';
-import { ptOpen } from '../patrol.js?v=0.99.150';
-import { pushBack, inOAD, exitToOAD } from '../oad.js?v=0.99.150';
-import { miniDone, boostR, dayNo, buildStep, facTime, animTime, heads, upgradeAnimal, facSlots, adSlotOn, adSlotFull, addAdSlot } from '../state.js?v=0.99.150';
-import { oadOn, isOwner, goldPrice, goldLabel, buy, goldMsg, canAd, adLeft, adLabel, rewardAd, roundEnd, AD_LIMIT, INST_MIN, instGold, instPrice, buyInst, STORAGE_PLUS, GOLD_DECO, OWNER_DECO, storageOn, decoOwned, ownerDeco, helpCheck, helpTake, helpDecline, HELP_N, adTotal, adsOpen } from '../store.js?v=0.99.150';
-import { HEARTS, HEART_PTS } from '../data.js?v=0.99.150';
-import { RELICS, RELIC_N, siteNeed } from '../data.js?v=0.99.150';
-import { FUP, APUP, AD_SLOT, TRAINS } from '../data.js?v=0.99.150';
-import { load, save, costOf, cropTime, joy, joyBonus, miniLeft, barnCap, barnUsed, has, add, canFit, gainXp, give, pop, popNow, popCap, countOf, canBuild, cropReady, tickFactory, queueJob, tickAnimal, feedAll, feedOne, iga, productOf, fillOrders, doOrder, dropOrder, train, loadCar, quest, questDone, questProg, claimQuest, progress, rent, payRent, digUp, zoneOf, zoneNext, zoneCost, rewardText } from '../state.js?v=0.99.150';
+import { W, H } from '../config.js?v=0.99.151';
+import { T, C, btn, popup, toast } from '../ui.js?v=0.99.151';
+import { audio } from '../audio.js?v=0.99.151';
+import { ITEMS, CROPS, RECIPES, BUILDS, XP_NEED, BARN, CHARS, ZONE, MAP, MINIS, seedCost, VOYAGES } from '../data.js?v=0.99.151';
+import { evBadge, onOrder, onTrainCar, onHarvest, login, loginClaim, LOGIN, fest, raceState, album, voyage, voyageSend, voyageBack } from '../events.js?v=0.99.151';
+import { carGem, trainN, trainCount, upgradeFactory, plane, loadCrate, PLANE_BONUS, zooCoins, zooCollect, matCount, payCost, missing, gemFill, matDrop, lastMats, newSite, finishSite, relic, relicClaim, market, marketBuy, lab, rl, labStart, bonusCrop, jobLeft, jobDur, finishJob, finishField, finishLab } from '../state.js?v=0.99.151';
+import { RESEARCH, RES_MAX, resCost, resTime } from '../data.js?v=0.99.151';
+import { taskCheck, coopBadge } from '../coop.js?v=0.99.151';
+import { spOpen, SP } from '../sparrow.js?v=0.99.151';
+import { wtOpen } from '../water.js?v=0.99.151';
+import { ptOpen } from '../patrol.js?v=0.99.151';
+import { pushBack, inOAD, exitToOAD } from '../oad.js?v=0.99.151';
+import { miniDone, boostR, dayNo, buildStep, facTime, animTime, heads, upgradeAnimal, facSlots, adSlotOn, adSlotFull, addAdSlot } from '../state.js?v=0.99.151';
+import { oadOn, isOwner, goldPrice, goldLabel, buy, goldMsg, canAd, adLeft, adLabel, rewardAd, roundEnd, AD_LIMIT, INST_MIN, instGold, instPrice, buyInst, STORAGE_PLUS, GOLD_DECO, OWNER_DECO, storageOn, decoOwned, ownerDeco, helpCheck, helpTake, helpDecline, HELP_N, adTotal, adsOpen } from '../store.js?v=0.99.151';
+import { HEARTS, HEART_PTS } from '../data.js?v=0.99.151';
+import { RELICS, RELIC_N, siteNeed } from '../data.js?v=0.99.151';
+import { FUP, APUP, AD_SLOT, TRAINS } from '../data.js?v=0.99.151';
+import { load, save, costOf, cropTime, joy, joyBonus, miniLeft, barnCap, barnUsed, has, add, canFit, gainXp, give, pop, popNow, popCap, countOf, canBuild, cropReady, tickFactory, queueJob, tickAnimal, feedAll, feedOne, iga, productOf, fillOrders, doOrder, dropOrder, train, loadCar, quest, questDone, questProg, claimQuest, progress, rent, payRent, digUp, zoneOf, zoneNext, zoneCost, rewardText } from '../state.js?v=0.99.151';
 
 const fmtT = s => s >= 3600 ? `${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분` : s >= 60 ? `${Math.floor(s / 60)}분 ${Math.floor(s % 60)}초` : `${Math.ceil(s)}초`;
 const icon = (sc, x, y, k, s) => { const im = sc.add.image(x, y, k); im.setScale(s / Math.max(im.width, im.height)); return im; };
@@ -424,7 +424,7 @@ export class HudScene extends Phaser.Scene {
       return !st.why ? `건설에서 ${B.n}을(를) 골라 놓을 자리를 눌러요` : st.stop === 'level' ? `레벨 ${B.lv}에 열려요 · 주문과 수확으로 경험치를 모아요` : st.stop === 'coins' ? `코인 ${costOf(st.k)}이 필요해요 · 주문을 배달해 모아요` : st.why; }
     if (g.order) return '주문 게시판에서 물건을 배달해요';
     if (g.train) return '기차 칸에 물건을 모두 실으면 출발해요';
-    if (g.make) { const it = Object.keys(g.make)[0], R = RECIPES[it]; if (!R) return d.objs.some(o => o.b === 'mine' && !o.site) ? '광산에서 곡괭이로 바위를 깨면 나와요' : '먼저 건설에서 뒷산 광산을 지어요'; const B = BUILDS[R.b], has0 = d.objs.some(o => o.b === R.b && !o.site); return !has0 ? `먼저 건설에서 ${B.n}을(를) 지어요` : B.k === 'animal' ? `${B.n}에서 먹이를 주고 ${ITEMS[it].n}을(를) 거둬요` : B.k === 'mine' ? '광산에서 곡괭이로 바위를 깨요' : `${B.n}을(를) 눌러 ${ITEMS[it].n}을(를) 만들어요`; }
+    if (g.make) { const it = Object.keys(g.make)[0], R = RECIPES[it], noTool = !(d.items.pickaxe) && !(d.items.dynamite); if (!R) return d.objs.some(o => o.b === 'mine' && !o.site) ? (noTool ? '광산에서 맨손으로 바위를 깨면 나와요' : '광산에서 곡괭이로 바위를 깨면 나와요') : '먼저 건설에서 뒷산 광산을 지어요'; const B = BUILDS[R.b], has0 = d.objs.some(o => o.b === R.b && !o.site); return !has0 ? `먼저 건설에서 ${B.n}을(를) 지어요` : B.k === 'animal' ? `${B.n}에서 먹이를 주고 ${ITEMS[it].n}을(를) 거둬요` : B.k === 'mine' ? (noTool ? '광산에서 맨손으로 바위를 깨요' : '광산에서 곡괭이로 바위를 깨요') : `${B.n}을(를) 눌러 ${ITEMS[it].n}을(를) 만들어요`; }
     if (g.zone) return '숲의 넓히기 팻말을 눌러 땅을 넓혀요';
     if (g.rent) return '월세 버튼에서 이번 주 목표 코인을 내요';
     if (g.level) return '주문 · 수확 · 생산으로 경험치를 모아요';
