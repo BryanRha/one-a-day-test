@@ -1,44 +1,44 @@
 // One a Day 앱 화면: 아래 탭 [홈 · 운세 · 너랑 · MY] (2026-12-03 이름만 바꿈 · 안쪽 이름 today · fortune · neorang · box 그대로 — 예전 이름 오늘 · 점방 · 너랑 · 보관함) + 설정 시트(머리줄 톱니) + 게임 실행(iframe) + 잠금 해제(테스트 광고)
 //   2026-10-30 대표 A안 확정 (lab/story-mock/oad.html) — 예전 탭 오늘 · 라이브러리 · 컬렉션 · 설정은 게임 · 보관함 칸 · 설정 시트로 옮김
 //   2026-11-04 대표 '오늘 허브'(lab/home-hub/b 4칸 안): 첫 탭 = 오늘 허브(게임 · 점방 · 너랑 카드) + 그 아래 이번 주 게임(달력 · 진열장) — hub.js
-import * as OS from './onestore.js?v=0.99.152';   /* 원스토어 앱 안이면 SDK 를 불러 초기화 (OS.ready) — 밖에서는 아무것도 안 함 */
-import * as PV from './provider.js?v=0.99.152';
-import { PLANNED, TEASE, START, NEW_UNTIL } from './catalog.js?v=0.99.152';
-import * as R from './rules.js?v=0.99.152';
-import * as I from './install.js?v=0.99.152';
-import * as T from './track.js?v=0.99.152';
-import * as P from './pay.js?v=0.99.152';
-import * as A from './account.js?v=0.99.152';
-import * as C from './cloud.js?v=0.99.152';
-import * as SY from './sync.js?v=0.99.152';   /* 계정 기준 앱 상태 (2026-11-27): 링 · 출석 · 게임 기록 · 하루 열기 · 이용권 · 화면 모드 · (동의하면) 점방 내 정보 */
-import * as BM from './bm.js?v=0.99.152';
-import * as HUB from './hub.js?v=0.99.152';
-import * as TD from './todo.js?v=0.99.152';
-import * as NT from './notice.js?v=0.99.152';   /* 12-05 공지 · 이벤트 · 새 소식 알림 창 + 설정 › 알림함 (서버 _lib/notice.js · 운영실 「공지」 탭) */   /* 12-04 첫 경험 개편 B: 오늘의 할 일 · 첫 실행 가이드 (테스트 서버만 · rules.js TODO_ON) */
-import * as O from './operator.js?v=0.99.152';
-import * as LK from './oslinks.js?v=0.99.152';   /* 원스토어 앱 안 링크 지킴이 (11-28): 새 창 링크가 원스토어 틀을 벗기지 않게 */
-import * as RS from './rank.js?v=0.99.152';   /* 공통 랭킹 (2026-11-27): 순위표 · 이름 · 전광판 · 상세 줄 · 점방 대박 · 너랑 많이 본 작품 · 받기 · 오프라인 보관 */
-import { ic, coin, ring, ringReset } from './ui.js?v=0.99.152';   /* 2026-11-26 시안 3 피트니스: 선 아이콘 · 골드 동전 · 진행 링 */
+import * as OS from './onestore.js?v=0.99.153';   /* 원스토어 앱 안이면 SDK 를 불러 초기화 (OS.ready) — 밖에서는 아무것도 안 함 */
+import * as PV from './provider.js?v=0.99.153';
+import { PLANNED, TEASE, START, NEW_UNTIL } from './catalog.js?v=0.99.153';
+import * as R from './rules.js?v=0.99.153';
+import * as I from './install.js?v=0.99.153';
+import * as T from './track.js?v=0.99.153';
+import * as P from './pay.js?v=0.99.153';
+import * as A from './account.js?v=0.99.153';
+import * as C from './cloud.js?v=0.99.153';
+import * as SY from './sync.js?v=0.99.153';   /* 계정 기준 앱 상태 (2026-11-27): 링 · 출석 · 게임 기록 · 하루 열기 · 이용권 · 화면 모드 · (동의하면) 점방 내 정보 */
+import * as BM from './bm.js?v=0.99.153';
+import * as HUB from './hub.js?v=0.99.153';
+import * as TD from './todo.js?v=0.99.153';
+import * as NT from './notice.js?v=0.99.153';   /* 12-05 공지 · 이벤트 · 새 소식 알림 창 + 설정 › 알림함 (서버 _lib/notice.js · 운영실 「공지」 탭) */   /* 12-04 첫 경험 개편 B: 오늘의 할 일 · 첫 실행 가이드 (테스트 서버만 · rules.js TODO_ON) */
+import * as O from './operator.js?v=0.99.153';
+import * as LK from './oslinks.js?v=0.99.153';   /* 원스토어 앱 안 링크 지킴이 (11-28): 새 창 링크가 원스토어 틀을 벗기지 않게 */
+import * as RS from './rank.js?v=0.99.153';   /* 공통 랭킹 (2026-11-27): 순위표 · 이름 · 전광판 · 상세 줄 · 점방 대박 · 너랑 많이 본 작품 · 받기 · 오프라인 보관 */
+import { ic, coin, ring, ringReset } from './ui.js?v=0.99.153';   /* 2026-11-26 시안 3 피트니스: 선 아이콘 · 골드 동전 · 진행 링 */
 /* 원스토어 안(다른 주소가 감쌈)이면 처음부터 '원스토어 모드' (11-27 QA A1 · C4): SDK 준비 전 · 연결 실패 때도 웹 공급자(토스 결제창 · 원어데이 테스트 광고 · 구글 로그인 · 크롬으로 열기)로 가지 않음
    준비가 끝나면 아래 OS.ready 에서 진짜 원스토어 공급자로 바꿈 · 안 되면 이 '기다림' 공급자가 그대로 남아 '다시 연결' 안내만 */
 if (OS.looks) PV.use({ name: 'onestore', reward: async () => ({ ok: false, reason: 'off' }), inter: async () => false, canReward: () => false, canInter: () => false, canBuy: () => false, buy: async () => ({ ok: false, reason: 'off', msg: OS.failText() }) });
 // 오늘의 운세: 엔진(330KB)은 처음 볼 때만 불러옴
-let FT = null; const ft = () => FT ? Promise.resolve(FT) : import('./fortune/fortune.js?v=0.99.152').then(m => (FT = m));
+let FT = null; const ft = () => FT ? Promise.resolve(FT) : import('./fortune/fortune.js?v=0.99.153').then(m => (FT = m));
 /* 운세 덧붙이기(2026-10-28 과제 F): 오늘의 타로 · 사주 유형 · AI 상담 실험 — 새 파일로 나눠 두고 여기선 연결만 */
-let EX = null; const ex = () => EX ? Promise.resolve(EX) : Promise.all([ft(), import('./fortune/tarot.js?v=0.99.152'), import('./fortune/types.js?v=0.99.152'), import('./fortune/chat.js?v=0.99.152'), import('./fortune/oneword-ui.js?v=0.99.152')]).then(([, tarot, types, chat, ow]) => (EX = { tarot, types, chat, ow }));
+let EX = null; const ex = () => EX ? Promise.resolve(EX) : Promise.all([ft(), import('./fortune/tarot.js?v=0.99.153'), import('./fortune/types.js?v=0.99.153'), import('./fortune/chat.js?v=0.99.153'), import('./fortune/oneword-ui.js?v=0.99.153')]).then(([, tarot, types, chat, ow]) => (EX = { tarot, types, chat, ow }));
 const XC = () => ({ H, $, ft, R, T, P, A, won, fwon, face, openSheet: fSheet, closeSheet, sdClose, toast, go, paidPage, partnerForm, fortuneForm, shareLink, saveImage, shareBase, shareTo, needLogin, goldOf, gnum, rewardAd: label => PV.reward('app', label).then(x => { if (!x.ok) adFail(x); return x.ok; }) });
 /* 「AI 가 본 나, 한 단어」 (2026-11-02 대표 확정 B안 · fortune/oneword-ui.js): 운세 탭 진입 카드 → 겹 화면 · 닫으면 진입 카드만 다시 그림 */
 let owF = null;
 const owOpen = (from, pair = null) => ex().then(E => E.ow.open({ ...XC(), onClose: () => { const el = $('.owentry'); if (el && tab === 'fortune') el.outerHTML = E.ow.entry(XC(), owF); if (tab === 'today') hubRedraw(); } }, from, pair)).catch(er => { console.error(er); toast('잠시 뒤 다시 열어 주세요'); });
 /* 한 단어 모듈만 (홈 카드 · 게임 뒤 띠 — 2026-11-30 · 테스트 서버만): 운세 엔진 없이 오늘 주제 · 받은 단어를 읽음 · 겹 화면은 위 owOpen(ex) 이 엶 */
-let OWM = null; const owLoad = () => OWM ? Promise.resolve(OWM) : import('./fortune/oneword-ui.js?v=0.99.152').then(m => (OWM = m));
+let OWM = null; const owLoad = () => OWM ? Promise.resolve(OWM) : import('./fortune/oneword-ui.js?v=0.99.153').then(m => (OWM = m));
 const owShare = from => owLoad().then(m => m.shareToday(XC(), from)).catch(er => { console.error(er); toast('잠시 뒤 다시 눌러 주세요'); });
 /* 공유 링크로 들어온 사람 (2026-11-02): ?type=<유형>[&from=share] · ?from=compat — 첫 화면에서 그 안내를 먼저 띄우고 소개 · 설치 제안은 이번엔 쉼 */
 const LAND = (() => { const q = new URLSearchParams(location.search), type = q.get('type'), from = q.get('from'); return type || from === 'share' || from === 'compat' || from === 'oneword' ? { type, from: from || 'link', g: q.get('g') || '', f: /^f\d{3}$/.test(q.get('f') || '') ? q.get('f') : '', sp: q } : null; })();   /* 한 단어 v2(2026-11-03): sp 에 친구 비교 정보(r · d · q · a · g · m) */
 
 const $ = s => document.querySelector(s);
 const view = $('#view');
-const VERSION = '0.99.152';
+const VERSION = '0.99.153';
 window.OAD_VERSION = VERSION;
 /* 광고 · 결제 공급자 (provider.js): 일반 브라우저 = 원어데이 테스트 광고 · 토스 / 원스토어 안 = 원스토어 광고 · 인앱결제 */
 PV.setWeb({ reward: (g, label) => fakeAd(label, true).then(ok => ok ? { ok: true, via: 'test' } : { ok: false, reason: 'cancel' }), inter: (g, label) => fakeAd(label, false).then(() => true) , canReward: () => !R.PROD, canInter: () => !R.PROD });   /* 실서버 웹(원스토어 밖)은 진짜 광고망이 없음 → 광고 단추 없음 · 시험 광고 창으로 공짜로 열리지 않게 (대표 11-28 실서버 제보) */
@@ -742,7 +742,7 @@ async function paidPage(id = 'cheating') {
   /* 이 기기엔 없지만 계정에 산 기록이 있으면(다른 기기 · 다른 브라우저에서 산 것) 계정에서 영수증을 다시 받아 옴 */
   if (!rc && P.ON && acctHas(id)) { try { const r = await A.call({ act: 'restore', product: id, me: m.toInput(me), partner: m.toInput(pt) }); P.keepReceipt(r.receipt, m.toInput(me), m.toInput(pt)); rc = P.receiptFor(id, m.toInput(me), m.toInput(pt)); T.track('receipt_restore', { how: 'account', product: id }); } catch { /* 다른 사람 정보로 산 것 → 미리보기 그대로 */ } }
   if (rc) { try { rp = await P.report(rc, m.toInput(me), m.toInput(pt)); paid = true; } catch (e) { toast(e.message); } }
-  const pk = paid ? null : (await import('./fortune/peek.js?v=0.99.152')).peek(id, rp, me, pt, m);   /* 궁금증 설계: 개인화 부제 · 첫 문장 앞부분 · 절벽 (fortune/peek.js) */
+  const pk = paid ? null : (await import('./fortune/peek.js?v=0.99.153')).peek(id, rp, me, pt, m);   /* 궁금증 설계: 개인화 부제 · 첫 문장 앞부분 · 절벽 (fortune/peek.js) */
   let lk = 0;
   const lvlCol = PR.cols[rp.grade.level], locked = rp.sections.filter(s => !s.free).length, gold = gnum(fgold(id, PR.price)), life = rp.line === 'life', paidGold = !R.GOLD_FORT && PR.price > 3900, prWon = fwon(id, PR.price);
   /* 가려진 시기: 미리보기엔 ██ · 결제 후 서버가 계산한 같은 값 */
@@ -1078,7 +1078,7 @@ function nrBar() {
   const h = RS.nrHTML(id => NRW.find(w => w.id === id)); slot.innerHTML = h; $('.nrtab').classList.toggle('withbar', !!h);
 }
 let NRWP = null;
-const nrWorks = () => NRWP || (NRWP = Promise.all([import('./neorang/works.js?v=0.99.152'), import('./neorang/works2.js?v=0.99.152').catch(() => ({ WORKS2: [] }))]).then(([m, m2]) => { NRW = [...(m2.WORKS2 || []), ...(m.WORKS || [])]; return NRW; }).catch(() => (NRW = [])));   /* works2 가 같은 id 의 새 판 (hub.js 와 같은 순서) */
+const nrWorks = () => NRWP || (NRWP = Promise.all([import('./neorang/works.js?v=0.99.153'), import('./neorang/works2.js?v=0.99.153').catch(() => ({ WORKS2: [] }))]).then(([m, m2]) => { NRW = [...(m2.WORKS2 || []), ...(m.WORKS || [])]; return NRW; }).catch(() => (NRW = [])));   /* works2 가 같은 id 의 새 판 (hub.js 와 같은 순서) */
 function openWork(id) {
   if (R.NR_OFF) return;
   const fr = $('#nrframe');

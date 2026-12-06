@@ -1,16 +1,16 @@
-import { W, BASE_H, setH } from './config.js?v=0.99.152';
-import { audio } from './audio.js?v=0.99.152';
-import { WindFX } from './fx.js?v=0.99.152';
-import { BootScene } from './scenes/Boot.js?v=0.99.152';
-import { HomeScene } from './scenes/Home.js?v=0.99.152';
-import { AltarScene } from './scenes/Altar.js?v=0.99.152';
-import { RoadScene } from './scenes/Road.js?v=0.99.152';
-import { ArcadeScene } from './scenes/Arcade.js?v=0.99.152';
-import { DeckScene } from './scenes/Deck.js?v=0.99.152';
-import { PlayScene } from './scenes/Play.js?v=0.99.152';
-import { ResultScene } from './scenes/Result.js?v=0.99.152';
-import { installBack } from './oad.js?v=0.99.152';
-import { initBM } from './bmflow.js?v=0.99.152';
+import { W, BASE_H, setH } from './config.js?v=0.99.153';
+import { audio } from './audio.js?v=0.99.153';
+import { WindFX } from './fx.js?v=0.99.153';
+import { BootScene } from './scenes/Boot.js?v=0.99.153';
+import { HomeScene } from './scenes/Home.js?v=0.99.153';
+import { AltarScene } from './scenes/Altar.js?v=0.99.153';
+import { RoadScene } from './scenes/Road.js?v=0.99.153';
+import { ArcadeScene } from './scenes/Arcade.js?v=0.99.153';
+import { DeckScene } from './scenes/Deck.js?v=0.99.153';
+import { PlayScene } from './scenes/Play.js?v=0.99.153';
+import { ResultScene } from './scenes/Result.js?v=0.99.153';
+import { installBack } from './oad.js?v=0.99.153';
+import { initBM } from './bmflow.js?v=0.99.153';
 
 async function start() {
   try { await Promise.all(['700', '800', '900'].map(w => document.fonts.load(`${w} 48px Pretendard`))); } catch { /* 기본 폰트 */ }

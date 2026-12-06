@@ -1,14 +1,14 @@
-import { W, BASE_H, setH, VERSION } from './config.js?v=0.99.152';
-import { audio } from './audio.js?v=0.99.152';
-import { BootScene } from './scenes/Boot.js?v=0.99.152';
-import { TownScene } from './scenes/Town.js?v=0.99.152';
-import { HudScene } from './scenes/Hud.js?v=0.99.152';
-import { MineScene, MiniScene, PeopleScene, EventsScene, IslandScene, CoopScene } from './scenes/Extra.js?v=0.99.152';
-import { installBack } from './oad.js?v=0.99.152';
-import { installNav } from './nav.js?v=0.99.152';
-import { initBM } from './store.js?v=0.99.152';
-import { bm } from './oad_bm.js?v=0.99.152';
-import { installTapGuard } from './tapguard.js?v=0.99.152';
+import { W, BASE_H, setH, VERSION } from './config.js?v=0.99.153';
+import { audio } from './audio.js?v=0.99.153';
+import { BootScene } from './scenes/Boot.js?v=0.99.153';
+import { TownScene } from './scenes/Town.js?v=0.99.153';
+import { HudScene } from './scenes/Hud.js?v=0.99.153';
+import { MineScene, MiniScene, PeopleScene, EventsScene, IslandScene, CoopScene } from './scenes/Extra.js?v=0.99.153';
+import { installBack } from './oad.js?v=0.99.153';
+import { installNav } from './nav.js?v=0.99.153';
+import { initBM } from './store.js?v=0.99.153';
+import { bm } from './oad_bm.js?v=0.99.153';
+import { installTapGuard } from './tapguard.js?v=0.99.153';
 
 // 오류 알림: 같은 오류는 한 번만 · 최근 5개는 저장 (thefarm_err)
 const seen = new Set();

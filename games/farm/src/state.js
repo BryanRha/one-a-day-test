@@ -1,7 +1,7 @@
 // 저장 · 규칙: 헛간 · 경험치 · 밭 · 동물 · 공장 줄 · 주문 게시판 · 기차 · 퀘스트 · 월세 · 강아지
-import { speedCost } from './inst.js?v=0.99.152';
-import { FUP, APUP, AD_SLOT, TRAINS, ZOO_CAP_H, ISLE, MATS, ALL_MATS, BMATS, siteNeed, RELICS, RESEARCH, RES_MAX, resCost, resTime } from './data.js?v=0.99.152';
-import { ITEMS, CROPS, RECIPES, BUILDS, BASE_CAP, XP_NEED, LV_REWARD, BARN, MAP, ZONE, START_ZONES, ZONE_COST, QUESTS, RENT, MAX_LV, SUITORS, HEARTS, HEART_PTS, MINE } from './data.js?v=0.99.152';
+import { speedCost } from './inst.js?v=0.99.153';
+import { FUP, APUP, AD_SLOT, TRAINS, ZOO_CAP_H, ISLE, MATS, ALL_MATS, BMATS, siteNeed, RELICS, RESEARCH, RES_MAX, resCost, resTime } from './data.js?v=0.99.153';
+import { ITEMS, CROPS, RECIPES, BUILDS, BASE_CAP, XP_NEED, LV_REWARD, BARN, MAP, ZONE, START_ZONES, ZONE_COST, QUESTS, RENT, MAX_LV, SUITORS, HEARTS, HEART_PTS, MINE } from './data.js?v=0.99.153';
 
 const KEY = 'thefarm_v1';
 let d = null;
@@ -195,7 +195,10 @@ export const noMineTool = () => { const it = load().items; return !(it.pickaxe) 
 // 맨손으로 오늘 더 깰 수 있는 횟수 (하루 MINE.hand 번 · 도구가 없을 때만 씀)
 export function handLeft() { const s = load(); if (!s.hand || s.hand.day !== dayNo()) s.hand = { day: dayNo(), n: 0 }; return Math.max(0, MINE.hand - s.hand.n); }
 export function mineHit(i, boom, hand) { const m = mine(), out = []; const hit = j => { if (j < 0 || j >= m.cells.length || !m.cells[j]) return; const r = LOOT[m.cells[j]]; m.cells[j] = null; if (r) { give(r); if (r.items) for (const [k, n] of Object.entries(r.items)) progress('make', { it: k, n }); out.push({ j, r }); } else out.push({ j, r: null }); };
-  if (hand) { if (!noMineTool() || handLeft() <= 0 || !m.cells[i]) return null; load().hand.n++; hit(i); }   /* 맨손: 도구가 둘 다 없을 때만 · 하루 한도 안에서 · 한 칸 */
+  if (hand) { if (!noMineTool() || handLeft() <= 0 || !m.cells[i]) return null; load().hand.n++;   /* 맨손: 도구가 둘 다 없을 때만 · 하루 한도 안에서 · 한 칸 */
+    const base = LOOT[m.cells[i]]; m.cells[i] = null; const r = { ...(base || {}) };
+    if (Math.random() < MINE.handIron) r.items = { ...(r.items || {}), ironore: ((r.items && r.items.ironore) || 0) + 1 };   /* 철 바위를 이미 다 캔 층에서도 복구되게: 맨손으로 깬 어떤 바위에서도 철광석 조각이 확률로 나옴 */
+    if (r.items || r.coins || r.gems || r.xp) { give(r); if (r.items) for (const [k, n] of Object.entries(r.items)) progress('make', { it: k, n }); out.push({ j: i, r }); } else out.push({ j: i, r: null }); }
   else if (boom) { if (!take({ dynamite: 1 })) return null; const c = i % MINE.cols, r = Math.floor(i / MINE.cols); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (c + dx >= 0 && c + dx < MINE.cols) hit(i + dy * MINE.cols + dx); }
   else { if (!m.cells[i] || !take({ pickaxe: 1 })) return null; hit(i); }
   if (m.cells.every(c => !c)) load().mine = newMine(m.depth + 1); out.relic = relicDrop(0.07 * out.length); return out; }
