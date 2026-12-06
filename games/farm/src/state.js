@@ -1,7 +1,7 @@
 // 저장 · 규칙: 헛간 · 경험치 · 밭 · 동물 · 공장 줄 · 주문 게시판 · 기차 · 퀘스트 · 월세 · 강아지
-import { speedCost } from './inst.js?v=0.99.153';
-import { FUP, APUP, AD_SLOT, TRAINS, ZOO_CAP_H, ISLE, MATS, ALL_MATS, BMATS, siteNeed, RELICS, RESEARCH, RES_MAX, resCost, resTime } from './data.js?v=0.99.153';
-import { ITEMS, CROPS, RECIPES, BUILDS, BASE_CAP, XP_NEED, LV_REWARD, BARN, MAP, ZONE, START_ZONES, ZONE_COST, QUESTS, RENT, MAX_LV, SUITORS, HEARTS, HEART_PTS, MINE } from './data.js?v=0.99.153';
+import { speedCost } from './inst.js?v=0.99.154';
+import { FUP, APUP, AD_SLOT, TRAINS, ZOO_CAP_H, ISLE, MATS, ALL_MATS, BMATS, siteNeed, RELICS, RESEARCH, RES_MAX, resCost, resTime } from './data.js?v=0.99.154';
+import { ITEMS, CROPS, RECIPES, BUILDS, BASE_CAP, XP_NEED, LV_REWARD, BARN, MAP, ZONE, START_ZONES, ZONE_COST, QUESTS, RENT, MAX_LV, SUITORS, HEARTS, HEART_PTS, MINE } from './data.js?v=0.99.154';
 
 const KEY = 'thefarm_v1';
 let d = null;
@@ -190,16 +190,17 @@ export function marry(who) { const s = load(); if (s.spouse || hearts(who) < HEA
 function newMine(depth) { const cells = []; for (let i = 0; i < MINE.cols * MINE.rows; i++) { let r = Math.random(), k = 'rock'; for (const [kk, w] of MINE.rocks) { if (r < w) { k = kk; break; } r -= w; } cells.push(k); } return { depth, cells }; }
 export function mine() { const s = load(); if (!s.mine) s.mine = newMine(1); return s.mine; }
 const LOOT = { rock: null, rock_iron: { items: { ironore: 1 } }, rock_gold: { items: { goldore: 1 } }, rock_gem: { gems: 2 }, chest: { coins: 80, tools: 1 }, dirt: { items: { clay: 2 } } };
-// 도구(곡괭이 · 다이너마이트)가 둘 다 0 → 광산에서 바위를 깰 방법이 없는 상태. 이때만 맨손 캐기가 열림 (철광석 ↔ 곡괭이 자기참조 고리 탈출 · docs/game-quality 5원칙)
+// 도구(곡괭이 · 다이너마이트)가 둘 다 0 → 광산에서 바위를 깰 방법이 없는 막힌 상태. 이때만 광산에서 도구를 보석 · 광고로 얻을 수 있음 (철광석 ↔ 곡괭이 자기참조 고리 탈출 · docs/game-quality 5원칙 · docs/bm-policy '막힌 길 여는 열쇠는 안 팔되, 바닥나도 안전망')
 export const noMineTool = () => { const it = load().items; return !(it.pickaxe) && !(it.dynamite); };
-// 맨손으로 오늘 더 깰 수 있는 횟수 (하루 MINE.hand 번 · 도구가 없을 때만 씀)
-export function handLeft() { const s = load(); if (!s.hand || s.hand.day !== dayNo()) s.hand = { day: dayNo(), n: 0 }; return Math.max(0, MINE.hand - s.hand.n); }
-export function mineHit(i, boom, hand) { const m = mine(), out = []; const hit = j => { if (j < 0 || j >= m.cells.length || !m.cells[j]) return; const r = LOOT[m.cells[j]]; m.cells[j] = null; if (r) { give(r); if (r.items) for (const [k, n] of Object.entries(r.items)) progress('make', { it: k, n }); out.push({ j, r }); } else out.push({ j, r: null }); };
-  if (hand) { if (!noMineTool() || handLeft() <= 0 || !m.cells[i]) return null; load().hand.n++;   /* 맨손: 도구가 둘 다 없을 때만 · 하루 한도 안에서 · 한 칸 */
-    const base = LOOT[m.cells[i]]; m.cells[i] = null; const r = { ...(base || {}) };
-    if (Math.random() < MINE.handIron) r.items = { ...(r.items || {}), ironore: ((r.items && r.items.ironore) || 0) + 1 };   /* 철 바위를 이미 다 캔 층에서도 복구되게: 맨손으로 깬 어떤 바위에서도 철광석 조각이 확률로 나옴 */
-    if (r.items || r.coins || r.gems || r.xp) { give(r); if (r.items) for (const [k, n] of Object.entries(r.items)) progress('make', { it: k, n }); out.push({ j: i, r }); } else out.push({ j: i, r: null }); }
-  else if (boom) { if (!take({ dynamite: 1 })) return null; const c = i % MINE.cols, r = Math.floor(i / MINE.cols); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (c + dx >= 0 && c + dx < MINE.cols) hit(i + dy * MINE.cols + dx); }
+// 도구 1개 값(보석): 모자란 재료 환산 = 조리법 재료 수 × gemFill 단가(4) — 곡괭이 = 철 막대1 + 밀2 → 💎12 · gemFill(모자란 재료 1개 = 보석 4)과 일관
+export const toolGem = tool => Object.values((RECIPES[tool] || { in: {} }).in).reduce((a, n) => a + n, 0) * 4;
+// 막힌 상태에서 얻은 도구가 바로 쓸모 있게: 지금 층에 철 바위가 하나도 없으면(철을 이미 다 캔 층) 새 층으로 바꿔 철 바위를 보장 → 빠른 복구
+function ensureMineIron() { const m = mine(); if (!m.cells.some(c => c === 'rock_iron')) load().mine = newMine(m.depth); }
+// 막힌 상태에서만: 도구 1개를 보석으로 사기 (무료 길은 store.rewardAd 성공 뒤 giveTool — docs/bm-policy '같은 보상 = 💎 또는 광고 1회')
+export function buyToolGem(tool) { const s = load(); if (!noMineTool()) return '아직 곡괭이가 있어요'; const g = toolGem(tool); if (s.gems < g) return '보석이 모자라요'; s.gems -= g; add(tool, 1); ensureMineIron(); return null; }
+export function giveTool(tool) { if (!noMineTool()) return false; add(tool, 1); ensureMineIron(); return true; }   // 광고 보상 지급 (막힌 상태에서만 · store.rewardAd 성공 뒤)
+export function mineHit(i, boom) { const m = mine(), out = []; const hit = j => { if (j < 0 || j >= m.cells.length || !m.cells[j]) return; const r = LOOT[m.cells[j]]; m.cells[j] = null; if (r) { give(r); if (r.items) for (const [k, n] of Object.entries(r.items)) progress('make', { it: k, n }); out.push({ j, r }); } else out.push({ j, r: null }); };
+  if (boom) { if (!take({ dynamite: 1 })) return null; const c = i % MINE.cols, r = Math.floor(i / MINE.cols); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (c + dx >= 0 && c + dx < MINE.cols) hit(i + dy * MINE.cols + dx); }
   else { if (!m.cells[i] || !take({ pickaxe: 1 })) return null; hit(i); }
   if (m.cells.every(c => !c)) load().mine = newMine(m.depth + 1); out.relic = relicDrop(0.07 * out.length); return out; }
 // ── 미니게임: 하루 3번

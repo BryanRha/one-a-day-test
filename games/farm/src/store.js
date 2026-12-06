@@ -5,9 +5,9 @@
 //   즉시 완성 (docs/bm-policy.md 2-1, 2026-10-29): 시간을 팔지 않고 '고른 칸 하나 바로 끝내기' · 골드는 생산품 기본값 × 남은 비율 → 등급 SKU instN
 //   원어데이 밖(hello().ok=false): 골드 · 광고 · 소장자 장식을 숨기고 지금처럼 (이미 산 창고 · 장식은 저장에 남음)
 //   골드 표시는 '100골드' 글자로 (🪙 기호는 이 게임에서 배추 코인 그림으로 바뀜)
-import { bm } from './oad_bm.js?v=0.99.153';
-import { load, save, dayNo, add } from './state.js?v=0.99.153';
-import { instSku } from './inst.js?v=0.99.153';
+import { bm } from './oad_bm.js?v=0.99.154';
+import { load, save, dayNo, add } from './state.js?v=0.99.154';
+import { instSku } from './inst.js?v=0.99.154';
 
 let helloP = null;
 // 시작 때 한 번 (기다리지 않음) → 응답이 오면 영구 상품 · 소장자 장식을 되살리고 화면을 다시 그림
@@ -49,18 +49,18 @@ export async function buy(item) {
 export const goldMsg = r => !r || r.reason === 'cancel' ? '' : r.reason === 'short' ? '골드가 조금 모자라요' : r.reason === 'login' ? '원어데이에 로그인하면 쓸 수 있어요' : r.reason === 'limit' ? '오늘은 더 살 수 없어요 · 내일 다시 열려요' : '지금은 쓸 수 없어요 · 잠시 뒤 다시 해 봐요';
 
 // ── 보상형 광고 (자리별 하루 횟수 = 게임 쪽 상한 · 앱의 게임당 한도와 둘 다 지킴)
-export const AD_LIMIT = { speed: 5, boost: 3, slot: 3 };   /* slot = 공장 칸 +2 · 4시간 (테스터 시트 17 · 2026-12-03) */
+export const AD_LIMIT = { speed: 5, boost: 3, slot: 3, tool: 5 };   /* slot = 공장 칸 +2 · 4시간 (테스터 시트 17 · 2026-12-03) · tool = 막힘 구제 곡괭이 1개(곡괭이·다이너마이트 둘 다 0일 때만 · docs/bm-policy 무료 길) */
 // ── 즉시 완성 (값 계산은 inst.js) · 서버 SHOP.farm instN 이 같은 값(N골드)일 때만 골드 버튼을 띄움 → 화면 값 = 실제 차감
-export { INST_MIN, INST, instBase, instGold, instSku } from './inst.js?v=0.99.153';
+export { INST_MIN, INST, instBase, instGold, instSku } from './inst.js?v=0.99.154';
 export const instPrice = g => (g && goldPrice(instSku(g)) === g ? g : 0);      /* 서버에 그 등급이 같은 값으로 있을 때만 */
 export async function buyInst(g) { if (!instPrice(g)) return { ok: false, reason: 'off' }; const r = await bm.spend(instSku(g)); if (r && r.ok) { const d = load(); (d.goldLog = d.goldLog || []).push({ item: instSku(g), gold: g, at: Date.now() }); if (d.goldLog.length > 30) d.goldLog.shift(); save(); } return r || { ok: false, reason: 'error' }; }
-function adDay() { const d = load(); if (!d.adUse || d.adUse.day !== dayNo()) d.adUse = { day: dayNo(), speed: 0, boost: 0, slot: 0 }; return d.adUse; }
+function adDay() { const d = load(); if (!d.adUse || d.adUse.day !== dayNo()) d.adUse = { day: dayNo(), speed: 0, boost: 0, slot: 0, tool: 0 }; return d.adUse; }
 const appLeft = () => { const a = bm.info.ads || {}; return Number.isFinite(a.rewardLeft) ? a.rewardLeft : 99; };
 export const adLeft = pl => !oadOn() ? 0 : Math.max(0, Math.min((AD_LIMIT[pl] || 0) - (adDay()[pl] || 0), appLeft()));
 export const adsOpen = () => oadOn() && (isOwner() || !!(bm.info.ads && bm.info.ads.reward));
 export const canAd = pl => adsOpen() && adLeft(pl) > 0;
 /* 메인 '광고 혜택' 입구 배지 (테스터 시트 15): 오늘 실제로 더 볼 수 있는 광고 수 = min(앱 남은 횟수, 자리별 남은 합) */
-export const adTotal = () => !adsOpen() ? 0 : Math.min(appLeft(), Object.keys(AD_LIMIT).reduce((n, pl) => n + Math.max(0, AD_LIMIT[pl] - (adDay()[pl] || 0)), 0));
+export const adTotal = () => !adsOpen() ? 0 : Math.min(appLeft(), Object.keys(AD_LIMIT).filter(pl => pl !== 'tool').reduce((n, pl) => n + Math.max(0, AD_LIMIT[pl] - (adDay()[pl] || 0)), 0));   /* tool(막힘 구제)은 메인 '광고 혜택' 배지에 세지 않음 — 막혔을 때 광산에서만 */
 export const adLabel = what => isOwner() ? `바로 ${what}` : `▶ 광고 보고 ${what}`;
 // 성공이면 횟수 기록 후 true → 부른 쪽이 보상을 줌
 export async function rewardAd(pl) {

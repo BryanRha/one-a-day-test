@@ -611,7 +611,7 @@ export const SUITORS = {
 };
 export const HEARTS = 5, HEART_PTS = 100;
 // 광산: 6×8 바위 · 곡괭이 1 = 1칸 · 다이너마이트 = 3×3
-export const MINE = { cols: 6, rows: 8, rocks: [['rock', 0.45], ['rock_iron', 0.22], ['rock_gold', 0.1], ['rock_gem', 0.05], ['chest', 0.03], ['dirt', 0.15]], hand: 5, handIron: 0.6 };   /* 맨손 안전망(docs/game-quality 5원칙) — hand = 도구(곡괭이·다이너마이트)가 둘 다 0일 때 하루 한도 · handIron = 맨손으로 어떤 바위를 깨도 철광석 조각이 나올 확률(철 바위를 이미 다 캔 층에서도 빨리 복구 — 철광석 3개 중앙값 2일 · p95 ≤ 3일 · 봇 deadlock_check) */
+export const MINE = { cols: 6, rows: 8, rocks: [['rock', 0.45], ['rock_iron', 0.22], ['rock_gold', 0.1], ['rock_gem', 0.05], ['chest', 0.03], ['dirt', 0.15]] };
 // 미니게임 (원작: 한스의 댐 수리 · 샘의 참새 쫓기 · 이안의 불량배 쫓기)
 export const MINIS = { dam: { n: '댐 수리', who: 'hans', d: '물이 새는 곳을 빨리 눌러 막아요!' }, sparrow: { n: '참새 쫓기', who: 'sam', d: '밭에 내려앉는 참새를 눌러 쫓아요!' }, bully: { n: '불량배 쫓기', who: 'ian', d: '숨어 있다 튀어나오는 불량배를 잡아요!' } };
 export const RENT = { goal: w => 150 + w * 80, reward: { gems: 8, tools: 2 } };   // 이달(게임 속 한 주)의 월세 목표

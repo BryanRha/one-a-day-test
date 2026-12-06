@@ -1,18 +1,18 @@
 // 월드맵: 월드(10레벨씩)를 세로로 이어 붙이고, 레벨 노드를 구불구불한 길로 연결한다. 화면 근처 월드만 그린다.
-import { W, H, TXT, INK, WORLD_COUNT, MAP_THEME } from '../config.js?v=0.99.153';
-import { t } from '../i18n.js?v=0.99.153';
-import { audio } from '../audio.js?v=0.99.153';
-import { load, save, availableStars } from '../save.js?v=0.99.153';
-import { RESTORE_TASKS, taskCost } from '../restore.js?v=0.99.153';
-import { dailyPopup, missionPopup } from '../ui/meta.js?v=0.99.153';
-import { dailyState, claimableCount } from '../missions.js?v=0.99.153';
-import { dexPopup, achPopup } from '../ui/collection.js?v=0.99.153';
-import { dexClaimable, achClaimable } from '../progress.js?v=0.99.153';
-import { LEVELS } from '../core/levels.js?v=0.99.153';
-import { popup, button, iconButton, toast, enableGlow, toggleButton, toggleShake } from '../ui/widgets.js?v=0.99.153';
-import { inOAD, toOAD } from '../oad.js?v=0.99.153';
-import { UNLOCK as WK_UNLOCK, weekOf } from '../core/weekly.js?v=0.99.153';
-import { wt, wkPlayed } from '../weeklyflow.js?v=0.99.153';
+import { W, H, TXT, INK, WORLD_COUNT, MAP_THEME } from '../config.js?v=0.99.154';
+import { t } from '../i18n.js?v=0.99.154';
+import { audio } from '../audio.js?v=0.99.154';
+import { load, save, availableStars } from '../save.js?v=0.99.154';
+import { RESTORE_TASKS, taskCost } from '../restore.js?v=0.99.154';
+import { dailyPopup, missionPopup } from '../ui/meta.js?v=0.99.154';
+import { dailyState, claimableCount } from '../missions.js?v=0.99.154';
+import { dexPopup, achPopup } from '../ui/collection.js?v=0.99.154';
+import { dexClaimable, achClaimable } from '../progress.js?v=0.99.154';
+import { LEVELS } from '../core/levels.js?v=0.99.154';
+import { popup, button, iconButton, toast, enableGlow, toggleButton, toggleShake } from '../ui/widgets.js?v=0.99.154';
+import { inOAD, toOAD } from '../oad.js?v=0.99.154';
+import { UNLOCK as WK_UNLOCK, weekOf } from '../core/weekly.js?v=0.99.154';
+import { wt, wkPlayed } from '../weeklyflow.js?v=0.99.154';
 
 const WORLD_H = 3840;
 const WORLDS = WORLD_COUNT;

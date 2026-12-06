@@ -4,7 +4,7 @@
 //   골드 숫자는 서버 gold.js MISSION 한 곳(/api/pay/config mission) · 받기 = /api/me { act:'mission' } (계정 지갑이라 로그인 필요 · 원스토어 앱은 늘 로그인)
 //   진행 링(게임 · 점방 · 너랑 세 겹)은 첫 화면에서 뺌 — 오늘의 할 일 진행 막대가 그 자리 (링 → '다 하면 보너스'로 보상 연결 · 사업 의견 받는 중)
 //   테스트 · 개발만 (rules.js TODO_ON) — 실서버는 대표와 따로
-import { ic, coin } from './ui.js?v=0.99.153';
+import { ic, coin } from './ui.js?v=0.99.154';
 
 const DEF = { fort: 5, game: 10, today: 20, ad: 5, all: 5, guide: 100 };   /* 서버 값이 오기 전 (gold.js MISSION 과 같게) */
 const GKEY = 'oad_guide', AKEY = 'oad_todo_ad';

@@ -2,7 +2,7 @@
 //   시계 원칙: 노트 위치와 판정은 모두 '스피커에서 지금 나오는 소리의 오디오 시계 시각'(heard) 기준
 //   heard = getOutputTimestamp().contextTime (출력 지연 포함) 을 performance.now() 로 부드럽게 이음
 //   지원 안 하는 브라우저는 currentTime − outputLatency(baseLatency)
-import { makeSounds } from './sfx.js?v=0.99.153';
+import { makeSounds } from './sfx.js?v=0.99.154';
 /* 약속이 안 끝나도 ms 뒤엔 넘어감 (소리 출력이 막힌 폰에서 resume() 이 끝나지 않는 경우) */
 const within = (pr, ms = 1200) => Promise.race([Promise.resolve(pr).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
 
