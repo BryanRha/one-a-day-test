@@ -1,13 +1,13 @@
 // 컬렉션: 블록 스킨(별 조각으로 해금 · 원어데이 안에서는 소장자 전용 1 · 골드 1 추가) · 지난 주 그림 갤러리 · 기록
-import { W, H } from '../config.js?v=0.99.154';
-import { T, C, fmt, panel, btn, iconBtn, toast } from '../pui.js?v=0.99.154';
-import { audio } from '../audio.js?v=0.99.154';
-import { sky } from '../sky.js?v=0.99.154';
-import { load, save } from '../save.js?v=0.99.154';
-import { SKINS } from '../meta.js?v=0.99.154';
-import { makeSkinPreview, makeBlockTextures } from './Boot.js?v=0.99.154';
-import { special, skinShown, skinOpen, effSkin, buySkin } from '../bmflow.js?v=0.99.154';
-import { bm } from '../oad_bm.js?v=0.99.154';
+import { W, H } from '../config.js?v=0.99.155';
+import { T, C, fmt, panel, btn, iconBtn, toast } from '../pui.js?v=0.99.155';
+import { audio } from '../audio.js?v=0.99.155';
+import { sky } from '../sky.js?v=0.99.155';
+import { load, save } from '../save.js?v=0.99.155';
+import { SKINS } from '../meta.js?v=0.99.155';
+import { makeSkinPreview, makeBlockTextures } from './Boot.js?v=0.99.155';
+import { special, skinShown, skinOpen, effSkin, buySkin } from '../bmflow.js?v=0.99.155';
+import { bm } from '../oad_bm.js?v=0.99.155';
 
 export class CollectionScene extends Phaser.Scene {
   constructor() { super('Collection'); }

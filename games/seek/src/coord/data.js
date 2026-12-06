@@ -1,6 +1,6 @@
 // 오늘의 코디 데이터 — 한 벌 30 · 소품 12 · 매일 주제 30 · 심사위원 3
 // s: 분위기 2개(러블리 · 청순 · 우아 · 시크 · 캐주얼) / c: 색 / se: 어울리는 계절 / get: 얻는 법 (start · ep · lv · shop)
-import { S3_OPEN } from '../episodes.js?v=0.99.154';
+import { S3_OPEN } from '../episodes.js?v=0.99.155';
 export const STYLES = ['러블리', '청순', '우아', '시크', '캐주얼'];
 export const OUTFITS = [
   { id: 'o1', n: '라벤더 원피스 & 크림 가디건', s: ['우아', '청순'], c: '퍼플', se: ['봄'], get: 'start' },

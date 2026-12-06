@@ -1,5 +1,5 @@
 // 시야 — 벽에 잘린 부채꼴 다각형. 화면에 그리는 다각형과 판정 다각형은 이 함수 하나에서 나온다(그림 = 판정).
-import { T, COLS, ROWS, GRID, BLOCK_VIEW, onLevel } from './map.js?v=0.99.154';
+import { T, COLS, ROWS, GRID, BLOCK_VIEW, onLevel } from './map.js?v=0.99.155';
 
 /* 시야 막는 칸 — 지도가 바뀌면 다시 */
 let VB;

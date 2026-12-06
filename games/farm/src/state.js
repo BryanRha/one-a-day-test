@@ -1,7 +1,7 @@
 // 저장 · 규칙: 헛간 · 경험치 · 밭 · 동물 · 공장 줄 · 주문 게시판 · 기차 · 퀘스트 · 월세 · 강아지
-import { speedCost } from './inst.js?v=0.99.154';
-import { FUP, APUP, AD_SLOT, TRAINS, ZOO_CAP_H, ISLE, MATS, ALL_MATS, BMATS, siteNeed, RELICS, RESEARCH, RES_MAX, resCost, resTime } from './data.js?v=0.99.154';
-import { ITEMS, CROPS, RECIPES, BUILDS, BASE_CAP, XP_NEED, LV_REWARD, BARN, MAP, ZONE, START_ZONES, ZONE_COST, QUESTS, RENT, MAX_LV, SUITORS, HEARTS, HEART_PTS, MINE } from './data.js?v=0.99.154';
+import { speedCost } from './inst.js?v=0.99.155';
+import { FUP, APUP, AD_SLOT, TRAINS, ZOO_CAP_H, ISLE, MATS, ALL_MATS, BMATS, siteNeed, RELICS, RESEARCH, RES_MAX, resCost, resTime } from './data.js?v=0.99.155';
+import { ITEMS, CROPS, RECIPES, BUILDS, BASE_CAP, XP_NEED, LV_REWARD, BARN, MAP, ZONE, START_ZONES, ZONE_COST, QUESTS, RENT, MAX_LV, SUITORS, HEARTS, HEART_PTS, MINE } from './data.js?v=0.99.155';
 
 const KEY = 'thefarm_v1';
 let d = null;
@@ -199,6 +199,10 @@ function ensureMineIron() { const m = mine(); if (!m.cells.some(c => c === 'rock
 // 막힌 상태에서만: 도구 1개를 보석으로 사기 (무료 길은 store.rewardAd 성공 뒤 giveTool — docs/bm-policy '같은 보상 = 💎 또는 광고 1회')
 export function buyToolGem(tool) { const s = load(); if (!noMineTool()) return '아직 곡괭이가 있어요'; const g = toolGem(tool); if (s.gems < g) return '보석이 모자라요'; s.gems -= g; add(tool, 1); ensureMineIron(); return null; }
 export function giveTool(tool) { if (!noMineTool()) return false; add(tool, 1); ensureMineIron(); return true; }   // 광고 보상 지급 (막힌 상태에서만 · store.rewardAd 성공 뒤)
+// 확실한 무료 바닥: 광고가 아예 안 열리는 사람(그룹 A · 앱 광고 꺼짐 · 채널 불가 · 한도 소진)도 막혔을 때 하루 1개 무료 곡괭이로 탈출 (광고가 되는 사람에겐 UI 가 안 보여 줌 — docs/bm-policy 무료 길 보장)
+export const FREE_TOOL = 1;
+export function freeToolLeft() { const s = load(); if (!s.freeTool || s.freeTool.day !== dayNo()) s.freeTool = { day: dayNo(), n: 0 }; return Math.max(0, FREE_TOOL - s.freeTool.n); }
+export function takeFreeTool(tool) { if (!noMineTool() || freeToolLeft() <= 0) return false; load().freeTool.n++; add(tool, 1); ensureMineIron(); return true; }
 export function mineHit(i, boom) { const m = mine(), out = []; const hit = j => { if (j < 0 || j >= m.cells.length || !m.cells[j]) return; const r = LOOT[m.cells[j]]; m.cells[j] = null; if (r) { give(r); if (r.items) for (const [k, n] of Object.entries(r.items)) progress('make', { it: k, n }); out.push({ j, r }); } else out.push({ j, r: null }); };
   if (boom) { if (!take({ dynamite: 1 })) return null; const c = i % MINE.cols, r = Math.floor(i / MINE.cols); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (c + dx >= 0 && c + dx < MINE.cols) hit(i + dy * MINE.cols + dx); }
   else { if (!m.cells[i] || !take({ pickaxe: 1 })) return null; hit(i); }

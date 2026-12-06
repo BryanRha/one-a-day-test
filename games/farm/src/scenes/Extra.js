@@ -1,14 +1,14 @@
-import { frame } from '../frame.js?v=0.99.154';
-import { banner, iconTabs, rewards, card, doneStamp, lockIc, progressBar } from '../evui.js?v=0.99.154';
+import { frame } from '../frame.js?v=0.99.155';
+import { banner, iconTabs, rewards, card, doneStamp, lockIc, progressBar } from '../evui.js?v=0.99.155';
 // 따로 여는 화면: 뒷산 광산 · 미니게임 3종(댐 수리 · 참새 쫓기 · 불량배 쫓기) · 마을 사람들(호감도 · 선물 · 결혼)
-import { W, H } from '../config.js?v=0.99.154';
-import { T, C, btn, popup, toast, redDot } from '../ui.js?v=0.99.154';
-import { audio } from '../audio.js?v=0.99.154';
-import { goPrev } from '../nav.js?v=0.99.154';
-import { ITEMS, MINE, MINIS, SUITORS, HEARTS, HEART_PTS, CHARS, RELIC_N, BUILDS } from '../data.js?v=0.99.154';
-import { load, save, has, mine, mineHit, noMineTool, toolGem, buyToolGem, giveTool, miniLeft, miniDone, giftTo, hearts, marry, countOf, rewardText, progress, quest, questDone } from '../state.js?v=0.99.154';
-import { oadOn, canAd, adLeft, rewardAd, isOwner } from '../store.js?v=0.99.154';
-import { RECIPES, CROPS } from '../data.js?v=0.99.154';
+import { W, H } from '../config.js?v=0.99.155';
+import { T, C, btn, popup, toast, redDot } from '../ui.js?v=0.99.155';
+import { audio } from '../audio.js?v=0.99.155';
+import { goPrev } from '../nav.js?v=0.99.155';
+import { ITEMS, MINE, MINIS, SUITORS, HEARTS, HEART_PTS, CHARS, RELIC_N, BUILDS } from '../data.js?v=0.99.155';
+import { load, save, has, mine, mineHit, noMineTool, toolGem, buyToolGem, giveTool, freeToolLeft, takeFreeTool, miniLeft, miniDone, giftTo, hearts, marry, countOf, rewardText, progress, quest, questDone } from '../state.js?v=0.99.155';
+import { oadOn, canAd, adLeft, adsOpen, rewardAd, isOwner } from '../store.js?v=0.99.155';
+import { RECIPES, CROPS } from '../data.js?v=0.99.155';
 /* 그 물건을 만들 수 있게 되는 레벨 (작물 · 조리법 · 그 공장이 열리는 레벨 중 늦은 쪽) */
 const itemLv = it => CROPS[it] ? CROPS[it].lv || 1 : RECIPES[it] ? Math.max(RECIPES[it].lv || 1, BUILDS[RECIPES[it].b] ? BUILDS[RECIPES[it].b].lv : 1) : 1;
 
@@ -37,22 +37,35 @@ export class MineScene extends Phaser.Scene {
     window.__mine = this;
   }
   lab() { const d = load(); if (!this.pB) return; this.pB.setLabel(`⛏ 곡괭이 ${d.items.pickaxe || 0}${this.tool === 'pickaxe' ? ' ✓' : ''}`); this.dB.setLabel(`🧨 다이너마이트 ${d.items.dynamite || 0}${this.tool === 'dynamite' ? ' ✓' : ''}`); }
-  /* 곡괭이·다이너마이트가 둘 다 0일 때만: 보석으로 사거나 광고 1회로 곡괭이 1개 (무료 길 필수 · docs/bm-policy) */
+  /* 곡괭이·다이너마이트가 둘 다 0일 때만: 보석으로 사거나 광고 1회로 · 광고가 아예 안 열리는 사람은 하루 1번 무료 곡괭이 (무료 길 보장 · docs/bm-policy) */
   buyRow(by) {
-    const d = load(), gem = toolGem('pickaxe'), ad = oadOn() && canAd('tool');
+    const d = load(), gem = toolGem('pickaxe');
+    const adOpen = oadOn() && adsOpen();            /* 광고 자리가 열려 있나 (그룹 · 앱 스위치 · 채널) */
+    const adNow = oadOn() && canAd('tool');         /* 지금 광고를 볼 수 있나 (열림 + 횟수 남음) */
     this.pB = btn(this, W / 2 - 220, by, 400, 110, `💎${gem} 곡괭이 1개`, () => this.buyGem(), { size: 26, style: d.gems >= gem ? 'gold' : 'cream' });
-    this.dB = btn(this, W / 2 + 220, by, 400, 110, ad ? (isOwner() ? '곡괭이 1개 (소장 혜택)' : '📺 광고로 곡괭이') : '📺 광고로 곡괭이', () => this.buyAd(), { size: 26, style: 'green' });
-    const note = [d.gems < gem ? '보석이 모자라면 광고로 받아요' : '', oadOn() ? (ad ? (isOwner() ? `소장 혜택 · 광고 없이 바로 · 오늘 ${adLeft('tool')}번 남음` : `광고 오늘 ${adLeft('tool')}번 남음`) : '오늘 광고는 다 봤어요 · 내일 다시 열려요') : '원어데이 앱에서는 광고로도 받을 수 있어요'].filter(Boolean).join(' · ');
-    T(this, W / 2, by + 90, note || '곡괭이를 얻으면 철광석을 캘 수 있어요', 22, '#FFFFFF', { w: 900, shadow: true });
+    let note;
+    if (adNow) {
+      this.dB = btn(this, W / 2 + 220, by, 400, 110, isOwner() ? '곡괭이 1개 (소장 혜택)' : '📺 광고로 곡괭이', () => this.buyAd(), { size: 26, style: 'green' });
+      note = isOwner() ? `소장 혜택 · 광고 없이 바로 · 오늘 ${adLeft('tool')}번 남음` : `광고 오늘 ${adLeft('tool')}번 남음`;
+    } else {
+      const free = freeToolLeft() > 0;             /* 광고를 못 보는 사람(꺼짐/소진)은 무료 바닥으로 */
+      this.dB = btn(this, W / 2 + 220, by, 400, 110, free ? '🎁 무료 곡괭이 받기' : '🎁 무료 곡괭이 (내일)', () => this.buyFree(), { size: 26, style: free ? 'green' : 'cream' });
+      const why = !adOpen ? '광고가 꺼져 있어요' : '오늘 광고는 다 봤어요';   /* 꺼짐 vs 소진 분리 — 막다른 안내 금지 */
+      note = free ? `${why} · 무료로 받거나 보석으로 사요` : `${why} · 보석으로 사거나 내일 무료로 받아요`;
+    }
+    T(this, W / 2, by + 90, note, 22, '#FFFFFF', { w: 900, shadow: true });
   }
-  buyGem() { const e = buyToolGem('pickaxe'); if (e) return toast(this, e === '보석이 모자라요' ? '보석이 모자라요 · 광고로 곡괭이를 받아요' : e, H / 2); save(); audio.play('sfx_build', { volume: 0.7 }); toast(this, '곡괭이 1개를 얻었어요!', H / 2); this.scene.restart(); }
+  buyGem() { const e = buyToolGem('pickaxe'); if (e) return toast(this, e === '보석이 모자라요' ? '보석이 모자라요 · 광고나 무료 곡괭이로 받아요' : e, H / 2); save(); audio.play('sfx_build', { volume: 0.7 }); toast(this, '곡괭이 1개를 얻었어요!', H / 2); this.scene.restart(); }
   async buyAd() {
     if (this._adBusy) return;
-    if (!oadOn()) return toast(this, '보석으로 곡괭이를 얻어요 · 광고는 원어데이 앱에서만', H / 2);
-    if (!canAd('tool')) return toast(this, '오늘 광고는 다 봤어요 · 내일 다시 열려요 · 보석으로도 얻어요', H / 2);
     this._adBusy = true; let r = false; try { r = await rewardAd('tool'); } finally { this._adBusy = false; }
     if (!r) return toast(this, isOwner() ? '지금은 받을 수 없어요 · 잠시 뒤 다시 해 봐요' : '광고를 끝까지 보면 받을 수 있어요', H / 2);
     giveTool('pickaxe'); save(); audio.play('sfx_build', { volume: 0.7 }); toast(this, '곡괭이 1개를 얻었어요!', H / 2); this.scene.restart();
+  }
+  buyFree() {
+    if (freeToolLeft() <= 0) return toast(this, '무료 곡괭이는 내일 다시 받아요 · 보석으로도 살 수 있어요', H / 2);
+    if (!takeFreeTool('pickaxe')) return toast(this, '지금은 받을 수 없어요', H / 2);
+    save(); audio.play('sfx_build', { volume: 0.7 }); toast(this, '무료 곡괭이 1개를 받았어요!', H / 2); this.scene.restart();
   }
   hit(i) {
     if (noMineTool()) return toast(this, '곡괭이가 없어요 · 아래에서 보석이나 광고로 곡괭이를 얻어요', H / 2);
@@ -128,7 +141,7 @@ export class PeopleScene extends Phaser.Scene {
 }
 
 // ── 이벤트 화면: 출석 · 축제 · 레이스 · 스티커 · 패스 (위 탭)
-import { season, seasonBuy, evDots, LOGIN, login, loginClaim, FEST_TIERS, FEST_R, fest, festClaim, RACE, race, raceJoin, raceState, raceClaim, STICKERS, ALBUM_R, album, openPack, albumClaim, albumAll, PASS_TIERS, PASS_FREE, PASS_PREM, pass, passClaim } from '../events.js?v=0.99.154';
+import { season, seasonBuy, evDots, LOGIN, login, loginClaim, FEST_TIERS, FEST_R, fest, festClaim, RACE, race, raceJoin, raceState, raceClaim, STICKERS, ALBUM_R, album, openPack, albumClaim, albumAll, PASS_TIERS, PASS_FREE, PASS_PREM, pass, passClaim } from '../events.js?v=0.99.155';
 const fmtL = ms => { const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4); return h ? `${h}시간 ${m}분` : `${m}분`; };
 export class EventsScene extends Phaser.Scene {
   constructor() { super('Events'); }
@@ -191,8 +204,8 @@ export class EventsScene extends Phaser.Scene {
 }
 
 // ── 섬 원정: 덤불·덩굴·그루터기=도끼 · 모래·보물=삽 · 바위=곡괭이 → 칸을 열어 보물 찾기
-import { isle, isleHit, isleTool, isleTheme, BOSS } from '../state.js?v=0.99.154';
-import { ISLE } from '../data.js?v=0.99.154';
+import { isle, isleHit, isleTool, isleTheme, BOSS } from '../state.js?v=0.99.155';
+import { ISLE } from '../data.js?v=0.99.155';
 export class IslandScene extends Phaser.Scene {
   constructor() { super('Island'); }
   init() { this.noScroll = true; }
@@ -225,7 +238,7 @@ export class IslandScene extends Phaser.Scene {
 }
 
 // ── 협동조합: 레가타(주간 팀 경주) · 도움 요청
-import { coopDots, coop, standings, weekLeft, takeTask, taskProg, dropTask, tierClaim, prevClaim, helpSend, COOP_TIERS, TIER_R, RANK_R, TASKS_DAY, COOP_LV } from '../coop.js?v=0.99.154';
+import { coopDots, coop, standings, weekLeft, takeTask, taskProg, dropTask, tierClaim, prevClaim, helpSend, COOP_TIERS, TIER_R, RANK_R, TASKS_DAY, COOP_LV } from '../coop.js?v=0.99.155';
 const fmtH = ms => { const m = Math.floor(ms / 6e4); return m >= 1440 ? `${Math.floor(m / 1440)}일 ${Math.floor(m % 1440 / 60)}시간` : m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; };
 export class CoopScene extends Phaser.Scene {
   constructor() { super('Coop'); }
