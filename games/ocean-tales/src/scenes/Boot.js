@@ -1,9 +1,9 @@
 // 로딩: manifest.json 을 읽고 모든 리소스를 불러오며 진행 막대를 보여준다.
-import { W, H, TXT, setH, asset } from '../config.js?v=0.99.151';
-import { t } from '../i18n.js?v=0.99.151';
-import { pickTip } from '../tips.js?v=0.99.151';
-import { audio } from '../audio.js?v=0.99.151';
-import { helloOnce } from '../bmflow.js?v=0.99.151';
+import { W, H, TXT, setH, asset } from '../config.js?v=0.99.152';
+import { t } from '../i18n.js?v=0.99.152';
+import { pickTip } from '../tips.js?v=0.99.152';
+import { audio } from '../audio.js?v=0.99.152';
+import { helloOnce } from '../bmflow.js?v=0.99.152';
 
 
 export class BootScene extends Phaser.Scene {

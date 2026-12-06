@@ -1,9 +1,9 @@
 // 그리기 — 밤 미니어처(도둑 판) · 도면(경비 판 · 다시 보기). 빛 = 판정: 시야 다각형을 그대로 빛으로 그린다.
-import * as M from './map.js?v=0.99.151';
-import { barRect, carAt, guardAt, carPath, PERIOD, CAM_SWEEP } from './patrol.js?v=0.99.151';
-import { copView, copViewDay, taken, phaseAt, inDayShade, crowdsAt, lightTimes, nearAnchor, bagLoad } from './sim.js?v=0.99.151';
-import { cone, VIEW, VIEW_DAY } from './vision.js?v=0.99.151';
-import { t as tr } from './i18n.js?v=0.99.151';
+import * as M from './map.js?v=0.99.152';
+import { barRect, carAt, guardAt, carPath, PERIOD, CAM_SWEEP } from './patrol.js?v=0.99.152';
+import { copView, copViewDay, taken, phaseAt, inDayShade, crowdsAt, lightTimes, nearAnchor, bagLoad } from './sim.js?v=0.99.152';
+import { cone, VIEW, VIEW_DAY } from './vision.js?v=0.99.152';
+import { t as tr } from './i18n.js?v=0.99.152';
 
 export const COL = { amber: '#f2b65a', me: '#62e3cb', red: '#ff4d5e', blue: '#4f8bff', ink: '#0b0f15', bp: '#0e1430', bpLine: '#8fe3ff' };
 let bg = [], cars = null, ready = false, artFor = null; /* artFor: 배경 그림을 불러온 지도 id — 지금 지도와 다르면 배경 없이(어두운 바닥) */

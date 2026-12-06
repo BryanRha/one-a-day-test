@@ -1,6 +1,6 @@
 // 순찰 공유 서버 연결(시험 서버만) — 서버가 꺼져 있거나 안 닿으면 조용히 혼자 하기(봇 순찰 · 내 순찰)로 돌아간다(막힘 0).
 // 계정: 기기 계정(표만 이 기기에 저장) · 스팀 계정이 생기면 hello 에 스팀 표를 실어 보냄(docs/server_schema.md)
-import { SIM_VER } from './sim.js?v=0.99.151';
+import { SIM_VER } from './sim.js?v=0.99.152';
 
 /* 시험 서버(oneaday-test 의 Edge Function). 실서버는 대표 결정 뒤 따로 */
 export const ENDPOINT = 'https://sicpmenbyeptkyslqisw.supabase.co/functions/v1/theirbeat-beat';
@@ -39,4 +39,4 @@ export const upload = patrol => authed('upload', { patrol }, 30000);
 export const news = since => authed('news', { since });
 export const mine = () => authed('mine', {});
 /* 이유 코드 → 화면 글은 strings.js 'why.*' (i18n.whyText) */
-export { whyText } from './i18n.js?v=0.99.151';
+export { whyText } from './i18n.js?v=0.99.152';
