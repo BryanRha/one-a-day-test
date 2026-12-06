@@ -564,7 +564,7 @@
   const mini = (f, cls) => `<div class="mini tkm${cls ? ' ' + cls : ''}">${TK.one('f' + f)}</div>`;
 
   /* 판 버전(설정 창 아래 · 봇 기록) — 12-05 v0.7.3 테스터 2차 반영 */
-  const VER = '0.7.3';
+  const VER = '0.7.4';
   /* ================= 게임 ================= */
   let G = null;
   const EL = new Map(); /* 타일 id → 요소 */
@@ -941,8 +941,10 @@
         /* 12-05 테스터: 예전 결정은 CSS 육각형 + 빈 칸 X 라 급조된 모형 같았음 → 깎인 면 · 반사광 · 은은한 빛의 결정(iceGem) · 쓴 얼음은 금 간 서리 결정 · 오른쪽에 '남은 얼음 n / N'
            방금 깨진 결정은 한 번 흔들리며 조각이 튐 */
         const was = G.iceShown == null ? s.flips : G.iceShown; G.iceShown = s.flips;
-        let h = ''; for (let i = 0; i < L.flips; i++) h += iceGem(i < s.flips ? (i >= was && i < s.flips ? 'crack' : 'used') : 'on');
-        $('flags').innerHTML = `<div class="icerow">${h}</div><div class="icelab${left <= 1 ? ' low' : ''}">남은 얼음<b>${left}</b><small>/ ${L.flips}</small></div>`; $('flags').style.display = ''; $('flags').className = 'icebar';
+        /* 12-06 얼음이 6장 깊은 판 · 보스에 다시 나오며 10개가 넘는 판(물안개 + 얼음)이 생김 → 9개부터 결정을 작게 · 간격 좁게(한 줄 · 이름표와 안 겹침 · overlapcheck) */
+        const gz = L.flips > 8 ? Math.max(14, Math.floor((256 - (L.flips - 1) * 4) / L.flips)) : 24;
+        let h = ''; for (let i = 0; i < L.flips; i++) h += iceGem(i < s.flips ? (i >= was && i < s.flips ? 'crack' : 'used') : 'on', gz);
+        $('flags').innerHTML = `<div class="icerow${L.flips > 8 ? ' many' : ''}">${h}</div><div class="icelab${left <= 1 ? ' low' : ''}">남은 얼음<b>${left}</b><small>/ ${L.flips}</small></div>`; $('flags').style.display = ''; $('flags').className = 'icebar';
       }
       drawReflect();
     }
@@ -1451,7 +1453,7 @@
     G.hist.push({ s: FS.clone(G.s), score: G.score, flipCloses: G.flipCloses });
     const ev = FS.apply(G.s, m);
     /* 긴 판(기준 40수 넘음) 진행 저장 — 나갔다 와도 그 자리에서(사업 요청 11) */
-    if (MODE === 3 && !G.tut && !G.lv.daily && G.lv.par > 40) { (G.mv || (G.mv = [])).push(m.keepDrag ? { k: m.k, c: m.c } : m); PW().resume[G.lv.n] = { mv: G.mv, t: Date.now() }; save(); }
+    if (MODE === 3 && !G.tut && !G.lv.daily && G.lv.par > 40) { (G.mv || (G.mv = [])).push(m.keepDrag ? { k: m.k, c: m.c } : m); PW().resume[G.lv.n] = { mv: G.mv, t: Date.now(), sig: lvSig(G.lv) }; save(); }
     if (MODE === 3 && !G.tut) { G.deadTry = 0; deadCheck(); stallCheck(ev); }
     if (m.k === 'f' || m.k === 'fm') { G.tutorFlipDone = true; }
     /* 뒤집은 뒤 그 줄을 계속 집고 있을지: 탭으로 옮기기 방식 · 끄는 중 뒤집기일 때만(스와이프 방식의 탭 뒤집기는 내려놓음) */
@@ -1538,8 +1540,11 @@
     modal(`<h2>길이 잘 안 보이나요?</h2><p>${c >= 3 ? '같은 모양으로 돌아왔어요' : '한동안 줄이 닫히지 않았어요'}<br>힌트는 지금 실제로 되는 한 수를 짚어 줘요</p><div class="btns">${G.hint > 0 || PW().hints > 0 ? '<div class="bm" data-a="stallhint">힌트 보기</div>' : ''}<div class="bs" data-a="restart">처음부터 다시 (무료)</div><div class="bs" data-a="close">계속하기</div></div>`, 260);
   }
   /* 긴 판 이어 하기: 저장된 수를 조용히 다시 둠(둘 수 없는 수가 나오면 거기까지) */
+  /* 판 지문(12-06 판 모양 다시 만듦): 이어 하기 기록은 그 판 모양일 때만 — 판이 바뀐 뒤(v0.7.4 전 기록 · 지문 없음)면 조용히 지움 */
+  const lvSig = lv => { const t = lv.H + '#' + (lv.flips || 0) + '#' + lv.cols.join('|'); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
   function resumeOffer(lv) {
-    const R = PW().resume[lv.n]; if (!R || !R.mv || !R.mv.length || lv.par <= 40) return;
+    const R = PW().resume[lv.n]; if (R && R.sig !== lvSig(lv)) { delete PW().resume[lv.n]; save(); return; }
+    if (!R || !R.mv || !R.mv.length || lv.par <= 40) return;
     setTimeout(() => { if (G && G.lv === lv && !G.s.moves && !G.limitAfter && !G.guideAfter) resumeSheet(R.mv.length); }, 500 * SPD);
   }
   function resumeSheet(n) { modal(`<h2>이어서 할까요?</h2><p>지난번에 ${n}수까지 두었어요</p><div class="btns"><div class="bm" data-a="resumego">그 자리에서 이어서</div><div class="bs" data-a="resumeno">처음부터</div></div>`, 260); }
@@ -2392,7 +2397,7 @@
       limitIce: () => limitIntro({ k: 'ice', n: 7 }, null), limitHand: () => limitIntro({ k: 'handoff', n: 4 }, null), guide0: () => lakeGuide(['flip', 'surf', 'one', 'ice'], null, 0), guide1: () => lakeGuide(['flip', 'surf', 'one', 'ice'], null, 1), guide2: () => lakeGuide(['flip', 'surf', 'one', 'ice'], null, 2), guide3: () => lakeGuide(['flip', 'surf', 'one', 'ice'], null, 3), ...Object.fromEntries(['anchor', 'order', 'fog', 'soot', 'beam', 'rope'].map(k => ['card_' + k, () => trickCard(k, G.lv, null)])), dead0: () => deadSheet(0), cont: () => contSheet(), tools: () => toolsOffer(), pause: () => pauseSheet(), clear: () => clearLevel() },
     modeCardScreen,
     /* 봇용: 일꾼과 같은 단계로 이 판이 막다른 길인가('alive' | 'dead' | 'unknown') */
-    deadVerdict() { if (FS.won(G.s)) return 'alive'; if (FS.isStuck(G.s)) return 'dead'; let r = null; for (const [w, ms] of [[60, 300], [250, 1500], [600, 4000], [1500, 15000]]) { r = solveT(G.s, w, ms); if (r && r.path) return 'alive'; } if (r && r.timeout) return 'unknown'; if (G.s.cols.reduce((a, c) => a + c.length, 0) + (G.s.tray ? G.s.tray.length : 0) <= 40) { const q = solveT(G.s, 3000, 25000); if (q && q.path) return 'alive'; } return 'dead'; }, preLevel, get EM() { return EM; }, regionOf, trickOf, par3: L => par3(L),
+    deadVerdict() { if (FS.won(G.s)) return 'alive'; if (FS.isStuck(G.s)) return 'dead'; let r = null; for (const [w, ms] of [[60, 300], [250, 1500], [600, 4000], [1500, 15000]]) { r = solveT(G.s, w, ms); if (r && r.path) return 'alive'; } if (r && r.timeout) return 'unknown'; if (G.s.cols.reduce((a, c) => a + c.length, 0) + (G.s.tray ? G.s.tray.length : 0) <= 40 || G.s.flipLimit > 0 || G.s.flipMax > 0) { const q = solveT(G.s, 3000, 25000); if (q && q.path) return 'alive'; } return 'dead'; }, preLevel, get EM() { return EM; }, regionOf, trickOf, par3: L => par3(L),
     redraw() { for (const el of EL.values()) el.remove(); EL.clear(); $('board').innerHTML = ''; layout(); buildCols(); renderAll(false); drawHud(); },
     modalOn: () => $('modal').classList.contains('on'),
     /* 화면에 보이는 것과 상태가 맞나(그림 = 판정) */

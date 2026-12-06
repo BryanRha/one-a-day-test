@@ -549,6 +549,7 @@ svg{display:block}
 /* 얼음 결정(12-05 다시 그림 · main.js iceGem): 남은 얼음 = 깎인 면 결정 + 은은한 빛 + 반짝임 / 쓴 얼음 = 금 간 서리 결정(빛 없음 · 흐림) / 방금 깨짐 = 흔들림 + 조각 */
 #flags.icebar{left:14px;right:14px;gap:12px;align-items:center}
 .icerow{display:flex;gap:7px;align-items:center;height:46px}
+.icerow.many{gap:4px} /* 12-06 얼음 9개 이상(6장 물안개 + 얼음 · 보스) — 결정 크기는 main.js 에서 줄임 */
 .gem{position:relative;display:block;flex:none}
 .gem svg{display:block;overflow:visible}
 .gem.on{filter:drop-shadow(0 0 3px rgba(150,220,250,.75)) drop-shadow(0 2px 2px rgba(0,0,0,.35));animation:gemglow 2.8s ease-in-out infinite}
