@@ -1,14 +1,14 @@
 // 시작: 엔진 · 아이콘 · 저장 불러오기 → 타이틀 (시험: ?test=1-1 바로 전투, &auto=1 자동)
-import { initEngine, E } from './engine.js?v=0.99.158';
-import { bindKeys } from './input.js?v=0.99.158';
-import { makeIcons } from './icons.js?v=0.99.158';
-import { load } from './assets.js?v=0.99.158';
-import { STAGES, CHAPTERS } from './data.js?v=0.99.158';
-import { Battle } from './battle.js?v=0.99.158';
-import { preloadSfx, hold } from './audio.js?v=0.99.158';
-import { bm } from './oad_bm.js?v=0.99.158';
-import { G, heroStats } from './state.js?v=0.99.158';
-import { startUI } from './ui.js?v=0.99.158';
+import { initEngine, E } from './engine.js?v=0.99.159';
+import { bindKeys } from './input.js?v=0.99.159';
+import { makeIcons } from './icons.js?v=0.99.159';
+import { load } from './assets.js?v=0.99.159';
+import { STAGES, CHAPTERS } from './data.js?v=0.99.159';
+import { Battle } from './battle.js?v=0.99.159';
+import { preloadSfx, hold } from './audio.js?v=0.99.159';
+import { bm } from './oad_bm.js?v=0.99.159';
+import { G, heroStats } from './state.js?v=0.99.159';
+import { startUI } from './ui.js?v=0.99.159';
 
 const q = new URLSearchParams(location.search);
 /* 원어데이 광고 · 확인 창 동안 게임 루프 · 소리 멈춤 (창이 닫히면 원래 멈춤 상태로) */

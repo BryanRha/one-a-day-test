@@ -3,10 +3,10 @@
    · 논리 좌표: 가로 390 고정 · 세로 H = 화면 비율대로(최소 700) → 폰 390×844 는 1:1 · PC 는 가운데 판
    · 조작: 화면 아래(HUD 밑) 왼쪽 절반 = 승인 · 오른쪽 절반 = 반려 · PC ← → (A · D 도)
    · 저장 키 stamp.v1 (최고 기록 · 최고 직급 · 근속 실적 · 본 규칙 · 소리 · 응원 선물 · 수집 구조) */
-import { Run, RANKS, ZONES, RULE_TEXT, floorAt, rankAt, GAUGE, COFFEE } from './rules.js?v=0.99.158';
-import * as A from './art.js?v=0.99.158';
-import { sfx, unlock, setSfx, setBgm, pause as apause, startBgm, setTempo, isMuted, musicOn } from './audio.js?v=0.99.158';
-import { OADBM } from './bmflow.js?v=0.99.158';
+import { Run, RANKS, ZONES, RULE_TEXT, floorAt, rankAt, GAUGE, COFFEE } from './rules.js?v=0.99.159';
+import * as A from './art.js?v=0.99.159';
+import { sfx, unlock, setSfx, setBgm, pause as apause, startBgm, setTempo, isMuted, musicOn } from './audio.js?v=0.99.159';
+import { OADBM } from './bmflow.js?v=0.99.159';
 
 const VERSION = '0.1.0';
 const KEY = 'stamp.v1';
