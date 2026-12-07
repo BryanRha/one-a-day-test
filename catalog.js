@@ -68,9 +68,9 @@ export const GAMES = {
     path: 'games/farm/', logo: true, cover: 'covers/farm.png', icon: 'covers/farm_icon.png', time: '10~15분', level: '보통',
   },
   ohaeng: {
-    title: '오늘의 오행 머지', en: 'Ohaeng Merge', genre: '물리 머지 퍼즐', color: '#4FB0A0',
-    tagline: '같은 기운을 합쳐 태극을 만드는 수박게임',
-    desc: '위에서 오행(목·화·토·금·수) 정령을 떨어뜨려 같은 기운끼리 합치고, 상극끼리는 부딪혀 깨뜨리는 물리 머지 퍼즐. 병을 넘기지 않고 판마다 목표를 이뤄요. 오늘의 행운 기운을 합치면 점수 2배.',
+    title: '왕관석 공방', en: 'Crownstone Workshop', genre: '물리 머지 퍼즐', color: '#C9962E',
+    tagline: '원석을 합쳐 왕관석을 깎는 수박게임',
+    desc: '위에서 원석을 떨어뜨려 같은 보석끼리 합쳐 더 큰 보석으로 세공하고, 결이 어긋난 보석끼리는 세게 부딪혀 쪼개는 물리 머지 퍼즐. 귀족의 의뢰서를 받아 광산을 한 층씩 내려가며 판마다 의뢰를 이뤄요. 마지막은 다섯 빛의 왕관석.',
     path: 'games/ohaeng/', cover: 'covers/ohaeng.png', icon: 'covers/ohaeng_icon.png', time: '1~3분', level: '쉬움',
   },
   stamp: {

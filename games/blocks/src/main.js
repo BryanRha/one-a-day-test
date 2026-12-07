@@ -1,15 +1,15 @@
-import { W, BASE_H, setH } from './config.js?v=0.99.156';
-import { audio } from './audio.js?v=0.99.156';
-import { WindFX } from './fx.js?v=0.99.156';
-import { BootScene } from './scenes/Boot.js?v=0.99.156';
-import { HomeScene } from './scenes/Home.js?v=0.99.156';
-import { AdventureScene } from './scenes/Adventure.js?v=0.99.156';
-import { CollectionScene } from './scenes/Collection.js?v=0.99.156';
-import { PlayScene } from './scenes/Play.js?v=0.99.156';
-import { ResultScene } from './scenes/Result.js?v=0.99.156';
-import { MissionsScene } from './scenes/Missions.js?v=0.99.156';
-import { installBack } from './oad.js?v=0.99.156';
-import { initBM } from './bmflow.js?v=0.99.156';
+import { W, BASE_H, setH } from './config.js?v=0.99.157';
+import { audio } from './audio.js?v=0.99.157';
+import { WindFX } from './fx.js?v=0.99.157';
+import { BootScene } from './scenes/Boot.js?v=0.99.157';
+import { HomeScene } from './scenes/Home.js?v=0.99.157';
+import { AdventureScene } from './scenes/Adventure.js?v=0.99.157';
+import { CollectionScene } from './scenes/Collection.js?v=0.99.157';
+import { PlayScene } from './scenes/Play.js?v=0.99.157';
+import { ResultScene } from './scenes/Result.js?v=0.99.157';
+import { MissionsScene } from './scenes/Missions.js?v=0.99.157';
+import { installBack } from './oad.js?v=0.99.157';
+import { initBM } from './bmflow.js?v=0.99.157';
 
 async function start() {
   try { await Promise.all(['700', '800', '900'].map(w => document.fonts.load(`${w} 48px Pretendard`))); } catch { /* 기본 폰트 */ }

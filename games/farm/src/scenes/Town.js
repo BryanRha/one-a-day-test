@@ -1,12 +1,12 @@
-import { BASE } from '../base.js?v=0.99.156';
+import { BASE } from '../base.js?v=0.99.157';
 // 마을 화면 (쿼터뷰): 땅 · 밭 · 건물 · 기차역 · 강아지 · 끌어서 이동 · 두 손가락/휠 확대 · 누르기 · 건물 놓기
-import { W, H } from '../config.js?v=0.99.156';
-import { T, C } from '../ui.js?v=0.99.156';
-import { audio } from '../audio.js?v=0.99.156';
-import { BUILDS, CROPS, MAP, ZONE, RECIPES } from '../data.js?v=0.99.156';
-import { load, save, open, objAt, freeRect, cropReady, tickFactory, tickAnimal, animTime, digSpot, productOf, train, trainN, trainCount, zooCoins, pop } from '../state.js?v=0.99.156';
-import { TRAINS } from '../data.js?v=0.99.156';
-import { TAP_SLOP, multiDown } from '../tapguard.js?v=0.99.156';
+import { W, H } from '../config.js?v=0.99.157';
+import { T, C } from '../ui.js?v=0.99.157';
+import { audio } from '../audio.js?v=0.99.157';
+import { BUILDS, CROPS, MAP, ZONE, RECIPES } from '../data.js?v=0.99.157';
+import { load, save, open, objAt, freeRect, cropReady, tickFactory, tickAnimal, animTime, digSpot, productOf, train, trainN, trainCount, zooCoins, pop } from '../state.js?v=0.99.157';
+import { TRAINS } from '../data.js?v=0.99.157';
+import { TAP_SLOP, multiDown } from '../tapguard.js?v=0.99.157';
 
 export const TW = 180, TH = 90, OX = MAP * TW / 2 + 260, OY = 260;
 export const iso = (gx, gy) => [OX + (gx - gy) * TW / 2, OY + (gx + gy) * TH / 2];
