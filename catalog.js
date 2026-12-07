@@ -73,6 +73,12 @@ export const GAMES = {
     desc: '위에서 오행(목·화·토·금·수) 정령을 떨어뜨려 같은 기운끼리 합치고, 상극끼리는 부딪혀 깨뜨리는 물리 머지 퍼즐. 병을 넘기지 않고 판마다 목표를 이뤄요. 오늘의 행운 기운을 합치면 점수 2배.',
     path: 'games/ohaeng/', cover: 'covers/ohaeng.png', icon: 'covers/ohaeng_icon.png', time: '1~3분', level: '쉬움',
   },
+  stamp: {
+    title: '결재 쾅', en: 'Stamp Rush', genre: '두 버튼 판단 아케이드', color: '#E0573F',
+    tagline: '서류를 읽고 쾅 — 승인할까, 반려할까',
+    desc: '올라오는 서류를 보고 승인과 반려를 순간 판단해 도장을 쾅! 머리 띠 색 · 서명 · 중복 도장 · 기한 · 긴급까지 규정이 하나씩 늘고, 판 중간에 규정이 뒤집히기도 해요. 찍은 서류로 탑을 쌓아 사장실 층까지 올라가 보세요.',
+    path: 'games/stamp/', cover: 'covers/stamp.png', icon: 'covers/stamp_icon.png', time: '1~3분', level: '쉬움',
+  },
   blade: {
     title: '애쉬 블레이드', en: 'Ash Blade', genre: '3D 액션 RPG', color: '#B0702A',
     tagline: '잿빛 숲을 대검 하나로 베어 가르는 3D 액션',
@@ -162,7 +168,7 @@ export const START = ['blocks', 'witch', 'ocean', 'racer', 'diary'];
 export const SAVES = {
   witch: ['witch_whiskers_v1'], ocean: ['dessertpop_save_v1'], racer: ['honk_rush_v1'], blocks: ['panda_blocks_v1'],
   dice: ['rune_dice_v1'], war: ['front_tactics_v1', 'front_tactics_maps', 'front_tactics_resume'], seek: ['his_secret_v1'],
-  beauty: ['kbeauty_v1'], farm: ['thefarm_v1', 'thefarm_puzzle_v1'], blade: ['ashblade_v1'], ohaeng: ['ohaeng.v1'],
+  beauty: ['kbeauty_v1'], farm: ['thefarm_v1', 'thefarm_puzzle_v1'], blade: ['ashblade_v1'], ohaeng: ['ohaeng.v1'], stamp: ['stamp.v1'],
   bagel: ['marumi_v4', 'marumi_v3', 'marumi_v2', 'marumi_v1', 'marumi_slot_*'],   /* 2026-11-12 마루미 0.5.0 저장 v4 (v3 · v2 · v1 은 게임이 처음 열 때 v4 로 옮김 · 옛 키는 되돌리기용으로 같이 올림) */
   gamsung: ['gamsung_v2', 'gamsung_v1', 'gamsung_slot_*'],   /* 2026-11-10 감성커피 0.2.0 저장 v2 (v1 은 처음 열 때 v2 로 옮김 · 되돌리기용으로 같이 올림) */ pae: ['oad_pae_v1'], camp: ['camp_v1'], diary: ['oad_diary_v1'], fdefense: ['fdefense_v1', 'fdefense_resume_v1'],
   hanson: ['hanson_v1'], rhythm: ['onetrack_v1'],
@@ -175,7 +181,7 @@ export const SAVES_ALWAYS = { beauty: ['kbeauty_receipts_v1'], dice: ['rune_dice
 //   DAILY = 오늘의 게임으로 하루씩 돌아가며 공개 (컬렉션 번호 #1… 는 이 순서, 바뀌지 않음) — 브랜드 게임도 같은 규칙 (2026-10-28 대표)
 //   BRAND = 브랜드 콜라보 표시 + 라이브러리 '브랜드관'에 늘 노출 · 골드 규칙은 일반 게임과 같음(2026-11-09 대표 · 전체 소장에는 안 넣음 — 브랜드 매출 따로 집계)
 //   ORDER = 지금 목록에 올라 있는 게임 전부 · 여기 없는 게임(내린 게임)은 라이브러리 · 컬렉션에서 숨김(소장했으면 '잠시 쉬는 중')
-export const DAILY = ['witch', 'ocean', 'racer', 'blocks', 'dice', 'war', 'seek', 'beauty', 'farm', 'bagel', 'gamsung', 'pae', 'camp', 'diary', 'fdefense', 'hanson', 'salvage', 'rhythm', 'flipside', 'ohaeng'];   /* 2026-12-06 ohaeng(오늘의 오행 머지) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-11-29 flipside 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림 → 실서버 순환 · #번호 그대로) · 2026-11-05 salvage 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-29 camp 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-28 대표: 애쉬 블레이드(blade)는 게임성 보강 전까지 목록에서 빼고 보관 → RETIRED */
+export const DAILY = ['witch', 'ocean', 'racer', 'blocks', 'dice', 'war', 'seek', 'beauty', 'farm', 'bagel', 'gamsung', 'pae', 'camp', 'diary', 'fdefense', 'hanson', 'salvage', 'rhythm', 'flipside', 'ohaeng', 'stamp'];   /* 2026-12-07 stamp(결재 쾅) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-06 ohaeng(오늘의 오행 머지) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-11-29 flipside 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림 → 실서버 순환 · #번호 그대로) · 2026-11-05 salvage 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-29 camp 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-28 대표: 애쉬 블레이드(blade)는 게임성 보강 전까지 목록에서 빼고 보관 → RETIRED */
 export const BRAND = ['bagel', 'gamsung'];
 export const ORDER = DAILY.slice();
 // 게임은 한 번 서비스하면 목록에서 내리지 않음 (2026-10-28 대표). 꼭 내려야 하면 DAILY 에서 빼고 여기에 넣음:

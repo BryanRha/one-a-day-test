@@ -1,19 +1,19 @@
 // 서재 (Choices 식): 작품 표지 · 화 목록(진행·잠금) · 곧 공개 모드(냥카페 · 오늘의 코디) · 코인
-import { W, H, TITLE, TITLE_EN, VERSION } from '../config.js?v=0.99.155';
-import { T, C, btn, iconBtn, panel, popup, toast } from '../ui.js?v=0.99.155';
-import { audio } from '../audio.js?v=0.99.155';
-import { load } from '../save.js?v=0.99.155';
-import { SERIES, EPISODES, SEASONS, seasonOf, epNo, palOf } from '../episodes.js?v=0.99.155';
-import { loadEp } from './Boot.js?v=0.99.155';
-import { medal, TIERS } from '../replay.js?v=0.99.155';
-import { cafeData } from '../cafe/state.js?v=0.99.155';
-import { coordData, todayTheme, doneToday, wearNow } from '../coord/state.js?v=0.99.155';
-import { buildLook } from '../coord/look.js?v=0.99.155';
-import { waitLeft, fmtWait } from '../bm.js?v=0.99.155';
-import { nextOffer } from '../bmui.js?v=0.99.155';
-import { oadOn } from '../bm.js?v=0.99.155';
-import { SPECIAL, hasCard } from '../special.js?v=0.99.155';
-import { inOAD, exitToOAD } from '../oad.js?v=0.99.155';
+import { W, H, TITLE, TITLE_EN, VERSION } from '../config.js?v=0.99.156';
+import { T, C, btn, iconBtn, panel, popup, toast } from '../ui.js?v=0.99.156';
+import { audio } from '../audio.js?v=0.99.156';
+import { load } from '../save.js?v=0.99.156';
+import { SERIES, EPISODES, SEASONS, seasonOf, epNo, palOf } from '../episodes.js?v=0.99.156';
+import { loadEp } from './Boot.js?v=0.99.156';
+import { medal, TIERS } from '../replay.js?v=0.99.156';
+import { cafeData } from '../cafe/state.js?v=0.99.156';
+import { coordData, todayTheme, doneToday, wearNow } from '../coord/state.js?v=0.99.156';
+import { buildLook } from '../coord/look.js?v=0.99.156';
+import { waitLeft, fmtWait } from '../bm.js?v=0.99.156';
+import { nextOffer } from '../bmui.js?v=0.99.156';
+import { oadOn } from '../bm.js?v=0.99.156';
+import { SPECIAL, hasCard } from '../special.js?v=0.99.156';
+import { inOAD, exitToOAD } from '../oad.js?v=0.99.156';
 
 export class LibraryScene extends Phaser.Scene {
   constructor() { super('Library'); }

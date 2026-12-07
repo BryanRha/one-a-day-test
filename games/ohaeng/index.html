@@ -68,15 +68,15 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#2a2638">
-<title>오늘의 오행 머지</title>
+<meta name="theme-color" content="#1e1a22">
+<title>왕관석 공방</title>
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="ui">
   <section id="select" class="on">
-    <header><p class="eyebrow">상생은 합치고 · 상극은 깨뜨리고</p><h1>오늘의 오행 머지</h1></header>
+    <header><p class="eyebrow">원석을 깎아 왕관석까지</p><h1>왕관석 공방</h1></header>
     <div id="stages"></div>
     <button id="dailyBtn" class="daily"></button>
     <button id="sndBtn" class="snd">소리 켬</button>
@@ -84,12 +84,13 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
   <section id="hud">
     <button id="backBtn" class="back" aria-label="멈춤"><i></i><i></i></button>
     <div id="goal" class="goal"></div>
-    <div class="stats"><span id="dropsWrap">남은 정령 <b id="drops">0</b></span><span>점수 <b id="score">0</b></span></div>
+    <div class="stats"><span id="dropsWrap">남은 원석 <b id="drops">0</b></span><span>감정가 <b id="score">0</b></span></div>
+    <div id="floor" class="floorSign"></div>
     <div id="nextBox" class="next"></div>
   </section>
   <div id="toast" class="toast"></div>
 </div>
-<script src="src/oad.js?v=0.99.155"></script>
-<script type="module" src="src/main.js?v=0.99.155"></script>
+<script src="src/oad.js?v=0.99.156"></script>
+<script type="module" src="src/main.js?v=0.99.156"></script>
 </body>
 </html>

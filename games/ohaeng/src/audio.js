@@ -1,5 +1,5 @@
-/* 오늘의 오행 머지 — 효과음 (WebAudio 로 그때그때 합성 · 소리 파일 없음)
-   오행 = 오음: 목 각(미) · 화 치(솔) · 토 궁(도) · 금 상(레) · 수 우(라) → 합칠 때 그 기운의 음으로 맑은 종소리
+/* 왕관석 공방 — 효과음 (WebAudio 로 그때그때 합성 · 소리 파일 없음)
+   다섯 색 원석 = 다섯 음(초록 미 · 붉은 솔 · 노란 도 · 흰 레 · 푸른 라) → 세공할 때 그 색의 음으로 맑은 유리 종 · 쪼갤 땐 짧게 갈라지는 소리
    끄기: setOn(false) · 저장은 main 이 함 · 광고 · 확인 창 동안 멈춤(suspend) */
 let ac = null, master = null, on = true, verb = null;
 const TONE = [329.63, 392.0, 261.63, 293.66, 440.0, 523.25];
@@ -42,35 +42,42 @@ function noise(t, d, peak, f0, f1, q = 1, wet = 0.2) {
 const ok = () => on && ctx() && ac.state === 'running';
 
 export const sfx = {
-  tick() { if (!ok()) return; const t = ac.currentTime; osc('triangle', 880, t, 0.003, 0.08, 0.06, 0.1); },
-  drop(t0) { if (!ok()) return; const t = ac.currentTime; osc('sine', 520 - t0 * 20, t, 0.002, 0.07, 0.08, 0.05); },
-  land(v, tier) { if (!ok()) return; const t = ac.currentTime, a = Math.min(0.35, v / 2400); const f = 180 - Math.min(tier, 9) * 9; osc('sine', f, t, 0.002, a, 0.12, 0.05); noise(t, 0.05, a * 0.5, 900, 300, 0.8, 0); },
+  tick() { if (!ok()) return; const t = ac.currentTime; osc('triangle', 1046.5, t, 0.002, 0.07, 0.05, 0.1); },
+  drop(t0) { if (!ok()) return; const t = ac.currentTime; osc('sine', 760 - t0 * 30, t, 0.002, 0.06, 0.07, 0.05); },
+  /* 원석 닿음: 작은 유리 '틱' + 낮은 둔음(세기 따라) */
+  land(v, tier) { if (!ok()) return; const t = ac.currentTime, a = Math.min(0.3, v / 2600); const f = 2400 - Math.min(tier, 9) * 140; osc('sine', f, t, 0.001, a * 0.35, 0.05, 0.15); osc('sine', 160 - Math.min(tier, 9) * 8, t, 0.002, a * 0.6, 0.09, 0.05); noise(t, 0.03, a * 0.3, 4000, 2500, 2, 0); },
+  /* 세공: 맑은 유리잔 종(배음 2.76 · 5.4 = 종 소리 결) · 색마다 다섯 음 · 연속이면 반음씩 올라감 */
   merge(tier, combo) {
     if (!ok()) return; const t = ac.currentTime;
     const e = tier >= 10 ? 5 : tier >> 1, big = tier < 10 && (tier & 1);
     const f = TONE[e] * (big ? 1 : 2) * Math.pow(2, Math.min(combo - 1, 4) / 12);
-    osc('sine', f, t, 0.004, 0.22, 0.9, 0.6);
-    osc('sine', f * 2.01, t, 0.004, 0.07, 0.5, 0.6);
-    osc('triangle', f * 3, t, 0.002, 0.03, 0.25, 0.4);
-    noise(t, 0.06, 0.05, 3000, 6000, 2, 0.2);
+    osc('sine', f, t, 0.003, 0.2, 1.1, 0.7);
+    osc('sine', f * 2.76, t, 0.002, 0.07, 0.55, 0.7);
+    osc('sine', f * 5.4, t, 0.001, 0.035, 0.25, 0.6);
+    osc('triangle', f * 4, t + 0.03, 0.002, 0.02, 0.2, 0.5);
+    noise(t, 0.04, 0.05, 7000, 9000, 3, 0.3);
   },
+  /* 쪼개기: 짧게 갈라지는 소리(높은 잡음 터짐 + 딱) + 유리 조각 짤랑 */
   brk(tierLost) {
     if (!ok()) return; const t = ac.currentTime;
-    noise(t, 0.18, 0.4, 2400, 500, 0.9, 0.3);
-    noise(t + 0.03, 0.12, 0.25, 5000, 2000, 3, 0.2);
-    const o = osc('sawtooth', 220, t, 0.003, 0.08, 0.2, 0.2); o.frequency.exponentialRampToValueAtTime(70, t + 0.2);
-    osc('sine', 90, t, 0.003, 0.3, 0.25, 0.1);
+    noise(t, 0.09, 0.45, 5200, 1800, 1.2, 0.25);
+    noise(t, 0.02, 0.3, 9000, 6000, 4, 0);
+    osc('square', 1800, t, 0.001, 0.05, 0.03, 0);
+    for (let i = 0; i < 4; i++) osc('sine', 2600 + ((i * 677) % 1400), t + 0.05 + i * 0.035, 0.001, 0.045, 0.12, 0.4);
+    osc('sine', 110, t, 0.002, 0.22, 0.14, 0.1);
     void tierLost;
   },
-  free() { if (!ok()) return; const t = ac.currentTime; noise(t, 0.25, 0.3, 6000, 2500, 2, 0.5); for (let i = 0; i < 4; i++) osc('sine', 1318 + i * 220, t + i * 0.04, 0.002, 0.07, 0.3, 0.6); },
+  /* 겉돌 벗김: 돌 껍질 부서짐(낮은 잡음) + 속 보석 반짝 */
+  free() { if (!ok()) return; const t = ac.currentTime; noise(t, 0.22, 0.38, 1400, 400, 0.8, 0.3); noise(t + 0.04, 0.12, 0.18, 3000, 1200, 1, 0.2); for (let i = 0; i < 4; i++) osc('sine', 1568 + i * 262, t + 0.12 + i * 0.05, 0.002, 0.07, 0.4, 0.7); },
+  /* 왕관석: 다섯 음 종 아르페지오 + 낮은 울림 */
   taiji() {
     if (!ok()) return; const t = ac.currentTime;
-    [261.63, 329.63, 392, 523.25, 659.25].forEach((f, i) => { osc('sine', f, t + i * 0.08, 0.01, 0.18, 1.6, 0.8); osc('sine', f * 2, t + i * 0.08, 0.01, 0.05, 1.0, 0.8); });
+    [261.63, 329.63, 392, 523.25, 659.25, 783.99].forEach((f, i) => { osc('sine', f, t + i * 0.08, 0.004, 0.17, 1.8, 0.85); osc('sine', f * 2.76, t + i * 0.08, 0.002, 0.04, 0.7, 0.8); });
     osc('sine', 65.4, t, 0.05, 0.35, 1.8, 0.3);
   },
   warn() { if (!ok()) return; const t = ac.currentTime; osc('sine', 330, t, 0.02, 0.09, 0.22, 0.2); osc('sine', 311, t + 0.25, 0.02, 0.07, 0.22, 0.2); },
-  clear() { if (!ok()) return; const t = ac.currentTime; [523.25, 587.33, 659.25, 783.99, 880, 1046.5].forEach((f, i) => osc('sine', f, t + i * 0.09, 0.006, 0.17, 0.9, 0.7)); },
-  star(i) { if (!ok()) return; const t = ac.currentTime; osc('sine', [784, 988, 1175][i] || 1175, t, 0.004, 0.18, 0.6, 0.7); osc('triangle', ([784, 988, 1175][i] || 1175) * 2, t, 0.004, 0.04, 0.3, 0.5); },
+  clear() { if (!ok()) return; const t = ac.currentTime; [523.25, 587.33, 659.25, 783.99, 880, 1046.5].forEach((f, i) => { osc('sine', f, t + i * 0.09, 0.004, 0.16, 1.0, 0.75); osc('sine', f * 2.76, t + i * 0.09, 0.002, 0.03, 0.4, 0.7); }); },
+  star(i) { if (!ok()) return; const t = ac.currentTime; const f = [784, 988, 1175][i] || 1175; osc('sine', f, t, 0.003, 0.18, 0.7, 0.75); osc('sine', f * 2.76, t, 0.002, 0.04, 0.35, 0.6); },
   fail() { if (!ok()) return; const t = ac.currentTime; [440, 392, 329.63].forEach((f, i) => osc('sine', f, t + i * 0.16, 0.01, 0.12, 0.7, 0.6)); },
-  card() { if (!ok()) return; const t = ac.currentTime; osc('sine', 659.25, t, 0.01, 0.1, 0.5, 0.6); osc('sine', 987.77, t + 0.07, 0.01, 0.07, 0.5, 0.6); },
+  card() { if (!ok()) return; const t = ac.currentTime; noise(t, 0.12, 0.08, 2500, 900, 0.7, 0.1); osc('sine', 659.25, t + 0.06, 0.006, 0.09, 0.5, 0.6); osc('sine', 987.77, t + 0.13, 0.006, 0.07, 0.5, 0.6); },
 };

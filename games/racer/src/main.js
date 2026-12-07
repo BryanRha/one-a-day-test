@@ -1,12 +1,12 @@
-import { W, BASE_H, setH } from './config.js?v=0.99.155';
-import { audio } from './audio.js?v=0.99.155';
-import { WindFX } from './fx.js?v=0.99.155';
-import { BootScene } from './scenes/Boot.js?v=0.99.155';
-import { LobbyScene } from './scenes/Lobby.js?v=0.99.155';
-import { PlayScene } from './scenes/Play.js?v=0.99.155';
-import { ResultScene } from './scenes/Result.js?v=0.99.155';
-import { installBack } from './oad.js?v=0.99.155';
-import { initBM } from './bmflow.js?v=0.99.155';
+import { W, BASE_H, setH } from './config.js?v=0.99.156';
+import { audio } from './audio.js?v=0.99.156';
+import { WindFX } from './fx.js?v=0.99.156';
+import { BootScene } from './scenes/Boot.js?v=0.99.156';
+import { LobbyScene } from './scenes/Lobby.js?v=0.99.156';
+import { PlayScene } from './scenes/Play.js?v=0.99.156';
+import { ResultScene } from './scenes/Result.js?v=0.99.156';
+import { installBack } from './oad.js?v=0.99.156';
+import { initBM } from './bmflow.js?v=0.99.156';
 
 async function start() {
   try { await document.fonts.load('48px Jua'); } catch { /* 기본 폰트 */ }
