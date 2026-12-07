@@ -3,10 +3,10 @@
    · 논리 좌표: 가로 390 고정 · 세로 H = 화면 비율대로(최소 700) → 폰 390×844 는 1:1 · PC 는 가운데 판
    · 조작: 화면 아래(HUD 밑) 왼쪽 절반 = 승인 · 오른쪽 절반 = 반려 · PC ← → (A · D 도)
    · 저장 키 stamp.v1 (최고 기록 · 최고 직급 · 근속 실적 · 본 규칙 · 소리 · 응원 선물 · 수집 구조) */
-import { Run, RANKS, ZONES, RULE_TEXT, floorAt, rankAt, GAUGE, COFFEE } from './rules.js?v=0.99.157';
-import * as A from './art.js?v=0.99.157';
-import { sfx, unlock, setSfx, setBgm, pause as apause, startBgm, setTempo, isMuted, musicOn } from './audio.js?v=0.99.157';
-import { OADBM } from './bmflow.js?v=0.99.157';
+import { Run, RANKS, ZONES, RULE_TEXT, floorAt, rankAt, GAUGE, COFFEE } from './rules.js?v=0.99.158';
+import * as A from './art.js?v=0.99.158';
+import { sfx, unlock, setSfx, setBgm, pause as apause, startBgm, setTempo, isMuted, musicOn } from './audio.js?v=0.99.158';
+import { OADBM } from './bmflow.js?v=0.99.158';
 
 const VERSION = '0.1.0';
 const KEY = 'stamp.v1';
@@ -27,8 +27,14 @@ const cv = document.getElementById('cv'), c = cv.getContext('2d');
 const ui = document.getElementById('ui');
 let DPR = 1, CW = 0, CH = 0, K = 1, H = 844, X0 = 0, L = {};
 let bgCache = null, bgZone = 0, bgPrev = 0, bgFade = 1;
+/* 크기 0(숨긴 iframe · 백그라운드 탭에서 로드) 이면 배치를 미루고 그리지 않음 → 크기가 생기면 다시(resize · ResizeObserver · 매 프레임 크기 확인)
+   (2026-12-07 총괄 제보: K = 0 → H = Infinity → 버튼 좌표 NaN → createLinearGradient 오류) */
+let ready = false;
+const finiteL = () => ready && [K, H, X0, L.btnY, L.btnH, L.pcy, L.ph, L.tbase].every(Number.isFinite) && K > 0;
 function layout() {
-  DPR = Math.min(3, window.devicePixelRatio || 1); CW = innerWidth; CH = innerHeight;
+  const w = innerWidth, h = innerHeight;
+  if (!(w > 0 && h > 0)) { ready = false; return; }
+  DPR = Math.min(3, window.devicePixelRatio || 1); CW = w; CH = h;
   cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR); cv.style.width = CW + 'px'; cv.style.height = CH + 'px';
   K = Math.min(CW / W, CH / 700); H = CH / K; X0 = (CW - W * K) / 2;
   ui.style.width = W + 'px'; ui.style.height = H + 'px'; ui.style.transform = `translate(${X0}px,0) scale(${K})`;
@@ -46,8 +52,10 @@ function layout() {
   document.documentElement.style.setProperty('--ptop', L.ptop + 'px');
   document.documentElement.style.setProperty('--pbot', L.pbot + 'px');
   document.documentElement.style.setProperty('--btny', L.btnY + 'px');
+  ready = true;
 }
 addEventListener('resize', layout); layout();
+try { new ResizeObserver(() => layout()).observe(document.documentElement); } catch { /* 옛 브라우저: resize · 매 프레임 확인으로 */ }
 
 /* ── 배경 원화 (층 구역마다) ── */
 const BG = ZONES.map((z, i) => { const im = new Image(); im.src = `img/bg${i + 1}_${['lobby', 'office', 'exec', 'ceo', 'sky'][i]}.webp`; im.onload = () => { bgCache = null; }; return im; });
@@ -71,7 +79,7 @@ const G = {
   enter: 1, shownDoc: null, hist: [], sway: 0, swayV: 0, plateBump: 0, memoFlash: 0,
   ending: 0, revVia: [], doubled: false, coffee: 0, flipT: 0, bestGlow: 0, lastAns: 0,
 };
-window.__stamp = { G, get SV() { return SV; }, L: () => L, view, act, start: () => startRun(), back: () => back(), version: VERSION, zone: i => { bgZone = i; bgPrev = i; bgFade = 1; bgCache = null; }, setSave: o => { SV = Object.assign(DEF(), o); save(); } };
+window.__stamp = { G, ok: () => finiteL(), get SV() { return SV; }, L: () => L, view, act, start: () => startRun(), back: () => back(), version: VERSION, zone: i => { bgZone = i; bgPrev = i; bgFade = 1; bgCache = null; }, setSave: o => { SV = Object.assign(DEF(), o); save(); } };
 
 /* ── 화면에 보이는 판정 정보 (봇 · 시험용: 그려진 서류와 메모 그대로) ── */
 function view() {
@@ -378,6 +386,7 @@ OADBM.setPause(on => { G.bmPause = !!on; apause(on); });
 function toLogical(e) { return { x: (e.clientX - X0) / K, y: e.clientY / K }; }
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
+  if (!finiteL()) return;
   const p = toLogical(e);
   if (G.scr !== 'play') return;
   /* 멈춤 단추(오른쪽 위) */
@@ -430,6 +439,7 @@ function frame(dt) {
 }
 
 function draw() {
+  if (!finiteL()) return;
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
   /* 바깥(PC 가장자리) */
   if (X0 > 1) { c.drawImage(outerBg(), 0, 0, CW, CH); }
@@ -560,6 +570,7 @@ function drawTitleScene() {
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (innerWidth !== CW || innerHeight !== CH || !ready) layout();
   frame(dt);
   requestAnimationFrame(loop);
 }

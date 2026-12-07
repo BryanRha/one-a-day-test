@@ -1,7 +1,7 @@
 // 「그 남자의 비밀」 시즌 1 — 화마다: 이야기 → 숨은 물건 맵 → 증거 대조 → 웹툰 결말
-import { MORE } from './episodes_s1.js?v=0.99.157';
-import { S2 } from './episodes_s2.js?v=0.99.157';
-import { S3 } from './episodes_s3.js?v=0.99.157';
+import { MORE } from './episodes_s1.js?v=0.99.158';
+import { S2 } from './episodes_s2.js?v=0.99.158';
+import { S3 } from './episodes_s3.js?v=0.99.158';
 export const SERIES = { title: "그 남자의 비밀", en: "HIS SECRET", season: 1, total: 10 };
 export const EPISODES = [
  {

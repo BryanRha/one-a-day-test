@@ -4,7 +4,7 @@
    · 실적 2배 = 결과 화면 보상형 광고 1회(골드 아님 · bm-policy 3장)
    · 전면 광고: 결과 화면을 본 뒤 '다시 결재'로 다음 판이 열리기 직전(afterRound) · 실패 직후 X
    · 광고 · 확인 창 동안 소리 · 판 멈춤(onPause) · 기록 oad:track (game: 'stamp') */
-import { bm } from './oad_bm.js?v=0.99.157';
+import { bm } from './oad_bm.js?v=0.99.158';
 
 let hp = null;
 const frameOn = () => { try { return window.parent !== window; } catch { return true; } };

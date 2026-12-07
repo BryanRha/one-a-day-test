@@ -2,12 +2,12 @@
    화면: 광산 지도(지하 1~5층 · 별 · 오늘의 경매) → 의뢰서 → (새 장치면 그림 카드) → 판 → 결과(별 · 다시 · 다음 / 아깝다 · 잔돌 털기)
    9:16 월드(360×640)를 화면에 맞춰 가운데 · 바탕은 화면 전체 · 물리는 고정 간격(1/120초)으로 따로 돎
    주소: ?lv=N(바로 그 판) · ?nocard=1 · ?daily=1 · ?luck=0~4(시험용: 시세 오른 원석 색 고정) · ?oadtest=1(가짜 지갑) */
-import { Sim, W, H, DT, HOVER_Y, RAD, el, isBig, beats } from './sim.js?v=0.99.157';
-import { STAGES, dailyStage, dayElement, dayKey, JARS } from './stages.js?v=0.99.157';
-import * as A from './art.js?v=0.99.157';
+import { Sim, W, H, DT, HOVER_Y, RAD, el, isBig, beats } from './sim.js?v=0.99.158';
+import { STAGES, dailyStage, dayElement, dayKey, JARS } from './stages.js?v=0.99.158';
+import * as A from './art.js?v=0.99.158';
 const GN = t => A.GEM_NAME[t] || '', GROUP = e => A.GROUP_NAME[e] || '';
-import { sfx, unlock, setOn, isOn, pause as apause } from './audio.js?v=0.99.157';
-import { OADBM } from './bmflow.js?v=0.99.157';
+import { sfx, unlock, setOn, isOn, pause as apause } from './audio.js?v=0.99.158';
+import { OADBM } from './bmflow.js?v=0.99.158';
 
 const Q = new URLSearchParams(location.search);
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -134,7 +134,7 @@ function renderSelect() {
     b.className = 'node' + (open ? '' : ' lock') + (st.boss ? ' boss' : '') + (n === SV.open && !SV.stars[n] ? ' now' : '');
     b.style.setProperty('--x', x); b.style.setProperty('--y', y);
     b.setAttribute('aria-label', `${n}판 ${st.name}${open ? '' : ' 잠김'}`);
-    b.innerHTML = `<canvas class="ic" data-t="${FLOOR_GEM[i]}"></canvas>${open ? '' : '<i class="lk"></i>'}<span class="st">${[0, 1, 2].map(j => `<i class="${j < stars ? 'on' : ''}"></i>`).join('')}</span>`;
+    b.innerHTML = `${st.boss ? '<canvas class="crown" data-crown="1"></canvas><canvas class="ic" data-boss="1"></canvas>' : `<canvas class="ic" data-t="${FLOOR_GEM[i]}"></canvas>`}${open ? '' : '<i class="lk"></i>'}<span class="st">${[0, 1, 2].map(j => `<i class="${j < stars ? 'on' : ''}"></i>`).join('')}</span>`;
     b.onclick = () => { unlock(); sfx.tick(); if (!open) { toast('위층 의뢰를 끝내면 열려요', 1600); return; } startStage(n, { letter: 1 }); };
     list.appendChild(b);
     const p = document.createElement('div');
@@ -153,12 +153,20 @@ function renderSelect() {
   drawIcons();
 }
 function drawIcons() {
+  for (const c of ui.querySelectorAll('canvas.crown')) {
+    const w = Math.round((c.clientWidth || 30) * dpr), h = Math.round((c.clientHeight || 22) * dpr);
+    if (!w) continue;
+    c.width = w; c.height = h;
+    const g = c.getContext('2d'), r = w / 0.78;
+    g.clearRect(0, 0, w, h); A.drawCrownTop(g, w / 2, h * 0.94 + r * 0.8, r);
+  }
   for (const c of ui.querySelectorAll('canvas.ic')) {
     const t = +c.dataset.t, s = Math.round((c.clientWidth || 40) * dpr);
     if (!s) continue;
     c.width = c.height = s;
     const g = c.getContext('2d');
     g.clearRect(0, 0, s, s);
+    if (c.dataset.boss) { A.drawLetter(g, s / 2, s / 2, s * 0.36); continue; }
     const r = t === 10 ? s * 0.4 : s * 0.46, cy = t === 10 ? s * 0.54 : s / 2;
     A.gem(g, t, s / 2, cy, r, 1);
     if (c.dataset.ice) A.drawCrust(g, s / 2, cy, r, 0);
@@ -193,11 +201,12 @@ function renderHUD() {
   if (!G) return;
   const s = G.sim, st = G.st;
   const gl = $('#goal');
+  /* 의뢰 목표 양피지 카드(시안 GA2): 제목 · 목표 그림 크게 · 목표 글 · 0/N */
   if (st.daily) {
-    gl.innerHTML = `<canvas class="ic" data-t="${st.luck * 2 + 1}"></canvas><div><b>오늘의 경매</b><span>${GROUP(st.luck)} ×2 · 최고 ${(SV.daily.day === dayKey() ? SV.daily.best : 0).toLocaleString('ko-KR')}</span></div>`;
+    gl.innerHTML = `<p class="gt">오늘의 경매</p><canvas class="ic" data-t="${st.luck * 2 + 1}"></canvas><p class="gx">${GROUP(st.luck)} 시세 ×2</p><span class="cnt">최고 ${(SV.daily.day === dayKey() ? SV.daily.best : 0).toLocaleString('ko-KR')}</span>`;
   } else {
-    const gs = s.goals();
-    gl.innerHTML = gs.map(g => `<canvas class="ic" data-t="${goalIcon(g)}" ${g.k === 'free' ? 'data-ice="1"' : ''}></canvas><div><b>${goalText(g)}</b><span class="cnt" id="gc">${g.k === 'score' ? g.have.toLocaleString('ko-KR') : g.have} / ${g.k === 'score' ? g.n.toLocaleString('ko-KR') : g.n}</span></div>`).join('');
+    const g = s.goals()[0];
+    gl.innerHTML = `<p class="gt">의뢰 목표</p><canvas class="ic" data-t="${goalIcon(g)}" ${g.k === 'free' ? 'data-ice="1"' : ''}></canvas><p class="gx">${goalText(g)}</p><span class="cnt" id="gc">${g.k === 'score' ? g.have.toLocaleString('ko-KR') : g.have} / ${g.k === 'score' ? g.n.toLocaleString('ko-KR') : g.n}</span>`;
   }
   $('#floor').textContent = st.daily ? '경매장' : `지하 ${st.floor}층`;
   $('#nextBox').innerHTML = `<span>다음 원석</span><canvas class="ic" data-t="${s.next}"></canvas>`;
@@ -585,6 +594,8 @@ function draw(dt) {
   const s = G.sim, J = s.jar;
   let sx = 0, sy = 0;
   if (G.shake > 0) { sx = (Math.random() - 0.5) * G.shake; sy = (Math.random() - 0.5) * G.shake; G.shake = Math.max(0, G.shake - dt * 30); }
+  /* 어긋난 결 고리(판 왼쪽 위 · 보석보다 먼저 그려 떠 있는 원석이 위로) */
+  A.drawCycle(ctx, 30, 150, 15, s.cur, tm, K);
   ctx.save(); ctx.translate(sx, sy);
   /* 넘침 점선(빨간 점선 · 시안 GA2) */
   const warn = s.overT > 0 ? Math.min(1, s.overT / 120) : 0;
@@ -653,8 +664,7 @@ function draw(dt) {
     ctx.globalAlpha = 1;
   }
   ctx.restore();
-  /* 어긋난 결 고리 · 세공 순서 띠 */
-  A.drawCycle(ctx, 40, 110, 20, s.cur, tm, K);
+  /* 세공 순서 띠 */
   drawOrder(s);
   if (G.flash > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(255,248,230,${G.flash})`; ctx.fillRect(0, 0, cv.width, cv.height); G.flash = Math.max(0, G.flash - dt * 1.6); }
 }

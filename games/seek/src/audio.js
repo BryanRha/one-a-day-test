@@ -1,5 +1,5 @@
 // 효과음
-import { load, save } from './save.js?v=0.99.157';
+import { load, save } from './save.js?v=0.99.158';
 export const SFX = ['sfx_find', 'sfx_combo', 'sfx_miss', 'sfx_hint', 'sfx_clear', 'sfx_shutter', 'sfx_page', 'sfx_tick', 'sfx_click', 'sfx_press'];   /* sfx_press: 시즌 3 마감 1면 윤전기 (코드로 합성 · 2026-12-01) */
 class AudioManager {
   constructor() { this.game = null; this.last = {}; }

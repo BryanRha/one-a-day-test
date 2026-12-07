@@ -1,14 +1,14 @@
 // 결과: 칭찬 → 드라이버 → 점수 카드 → 보상(코인 · 광고 2배) → 다시 달리기 → 차고로 · 명예의 전당
-import { W, H } from '../config.js?v=0.99.157';
-import { txt, fmt, fit, button } from '../ui.js?v=0.99.157';
-import { audio } from '../audio.js?v=0.99.157';
-import { load, save } from '../save.js?v=0.99.157';
-import { wind } from '../fx.js?v=0.99.157';
-import { applyRun } from '../meta.js?v=0.99.157';
-import { bm } from '../oad_bm.js?v=0.99.157';
-import { canDouble, AD_DAY } from '../core/cont.js?v=0.99.157';
-import { adLeft, adUse } from '../bmflow.js?v=0.99.157';
-import { hallShown, submitLine, hallPopup } from '../hall.js?v=0.99.157';
+import { W, H } from '../config.js?v=0.99.158';
+import { txt, fmt, fit, button } from '../ui.js?v=0.99.158';
+import { audio } from '../audio.js?v=0.99.158';
+import { load, save } from '../save.js?v=0.99.158';
+import { wind } from '../fx.js?v=0.99.158';
+import { applyRun } from '../meta.js?v=0.99.158';
+import { bm } from '../oad_bm.js?v=0.99.158';
+import { canDouble, AD_DAY } from '../core/cont.js?v=0.99.158';
+import { adLeft, adUse } from '../bmflow.js?v=0.99.158';
+import { hallShown, submitLine, hallPopup } from '../hall.js?v=0.99.158';
 
 export class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }

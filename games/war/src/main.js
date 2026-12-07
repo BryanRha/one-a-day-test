@@ -1,14 +1,14 @@
-import { W, BASE_H, setH } from './config.js?v=0.99.157';
-import { audio } from './audio.js?v=0.99.157';
-import { BootScene } from './scenes/Boot.js?v=0.99.157';
-import { HomeScene } from './scenes/Home.js?v=0.99.157';
-import { BriefScene } from './scenes/Brief.js?v=0.99.157';
-import { PlayScene } from './scenes/Play.js?v=0.99.157';
-import { ResultScene } from './scenes/Result.js?v=0.99.157';
-import { StoryScene } from './scenes/Story.js?v=0.99.157';
-import { EditorScene } from './scenes/Editor.js?v=0.99.157';
-import { installBack } from './oad.js?v=0.99.157';
-import { bm } from './oad_bm.js?v=0.99.157';
+import { W, BASE_H, setH } from './config.js?v=0.99.158';
+import { audio } from './audio.js?v=0.99.158';
+import { BootScene } from './scenes/Boot.js?v=0.99.158';
+import { HomeScene } from './scenes/Home.js?v=0.99.158';
+import { BriefScene } from './scenes/Brief.js?v=0.99.158';
+import { PlayScene } from './scenes/Play.js?v=0.99.158';
+import { ResultScene } from './scenes/Result.js?v=0.99.158';
+import { StoryScene } from './scenes/Story.js?v=0.99.158';
+import { EditorScene } from './scenes/Editor.js?v=0.99.158';
+import { installBack } from './oad.js?v=0.99.158';
+import { bm } from './oad_bm.js?v=0.99.158';
 
 async function start() {
   try { await Promise.all(['700', '800', '900'].map(w => document.fonts.load(`${w} 48px Pretendard`))); } catch { /* 기본 폰트 */ }

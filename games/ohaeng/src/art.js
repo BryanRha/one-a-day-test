@@ -3,7 +3,7 @@
    · 그림이 판정 원을 꽉 채우고 밖으로 안 나감(그림 = 판정) · 왕관석 위 금관만 판정 밖 연출(원 위로 0.12r 이하)
    · 바탕: 갱도(판마다 지층 색) · 판 고르기: 광산 단면 지도 · 병: 기존 병 모양 점 그대로 + 카툰 진열함/도가니 화풍
    · 그림은 기기 픽셀 크기로 한 번 굽고(캐시) 매 장면엔 붙이기만 함 */
-import { W, H, el, isBig, beats } from './sim.js?v=0.99.157';
+import { W, H, el, isBig, beats } from './sim.js?v=0.99.158';
 
 /* 단계별 색(0~9) + 왕관석(10) */
 export const GEM = [
@@ -32,7 +32,7 @@ export function clearArtCache() { cache.clear(); }
 /* 색 섞기 */
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 function mix(a, b, t) { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
-function tone(P, b) { b = Math.max(0, Math.min(1, b)); return b < 0.5 ? mix(P.dk, P.base, b / 0.5) : mix(P.base, P.hi, (b - 0.5) / 0.5); }
+function tone(P, b) { b = Math.max(0, Math.min(1, b)); return b < 0.2 ? mix('#0a0610', P.dk, b / 0.2) : b < 0.5 ? mix(P.dk, P.base, (b - 0.2) / 0.3) : mix(P.base, P.hi, (b - 0.5) / 0.5); }
 const hsh = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /* 보석 그림 하나(가운데 기준 · 반지름 R 기기 픽셀) — 둘레 여백 PAD */
@@ -89,15 +89,16 @@ function paintCab(g, R, P, t) {
     for (let i = 0; i < 9; i++) {
       const a = i / 9 * Math.PI * 2 + 0.3, rr = Ri * (0.5 + (i % 3) * 0.05), s = Ri * (0.07 + (i % 2) * 0.03);
       const x = Math.cos(a) * rr, y = Math.sin(a) * rr + Ri * 0.05;
-      g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fillStyle = 'rgba(140,70,10,0.55)'; g.fill();
-      g.beginPath(); g.arc(x - s * 0.35, y - s * 0.35, s * 0.4, 0, Math.PI * 2); g.fillStyle = 'rgba(255,240,200,0.7)'; g.fill();
+      g.beginPath(); g.arc(x, y, s * 1.15, 0, Math.PI * 2); g.fillStyle = 'rgba(110,50,0,0.8)'; g.fill(); g.lineWidth = Math.max(0.5, Ri * 0.02); g.strokeStyle = 'rgba(40,16,0,0.6)'; g.stroke();
+      g.beginPath(); g.arc(x - s * 0.35, y - s * 0.35, s * 0.45, 0, Math.PI * 2); g.fillStyle = 'rgba(255,236,180,0.95)'; g.fill();
     }
   } else if (t === 6) {
     /* 월장석: 푸른 빛 띠(물빛 일렁임) */
     g.save(); g.rotate(-0.45);
     const b = g.createLinearGradient(0, -0.35 * Ri, 0, 0.35 * Ri);
-    b.addColorStop(0, 'rgba(130,170,255,0)'); b.addColorStop(0.45, 'rgba(110,160,255,0.6)'); b.addColorStop(0.6, 'rgba(200,170,255,0.35)'); b.addColorStop(1, 'rgba(130,170,255,0)');
-    g.fillStyle = b; g.beginPath(); g.ellipse(0, 0.05 * Ri, Ri * 0.95, Ri * 0.3, 0, 0, Math.PI * 2); g.fill();
+    b.addColorStop(0, 'rgba(130,170,255,0)'); b.addColorStop(0.35, 'rgba(80,140,255,0.85)'); b.addColorStop(0.55, 'rgba(150,120,255,0.6)'); b.addColorStop(0.7, 'rgba(120,220,255,0.45)'); b.addColorStop(1, 'rgba(130,170,255,0)');
+    g.fillStyle = b; g.beginPath(); g.ellipse(0, 0.05 * Ri, Ri * 1.0, Ri * 0.34, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = Ri * 0.05; g.beginPath(); g.ellipse(0, -0.06 * Ri, Ri * 0.7, Ri * 0.12, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
     g.restore();
   } else if (t === 8) {
     g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.ellipse(0.1 * Ri, 0.25 * Ri, Ri * 0.7, Ri * 0.4, 0, 0, Math.PI * 2); g.fill();
@@ -129,7 +130,10 @@ function cutFacets(g, Ri, N, rot, fillOf, lineA) {
     facets.push({ pts: [S[i], g0, g1], kind: 'girdle', i: i * 2 });
     facets.push({ pts: [S[i], g1, g2], kind: 'girdle', i: i * 2 + 1 });
   }
-  for (let i = 0; i < N; i++) facets.push({ pts: [T[i], S[(i - 1 + N) % N], Gp[2 * i], S[i]], kind: 'kite', i });
+  for (let i = 0; i < N; i++) {
+    facets.push({ pts: [T[i], S[(i - 1 + N) % N], Gp[2 * i]], kind: 'kite', i: i * 2 });
+    facets.push({ pts: [T[i], Gp[2 * i], S[i]], kind: 'kite', i: i * 2 + 1 });
+  }
   for (let i = 0; i < N; i++) facets.push({ pts: [T[i], T[(i + 1) % N], S[i]], kind: 'star', i });
   facets.push({ pts: T, kind: 'table', i: 0 });
   for (const f of facets) {
@@ -146,14 +150,16 @@ function paintCut(g, R, P, t) {
   circle(g, R); g.fillStyle = INK; g.fill();
   g.save(); circle(g, Ri); g.clip();
   circle(g, Ri); g.fillStyle = P.base; g.fill();
+  /* 면 대비(GA_T1): 같은 연 면도 반쪽씩 밝고 어둡게 · 빛 쪽 면 두세 개는 거의 흰색 · 반대쪽은 아주 어둡게 */
   cutFacets(g, Ri, N, -Math.PI / 2 + 0.2, (f, d) => {
     let b;
-    if (f.kind === 'table') b = 0.62;
-    else if (f.kind === 'star') b = 0.56 + d * 0.36 + (f.i % 2 ? 0.08 : -0.06);
-    else if (f.kind === 'kite') b = 0.46 + d * 0.5 + (f.i % 2 ? 0.07 : -0.07);
-    else b = 0.34 + d * 0.46 + (f.i % 2 ? 0.13 : -0.1);
-    return tone(P, b);
-  }, e === 3 ? 0.22 : 0.4);
+    if (f.kind === 'table') b = 0.58;
+    else if (f.kind === 'star') b = 0.55 + d * 0.42 + (f.i % 2 ? 0.12 : -0.1);
+    else if (f.kind === 'kite') b = 0.45 + d * 0.55 + (f.i % 2 ? 0.16 : -0.16);
+    else b = 0.3 + d * 0.5 + (f.i % 2 ? 0.16 : -0.14);
+    if (d > 0.72 && f.kind !== 'table' && f.i % 2) return 'rgba(255,255,255,0.92)';
+    return tone(P, b * 1.08 - 0.06);
+  }, 0.5);
   /* 테이블 안 은은한 빛 */
   const tg = g.createRadialGradient(-0.12 * Ri, -0.15 * Ri, 0, 0, 0, Ri * 0.5);
   tg.addColorStop(0, 'rgba(255,255,255,0.28)'); tg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -214,6 +220,18 @@ function paintCrown(g, R) {
   g.restore();
   star4(g, -0.34 * Ri, -0.44 * Ri, Ri * 0.18, 'rgba(255,255,255,0.95)');
   star4(g, 0.38 * Ri, 0.3 * Ri, Ri * 0.1, 'rgba(255,255,255,0.8)');
+}
+/* 지도 보스 배지: 밀랍 봉인 편지(가운데 기준 · s = 반지름) */
+export function drawLetter(c, x, y, s) {
+  const w = s * 1.4, h = s * 0.95;
+  c.save(); c.translate(x, y); c.rotate(-0.12);
+  c.lineJoin = 'round'; c.lineWidth = Math.max(1, s * 0.07); c.strokeStyle = INK;
+  c.beginPath(); c.rect(-w / 2, -h / 2, w, h); c.fillStyle = '#f6ead0'; c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(-w / 2, -h / 2); c.lineTo(0, h * 0.12); c.lineTo(w / 2, -h / 2); c.fillStyle = '#e6d2a8'; c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(-w / 2, h / 2); c.lineTo(-w * 0.12, 0); c.moveTo(w / 2, h / 2); c.lineTo(w * 0.12, 0); c.lineWidth = Math.max(0.6, s * 0.04); c.stroke();
+  c.beginPath(); c.arc(0, h * 0.1, s * 0.24, 0, Math.PI * 2); const sg = c.createRadialGradient(-s * 0.06, 0, 0, 0, h * 0.1, s * 0.24); sg.addColorStop(0, '#f06a5a'); sg.addColorStop(1, '#9a1a16'); c.fillStyle = sg; c.fill(); c.lineWidth = Math.max(1, s * 0.06); c.stroke();
+  c.beginPath(); c.arc(0, h * 0.1, s * 0.13, 0, Math.PI * 2); c.lineWidth = Math.max(0.5, s * 0.03); c.strokeStyle = 'rgba(80,0,0,0.6)'; c.stroke();
+  c.restore();
 }
 /* 왕관석 위 금관 — 판정 밖 연출(원 위로 0.12r 만 나감 · 대부분 원 안에 걸침) */
 export function drawCrownTop(c, x, y, r) {
@@ -343,46 +361,83 @@ function beamH(c, X, Y, k, x0, x1, y, h = 14) {
   c.fillStyle = 'rgba(255,220,170,0.2)'; c.fillRect(X(x0), Y(y - h / 2 + 2), (x1 - x0) * k, 2.5 * k);
 }
 
-/* 바탕 전체(화면 크기 · 기기 픽셀) — k = 월드 1 → 기기 픽셀 · (ox, oy) = 월드 원점 */
+/* 씨앗 난수(바탕 배치용 · 매번 같은 그림) */
+function srng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/* 바위를 겹치지 않게 흩뿌림(격자 반복 없음) — skip(x, y) 가 참인 곳은 비움 */
+function scatterRocks(c, X, Y, k, T, x0, x1, y0, y1, density, seed, skip) {
+  const r = srng(seed), placed = [];
+  const n = Math.round((x1 - x0) * (y1 - y0) / density);
+  for (let i = 0; i < n * 3 && placed.length < n; i++) {
+    const s = 12 + Math.pow(r(), 1.6) * 34, x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0);
+    if (skip && skip(x, y, s)) continue;
+    if (placed.some(p => Math.hypot(p[0] - x, p[1] - y) < (p[2] + s) * 0.85)) continue;
+    placed.push([x, y, s]);
+  }
+  placed.sort((a, b) => b[2] - a[2]);
+  for (const [x, y, s] of placed) rockBlob(c, X, Y, k, x, y, s, T, Math.floor(x * 7 + y * 13));
+}
+function crate(c, X, Y, k, x, y, w, h) {
+  outlinePoly(c, [[X(x), Y(y)], [X(x + w), Y(y)], [X(x + w), Y(y + h)], [X(x), Y(y + h)]], '#9a6a3e', 2.2 * k);
+  c.fillStyle = 'rgba(255,220,170,0.18)'; c.fillRect(X(x + 2), Y(y + 2), (w - 4) * k, 3 * k);
+  c.strokeStyle = INK; c.lineWidth = 1.8 * k;
+  c.beginPath(); c.moveTo(X(x), Y(y + h * 0.33)); c.lineTo(X(x + w), Y(y + h * 0.33)); c.moveTo(X(x), Y(y + h * 0.66)); c.lineTo(X(x + w), Y(y + h * 0.66)); c.stroke();
+  c.lineWidth = 1.2 * k; c.strokeStyle = 'rgba(27,21,32,0.5)';
+  c.beginPath(); c.moveTo(X(x + 4), Y(y + 4)); c.lineTo(X(x + w - 4), Y(y + h - 4)); c.stroke();
+}
+function pickaxe(c, X, Y, k, x, y, ang) {
+  c.save(); c.translate(X(x), Y(y)); c.rotate(ang);
+  outlinePoly(c, [[-2 * k, 0], [2 * k, 0], [2 * k, -38 * k], [-2 * k, -38 * k]], '#8a5e3a', 1.6 * k);
+  c.beginPath(); c.moveTo(-16 * k, -32 * k); c.quadraticCurveTo(0, -44 * k, 16 * k, -32 * k); c.quadraticCurveTo(0, -38 * k, -16 * k, -32 * k); c.closePath();
+  c.fillStyle = '#9aa0ac'; c.fill(); c.lineWidth = 1.6 * k; c.strokeStyle = INK; c.stroke();
+  c.restore();
+}
+function glow(c, x, y, r, col) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.globalCompositeOperation = 'source-over'; }
+
+/* 바탕 전체(화면 크기 · 기기 픽셀) — k = 월드 1 → 기기 픽셀 · (ox, oy) = 월드 원점 · 시안 GA2: 어두운 동굴 + 등불 빛 + 갱도 깊이 */
 export function paintBackground(c, cw, ch, k, ox, oy, theme) {
   if (theme === 'map') return paintMap(c, cw, ch, k, ox, oy);
   const T = THEMES[theme] || THEMES[1];
   const X = x => ox + x * k, Y = y => oy + y * k;
   const wx0 = -ox / k, wx1 = (cw - ox) / k, wy0 = -oy / k, wy1 = (ch - oy) / k;
   /* 벽 */
-  const wg = c.createRadialGradient(X(180), Y(260), 40 * k, X(180), Y(300), 520 * k);
-  wg.addColorStop(0, T.wall[0]); wg.addColorStop(1, T.wall[1]);
+  const wg = c.createRadialGradient(X(180), Y(240), 30 * k, X(180), Y(300), 560 * k);
+  wg.addColorStop(0, T.wall[0]); wg.addColorStop(0.55, mix(T.wall[0], T.wall[1], 0.6)); wg.addColorStop(1, T.wall[1]);
   c.fillStyle = wg; c.fillRect(0, 0, cw, ch);
-  /* 먼 갱도(가운데 위) */
-  c.fillStyle = 'rgba(0,0,0,0.35)';
-  c.beginPath(); c.moveTo(X(118), Y(330)); c.lineTo(X(118), Y(150)); c.quadraticCurveTo(X(180), Y(96), X(242), Y(150)); c.lineTo(X(242), Y(330)); c.closePath(); c.fill();
-  const tg = c.createRadialGradient(X(196), Y(200), 0, X(196), Y(200), 70 * k); tg.addColorStop(0, T.warm ? 'rgba(255,190,110,0.35)' : 'rgba(255,190,110,0.22)'); tg.addColorStop(1, 'rgba(255,190,110,0)');
-  c.fillStyle = tg; c.fillRect(X(110), Y(110), 140 * k, 200 * k);
-  beamV(c, X, Y, k, 124, 140, 330, 10); beamV(c, X, Y, k, 236, 140, 330, 10); beamH(c, X, Y, k, 112, 248, 142, 11);
-  /* 수레 · 레일(갱도 안) */
-  c.strokeStyle = 'rgba(20,14,10,0.6)'; c.lineWidth = 1.5 * k;
-  c.beginPath(); c.moveTo(X(150), Y(330)); c.lineTo(X(172), Y(196)); c.moveTo(X(214), Y(330)); c.lineTo(X(192), Y(196)); c.stroke();
-  outlinePoly(c, [[X(196), Y(178)], [X(226), Y(178)], [X(222), Y(196)], [X(200), Y(196)]], '#4a4048', 1.6 * k);
-  c.fillStyle = INK; for (const xx of [204, 218]) { c.beginPath(); c.arc(X(xx), Y(198), 3 * k, 0, Math.PI * 2); c.fill(); }
-  /* 바위 덩이(가운데 판 자리는 비움) */
-  let sd = 1;
-  for (let gx = Math.floor(wx0 / 72) * 72; gx < wx1 + 72; gx += 72) {
-    for (let gy = Math.floor(wy0 / 68) * 68; gy < wy1 + 68; gy += 68) {
-      sd++;
-      const x = gx + (hsh(gx * 3.1 + gy) - 0.5) * 70, y = gy + (hsh(gx + gy * 1.7) - 0.5) * 60;
-      if (x > 20 && x < 340 && y > 96 && y < 600) continue;
-      if (hsh(gx * 0.7 + gy * 2.3) < 0.5) continue;
-      rockBlob(c, X, Y, k, x, y, 12 + hsh(sd) * 24, T, sd * 13);
-    }
+  /* 벽 바위(흩뿌림 · 판 자리 · 갱도 입구는 비움) */
+  const dark = { rock: [mix(T.rock[0], T.wall[1], 0.25), mix(T.rock[1], T.wall[1], 0.35)] };
+  scatterRocks(c, X, Y, k, dark, wx0 - 30, wx1 + 30, wy0 - 30, 610, 2300, 7 + theme * 31,
+    (x, y, s) => (x > 30 && x < 330 && y > 196 && y < 600) || (x > 96 - s && x < 264 + s && y > 104 - s && y < 340));
+  /* 먼 갱도: 세 겹 틀이 안으로 작아지며 깊이 · 안쪽 등불 */
+  c.beginPath(); c.moveTo(X(112), Y(340)); c.lineTo(X(112), Y(140)); c.quadraticCurveTo(X(180), Y(96), X(248), Y(140)); c.lineTo(X(248), Y(340)); c.closePath();
+  const tg = c.createRadialGradient(X(184), Y(196), 4 * k, X(184), Y(220), 120 * k); tg.addColorStop(0, '#5a4030'); tg.addColorStop(0.35, '#241a16'); tg.addColorStop(1, '#0c0808');
+  c.fillStyle = tg; c.fill(); c.lineWidth = 2.4 * k; c.strokeStyle = INK; c.stroke();
+  for (const [ax, bx, ty, w] of [[160, 208, 178, 5], [146, 222, 162, 7], [128, 232, 144, 10]]) {
+    beamV(c, X, Y, k, ax, ty, 340, w); beamV(c, X, Y, k, bx, ty, 340, w); beamH(c, X, Y, k, ax - w, bx + w, ty, w * 0.9);
   }
-  /* 기둥 · 들보(화면 양옆) */
-  for (const bx of [6, 354, -170, 530, -350, 710]) { if (bx < wx0 - 30 || bx > wx1 + 30) continue; beamV(c, X, Y, k, bx, wy0, 640, 18); }
-  beamH(c, X, Y, k, wx0 - 10, wx1 + 10, wy0 + Math.max(8, -wy0 * 0.5 + 6), 16);
-  /* 수정 무리 */
-  crystals(c, X, Y, k, 18, 300, 14, T, 3); crystals(c, X, Y, k, 344, 250, 12, T, 7);
-  crystals(c, X, Y, k, -60, 420, 16, T, 11); crystals(c, X, Y, k, 420, 380, 16, T, 17); crystals(c, X, Y, k, -230, 260, 14, T, 21); crystals(c, X, Y, k, 590, 230, 14, T, 23);
-  /* 등불 */
-  lantern(c, X, Y, k, 338, 156, wy0); lantern(c, X, Y, k, -120, 140, wy0); lantern(c, X, Y, k, 480, 150, wy0);
+  glow(c, X(184), Y(192), 46 * k, 'rgba(255,190,110,0.55)');
+  lantern(c, X, Y, k, 172, 190, 172);
+  /* 레일(안으로 모임) + 광차 */
+  c.strokeStyle = INK; c.lineWidth = 3 * k;
+  c.beginPath(); c.moveTo(X(140), Y(340)); c.lineTo(X(176), Y(206)); c.moveTo(X(222), Y(340)); c.lineTo(X(192), Y(206)); c.stroke();
+  c.strokeStyle = '#9aa0ac'; c.lineWidth = 1.2 * k; c.stroke();
+  for (let i = 0; i < 7; i++) { const t = i / 6, y = 206 + (340 - 206) * t * t, hw = 10 + 32 * t * t; outlinePoly(c, [[X(184 - hw), Y(y)], [X(184 + hw), Y(y)], [X(184 + hw), Y(y + 2 + 3 * t)], [X(184 - hw), Y(y + 2 + 3 * t)]], '#6a4426', 1.2 * k); }
+  outlinePoly(c, [[X(196), Y(212)], [X(232), Y(212)], [X(228), Y(232)], [X(200), Y(232)]], '#5a5058', 2 * k);
+  for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(X(202 + i * 5), Y(211 - (i % 2) * 3), 3.4 * k, 0, Math.PI * 2); c.fillStyle = [T.cry[1], '#8a7a6a', T.cry[0]][i % 3]; c.fill(); c.lineWidth = 1 * k; c.strokeStyle = INK; c.stroke(); }
+  c.fillStyle = INK; for (const xx of [205, 223]) { c.beginPath(); c.arc(X(xx), Y(234), 3.6 * k, 0, Math.PI * 2); c.fill(); }
+  /* 기둥 · 들보(화면 양옆 · PC 는 간격을 다르게) */
+  for (const bx of [6, 354, -150, 520, -330, 700, -520, 880]) { if (bx < wx0 - 30 || bx > wx1 + 30) continue; beamV(c, X, Y, k, bx, wy0, 600, 20); }
+  beamH(c, X, Y, k, wx0 - 10, wx1 + 10, wy0 + Math.max(8, -wy0 * 0.5 + 6), 18);
+  /* 오른쪽 위: 상자 + 곡괭이 · 왼쪽: 상자 */
+  crate(c, X, Y, k, 286, 168, 46, 36); pickaxe(c, X, Y, k, 330, 202, 0.35);
+  crate(c, X, Y, k, -4, 196, 44, 32);
+  /* 빛나는 수정 무리 */
+  const cry = [[22, 300, 18], [344, 262, 16], [10, 440, 14], [352, 470, 15], [30, 560, 12], [336, 560, 12]];
+  const r = srng(91 + theme);
+  for (let x = wx0; x < wx1; x += 110 + r() * 80) { if (x > -30 && x < 390) continue; cry.push([x, 180 + r() * 380, 12 + r() * 8]); }
+  cry.forEach(([x, y, s], i) => { glow(c, X(x), Y(y - s), s * 3.4 * k, T.cry[1] + '88'); crystals(c, X, Y, k, x, y, s, T, i * 7 + 3, false); });
+  /* 등불(오른쪽 기둥 · PC 기둥) */
+  lantern(c, X, Y, k, 348, 150, 124);
+  for (const bx of [-150, 520, -330, 700]) if (bx > wx0 && bx < wx1) lantern(c, X, Y, k, bx + 16, 170, wy0);
   /* 바닥 */
   const fy = 598;
   if (T.water) {
@@ -390,27 +445,21 @@ export function paintBackground(c, cw, ch, k, ox, oy, theme) {
     c.fillStyle = wa; c.fillRect(0, Y(fy), cw, ch - Y(fy));
     c.strokeStyle = 'rgba(180,230,255,0.35)'; c.lineWidth = 1.4 * k;
     for (let i = 0; i < 18; i++) { const y = fy + 8 + i * 9, x = (i * 71) % 420 - 40, w = 24 + (i * 23) % 40; c.beginPath(); c.moveTo(X(x), Y(y)); c.lineTo(X(x + w), Y(y)); c.stroke(); }
-    c.strokeStyle = INK; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(0, Y(fy)); c.lineTo(cw, Y(fy)); c.stroke();
   } else {
-    const fl = c.createLinearGradient(0, Y(fy), 0, ch); fl.addColorStop(0, '#6a4a30'); fl.addColorStop(1, '#2e1e12');
+    const fl = c.createLinearGradient(0, Y(fy), 0, ch); fl.addColorStop(0, '#6e5038'); fl.addColorStop(1, '#2a1c12');
     c.fillStyle = fl; c.fillRect(0, Y(fy), cw, ch - Y(fy));
-    c.strokeStyle = INK; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(0, Y(fy)); c.lineTo(cw, Y(fy)); c.stroke();
-    c.strokeStyle = 'rgba(20,10,4,0.45)'; c.lineWidth = 1.2 * k;
-    for (let i = 1; i < 6; i++) { const y = fy + i * 18 + i * i * 2; c.beginPath(); c.moveTo(0, Y(y)); c.lineTo(cw, Y(y)); c.stroke(); }
-    for (let x = Math.floor(wx0 / 40) * 40; x < wx1; x += 40) { c.beginPath(); c.moveTo(X(x + (Math.floor(x / 40) % 2) * 20), Y(fy)); c.lineTo(X(x + (Math.floor(x / 40) % 2) * 20), Y(fy + 18)); c.stroke(); }
+    const pr = srng(55 + theme);
+    for (let i = 0; i < 60; i++) { const x = wx0 + pr() * (wx1 - wx0), y = fy + 6 + pr() * Math.max(20, wy1 - fy); c.beginPath(); c.ellipse(X(x), Y(y), (2 + pr() * 4) * k, (1.4 + pr() * 2) * k, 0, 0, Math.PI * 2); c.fillStyle = pr() < 0.5 ? '#4a3626' : '#8a6a4a'; c.fill(); }
   }
-  /* 앞쪽 상자 · 돌 */
-  const crate = (x, y, w, h) => {
-    outlinePoly(c, [[X(x), Y(y)], [X(x + w), Y(y)], [X(x + w), Y(y + h)], [X(x), Y(y + h)]], '#9a6a3e', 2.2 * k);
-    c.strokeStyle = INK; c.lineWidth = 1.6 * k;
-    c.beginPath(); c.moveTo(X(x), Y(y + h / 2)); c.lineTo(X(x + w), Y(y + h / 2)); c.moveTo(X(x + 4), Y(y + 4)); c.lineTo(X(x + w - 4), Y(y + h - 4)); c.stroke();
-  };
-  if (!T.water) { crate(306, 618, 52, 40); crate(-30, 630, 48, 36); }
-  rockBlob(c, X, Y, k, 30, 622, 18, T, 77); rockBlob(c, X, Y, k, 300, 660, 22, T, 81); rockBlob(c, X, Y, k, 60, 690, 20, T, 85);
-  crystals(c, X, Y, k, 340, 618, 12, T, 31); crystals(c, X, Y, k, 14, 660, 10, T, 37);
-  /* 가장자리 어둡게 */
-  const vg = c.createRadialGradient(cw / 2, ch * 0.45, Math.min(cw, ch) * 0.38, cw / 2, ch * 0.5, Math.max(cw, ch) * 0.8);
-  vg.addColorStop(0, 'rgba(6,4,10,0)'); vg.addColorStop(1, 'rgba(6,4,10,0.5)');
+  c.strokeStyle = INK; c.lineWidth = 2.4 * k; c.beginPath(); c.moveTo(0, Y(fy)); c.lineTo(cw, Y(fy)); c.stroke();
+  /* 앞쪽 상자 · 바위 · 수정 */
+  if (!T.water) { crate(c, X, Y, k, 300, 616, 54, 42); crate(c, X, Y, k, -34, 632, 50, 38); }
+  scatterRocks(c, X, Y, k, T, wx0 - 20, wx1 + 20, 612, Math.max(660, wy1 + 20), 1600, 300 + theme, (x, y) => x > 70 && x < 290 && y < 650);
+  crystals(c, X, Y, k, 344, 616, 13, T, 31); crystals(c, X, Y, k, 12, 664, 11, T, 37);
+  /* 등불 빛 · 가장자리 어둡게 */
+  glow(c, X(342), Y(160), 120 * k, 'rgba(255,190,100,0.22)');
+  const vg = c.createRadialGradient(cw / 2, ch * 0.45, Math.min(cw, ch) * 0.34, cw / 2, ch * 0.5, Math.max(cw, ch) * 0.78);
+  vg.addColorStop(0, 'rgba(6,4,10,0)'); vg.addColorStop(1, 'rgba(6,4,10,0.6)');
   c.fillStyle = vg; c.fillRect(0, 0, cw, ch);
 }
 
@@ -473,8 +522,17 @@ function paintMap(c, cw, ch, k, ox, oy) {
       if (hsh(i * 30 + j) < 0.45) rockBlob(c, X, Y, k, x, y, 11 + hsh(j + i) * 12, { rock: [T.rock[0], T.wall[0]] }, i * 50 + j);
       else crystals(c, X, Y, k, x, y + 16, 10 + hsh(j) * 6, T, i * 70 + j, i === 4);
     }
+    /* 사다리 · 비계 · 큰 수정(시안 GA_M1 디테일) */
+    if (i < 4) {
+      const lx = i % 2 ? 334 : 34, ly0 = y0 + 34, ly1 = Math.min(y1, y0 + 98);
+      for (const sx of [-7, 7]) { c.beginPath(); c.moveTo(X(lx + sx), Y(ly0)); c.lineTo(X(lx + sx), Y(ly1)); c.lineWidth = 4.4 * k; c.strokeStyle = INK; c.stroke(); c.lineWidth = 2.4 * k; c.strokeStyle = '#a07040'; c.stroke(); }
+      for (let yy = ly0 + 8; yy < ly1; yy += 10) { c.beginPath(); c.moveTo(X(lx - 7), Y(yy)); c.lineTo(X(lx + 7), Y(yy)); c.lineWidth = 3.6 * k; c.strokeStyle = INK; c.stroke(); c.lineWidth = 1.8 * k; c.strokeStyle = '#a07040'; c.stroke(); }
+      const bx = i % 2 ? 40 : 318, by = y0 + 92;
+      glow(c, X(bx), Y(by - 16), 46 * k, T.cry[1] + '77');
+      crystals(c, X, Y, k, bx, by, 20, T, i * 13 + 5, false);
+    }
     /* 굴 입구 */
-    const cx = i % 2 ? 80 : 300, cy = y0 + 56;
+    const cx = i % 2 ? 292 : 74, cy = y0 + 70;
     c.fillStyle = 'rgba(10,6,4,0.55)'; c.beginPath(); c.moveTo(X(cx - 18), Y(cy + 22)); c.lineTo(X(cx - 18), Y(cy)); c.quadraticCurveTo(X(cx), Y(cy - 20), X(cx + 18), Y(cy)); c.lineTo(X(cx + 18), Y(cy + 22)); c.closePath(); c.fill();
     c.strokeStyle = INK; c.lineWidth = 2 * k; c.stroke();
     c.beginPath(); c.moveTo(top[0][0], top[0][1]); for (const p of top) c.lineTo(p[0], p[1]); c.lineWidth = 2.4 * k; c.strokeStyle = INK; c.stroke();
@@ -547,8 +605,8 @@ export function paintJarBack(c, jar, extra) {
   c.fillStyle = 'rgba(255,240,200,0.22)'; c.fillRect(fx0, fy + 3, fx1 - fx0, 2.5);
   /* 안쪽 */
   pathPoly(c, P, true);
-  const bg = c.createLinearGradient(0, jar.top, 0, jar.bottom);
-  bg.addColorStop(0, S.inside[0]); bg.addColorStop(1, S.inside[1]);
+  const bg = c.createRadialGradient(180, jar.top + 60, 20, 180, (jar.top + jar.bottom) / 2, (jar.bottom - jar.top) * 0.75);
+  bg.addColorStop(0, mix(S.inside[0], '#ffffff', 0.08)); bg.addColorStop(0.6, S.inside[0]); bg.addColorStop(1, S.inside[1]);
   c.fillStyle = bg; c.fill();
   c.save(); pathPoly(c, P, true); c.clip();
   pathPoly(c, P, true); c.lineWidth = 30; c.strokeStyle = 'rgba(0,0,0,0.3)'; c.stroke();
@@ -584,6 +642,12 @@ export function paintJarFront(c, jar, extra) {
   const g = c.createLinearGradient(14, 0, 346, 0);
   g.addColorStop(0, S.wall[0]); g.addColorStop(0.07, S.wall[1]); g.addColorStop(0.15, S.wall[2]); g.addColorStop(0.85, S.wall[3]); g.addColorStop(0.93, S.wall[4]); g.addColorStop(1, S.wall[5]);
   c.fillStyle = g; c.fill();
+  /* 벽 질감: 바깥쪽 그늘 띠 · 안쪽 밝은 띠 · 두드린 자국 */
+  c.save(); c.clip();
+  pathPoly(c, OO, false); c.lineWidth = 8; c.strokeStyle = 'rgba(20,10,0,0.35)'; c.stroke();
+  pathPoly(c, P, false); c.lineWidth = 5; c.strokeStyle = 'rgba(255,245,210,0.18)'; c.stroke();
+  for (let i = 2; i < P.length - 2; i += 2) { const q = OO[i], p = P[i], t = 0.3 + hsh(i) * 0.4; c.beginPath(); c.ellipse(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, 1.6, 1.1, 0, 0, Math.PI * 2); c.fillStyle = hsh(i + 3) < 0.5 ? 'rgba(30,16,0,0.3)' : 'rgba(255,240,200,0.22)'; c.fill(); }
+  c.restore();
   c.lineJoin = 'round';
   pathPoly(c, OO, false); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
   pathPoly(c, P, false); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke();
