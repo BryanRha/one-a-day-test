@@ -537,7 +537,7 @@ export class PlayScene extends Phaser.Scene {
       case 'markBoom': this.fx('sheet_boom', e.x, e.y, e.r / 110); this.shake(0.006, 150); audio.play('sfx_boom_small', { volume: 0.5 }); break;
       case 'bossEnd': this.bossEnd(e); break;
       case 'dead': this.onDead(e); break;
-      case 'revive': break;
+      case 'revive': for (const c of e.cleared || []) this.fx('sheet_ring', c.x, c.y, 0.9, 0xFFE14D); break;   /* 이어하기: 화면의 몬스터를 금빛 고리로 치움 */
     }
   }
 
@@ -783,6 +783,8 @@ export class PlayScene extends Phaser.Scene {
     this.over = false;
     this.reviveAt = s.dist; this.revivedHow = how;
     this.run.revive();
+    for (const e of this.run.events) this.onEvent(e);   /* 창 단추에서 불려 다음 step 전에 처리 (치운 몬스터 자리 효과) */
+    this.run.events.length = 0;
     this.witch.setAngle(0).setPosition(s.player.x, s.player.y + 34);
     this.catSprites.forEach(c => c.setAlpha(1));
     if (this.ofx) this.ofx.setVisible(true);

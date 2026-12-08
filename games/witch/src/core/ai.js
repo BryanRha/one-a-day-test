@@ -20,13 +20,14 @@ function decide(run, skill) {
   if (s.boss || s.ebullets.length || s.marks.length) {
     let best = p.x, bestScore = 1e9;
     const hitR = p.r * 0.55;
+    const near = s.ebullets.some(b => b.y > p.y - 700 && b.y < p.y + 40);
     for (let x = 70; x <= W - 70; x += 30) {
       let d = 0;
       // 지나가는 경로도 위험: 현재 위치→후보 사이를 0.1초 단위로 이동한다고 보고 탄과의 거리 확인
       for (const b of s.ebullets) {
-        for (let tt = 0.05; tt <= 0.75; tt += 0.05) {
+        for (let tt = 1 / 60; tt <= 0.75; tt += tt < 0.25 ? 1 / 60 : 0.05) {   /* 처음 0.25초는 한 프레임씩 (멀리 건너뛸 때 탄을 지나치지 않게) */
           const bx = b.x + b.vx * tt, by = b.y + b.vy * tt;
-          const px = p.x + (x - p.x) * Math.min(1, tt / 0.12);
+          const px = p.x + (x - p.x) * (1 - Math.exp(-22 * tt));   /* run.step 과 같은 따라가기 (예전 '0.12초 직선' 어림은 옆구리 충돌을 놓침) */
           const dist = Math.hypot(bx - px, by - p.y);
           const lim = b.r + hitR + 18;
           if (dist < lim) d += 3000 * (1 - tt);
@@ -35,7 +36,8 @@ function decide(run, skill) {
       }
       for (const m of s.marks) if (Math.hypot(m.x - x, m.y - p.y) < m.r + hitR + 25) d += 2500;
       for (const e of s.enemies) if (e.hp > 0 && e.y > p.y - 350 && e.y < p.y + 60 && Math.abs(e.x - x) < reach + 40) d += 4000;
-      if (s.boss && s.boss.state === 'fight') d += Math.abs(s.boss.x - x) * 0.35 + (s.boss.dashing ? Math.max(0, 300 - Math.abs(s.boss.x - x)) * 6 : 0);
+      /* 보스 밑 선호는 탄이 가까이 있으면 약하게 (2026-12-08: 안전한 구석에서 보스를 쫓다 해골 부채로 뛰어드는 실수) */
+      if (s.boss && s.boss.state === 'fight') d += Math.abs(s.boss.x - x) * (near ? 0.08 : 0.35) + (s.boss.dashing ? Math.max(0, 300 - Math.abs(s.boss.x - x)) * 6 : 0);
       d += danger[Math.min(LANES - 1, Math.floor(x / LANE_W))];
       d += Math.abs(x - p.x) * 0.04;
       if (d < bestScore) { bestScore = d; best = x; }
@@ -56,6 +58,35 @@ function decide(run, skill) {
       const left = arrive * 0.88 - travel - c.need / dps;
       c.slack = Math.min(c.slack, left);
       if (left < 0) c.ok = false;
+    }
+  }
+  // 줄 바꿔 타기 (2026-12-08): 위 계산은 '한 칸에 계속 머물 때'만 봄 → 빨라진 판에서 이미 뚫은 칸을 버리고 다음 줄 약한 칸으로 미리 갔다가
+  //   앞 줄에 부딪히는 실수가 많았음. 사람처럼 '이 칸으로 앞 줄을 넘기고 → 앞 줄이 지나간 뒤 다음 줄 약한 칸으로 옮기기'도 봄
+  const rows = new Map();
+  for (const e of ahead) { const k = e.row > 0 ? e.row : -e.id; if (!rows.has(k)) rows.set(k, []); rows.get(k).push(e); }
+  const RW = [...rows.values()].map(list => {
+    const lane = Array.from({ length: LANES }, () => ({ need: 0, arrive: 99 }));
+    let first = 99, pass = 0;
+    for (const e of list) {
+      const arrive = Math.max(0, p.y - HIT.ey - e.y) / speed, ex = e.x + (e.vx || 0) * Math.min(arrive, 0.8);
+      first = Math.min(first, arrive); pass = Math.max(pass, (p.y + HIT.ey + 20 - e.y) / speed);
+      for (let l = 0; l < LANES; l++) if (Math.abs(ex - run.laneX(l)) <= reach + 36) { lane[l].need += e.hp; lane[l].arrive = Math.min(lane[l].arrive, arrive); }
+    }
+    return { lane, first, pass };
+  }).sort((a, b) => a.first - b.first);
+  if (RW.length >= 2) {
+    const [r1, r2] = RW;
+    for (let l1 = 0; l1 < LANES; l1++) {
+      const t1 = Math.abs(run.laneX(l1) - p.x) / 2200, a = r1.lane[l1];
+      const s1 = a.need ? a.arrive * 0.88 - t1 - a.need / dps : 9;
+      let s2 = -9;
+      for (let l2 = 0; l2 < LANES; l2++) {
+        if (l2 === l1) continue;
+        const b = r2.lane[l2], start = r1.pass + Math.abs(l2 - l1) * LANE_W / 2200 + 0.05;
+        s2 = Math.max(s2, b.need ? b.arrive * 0.88 - start - b.need / dps : (b.arrive > start ? 9 : -1));
+      }
+      const sw = Math.min(s1, s2), c = L[l1];
+      if (sw > c.slack) { c.slack = sw; c.ok = sw >= 0; c.need = a.need; }
     }
   }
   // 마법 구슬: 가까이 있으면 그 칸을 조금 더 선호

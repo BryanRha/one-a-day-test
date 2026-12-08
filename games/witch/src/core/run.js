@@ -20,6 +20,35 @@ export const PX_PER_M = 20;            // 스크롤 20px = 1m
 export const BOSS_EVERY = 1500;        // m
 export const ZONE_EVERY = 2000;        // m (배경 구간)
 
+// ── 거리별 난이도 곡선 (2026-12-08 테스터 '5,000m 벽' — team/dev/inbox/261208-platform-witch-5000m.md) ──
+//   HARD_FROM 까지는 예전 곡선 그대로(초반 느낌 유지). 그 뒤로는 체력이 천천히 멈추고, 대신 빨라지고 줄이 빽빽해짐
+//   → 끝없는 비행의 끝은 '못 뚫는 벽'이 아니라 '빨라진 판에서 내 실수'
+export const HARD_FROM = 3000;
+export const WEAK1_FROM = 7000;        // 3,000 ~ 7,000m 약한 칸 2개 → 그 뒤 다시 1개 (옮겨 갈 거리가 늘어 후반 경사)
+export const REVIVE_INV = 3;            // 이어하기 무적 (초) — tools/endless_bot.js 가 '무적 끝난 뒤 3초 생존률'을 잼
+const after = (d, k) => (d <= HARD_FROM ? 0 : 1 - Math.exp(-(d - HARD_FROM) / k));
+/* 기준 속도 (px/초): 예전 380 → 940 에 3,000m 뒤로 최대 +240 */
+export const speedAt = d => 380 + 560 * (1 - Math.exp(-d / 4200)) + 240 * after(d, 3500);
+/* 적 기본 체력: 3,000m 까지 1 + 거리/380 · 그 뒤로는 +4 에서 멈춤 (예전엔 끝없이 커져 상한 마녀도 벽에 막힘) */
+export const hpBase = d => (d <= HARD_FROM ? 1 + d / 380 : 1 + HARD_FROM / 380 + 4 * after(d, 4000));
+/* 줄 사이 간격 배율: 3,000m 뒤로 1 → 0.82 (줄이 빽빽해짐) — 속도 · 간격 · 체력 상한은 '끝까지 박쥐가 Lv30 예산 안'이 되게 맞춤 */
+export const density = d => 1 - 0.18 * after(d, 4000);
+export const rowGapPx = (d, speed) => (560 + speed * 0.55) * density(d);
+// 마녀 힘 (레벨당 +12% · 발사 간격 0.125s → 레벨 30에서 0.09s) — 강화 상한은 meta.WITCH_MAX
+export const witchPower = lv => ({ dmg: 1 + 0.12 * (lv - 1), fireGap: Math.max(0.09, 0.125 - 0.0012 * (lv - 1)) });
+/* 약한 칸 보장 (3,000m 뒤): 그 거리에 보통 오는 성장 단계(3,000m Lv25 → 4,000m Lv30)의 마녀 한 칸 화력만으로
+   (고양이 · 구슬 · 아이템 없이) 줄 사이 시간에서 앞 줄이 지나가고 옆 칸으로 옮기는 0.5초를 뺀 동안 뚫을 수 있는 몬스터까지만 약한 칸에 둠
+   → tools/pattern_check.js 가 따로 검사 · 3,000 ~ 7,000m 약한 칸은 다시 2개 (빨라진 판에서 옮겨 갈 거리를 줄임) */
+/* 보스 세기: hard 탄 속도 · 간격 배율 · more 탄 수 추가 — 첫 보스는 느리게, 반복될수록 빨라짐
+   1~3번째는 예전 그대로 · 4번째부터 천천히 오르다 1.3 · +3 에서 멈춤 (예전엔 끝없이 커져 4번째에 봇 생존 20% 절벽) */
+export const bossHard = lvl => lvl <= 3 ? { hard: 0.78 + 0.11 * (lvl - 1), more: lvl - 1 }
+  : { hard: Math.min(1.3, 1 + 0.05 * (lvl - 3)), more: Math.min(3, 2 + Math.floor((lvl - 3) / 3)) };
+export const refLevel = d => Math.min(30, Math.round(25 + 5 * Math.max(0, d - HARD_FROM) / 1000));
+export function weakCap(d) {
+  const v = speedAt(d), w = witchPower(refLevel(d));
+  return w.dmg / w.fireGap * (rowGapPx(d, v) / v - 0.5) * 0.8;
+}
+
 // 적 종류: 체력 배수(기본 체력 b(거리) 대비) · 점수 배수
 export const ENEMY = {
   bat: { hp: 1, tier: 0 }, ghost: { hp: 2, tier: 1 }, pumpkin: { hp: 4, tier: 2 }, crow: { hp: 7, tier: 3 }, golem: { hp: 12, tier: 4 },
@@ -61,8 +90,8 @@ export class Run {
       H, t: 0, dist: 0, speed: 380, score: 0, coins: 0, gems: 0, treats: 0, paws: 0, crystals: 0, kills: 0,
       status: 'play', revived: 0, nextId: 1, zone: 0,
       witch: opts.witch || 'luna', element: witch.element, passive: witch.passive,
-      // 공격력: 레벨당 +12%, 발사 간격 0.125s → 레벨 30에서 0.09s
-      level: wl, dmg: 1 + 0.12 * (wl - 1), fireGap: Math.max(0.09, 0.125 - 0.0012 * (wl - 1)), fireT: 0, shotCount: 0,
+      // 공격력: 레벨당 +12%, 발사 간격 0.125s → 레벨 30에서 0.09s (witchPower)
+      level: wl, ...witchPower(wl), fireT: 0, shotCount: 0,
       player: { x: W / 2, y: H - 470, tx: W / 2, r: HIT.pr, shield: (opts.boosters && opts.boosters.shield) || opts.giftShield ? 1 : 0, inv: 0 },
       items: { twin: 0, magnet: 0, star: 0, dash: (opts.boosters && opts.boosters.dash) ? 4 : 0 },
       cats: (opts.cats || []).filter(Boolean).map((c, i) => ({ ...c, ...CATS[c.id], side: i ? 1 : -1, t: 0, lv: c.level || 1 })),
@@ -78,7 +107,7 @@ export class Run {
 
   ev(type, data) { this.events.push({ type, ...data }); }
   id() { return this.s.nextId++; }
-  base() { return 1 + this.s.dist / 380; }                      // 적 기본 체력
+  base() { return hpBase(this.s.dist); }                        // 적 기본 체력
   laneX(l) { return LANE_W * (l + 0.5); }
 
   // 손가락으로 지정한 목표 x (화면 쪽에서 매 프레임 갱신)
@@ -95,7 +124,7 @@ export class Run {
     p.x += (p.tx - p.x) * k;
 
     // 속도·거리 (보스전엔 절반, 혜성 대시엔 2.5배)
-    const target = 380 + 560 * (1 - Math.exp(-s.dist / 4200));
+    const target = speedAt(s.dist);
     const mult = s.items.dash > 0 ? 2.5 : s.boss ? 0.45 : 1;
     s.speed = target * mult;
     const dy = s.speed * dt;
@@ -191,7 +220,7 @@ export class Run {
     // 줄은 보스 경고~전투 중엔 안 나옴
     if (!s.boss) {
       s.rowY += dy;
-      const gap = 560 + s.speed * 0.55;
+      const gap = rowGapPx(s.dist, s.speed);
       if (s.rowY >= gap) { s.rowY = 0; this.spawnWave(); }
       // 마법 구슬: 350m 에 첫 구슬 · 그 뒤 750~1,200m 마다 하늘에서 내려옴 (보스전 중엔 쉼 — 보스를 잡으면 하나 떨굼)
       if (s.dist >= s.nextOrb) { s.nextOrb = s.dist + 750 + this.R() * 450; this.dropOrb(this.laneX(1 + Math.floor(this.R() * (LANES - 2))), -120); this.ev('orbCome', {}); }
@@ -199,9 +228,10 @@ export class Run {
       // 줄이 마녀 가까이 내려오는 동안엔 미룸 (뚫는 칸과 겹쳐 피할 수 없는 상황 방지)
       const rowNear = s.enemies.some(e => e.y > s.player.y - 1150 && e.y < s.player.y + 60);
       if (s.dist >= s.nextMeteor && !rowNear) {
-        s.nextMeteor = s.dist + 420 + this.R() * 300;
+        /* 3,000m 뒤로 별똥별도 조금씩 잦아짐 (간격 × 줄 간격 배율 · 두 칸 확률 0.4 → 0.6) */
+        s.nextMeteor = s.dist + (420 + this.R() * 300) * density(s.dist);
         const lanes = [this.laneOf(s.player.x)];
-        if (s.dist > 1200 && this.R() < 0.4) lanes.push((lanes[0] + 1 + Math.floor(this.R() * (LANES - 1))) % LANES);
+        if (s.dist > 1200 && this.R() < 0.4 + (1 - density(s.dist))) lanes.push((lanes[0] + 1 + Math.floor(this.R() * (LANES - 1))) % LANES);
         for (const l of lanes) s.meteors.push({ id: this.id(), lane: l, x: this.laneX(l), warn: 1.0, y: -200, big: this.R() < 0.25 });
         this.ev('meteorWarn', { lanes });
       }
@@ -222,11 +252,14 @@ export class Run {
   spawnWave() {
     const s = this.s, R = this.R, d = s.dist;
     const T = Math.min(4, d / 750);                    // 기준 등급 (거리에 따라 연속)
-    const weakT = Math.max(0, Math.floor(T) - 1 - (d < 600 ? 1 : 0));
+    const b = this.base();
+    let weakT = Math.max(0, Math.floor(T) - 1 - (d < 600 ? 1 : 0));
+    /* 3,000m 뒤: 약한 칸 몬스터는 weakCap(그 거리 기준 성장 단계로 줄 사이에 뚫리는 체력) 안으로 한 등급씩 낮춤 */
+    if (d > HARD_FROM) { const cap = weakCap(d); while (weakT > 0 && Math.ceil(ENEMY[TIERS[weakT]].hp * b) > cap) weakT--; }
     const tier = (up = 0) => Math.max(0, Math.min(4, Math.round(T + up + (R() - 0.5) * 1.6)));
     const pat = this.pickPattern(d);
     s.lastPat = pat; s.pats[pat] = (s.pats[pat] || 0) + 1;
-    const b = this.base(), rowId = this.id();
+    const rowId = this.id();
     const add = (l, kind, dy = 0, more) => {
       const hp = Math.ceil(ENEMY[kind].hp * b);
       s.enemies.push({ id: this.id(), row: rowId, kind, lane: l, x: this.laneX(l), y: -110 - dy, hp, maxHp: hp, frozen: 0, wob: R() * 6.28, ...more });
@@ -235,7 +268,7 @@ export class Run {
     const wall = (lanes, offs, opt = {}) => {
       const row = lanes.map(() => tier(opt.up || 0));
       const weak = new Set();
-      const nWeak = opt.weak ?? (d < 2500 ? 2 : 1);
+      const nWeak = opt.weak ?? (d < 2500 || (d > HARD_FROM && d < WEAK1_FROM) ? 2 : 1);
       while (weak.size < Math.min(nWeak, lanes.length)) weak.add(Math.floor(R() * lanes.length));
       for (const i of weak) row[i] = weakT;
       const kinds = row.map(t => TIERS[t]);
@@ -391,14 +424,18 @@ export class Run {
     return true;
   }
 
-  // 이어하기: 주변 위협 제거 + 3초 무적
+  // 이어하기: 화면의 몬스터 · 탄 · 별똥별을 모두 치우고 3초 무적 + 다음 줄은 한 칸 쉬었다가
+  //   예전엔 마녀 위 700px 안만 치워서, 살아나자마자 남은 줄에 다시 막혀 떨어졌음 (테스터 12-08 · 광고/골드를 쓴 사람에게 특히 나쁨)
   revive() {
     const s = this.s;
     s.status = 'play'; s.revived++;
-    s.player.inv = 3;
-    s.enemies = s.enemies.filter(e => e.y < s.player.y - 700);
+    s.player.inv = REVIVE_INV;
+    const cleared = s.enemies.filter(e => e.hp > 0 && e.y > -150).map(e => ({ x: e.x, y: e.y }));
+    s.enemies = [];
     s.ebullets = []; s.meteors = []; s.marks = [];
-    this.ev('revive', {});
+    s.rowY = -rowGapPx(s.dist, s.speed) * 0.5;
+    s.nextMeteor = Math.max(s.nextMeteor, s.dist + 250);
+    this.ev('revive', { cleared });
   }
 
   damage(e, dmg, b) {
@@ -523,15 +560,16 @@ export class Run {
     if (B.state === 'enter') { B.y += 520 * dt; if (B.y >= 430) { B.y = 430; B.state = 'fight'; } return; }
     B.age += dt;
     if (B.age > 40) { this.bossEnd(false); return; }
-    const hard = 0.78 + 0.11 * (B.lvl - 1);         // 첫 보스는 느리게, 반복될수록 빨라짐
-    const more = Math.min(3, B.lvl - 1);              // 반복될수록 탄 수 증가
+    const { hard, more } = bossHard(B.lvl);
     const ph2 = B.phase === 2;
     // 좌우 흔들림
     if (!B.dashing) B.x = W / 2 + Math.sin(B.age * 0.8) * 300;
     B.pt -= dt; B.pt2 -= dt; B.pt3 -= dt;
     if (B.type === 'ghostship') {
       if (B.pt <= 0) { B.pt = (ph2 ? 1.5 : 2.0) / hard; const n = (ph2 ? 6 : 5) + more; for (let i = 0; i < n; i++) this.shoot(B.x, B.y + 100, Math.PI / 2 + (i - (n - 1) / 2) * 0.2, 420 * hard, 20, 'skull'); this.ev('bossShot', {}); }
-      if (B.pt2 <= 0) { B.pt2 = 3.0 / hard; const shots = 1 + Math.min(2, more); for (let i = 0; i < shots; i++) { const a = this.aim(B.x, B.y); this.s.ebullets.push({ id: this.id(), x: B.x + (i - (shots - 1) / 2) * 160, y: B.y + 60, vx: Math.cos(a) * 540 * hard, vy: Math.sin(a) * 540 * hard, r: 26, kind: 'cannon' }); } this.ev('cannon', {}); }
+      /* 조준 대포: 여러 발은 나란히(가운데가 나를 겨누는 3칸 벽 — 구석에서 빠져나갈 길이 없던 함정) 대신 0.28초 간격으로 매번 다시 겨눠 쏨 → 계속 움직이면 피함 */
+      if (B.pt2 <= 0) { B.pt2 = 3.0 / hard; B.burst = 1 + Math.min(2, more); B.bt = 0; }
+      if (B.burst > 0 && (B.bt -= dt) <= 0) { B.burst--; B.bt = 0.28; const a = this.aim(B.x, B.y); this.s.ebullets.push({ id: this.id(), x: B.x, y: B.y + 60, vx: Math.cos(a) * 540 * hard, vy: Math.sin(a) * 540 * hard, r: 26, kind: 'cannon' }); this.ev('cannon', {}); }
       if (B.pt3 <= 0) { B.pt3 = 6; const l = Math.floor(R() * LANES); const hp = Math.ceil(2 * this.base()); s.enemies.push({ id: this.id(), row: -1, kind: 'skull', lane: l, x: this.laneX(l), y: B.y + 80, hp, maxHp: hp, frozen: 0, wob: 0, vy: 160 }); }
     } else if (B.type === 'moonrabbit') {
       if (B.pt <= 0) { B.pt = (ph2 ? 1.8 : 2.5) / hard; for (let i = 0; i < (ph2 ? 3 : 2) + Math.min(1, more); i++) s.marks.push({ id: this.id(), x: i === 0 ? p.x : 120 + R() * (W - 240), y: p.y - R() * 260, r: 115, t: 1.0 }); this.ev('mochi', {}); }
