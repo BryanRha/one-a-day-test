@@ -32,10 +32,14 @@ export class TitleScene extends Phaser.Scene {
 
     audio.music('bgm_title', this);
     audio.prefetch(this, ['bgm_lobby', 'bgm_run', 'bgm_boss']);
+    /* 첫 손맛까지 짧게 (2026-12-08 · gamekit/docs/tips/crazygames_launch.md '첫 클릭 → 몇 초 안에 핵심 재미'):
+       한 번도 날아 본 적 없는 새 저장은 로비 · 출석 창을 건너뛰고 바로 비행 — 첫 판 뒤부터 로비 */
     this.input.once('pointerup', () => {
       audio.play('sfx_meow', { volume: 0.7 });
-      this.cameras.main.fadeOut(300, 10, 6, 30);
-      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Lobby'));
+      audio.kitStart();
+      const first = load().totals.runs === 0 && !load().tutorial;
+      this.cameras.main.fadeOut(first ? 200 : 300, 10, 6, 30);
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(first ? 'Play' : 'Lobby'));
     });
   }
 }

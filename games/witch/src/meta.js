@@ -9,11 +9,46 @@ export const WITCH_INFO = {
   volt: { name: '볼트', title: '번개 마녀', desc: '번개탄 · 3발마다 옆 칸 연쇄', unlock: { crystals: 30 }, color: 0xFFE14D },
 };
 export const WITCH_ORDER = ['luna', 'pia', 'ciel', 'volt'];
-export const WITCH_MAX = 30;
-// 마법탄 단계 (마녀 레벨 5·10·20·30 에서 진화)
-export const SHOT_TIERS = [5, 10, 20, 30];
+/* 마녀(무기) 강화 [원작 숫자 그대로 · 2026-12-08]: 상한 Lv50 · Lv m → m+1 = (m+2) × 100 코인 · 합계 132,300
+   예전(v1.12.1): 상한 30 · 300 × 1.19^(m-1) (Lv29→30 한 번에 약 39,000 · 합계 약 243,000) → 첫 강화 300 은 같고 뒤로 갈수록 훨씬 쌈
+   기존 저장의 레벨(≤30)은 그대로 이어짐 (core/run.js witchPower 가 Lv30 까지 예전과 같은 힘) */
+export const WITCH_MAX = 50;
+// 마법탄 단계 (마녀 레벨 5 · 10 · 20 · 30 · 40 · 50 에서 진화)
+export const SHOT_TIERS = [5, 10, 20, 30, 40, 50];
 export const shotTier = lv => SHOT_TIERS.filter(v => lv >= v).length + 1;
-export const witchUpCost = lv => Math.round(300 * Math.pow(1.19, lv - 1) / 10) * 10;
+/* 성장 비용 = 원작 모양 (m+2)×100 · (n+1)×2,000 에 배수를 곱한 비례 환산 [추정 · 사업 2026-12-08]
+   우리 판은 별가루 교환(10 → 코인 3,000)이 있어서 원작 숫자 그대로면 무과금 3~4일에 Lv50 · 9일에 연구 끝 (tools/growth_sim.js)
+   → 마녀 배수는 Lv1 ×1.1 에서 Lv40 ×6 까지 천천히 올림(첫 판들은 한두 판에 한 번 강화 = 성장 손맛) · 연구는 ×5
+   → 무과금 하루 6판: Lv30 ≈ 예전과 같은 9~10일 · Lv50 ≈ 3주 · 연구 다 함 ≈ 6주+ */
+export const COST_K = lv => Math.min(6, 1 + lv / 8);
+export const SKILL_K = 5;
+export const witchUpCost = lv => Math.round(COST_K(lv) * (lv + 2) * 10) * 10;
+/* 마법 연구 [원작: 판 안 아이템 강화 5종 × 8단계 · n → n+1 = (n+1) × 2,000 · 한 종 72,000]: 판 중 아이템 · 마법탄이 오래감 */
+export const SKILLS = {
+  twin: { name: '쌍둥이 마법', unit: '초', base: 10, step: 1, icon: 'item_twin', desc: '탄이 두 줄로' },
+  magnet: { name: '방울 자석', unit: '초', base: 10, step: 1, icon: 'item_magnet', desc: '코인 · 보석을 끌어당김' },
+  star: { name: '별가루 ×2', unit: '초', base: 10, step: 1, icon: 'item_star', desc: '점수 두 배' },
+  dash: { name: '혜성 대시', unit: '초', base: 1.5, step: 0.15, icon: 'item_dash', desc: '무적 돌진 · 충격파' },
+  orb: { name: '마법 구슬', unit: '초', base: 15, step: 1, icon: 'orb_fan', desc: '마법탄 지속' },
+};
+export const NEW_GRADE_GEMS = 2;
+export const SKILL_ORDER = ['twin', 'magnet', 'star', 'dash', 'orb'];
+export const SKILL_MAX = 8;
+export const skillCost = n => SKILL_K * (n + 1) * 2000;
+export const skillLevel = id => (load().skills || {})[id] || 0;
+export const skillValue = (id, n = skillLevel(id)) => +(SKILLS[id].base + SKILLS[id].step * n).toFixed(2);
+export function upgradeSkill(id) {
+  const d = load(), n = (d.skills[id] || 0);
+  if (n >= SKILL_MAX || !pay({ coins: skillCost(n) })) return false;
+  d.skills[id] = n + 1; save(); return true;
+}
+/* 다음 강화까지 (결과 화면 '성장 막대'): 무기 먼저, 무기가 최대면 가장 싼 연구 */
+export function nextGoal() {
+  const d = load(), lv = d.witches[d.witch] || 1;
+  if (lv < WITCH_MAX) return { kind: 'witch', name: `${WITCH_INFO[d.witch].name} Lv${lv + 1}`, cost: witchUpCost(lv) };
+  const id = SKILL_ORDER.filter(k => (d.skills[k] || 0) < SKILL_MAX).sort((a, b) => (d.skills[a] || 0) - (d.skills[b] || 0))[0];
+  return id ? { kind: 'skill', id, name: `${SKILLS[id].name} ${(d.skills[id] || 0) + 1}단계`, cost: skillCost(d.skills[id] || 0) } : null;
+}
 
 export const CAT_INFO = {
   cheese: { name: '치즈', paws: 0, desc: '털뭉치 공격' },
@@ -71,7 +106,7 @@ export function adLeft(place) { const d = load(); if (!d.ads || d.ads.day !== to
 export function adUse(place) { const d = load(); if (!d.ads || d.ads.day !== todayKey()) d.ads = { day: todayKey() }; d.ads[place] = (d.ads[place] || 0) + 1; save(); }
 
 export const ZONES = ['별빛 마을', '속삭이는 숲', '구름 바다', '호박 언덕', '달빛 성'];
-export const BOSS_NAME = { ghostship: '유령 해적선', moonrabbit: '달토끼 대장', rival: '라이벌 마녀 노아' };
+export const BOSS_NAME = { ghostship: '유령 해적선', moonrabbit: '달토끼 대장', rival: '라이벌 마녀 노아', elite: '진홍 유령선', final: '그림자 여왕' };
 export const ITEM_NAME = { twin: '쌍둥이 마법!', magnet: '방울 자석!', star: '별가루 ×2!', dash: '혜성 대시!' };
 
 // ── 마녀 ──────────────────────────────────────────────
@@ -153,6 +188,10 @@ const MISSION_POOL = [
   { id: 'items', kind: 'items', goal: 5, text: '마법 아이템 5개 줍기', reward: { coins: 500 } },
   { id: 'runs', kind: 'runs', goal: 5, text: '5번 비행하기', reward: { treats: 2 } },
   { id: 'orbs', kind: 'orbs', goal: 4, text: '마법 구슬 4개 먹기', reward: { orbs: 2 } },
+  /* 2026-12-08: 손맛 장치를 쓰게 하는 미션 (한 줄 전멸 · 가까이서 ×5 · 보스 S 이상) */
+  { id: 'allkill', kind: 'allKills', goal: 5, text: '한 줄 전부 잡기 5번', reward: { gems: 4 } },
+  { id: 'close5', kind: 'close5', goal: 15, text: '바로 앞에서 ×5 처치 15번', reward: { coins: 1500 } },
+  { id: 'sboss', kind: 'sRank', goal: 2, text: '보스 S 이상 2번', reward: { gems: 5 } },
 ];
 export function missions() {
   const d = load(), day = todayKey();
@@ -179,6 +218,8 @@ export const ACHIEVEMENTS = [
   { id: 'cats', text: '고양이 {g}마리 가족', stat: () => Object.keys(load().cats).length, goals: [2, 4, 6, 9, 12], reward: [10, 15, 20, 30, 60] },
   { id: 'srank', text: '보스 S랭크 {g}번', stat: () => load().totals.sRank, goals: [1, 5, 20, 60, 150], reward: [5, 10, 15, 25, 40] },
   { id: 'dist', text: '누적 비행 {g}m', stat: () => load().totals.dist, goals: [10000, 50000, 200000, 500000, 1000000], reward: [5, 10, 20, 30, 50] },
+  { id: 'final', text: '그림자 여왕 {g}번 격파', stat: () => load().totals.finals, goals: [1, 3, 10, 30, 100], reward: [30, 30, 40, 50, 80] },
+  { id: 'grades', text: '몬스터 {g}종 만나기', stat: () => (load().seenGrade ?? -1) + 1, goals: [3, 5, 7, 8, 13], reward: [5, 10, 20, 30, 60] },
 ];
 export function achState(a) {
   const tier = load().ach[a.id] || 0, done = tier >= a.goals.length;
@@ -222,11 +263,16 @@ export function applyRun(r) {
   if (d.weekly.week !== wk) d.weekly = { week: wk, best: 0 };
   d.weekly.best = Math.max(d.weekly.best, r.score);
   const t = d.totals;
-  t.runs++; t.dist += r.dist; t.kills += r.kills; t.bosses += r.bosses; t.coins += r.coins; t.sRank += r.sRank; t.items += r.items;
+  t.runs++; t.dist += r.dist; t.kills += r.kills; t.bosses += r.bosses; t.coins += r.coins; t.sRank += r.sRank; t.items += r.items; t.finals += r.finals || 0;
+  /* 처음 만난 몬스터 (등급) — 결과 화면 '새로 만난 몬스터' · 업적 */
+  out.newGrades = [];
+  if (r.grade != null) { for (let g = (d.seenGrade ?? -1) + 1; g <= r.grade; g++) out.newGrades.push(g); d.seenGrade = Math.max(d.seenGrade ?? -1, r.grade); }
+  /* 처음 만난 몬스터 한 종마다 별가루 2 (1~2등급은 첫 판에 바로 만나니 3등급부터) — 도감 보상 */
+  out.gradeGems = out.newGrades.filter(g => g >= 2).length * NEW_GRADE_GEMS; d.gems += out.gradeGems;
   missions();
   for (const m of d.missions.list) {
     const def = MISSION_POOL.find(p => p.id === m.id);
-    const add = { runDist: 0, kills: r.kills, coins: r.coins, bosses: r.bosses, items: r.items, runs: 1, orbs: r.orbsGot || 0 }[def.kind];
+    const add = { runDist: 0, kills: r.kills, coins: r.coins, bosses: r.bosses, items: r.items, runs: 1, orbs: r.orbsGot || 0, allKills: r.allKills || 0, close5: r.close5 || 0, sRank: r.sRank || 0 }[def.kind];
     m.prog = def.kind === 'runDist' ? Math.max(m.prog, r.dist) : m.prog + add;
   }
   save();

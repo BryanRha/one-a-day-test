@@ -6,7 +6,7 @@ import { load, save, reset } from '../save.js?v=0.99.162';
 import { CATS } from '../core/run.js?v=0.99.162';
 import * as M from '../meta.js?v=0.99.162';
 import { wind, ELEMENT } from '../fx.js?v=0.99.162';
-import { WITCHES } from '../core/run.js?v=0.99.162';
+import { WITCHES, witchPower } from '../core/run.js?v=0.99.162';
 import { bm } from '../oad_bm.js?v=0.99.162';
 import { inOAD, exitToOAD } from '../oad.js?v=0.99.162';
 import { hofShown, hofPopup } from '../hof.js?v=0.99.162';
@@ -69,9 +69,12 @@ export class LobbyScene extends Phaser.Scene {
     // 마녀 정보·강화
     const iy = cy + 390;
     this.add.nineslice(W / 2, iy + 40, 'panel', null, 980, 250, 70, 70, 70, 70);
-    this.desc = txt(this, W / 2, iy - 30, '', 38, '#D8CCFF');
+    this.desc = txt(this, W / 2 - 120, iy - 34, '', 36, '#D8CCFF');
     this.lvTxt = txt(this, W / 2 - 230, iy + 60, '', 50, '#FFFFFF');
     this.upBtn = button(this, W / 2 + 210, iy + 60, '', () => this.onWitchButton(), { key: 'btn_gold', w: 440, h: 130, size: 42, icon: 'cur_coin' });
+    /* 마법 연구 (2026-12-08 · 원작 '판 안 아이템 강화 5종 × 8단계'): 판 중 아이템 · 마법탄이 오래감 */
+    this.skillBtn = button(this, W / 2 + 372, iy - 36, '마법 연구', () => this.skillsPopup(), { key: 'btn_purple', w: 220, h: 84, size: 32 });
+    this.skillBadge = this.add.circle(W / 2 + 470, iy - 70, 15, 0xFF3B6B).setStrokeStyle(5, 0xFFFFFF).setVisible(false);
 
     // 부스터
     const by = iy + 250;
@@ -148,8 +151,8 @@ export class LobbyScene extends Phaser.Scene {
     [this.catL, this.catR].forEach((c, i) => { c.setVisible(!!eq[i]); if (eq[i]) { fit(c.setTexture(`cat_${eq[i]}`), 200); c.base = c.scaleY; } });
     fit(this.witch, 560);
     if (lv) {
-      const atk = Math.round((1 + 0.12 * (lv - 1)) * 100);
-      this.lvTxt.setText(`Lv.${lv}  공격 ${atk}%\n마법탄 ${M.shotTier(lv)}단계`).setLineSpacing(-4).setFontSize(44);
+      const atk = Math.round(witchPower(lv).dmg * 100);
+      this.lvTxt.setText(`Lv.${lv} / ${M.WITCH_MAX}  공격 ${fmt(atk)}%\n마법탄 ${M.shotTier(lv)}단계`).setLineSpacing(-4).setFontSize(40);
       if (lv >= M.WITCH_MAX) { this.upBtn.setLabel('최대 레벨'); this.upBtn.setEnabled(false); }
       else { this.upBtn.setLabel(`강화 ${fmt(M.witchUpCost(lv))}`); this.upBtn.setEnabled(d.coins >= M.witchUpCost(lv)); }
       this.upBtn.list[1].setTexture('cur_coin');
@@ -203,7 +206,9 @@ export class LobbyScene extends Phaser.Scene {
       this.adoptBox.setSize(900, 100).setInteractive({ useHandCursor: true });
       this.adoptBox.off('pointerup').on('pointerup', () => this.catsPopup());
     }
-    // 알림 점
+    // 알림 점 (마법 연구: 무기가 최대이거나, 연구 한 단계를 살 수 있고 무기 강화보다 쌀 때)
+    const cheap = M.SKILL_ORDER.some(k => (d.skills[k] || 0) < M.SKILL_MAX && d.coins >= M.skillCost(d.skills[k] || 0));
+    this.skillBadge.setVisible(cheap && ((d.witches[d.witch] || 1) >= M.WITCH_MAX || d.coins >= M.witchUpCost(d.witches[d.witch] || 1) + M.skillCost(0)));
     const n = M.notices();
     this.btn.missions.badge.setVisible(n.missions); this.btn.ach.badge.setVisible(n.ach); this.btn.daily.badge.setVisible(n.daily); this.btn.cats.badge.setVisible(n.cats);
   }
@@ -520,6 +525,35 @@ export class LobbyScene extends Phaser.Scene {
       bt.setEnabled(st.can); b.add(bt);
     });
     draw();
+  }
+
+  // 마법 연구: 다섯 가지 × 8단계 · 한 단계 (n+1) × 2,000 코인 [원작 숫자 그대로]
+  skillsPopup() {
+    const ph = Math.min(H - 160, 1380);
+    const pop = popup(this, '마법 연구', ph, { onClose: () => this.refresh() });
+    const draw = () => pop.redraw(b => {
+      const d = load();
+      b.add(txt(this, 0, -ph / 2 + 128, '판 중 아이템과 마법탄이 더 오래가요', 34, '#D8CCFF'));
+      M.SKILL_ORDER.forEach((id, i) => {
+        const S = M.SKILLS[id], n = d.skills[id] || 0, y = -ph / 2 + 260 + i * 212, max = n >= M.SKILL_MAX, cost = M.skillCost(n);
+        b.add(this.add.nineslice(0, y, 'card', null, 880, 196, 50, 50, 50, 50));
+        b.add(fit(this.add.image(-358, y - 6, S.icon), 104));
+        b.add(txt(this, -282, y - 52, S.name, 40, '#FFFFFF', { ox: 0 }));
+        b.add(txt(this, -282, y + 2, `${S.desc} · ${M.skillValue(id, n)}${S.unit}${max ? '' : ` → ${M.skillValue(id, n + 1)}${S.unit}`}`, 30, '#FFE8A8', { ox: 0 }));
+        for (let k = 0; k < M.SKILL_MAX; k++) b.add(this.add.circle(-270 + k * 40, y + 56, 13, k < n ? 0xFFC93C : 0x2A1A5A).setStrokeStyle(3, 0x8A6AD8));
+        if (max) b.add(txt(this, 300, y, '최대', 40, '#FFE14D'));
+        else {
+          const bt = button(this, 300, y, fmt(cost), () => {
+            if (!M.upgradeSkill(id)) { toast(this, '코인이 부족해요'); return; }
+            audio.play('sfx_upgrade'); audio.kit('level-up', { volume: 0.5 }); this.bar.refresh(); draw();
+            toast(this, `${S.name} ${n + 1}단계!`, '#FFE14D');
+          }, { key: 'btn_gold', w: 250, h: 110, size: 36, icon: 'cur_coin' });
+          bt.setEnabled(d.coins >= cost); b.add(bt);
+        }
+      });
+    });
+    draw();
+    window.__skillsPop = pop;
   }
 
   achPopup() {

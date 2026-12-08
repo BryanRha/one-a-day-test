@@ -1,7 +1,7 @@
 // 로딩: manifest.json 에 적힌 그림·이펙트·효과음을 모두 받고 애니메이션을 만든다
 import { W, H } from '../config.js?v=0.99.162';
 import { SFX } from '../audio.js?v=0.99.162';
-import { makeTextures } from '../fx.js?v=0.99.162';
+import { makeTextures, ensureEnemyArt, ENEMY_KINDS } from '../fx.js?v=0.99.162';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -22,8 +22,7 @@ export class BootScene extends Phaser.Scene {
     makeTextures(this);
     const m = this.cache.json.get('manifest');
     for (const [n, s] of Object.entries(m.sheets)) this.anims.create({ key: n, frames: this.anims.generateFrameNumbers(n, { start: 0, end: s.frames - 1 }), frameRate: s.fps, repeat: n === 'sheet_dash' ? -1 : 0 });
-    for (const k of ['bat', 'ghost', 'pumpkin', 'crow', 'golem', 'firebat', 'chest', 'eliteFire', 'eliteIce', 'eliteSteel', 'skull'])
-      this.anims.create({ key: `en_${k}`, frames: this.textures.exists(`en_${k}_1`) ? [{ key: `en_${k}_0` }, { key: `en_${k}_1` }] : [{ key: `en_${k}_0` }], frameRate: k === 'golem' || k === 'chest' ? 4 : 8, repeat: -1 });
+    for (const k of ENEMY_KINDS) ensureEnemyArt(this, k);   /* 강화 등급 · 정예/최종 보스 그림은 처음 나올 때 만듦 (첫 로딩 가볍게) */
     this.scene.start(new URLSearchParams(location.search).has('play') ? 'Lobby' : 'Title');
   }
 }

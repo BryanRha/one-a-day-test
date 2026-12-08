@@ -4,7 +4,8 @@ import { txt, fmt, fit, button, iconButton, toast } from '../ui.js?v=0.99.162';
 import { audio } from '../audio.js?v=0.99.162';
 import { load } from '../save.js?v=0.99.162';
 import { wind } from '../fx.js?v=0.99.162';
-import { applyRun, CAT_INFO, missions, ranking, grant, adLeft, adUse } from '../meta.js?v=0.99.162';
+import { applyRun, CAT_INFO, missions, ranking, grant, adLeft, adUse, nextGoal } from '../meta.js?v=0.99.162';
+import { GRADES } from '../core/run.js?v=0.99.162';
 import { bm } from '../oad_bm.js?v=0.99.162';
 import { outfitKey } from '../outfit.js?v=0.99.162';
 import { hofShown, hofPopup, submitRun } from '../hof.js?v=0.99.162';
@@ -55,31 +56,61 @@ export class ResultScene extends Phaser.Scene {
       this.add.image(x, y - 22, k).setDisplaySize(80, 80);
       return txt(this, x, y + 46, `+${fmt(v)}`, 40, '#FFFFFF');
     });
-    // 처치·보스
-    txt(this, W / 2, top + 690, `몬스터 ${fmt(r.kills)} · 보스 ${r.bosses}${r.sRank ? ` (S ${r.sRank})` : ''}${r.bosses ? ` · 마법 구슬 +${r.bosses}` : ''}`, 40, '#FFE8A8');
+    // 점수 내역 [원작: 점수 = 거리 + 사냥 + 보스] · 보스 등급 · 한 줄 전멸 · ×5
+    const bk = r.sc || { dist: r.dist, hunt: 0, boss: 0, bonus: 0 };
+    txt(this, W / 2, top + 668, `거리 ${fmt(bk.dist)} · 사냥 ${fmt(bk.hunt)} · 보스 ${fmt(bk.boss)}${bk.bonus ? ` · 전멸 ${fmt(bk.bonus)}` : ''}`, 34, '#D8CCFF');
+    const ranks = (r.ranks || []).slice(-6);
+    txt(this, W / 2, top + 724, `몬스터 ${fmt(r.kills)}${r.allKills ? ` · 한 줄 전멸 ${r.allKills}` : ''}${r.close5 ? ` · ×5 ${r.close5}` : ''}${r.bosses ? ` · 마법 구슬 +${r.bosses}` : ''}`, 36, '#FFE8A8');
+    if (ranks.length) {
+      /* 보스 등급 칩: 잡은 순서대로 (최근 6개) */
+      const cw = 112, x0 = W / 2 - (ranks.length - 1) * cw / 2;
+      txt(this, x0 - 100, top + 786, '보스', 32, '#B8A6F0', { ox: 1 });
+      ranks.forEach((k, i) => {
+        const col = { SSS: '#FFF27A', SS: '#FFD95A', S: '#FFB84D', A: '#FF9EC4', B: '#9AE8FF', C: '#D8C2FF', D: '#B8A6F0', X: '#9A8AB8' }[k];
+        this.add.rectangle(x0 + i * cw, top + 786, cw - 14, 50, 0x120830, 0.8).setStrokeStyle(3, Phaser.Display.Color.HexStringToColor(col).color);
+        const tt = txt(this, x0 + i * cw, top + 786, k === 'X' ? '놓침' : k, k === 'X' ? 30 : 34, col).setScale(0);
+        this.tweens.add({ targets: tt, scale: 1, duration: 220, delay: 500 + i * 120, ease: 'Back.easeOut' });
+      });
+    }
+    if (r.finals) this.time.delayedCall(700, () => toast(this, `그림자 여왕 격파 · ${r.finals}번째 밤 완주!`, '#FFE14D', top + 470));
+    if (out.gradeGems) this.time.delayedCall(r.finals ? 2400 : 1500, () => toast(this, `처음 만난 몬스터 ${out.gradeGems / 2}종 · 별가루 +${out.gradeGems}`, '#9AE8FF', top + 470));
+    // 성장 막대 (다음 강화까지): 이번 판 코인이 다음 강화를 얼마나 채웠는지 — '한 판 더'의 이유
+    let y = top + 862;
+    const goal = nextGoal();
+    if (goal) {
+      const have = d.coins, k = Math.min(1, have / goal.cost), ok = have >= goal.cost;
+      txt(this, W / 2 - 400, y - 24, `다음 강화 · ${goal.name}`, 34, '#FFFFFF', { ox: 0 });
+      txt(this, W / 2 + 400, y - 24, ok ? '강화할 수 있어요!' : `${fmt(have)} / ${fmt(goal.cost)}`, 32, ok ? '#FFE14D' : '#D8CCFF', { ox: 1 });
+      this.add.rectangle(W / 2 - 400, y + 22, 800, 30, 0x120830).setOrigin(0, 0.5).setStrokeStyle(3, 0x8A6AD8);
+      const before = Math.min(1, Math.max(0, have - r.coins) / goal.cost);
+      const bar = this.add.rectangle(W / 2 - 396, y + 22, Math.max(4, 792 * before), 22, 0xFFC93C).setOrigin(0, 0.5);
+      this.tweens.add({ targets: bar, width: Math.max(4, 792 * k), duration: 900, delay: 600, ease: 'Cubic.easeOut' });
+      if (ok) this.tweens.add({ targets: bar, alpha: 0.55, duration: 500, yoyo: true, repeat: -1, delay: 1500 });
+      y += 96;
+    }
     // 입양 진행
-    let y = top + 790;
     const cat = out.pawCat || d.adopt;
     if (cat) {
       const have = d.paws[cat] || 0, need = CAT_INFO[cat].paws;
       wind(fit(this.add.image(W / 2 - 330, y + 10, `cat_${cat}`), 120), 2, 0.025);
-      txt(this, W / 2 - 220, y - 20, `${CAT_INFO[cat].name} 입양까지`, 40, '#FFFFFF', { ox: 0 });
+      txt(this, W / 2 - 220, y - 20, `${CAT_INFO[cat].name} 입양까지`, 36, '#FFFFFF', { ox: 0 });
       this.add.rectangle(W / 2 - 220, y + 40, 520, 36, 0x120830).setOrigin(0, 0.5).setStrokeStyle(3, 0x8A6AD8);
       const bar = this.add.rectangle(W / 2 - 216, y + 40, 4, 28, 0xFF9EC4).setOrigin(0, 0.5);
       this.tweens.add({ targets: bar, width: 512 * Math.min(1, have / need), duration: 700, delay: 400 });
       txt(this, W / 2 + 330, y + 40, `${have}/${need}`, 34, '#FFFFFF');
       if (r.paws) txt(this, W / 2 + 330, y - 20, `+${r.paws} 🐾`, 34, '#FFE14D');
-      if (have >= need) txt(this, W / 2, y + 100, '입양할 수 있어요! 로비에서 데려오세요', 36, '#FFE14D');
-      y += 150;
+      if (have >= need) txt(this, W / 2 + 330, y - 20, '입양 가능!', 32, '#FFE14D');
+      y += 104;
     }
-    // 미션
-    const ms = missions();
-    ms.forEach((m, i) => {
-      const yy = y + 10 + i * 56;
+    // 미션: 칸이 남으면 세 줄 · 모자라면 한 줄 요약 (로비에서 자세히)
+    const ms = missions(), room = Math.floor((top + 1060 - y) / 52);
+    if (room >= ms.length) ms.forEach((m, i) => {
+      const yy = y + 10 + i * 52;
       const prog = Math.min(m.goal, m.prog);
-      txt(this, W / 2 - 400, yy, `${m.done ? '✔' : '·'} ${m.text}`, 34, m.done ? '#9AFFB8' : '#D8CCFF', { ox: 0 });
-      txt(this, W / 2 + 400, yy, m.kind === 'runDist' ? (m.done ? '완료' : `${fmt(prog)}m`) : `${fmt(prog)}/${fmt(m.goal)}`, 32, '#FFFFFF', { ox: 1 });
+      txt(this, W / 2 - 400, yy, `${m.done ? '✔' : '·'} ${m.text}`, 32, m.done ? '#9AFFB8' : '#D8CCFF', { ox: 0 });
+      txt(this, W / 2 + 400, yy, m.kind === 'runDist' ? (m.done ? '완료' : `${fmt(prog)}m`) : `${fmt(prog)}/${fmt(m.goal)}`, 30, '#FFFFFF', { ox: 1 });
     });
+    else txt(this, W / 2, y + 10, `오늘의 미션 ${ms.filter(m => m.done).length}/${ms.length} 완료${ms.some(m => m.done && !m.claimed) ? ' · 보상 받으러 가요!' : ''}`, 34, '#9AFFB8');
 
     this.coins2x(r, vals[0], top + 1125);
     /* 명예의 전당 (원어데이 안): 판 점수를 올리고 버튼 · 이어하기 · 응원 선물 판도 순위에 오름 (assisted 는 기록용) */

@@ -1,11 +1,11 @@
 // 비행 화면: core/run.js 시뮬레이션을 고정 간격으로 돌리고, 상태(s)와 사건(events)을 그림·소리로 옮긴다.
 import { W, H } from '../config.js?v=0.99.162';
-import { Run, LANE_W, LANES, ITEM_TIME, ZONE_EVERY, SHOT_TIME, orbKind } from '../core/run.js?v=0.99.162';
+import { Run, LANE_W, LANES, ZONE_EVERY, orbKind, GRADES, BOSS_EVERY, CASTLE_AFTER, rankOf, RANK_MULT } from '../core/run.js?v=0.99.162';
 import { decideX } from '../core/ai.js?v=0.99.162';
 import { txt, fmt, fit, iconButton, button, popup, toast } from '../ui.js?v=0.99.162';
 import { audio } from '../audio.js?v=0.99.162';
 import { load, save } from '../save.js?v=0.99.162';
-import { wind, tipOf, bodyOf, ELEMENT } from '../fx.js?v=0.99.162';
+import { wind, tipOf, bodyOf, ELEMENT, ensureEnemyArt, bossArt } from '../fx.js?v=0.99.162';
 import { ZONES, BOSS_NAME, ITEM_NAME, REVIVE_COST, REVIVE_MAX, OAD_REVIVE_MAX, REVIVE_SEC, reviveMood, BOOSTERS, pay, SHOT_INFO, useStartOrb } from '../meta.js?v=0.99.162';
 import { bm } from '../oad_bm.js?v=0.99.162';
 import { activeOutfit, outfitKey, outfitFx } from '../outfit.js?v=0.99.162';
@@ -30,7 +30,14 @@ const MOTION = {
   eliteIce: { f: 5, sx: 0.05, sy: 0.04, lag: 1.6, rot: 3, rf: 1.5 },
   eliteSteel: { f: 10, sx: 0.07, sy: -0.03, lag: 0, rot: 3, rf: 1.8 },
 };
-const BACKLIGHT = { crow: [0x8A7AFF, 0.45], golem: [0x7AD8FF, 0.3], eliteSteel: [0xD8D8FF, 0.35], bat: [0xB89AFF, 0.18], skull: [0xC77AFF, 0.25] };
+/* 새 등급(2026-12-08): 6~8등급은 예전 정예 원화 · 강화(…X)는 바탕 등급과 같은 움직임 */
+Object.assign(MOTION, { frost: MOTION.eliteIce, blaze: MOTION.eliteFire, knight: MOTION.eliteSteel, crowX: MOTION.crow, golemX: MOTION.golem, frostX: MOTION.eliteIce, blazeX: MOTION.eliteFire, knightX: MOTION.eliteSteel });
+const BACKLIGHT = { crow: [0x8A7AFF, 0.45], golem: [0x7AD8FF, 0.3], knight: [0xD8D8FF, 0.35], bat: [0xB89AFF, 0.18], skull: [0xC77AFF, 0.25], frost: [0x9AE8FF, 0.3], blaze: [0xFF8A4A, 0.35],
+  eliteFire: [0xFFD23F, 0.6], eliteIce: [0xFFD23F, 0.6], eliteSteel: [0xFFD23F, 0.6], crowX: [0xFF3B5B, 0.45], golemX: [0xFF3B5B, 0.45], frostX: [0xFF3B5B, 0.45], blazeX: [0xFF3B5B, 0.5], knightX: [0xFF3B5B, 0.5] };
+/* 보석(코인 묶음) 값별 색 · 크기 · 보스 등급 색 · 가까이 배율 색 */
+const JEWEL = { 10: [0x7AFFB0, 54], 20: [0x7AC8FF, 62], 30: [0xFF7AA8, 70] };
+const RANK_COL = { SSS: '#FFF27A', SS: '#FFD95A', S: '#FFB84D', A: '#FF9EC4', B: '#9AE8FF', C: '#D8C2FF', D: '#B8A6F0', X: '#9A8AB8' };
+const MULT_COL = { 2: '#FFE8A8', 3: '#FFB84D', 5: '#FF6A8A' };
 const ELEMENT_COLOR = { star: 0xFFF2A0, fire: 0xFF9A4A, ice: 0x9AE8FF, bolt: 0xFFF04D, furball: 0xFFD6A0 };
 // 그림 크기 (테스터 시트 4 · 2026-12-03 — 한 줄 6칸에 맞춰 줄임 · 판정 상자는 core/run.js HIT 가 같은 비율)
 const SIZE = { witch: 340, cat: 115, enemy: 200, boss: 500, shot: 0.85 };
@@ -62,16 +69,19 @@ export class PlayScene extends Phaser.Scene {
     const cats = d.equip.filter(Boolean).map(id => ({ id, level: d.cats[id] }));
     /* 출발 마법 구슬: 고른 종류가 있고 구슬이 있으면 1개 써서 그 마법탄으로 시작 */
     const startShot = useStartOrb();
-    this.run = new Run({ seed: (Date.now() & 0xffffff) + 1, H, witch: d.witch, witchLevel: d.witches[d.witch] || 1, cats, boosters, adoptTarget: d.adopt, startShot });
+    this.run = new Run({ seed: (Date.now() & 0xffffff) + 1, H, witch: d.witch, witchLevel: d.witches[d.witch] || 1, cats, boosters, adoptTarget: d.adopt, startShot, skills: d.skills });
     this.s = this.run.s;
     // 장면 객체는 판마다 재사용되므로 상태를 모두 초기화
     this.finished = false; this.bossImg = null; this.bossFlash = 0; this.scoreShown = 0; this.bannerAt = 0; this.drag = null;
     this.acc = 0; this.paused = false; this.over = false; this.slow = 1; this.bossKills = 0; this.sRank = 0; this.items = 0;
     this.oadRevives = 0; this.tipAt = null; this.shotKind = null; this.reviveAt = 0; this.reviveOffers = []; this.runsBefore = d.totals.runs; this.helped = false; this.quit = false;
+    /* 2026-12-08 고도화: 새 적 알림 · 성 구역 · 처음 만난 등급(저장 기준) · 첫 처치 시각(첫 손맛 초) */
+    this.inCastle = false; this.seenBefore = d.seenGrade ?? -1; this.gradeQ = []; this.gradeBusy = false; this.firstKillT = null; this.bossRankShown = '';
     const q = new URLSearchParams(location.search);
     this.bot = q.has('bot') || this.opts.bot;
     // 테스트용: ?from=1400 → 그 거리에서 시작
-    if (q.get('from')) { const f = +q.get('from'); this.s.dist = f; this.s.nextMeteor = f + 200; this.s.nextBoss = Math.ceil((f + 1) / 1500) * 1500; this.s.zone = Math.floor(f / 2000); }
+    /* ?from=8900 → 6번째(정예) 보스 바로 앞 · ?from=17900 → 최종 보스 바로 앞 · 그 거리까지 지나온 보스 수 · 성 구역도 맞춤 */
+    if (q.get('from')) { const f = +q.get('from'), s = this.s; s.dist = f; s.nextMeteor = f + 200; s.nextRain = Math.max(s.nextRain, f + 600); s.nextBoss = Math.ceil((f + 1) / BOSS_EVERY) * BOSS_EVERY; s.bossCount = Math.floor(f / BOSS_EVERY); s.zone = Math.floor(f / 2000); s.castle = s.bossCount % 12 >= CASTLE_AFTER; }
     this.botThink = 0;
     this.bestDist = d.bestDist; this.passedBest = d.bestDist < 100;
 
@@ -85,6 +95,7 @@ export class PlayScene extends Phaser.Scene {
     audio.music('bgm_run', this);
     this.cameras.main.fadeIn(300, 10, 6, 30);
     this.showBanner(ZONES[this.s.zone % 5], `${this.s.zone + 1} 구역`, 0xB89AFF);
+    if (this.s.castle) this.enterCastle(true);
     if (boosters.dash) this.time.delayedCall(200, () => { this.startDash(); this.popText(W / 2, H * 0.45, '출발 대시!', '#FFE14D', 80, 900); });
     if (startShot) this.time.delayedCall(boosters.dash ? 1300 : 300, () => this.popText(W / 2, H * 0.5, `${SHOT_INFO[startShot].name}로 출발!`, SHOT_INFO[startShot].css, 70, 900));
     if (!d.tutorial && !this.bot) this.tutorial();
@@ -198,7 +209,8 @@ export class PlayScene extends Phaser.Scene {
     this.bossFill = this.add.image(-380, 0, 'boss_bar_fill').setOrigin(0, 0.5);
     this.bossName = txt(this, 0, -52, '', 40, '#FFFFFF');
     this.bossTime = txt(this, 360, -52, '', 36, '#FFE14D', { ox: 1 });
-    this.bossBar.add([this.add.image(0, 0, 'boss_bar_bg'), this.bossFill, this.bossName, this.bossTime]);
+    this.bossRank = txt(this, -360, -52, 'SSS', 44, RANK_COL.SSS, { ox: 0, thick: 8 });
+    this.bossBar.add([this.add.image(0, 0, 'boss_bar_bg'), this.bossFill, this.bossName, this.bossTime, this.bossRank]);
     // 고양이 입양 진행 (발바닥)
     if (s.adoptTarget) {
       this.pawHud = this.add.container(W - 120, H - 90).setDepth(D);
@@ -336,8 +348,8 @@ export class PlayScene extends Phaser.Scene {
     for (const e of s.enemies) {
       const c = this.pEnemy.get(e.id);
       if (c._new) {
-        c.sp.play(`en_${e.kind}`); c.base = (e.kind === 'skull' ? 0.8 : 1) * SIZE.enemy / Math.max(c.sp.width, 155);
-        const eg = { eliteFire: 0xFF5A2A, eliteIce: 0x7AD8FF, eliteSteel: 0xD8D8FF, chest: 0xFFD23F, firebat: 0xFF7A2A }[e.kind];
+        c.sp.play(ensureEnemyArt(this, e.kind)); c.base = (e.kind === 'skull' ? 0.8 : e.g >= 5 ? 1.08 : 1) * SIZE.enemy / Math.max(c.sp.width, 155);
+        const eg = { chest: 0xFFD23F, firebat: 0xFF7A2A }[e.kind];
         // 어두운 몬스터는 뒤에 빛을 깔아 밤 배경에서도 또렷하게
         const bl = BACKLIGHT[e.kind] || (eg && [eg, 0.55]); c.g.setVisible(!!bl); if (bl) c.g.setTint(bl[0]).setAlpha(bl[1]); c.sp.clearTint(); c.flash = 0; c.squash = 0; c.pop = 0; c.setAlpha(1);
       }
@@ -401,8 +413,15 @@ export class PlayScene extends Phaser.Scene {
         continue;
       }
       const i = this.pDrop.get(d.id);
-      if (i._new) { i.setTexture(d.kind === 'item' ? `item_${d.item}` : DROP_KEY[d.kind]); fit(i, d.kind === 'item' ? 96 : d.kind === 'coin' ? 44 : 52); i.baseScale = i.scaleY; i.setAngle(0); }
+      if (i._new) {
+        i.clearTint();
+        if (d.kind === 'jewel') { const [col, sz] = JEWEL[d.v] || JEWEL[10]; fit(i.setTexture('jewel'), sz).setTint(col); }
+        else if (d.item === 'express') fit(i.setTexture('item_dash'), 130).setTint(0xFFE14D);   /* 급행 (모든 보스 SSS 보상) */
+        else { i.setTexture(d.kind === 'item' ? `item_${d.item}` : DROP_KEY[d.kind]); fit(i, d.kind === 'item' ? 96 : d.kind === 'coin' ? 44 : 52); }
+        i.baseScale = i.scaleY; i.setAngle(0);
+      }
       i.setPosition(d.x, d.y);
+      if (d.kind === 'jewel') i.setAngle(Math.sin(t * 5 + d.id) * 14);
       if (d.kind === 'coin') i.scaleX = i.baseScale * Math.abs(Math.cos(t * 6 + d.id));
       if (d.kind === 'item') i.setAngle(Math.sin(t * 4) * 10);
     }
@@ -422,9 +441,10 @@ export class PlayScene extends Phaser.Scene {
       const c = this.pMeteor.get(m.id);
       c.setPosition(m.x, 0);
       const warn = m.warn > 0;
-      c.lane.setVisible(warn).setAlpha(0.1 + 0.12 * (Math.floor(t * 8) % 2));
-      c.warn.setVisible(warn).setScale((130 / c.warn.width) * (0.9 + 0.1 * Math.sin(t * 20)));
-      c.m.setVisible(!warn).setPosition(0, m.y).setScale(m.big ? 1.05 : 0.8).setTint(m.big ? 0xFFC0A0 : 0xFFFFFF);
+      /* 행운의 별똥별(가짜 · 무해)은 경고 줄이 살짝 금빛 — 눈치 빠른 사람만 알아챔 (원작의 '낚시' 운석을 우리는 보상으로) */
+      c.lane.setVisible(warn).setAlpha(0.1 + 0.12 * (Math.floor(t * 8) % 2)).setFillStyle(m.fake ? 0xFFB84D : 0xFF3B5B, 1);
+      c.warn.setVisible(warn).setScale((130 / c.warn.width) * (0.9 + 0.1 * Math.sin(t * 20))).setTint(m.fake ? 0xFFE8A8 : 0xFFFFFF);
+      c.m.setVisible(!warn).setPosition(0, m.y).setScale(m.big ? 1.05 : 0.8).setTint(m.fake ? 0xFFE14D : m.big ? 0xFFC0A0 : 0xFFFFFF);
     }
     this.pMeteor.end();
     // 떡방아 표시 (달토끼)
@@ -438,9 +458,9 @@ export class PlayScene extends Phaser.Scene {
     if (s.boss) {
       const B = s.boss;
       if (!this.bossImg) {
-        this.bossImg = fit(this.add.image(B.x, B.y, `boss_${B.type}`), SIZE.boss);
+        this.bossImg = fit(this.add.image(B.x, B.y, bossArt(this, B.type)), SIZE.boss * (B.type === 'final' ? 1.2 : 1));
         this.bossBase = this.bossImg.scale; this.bossRecoil = 0;
-        this.bossAura = this.add.image(B.x, B.y, 'glow').setScale(8).setTint(0xB84AFF).setAlpha(0.3).setBlendMode('ADD');
+        this.bossAura = this.add.image(B.x, B.y, 'glow').setScale(B.type === 'final' ? 10 : 8).setTint(0xB84AFF).setAlpha(0.3).setBlendMode('ADD');
         this.bossGlow = null;
         this.layer.enemies.add([this.bossAura, this.bossImg]);
       }
@@ -449,13 +469,17 @@ export class PlayScene extends Phaser.Scene {
       const br = Math.sin(t * (ph2 ? 5 : 3)) * 0.025;
       this.bossImg.setPosition(B.x + Math.sin(t * 13) * (ph2 ? 3 : 0), B.y + Math.sin(t * 2) * 10 - this.bossRecoil * 14).setVisible(B.state !== 'warn')
         .setScale(this.bossBase * (1 + br - this.bossRecoil * 0.04), this.bossBase * (1 - br + this.bossRecoil * 0.03)).setAngle(Math.sin(t * 1.5) * 3);
-      this.bossAura.setPosition(this.bossImg.x, this.bossImg.y).setVisible(B.state !== 'warn').setTint(ph2 ? 0xFF3B5B : 0xB84AFF).setAlpha(0.25 + Math.sin(t * (ph2 ? 8 : 3)) * 0.1);
+      const auraCol = B.type === 'final' ? (ph2 ? 0xFF3B5B : 0x7A3BFF) : B.type === 'elite' ? 0xFF3B5B : ph2 ? 0xFF3B5B : 0xB84AFF;
+      this.bossAura.setPosition(this.bossImg.x, this.bossImg.y).setVisible(B.state !== 'warn').setTint(auraCol).setAlpha(0.25 + Math.sin(t * (ph2 || B.type === 'elite' ? 8 : 3)) * 0.1);
       if (this.bossGlow) this.bossGlow.color = ph2 ? 0xFF3B5B : 0xB84AFF;
       if (this.bossFlash > 0) { this.bossFlash -= dt; if (this.bossFlash <= 0) this.bossImg.clearTint(); }
       if (B.state === 'fight' || B.state === 'enter') {
         this.bossBar.setVisible(true);
         this.bossFill.setCrop(0, 0, 760 * Math.max(0, B.hp / B.maxHp), 64);
-        this.bossTime.setText(B.state === 'fight' ? `${Math.max(0, Math.ceil(40 - B.age))}초` : '');
+        this.bossTime.setText(B.state === 'fight' ? `${Math.max(0, Math.ceil(B.limit - B.age))}초` : '');
+        /* 지금 잡으면 받을 등급 (시간이 지나거나 맞으면 내려감) — 빨리 잡고 싶게 */
+        const rk = B.state === 'fight' ? rankOf(B.age, B.hits) : 'SSS';
+        if (rk !== this.bossRankShown) { this.bossRankShown = rk; this.bossRank.setText(rk).setColor(RANK_COL[rk]); this.tweens.add({ targets: this.bossRank, scale: { from: 1.5, to: 1 }, duration: 220, ease: 'Back.easeOut' }); }
       }
     }
     // HUD
@@ -468,7 +492,7 @@ export class PlayScene extends Phaser.Scene {
     const sh = s.shot;
     this.shotHud.setVisible(!!sh);
     if (sh) {
-      const info = SHOT_INFO[sh.kind], full = Math.max(SHOT_TIME, sh.t);
+      const info = SHOT_INFO[sh.kind], full = Math.max(s.shotTime, sh.t);
       if (this.shotKind !== sh.kind + sh.lv) { this.shotKind = sh.kind + sh.lv; this.shotIcon.setTexture(`orb_${sh.kind}`); this.shotName.setText(info.name).setColor(info.css); this.shotLv.setText(`Lv${sh.lv}`); }
       this.shotRing.clear().lineStyle(8, info.color).beginPath().arc(0, 0, 56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * sh.t / full).strokePath();
       this.shotHud.setAlpha(sh.t < 2.5 ? (Math.floor(t * 8) % 2 ? 0.45 : 1) : 1);
@@ -476,7 +500,7 @@ export class PlayScene extends Phaser.Scene {
     for (const k of Object.keys(this.itemHud)) {
       const c = this.itemHud[k], left = s.items[k];
       c.setVisible(left > 0);
-      if (left > 0) { c.ring.clear().lineStyle(8, 0xFFD95A).beginPath().arc(0, 0, 50, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left / ITEM_TIME[k]).strokePath(); c.setAlpha(left < 1.5 ? (Math.floor(t * 8) % 2 ? 0.4 : 1) : 1); }
+      if (left > 0) { c.ring.clear().lineStyle(8, 0xFFD95A).beginPath().arc(0, 0, 50, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, left / s.itemTime[k])).strokePath(); c.setAlpha(left < 1.5 ? (Math.floor(t * 8) % 2 ? 0.4 : 1) : 1); }
     }
     if (s.enemies.length && s.enemies[0].y > s.player.y - 1000 && s.t > 1) this.showTip('row', '약한 몬스터 칸을 노려서 뚫고 지나가요!');
     if (!this.passedBest && s.dist > this.bestDist) { this.passedBest = true; this.showBanner('최고 기록 돌파!', '', 0xFFD95A); audio.play('sfx_mission'); }
@@ -495,13 +519,49 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case 'kill': {
-        this.fx('sheet_poof', e.x, e.y, 1.1);
+        if (this.firstKillT == null) { this.firstKillT = s.t; window.__firstKill = performance.now(); }
+        this.fx('sheet_poof', e.x, e.y, 1.1 + (e.g >= 5 ? 0.25 : 0));
         this.burst.setParticleTint(this.E.tints[Phaser.Math.Between(0, 2)]);
-        this.burst.emitParticleAt(e.x, e.y, e.close ? 14 : 8);
+        this.burst.emitParticleAt(e.x, e.y, e.close ? 10 + e.mult * 2 : 8);
         audio.play(`sfx_kill_${Phaser.Math.Between(0, 2)}`, { volume: 0.4, gap: 40 });
-        if (e.close) this.popText(e.x, e.y - 40, `+${fmt(e.pts)}`, '#FFE14D', 40);
+        /* 가까이서 잡을수록 ×2 · ×3 · ×5 — 배율을 크게 띄우고 소리 높이를 올림 (위험할수록 보상) */
+        if (e.close) {
+          this.popText(e.x, e.y - 40, `×${e.mult}  +${fmt(e.pts)}`, MULT_COL[e.mult], 34 + e.mult * 4, e.mult >= 5 ? 320 : 200);
+          audio.kit('combo-chain', { rate: { 2: 1, 3: 1.18, 5: 1.4 }[e.mult], volume: 0.22 + e.mult * 0.04, gap: 0.07 });
+          if (e.mult >= 3) this.showTip('close', '바로 앞에서 잡을수록 점수 ×2 · ×3 · ×5!');
+        }
         break;
       }
+      case 'allKill': {
+        this.popText(W / 2, Math.max(420, e.y - 60), `한 줄 전멸!  +${fmt(e.bonus)}`, '#FFE14D', 58, 600);
+        this.burst.setParticleTint(0xFFE14D); this.burst.emitParticleAt(W / 2, Math.max(420, e.y), 26);
+        audio.kit('coin-bag', { volume: 0.55, gap: 0.2 });
+        this.showTip('allkill', '한 줄을 모두 잡으면 그 줄 점수의 두 배!');
+        break;
+      }
+      case 'newGrade': if (e.g >= 1) this.gradeAlert(e.g); break;
+      case 'shockwave': {
+        this.fx('sheet_ring', e.x, e.y - 200, 4.5, 0xFFE8A8); this.fx('sheet_ring', e.x, e.y - 500, 3.5, 0xFFFFFF);
+        this.shake(0.014, 320); this.flashScreen(0.45);
+        audio.kit('shockwave', { volume: 0.7 }); audio.play('sfx_boom_big', { volume: 0.5 });
+        if (e.n) this.popText(W / 2, H * 0.4, `충격파! ${e.n}마리`, '#FFE8A8', 64, 500);
+        this.dashFx.setVisible(false).stop();
+        break;
+      }
+      case 'rain':
+        this.showBanner('별똥별 소나기!', '빨간 줄이 없는 칸으로 · 몬스터는 잠깐 쉬어요', 0xFF6A5A);
+        audio.kit('warning', { volume: 0.55 }); this.shake(0.006, 400);
+        break;
+      case 'rainEnd': this.popText(W / 2, H * 0.4, '소나기 끝!', '#FFE8A8', 56, 300); break;
+      case 'lucky':
+        this.popText(e.x, e.y, '행운의 별똥별! 코인', '#FFE14D', 50, 500);
+        this.burst.setParticleTint(0xFFE14D); this.burst.emitParticleAt(e.x, e.y + 60, 30);
+        audio.kit('sparkle', { volume: 0.6 }); audio.play('sfx_coin', { volume: 0.5 });
+        break;
+      case 'bossHurt': if (e.hits % 2 === 0) this.popText(W / 2, 380, '등급 ↓', '#FF9EC4', 44, 300); break;
+      case 'castle': this.enterCastle(); break;
+      case 'finalClear': this.finalClear(e); break;
+      case 'bossPattern': if (this.bossImg) { this.bossRecoil = 1; this.fx('sheet_ring', this.bossImg.x, this.bossImg.y, 2.4, 0x7A3BFF); } break;
       case 'explode': this.fx('sheet_boom', e.x, e.y, 1.6); this.fx('sheet_ring', e.x, e.y, 2.2); this.shake(0.012, 260); audio.play('sfx_boom_small'); break;
       case 'splash': this.fx('sheet_boom', e.x, e.y, 0.5); break;
       case 'chain': this.lightning(e.from, e.to); break;
@@ -524,12 +584,16 @@ export class PlayScene extends Phaser.Scene {
       case 'shield': audio.play('sfx_shield', { volume: 0.5 }); this.fx('sheet_ring', s.player.x, s.player.y, 1, 0x9AE8FF); break;
       case 'giftEnd': this.popText(this.s.player.x, this.s.player.y - 160, '응원 보호막 끝 · 이제 혼자서도 OK!', '#9AE8FF', 40, 1200); break;
       case 'shieldBreak': audio.play('sfx_shield_break'); this.fx('sheet_ring', s.player.x, s.player.y, 1.4, 0x9AE8FF); this.shake(0.01, 200); break;
-      case 'meteorWarn': audio.play('sfx_warn', { volume: 0.6 }); this.showTip('meteor', '⚠ 별똥별! 빨갛게 깜빡이는 칸에서 비켜요', true); break;
+      case 'meteorWarn':
+        audio.play('sfx_warn', { volume: e.fake ? 0.35 : 0.6, gap: e.rain ? 260 : 45 });
+        if (e.triple) this.showTip('meteor3', '⚠ 별똥별 세 개! 빨간 줄 사이로 비켜요');
+        if (e.fake) this.time.delayedCall(1300, () => this.showTip('lucky', '금빛 줄은 행운의 별똥별 · 닿으면 코인!'));
+        this.showTip('meteor', '⚠ 별똥별! 빨갛게 깜빡이는 칸에서 비켜요', true); break;
       case 'meteorFall': audio.play('sfx_meteor', { volume: 0.6, gap: 200 }); break;
       case 'meteorBreak': this.fx('sheet_boom', e.x, e.y, 1.2); audio.play('sfx_boom_small'); this.popText(e.x, e.y, '+500', '#FFE14D', 48); break;
-      case 'zone': this.zoneChange(e.zone); break;
-      case 'bossWarn': this.bossWarn(e.boss); this.time.delayedCall(3000, () => this.showTip('boss', '보스는 40초 안에! 빨리 물리칠수록 높은 랭크')); break;
-      case 'bossEnter': this.bossBar.setVisible(true); this.bossName.setText(`${BOSS_NAME[e.boss]}  Lv.${this.s.boss.lvl}`); break;
+      case 'zone': if (!this.inCastle) this.zoneChange(e.zone); break;
+      case 'bossWarn': this.bossWarn(e.boss, e); this.time.delayedCall(3000, () => this.showTip('boss', '보스는 빨리 잡을수록 SSS! 맞으면 등급이 내려가요')); break;
+      case 'bossEnter': this.bossBar.setVisible(true); this.bossRankShown = ''; this.bossName.setText(`${BOSS_NAME[e.boss]}  Lv.${this.s.boss.lvl}`); break;
       case 'bossHit': if (this.bossImg) { this.bossImg.setTintFill(0xFFFFFF); this.bossFlash = 0.04; this.bossRecoil = Math.min(1, this.bossRecoil + 0.25); } this.fx('sheet_hit', e.x, e.y + 40, 1, ELEMENT_COLOR[e.kind]); audio.play('sfx_hit', { volume: 0.22, gap: 70 }); break;
       case 'bossPhase': this.shake(0.01, 400); this.popText(W / 2, 520, '분노!', '#FF6A8A', 90); break;
       case 'bossShot': case 'cannon': case 'mochi': case 'clone': break;
@@ -545,6 +609,8 @@ export class PlayScene extends Phaser.Scene {
     const s = this.s;
     if (e.kind === 'orb') return;   /* 마법 구슬은 shotUp 에서 연출 */
     if (e.kind === 'coin') audio.play('sfx_coin', { volume: 0.3, gap: 55 });
+    else if (e.kind === 'jewel') { audio.kit('gem', { volume: 0.35, rate: e.v >= 30 ? 1.25 : e.v >= 20 ? 1.1 : 1, gap: 0.06 }); this.popText(e.x, e.y - 20, `+${e.v}`, '#' + JEWEL[e.v][0].toString(16).padStart(6, '0'), 34, 120); }
+    else if (e.item === 'express') { this.startDash(); this.popText(W / 2, H * 0.6, '급행! 다음 보스까지', '#FFE14D', 76, 900); audio.kit('level-up', { volume: 0.6 }); }
     else if (e.kind === 'item') {
       this.items++;
       this.showTip('item', '마법 아이템! 몇 초 동안 강해져요');
@@ -552,7 +618,7 @@ export class PlayScene extends Phaser.Scene {
       this.tweens.add({ targets: this.backGlow, scaleX: 7, scaleY: 8, duration: 180, yoyo: true });
       audio.play('sfx_item');
       this.fx('sheet_ring', s.player.x, s.player.y, 1.2, 0xFFE8A8);
-      this.popText(W / 2, H * 0.45, ITEM_NAME[e.item], '#FFE14D', 80, 900);
+      this.popText(W / 2, H * 0.6, ITEM_NAME[e.item], '#FFE14D', 80, 900);   /* 가운데(등급 도장 · 배너) 와 겹치지 않게 아래쪽 */
       if (e.item === 'dash') this.startDash();
     } else if (e.kind === 'paw') { audio.play('sfx_meow', { volume: 0.5, gap: 300 }); this.pawTxt && this.pawTxt.setText(`${this.pawBase + s.paws}`); this.popText(e.x, e.y - 30, '🐾', '#FFFFFF', 44); }
     else { audio.play('sfx_gem', { volume: 0.5, gap: 80 }); }
@@ -602,27 +668,32 @@ export class PlayScene extends Phaser.Scene {
     this.tweens.add({ targets: c, alpha: 0, y: c.y - 60, delay: 1200, duration: 300, onComplete: () => c.destroy() });
   }
 
-  zoneChange(z) {
+  zoneChange(z, quiet) {
     const key = `bg_${z % 5}`;
     this.bgB.setTexture(key).setAlpha(0);
     this.bgB.tilePositionY = this.bgA.tilePositionY;
     this.tweens.add({ targets: this.bgB, alpha: 1, duration: 1800, onComplete: () => { this.bgA.setTexture(key); this.bgB.setAlpha(0); } });
-    this.showBanner(ZONES[z % 5], `${z + 1} 구역 · ${fmt(z * ZONE_EVERY)}m`, 0xB89AFF);
+    if (!quiet) this.showBanner(ZONES[z % 5], `${z + 1} 구역 · ${fmt(z * ZONE_EVERY)}m`, 0xB89AFF);
   }
 
-  bossWarn(type) {
+  bossWarn(type, e = {}) {
     audio.stopMusic();
     audio.play('sfx_boss_warn', { volume: 0.8 });
+    const special = type === 'elite' || type === 'final';
+    if (special) audio.kit('boss-intro', { volume: 0.8 });
     const c = this.add.container(0, 0).setDepth(96);
     const red = this.add.rectangle(W / 2, H / 2, W, H, 0xC2264A, 0.0);
     const band = this.add.rectangle(W / 2, H * 0.36, W, 260, 0x12061E, 0.85).setStrokeStyle(8, 0xFF3B5B);
     const t1 = txt(this, W / 2, H * 0.36 - 30, 'WARNING', 120, '#FF5A7A', { stroke: '#12061E', thick: 16 });
     const bl = this.s.boss ? this.s.boss.lvl : 1;
-    const t2 = txt(this, W / 2, H * 0.36 + 70, `${bl > 3 ? '더 강해진 ' : ''}${BOSS_NAME[type]} 출현!`, 54, '#FFFFFF');
+    /* 정예(6번째) · 최종(12번째)은 띠 색 · 머리말이 다름 [원작: 6번째 정예 보스 · 전용 음악 / 9+2 뒤 최종] */
+    const head = type === 'final' ? '최종 보스' : type === 'elite' ? '정예 보스' : `${e.idx || bl}번째 보스`;
+    const t2 = txt(this, W / 2, H * 0.36 + 70, `${head} · ${bl > 3 && !special ? '더 강해진 ' : ''}${BOSS_NAME[type]}`, 50, special ? '#FFE14D' : '#FFFFFF');
+    if (special) { band.setStrokeStyle(10, type === 'final' ? 0xB84AFF : 0xFFD23F); }
     c.add([red, band, t1, t2]);
     this.tweens.add({ targets: red, alpha: 0.28, duration: 300, yoyo: true, repeat: 4 });
     this.tweens.add({ targets: t1, scale: 1.08, duration: 300, yoyo: true, repeat: 4 });
-    this.time.delayedCall(2800, () => { this.tweens.add({ targets: c, alpha: 0, duration: 300, onComplete: () => c.destroy() }); if (!this.over) audio.music('bgm_boss', this); });
+    this.time.delayedCall(2800, () => { this.tweens.add({ targets: c, alpha: 0, duration: 300, onComplete: () => c.destroy() }); if (!this.over) audio.music(special ? 'bgm_elite' : 'bgm_boss', this); });
   }
 
   bossEnd(e) {
@@ -630,24 +701,68 @@ export class PlayScene extends Phaser.Scene {
     this.bossBar.setVisible(false);
     if (e.killed) {
       this.bossKills++;
-      if (e.rank === 'S') this.sRank++;
+      if (e.rank === 'S' || e.rank === 'SS' || e.rank === 'SSS') this.sRank++;
+      audio.kit(e.rank === 'SSS' ? 'victory' : e.rank.startsWith('S') ? 'achievement' : 'unlock', { volume: 0.55 });
       for (let i = 0; i < 5; i++) this.time.delayedCall(i * 120, () => this.fx('sheet_boom', e.x + Phaser.Math.Between(-150, 150), e.y + Phaser.Math.Between(-120, 120), 1.6));
       this.fx('sheet_ring', e.x, e.y, 3);
       this.shake(0.02, 600);
       audio.play('sfx_boss_clear', { volume: 0.8 });
       this.flashScreen();
     }
-    // 랭크 도장
-    const col = { S: '#FFE14D', A: '#FF9EC4', B: '#9AE8FF', C: '#D8C2FF', X: '#9A8AB8' }[e.rank];
-    const st = txt(this, W / 2, H * 0.36, e.rank === 'X' ? '놓쳤다…' : e.rank, e.rank === 'X' ? 100 : 260, col, { thick: 22 }).setDepth(96).setScale(3).setAlpha(0);
-    const sub = txt(this, W / 2, H * 0.36 + 170, e.killed ? `${BOSS_NAME[e.boss]} 격파!` : '보스가 도망갔어요', 56, '#FFFFFF').setDepth(96).setAlpha(0);
+    // 등급 도장 [원작: 처치 시간 등급 SSS~D · 놓치면 50%] — 등급 · 걸린 초 · 보너스 % 를 함께
+    this.bannerAt = Math.max(this.bannerAt || 0, this.time.now + 2600);   /* 도장이 떠 있는 동안 띠 배너는 뒤로 미룸 */
+    const col = RANK_COL[e.rank], big = e.rank === 'SSS' ? 230 : e.rank.length === 2 ? 240 : 260;
+    const st = txt(this, W / 2, H * 0.36, e.rank === 'X' ? '놓쳤다…' : e.rank, e.rank === 'X' ? 100 : big, col, { thick: 22 }).setDepth(96).setScale(3).setAlpha(0);
+    const bonus = e.rank === 'X' ? '보스 점수 50%' : `${Math.round(e.t)}초 · 보스 점수 +${Math.round((RANK_MULT[e.rank] - 1) * 100)}%${e.hits ? ` · 맞음 ${e.hits}` : ''}`;
+    const sub = txt(this, W / 2, H * 0.36 + 160, e.killed ? `${BOSS_NAME[e.boss]} 격파!` : '보스가 도망갔어요', 56, '#FFFFFF').setDepth(96).setAlpha(0);
+    const sub2 = txt(this, W / 2, H * 0.36 + 230, bonus, 42, col).setDepth(96).setAlpha(0);
     this.tweens.add({ targets: st, scale: 1, alpha: 1, duration: 280, ease: 'Back.easeOut', delay: 300 });
-    this.tweens.add({ targets: sub, alpha: 1, duration: 300, delay: 450 });
-    this.tweens.add({ targets: [st, sub], alpha: 0, delay: 2200, duration: 400, onComplete: () => { st.destroy(); sub.destroy(); } });
+    this.tweens.add({ targets: [sub, sub2], alpha: 1, duration: 300, delay: 450 });
+    if (e.rank === 'SSS') this.tweens.add({ targets: st, angle: { from: -6, to: 6 }, duration: 160, yoyo: true, repeat: 3, delay: 600 });
+    this.tweens.add({ targets: [st, sub, sub2], alpha: 0, delay: 2200, duration: 400, onComplete: () => { st.destroy(); sub.destroy(); sub2.destroy(); } });
     this.time.delayedCall(1200, () => { if (!this.over) audio.music('bgm_run', this); });
   }
 
-  flashScreen() { const f = this.add.rectangle(W / 2, H / 2, W, H, 0xFFFFFF, 0.8).setDepth(97); this.tweens.add({ targets: f, alpha: 0, duration: 400, onComplete: () => f.destroy() }); }
+  flashScreen(a = 0.8) { const f = this.add.rectangle(W / 2, H / 2, W, H, 0xFFFFFF, a).setDepth(97); this.tweens.add({ targets: f, alpha: 0, duration: 400, onComplete: () => f.destroy() }); }
+
+  // 새 등급 몬스터가 처음 나온 순간 [원작: 거리로 새 적이 열림]: 위쪽에 짧은 카드(그림 · 이름 · 등급) — 처음 만난 몬스터면 '처음 만남' + 잠깐 느리게
+  gradeAlert(g) {
+    if (this.bot && !window.__shots) return;
+    if (this.gradeBusy) { this.gradeQ.push(g); return; }
+    this.gradeBusy = true;
+    const G = GRADES[g], first = g > this.seenBefore;
+    const c = this.add.container(W + 500, 400).setDepth(94);
+    const bg = this.add.nineslice(0, 0, 'panel', null, 860, 190, 60, 60, 60, 60).setTint(first ? 0xFFE8A8 : 0xFFFFFF);
+    const pic = this.add.sprite(-320, 0, 'en_bat_0').play(ensureEnemyArt(this, G.kind)); fit(pic, 150);
+    const glow = this.add.image(-320, 0, 'glow').setScale(2.2).setTint(G.base ? 0xFF3B5B : 0xFFE14D).setAlpha(0.5).setBlendMode('ADD');
+    c.add([bg, glow, pic,
+      txt(this, -220, -44, first ? '처음 만난 몬스터!' : '새 적 등장!', 34, first ? '#FFE14D' : '#FFB3D9', { ox: 0 }),
+      txt(this, -220, 14, G.name, 52, '#FFFFFF', { ox: 0 }),
+      txt(this, 400, 14, `${g + 1}등급`, 40, '#9AE8FF', { ox: 1 })]);
+    this.tweens.add({ targets: c, x: W / 2, duration: 320, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: pic, scale: pic.scale * 1.15, duration: 260, yoyo: true, repeat: 2 });
+    audio.kit(first ? 'unlock' : 'quest-new', { volume: first ? 0.6 : 0.4 });
+    if (first && !this.bot) { this.slow = 0.55; this.time.delayedCall(700, () => { if (this.slow < 1) this.slow = 1; }); }
+    this.time.delayedCall(first ? 2000 : 1500, () => this.tweens.add({ targets: c, x: -500, duration: 260, ease: 'Quad.easeIn', onComplete: () => { c.destroy(); this.gradeBusy = false; if (this.gradeQ.length) this.gradeAlert(this.gradeQ.shift()); } }));
+  }
+
+  // 9번째 보스 뒤 '밤의 성' 구역 [원작: 9마리 뒤 성 → 2마리 더 → 최종 보스]: 성 배경으로 바꾸고 최종 보스까지 그대로
+  enterCastle(quiet = false) {
+    this.inCastle = true;
+    this.bgB.setTexture('bg_4').setAlpha(0); this.bgB.tilePositionY = this.bgA.tilePositionY;
+    this.tweens.add({ targets: this.bgB, alpha: 1, duration: quiet ? 10 : 1800, onComplete: () => { this.bgA.setTexture('bg_4'); this.bgB.setAlpha(0); } });
+    this.tweens.add({ targets: this.shade, fillAlpha: 0.42, duration: 1800 });
+    if (!quiet) { this.showBanner('밤의 성', '보스 둘 뒤에 그림자 여왕이 기다려요', 0x7A3BFF); audio.kit('boss-intro', { volume: 0.45 }); }
+  }
+  // 최종 보스 격파 = 첫 번째 밤 완주 (한 판의 큰 목표) → 큰 보상이 쏟아지고, 다음 밤(2회차)으로 계속 날아감
+  finalClear(e) {
+    this.inCastle = false;
+    this.tweens.add({ targets: this.shade, fillAlpha: 0.25, duration: 1800 });
+    this.zoneChange(this.s.zone, true);   /* 구역 띠는 빼고 '밤 완주' 만 */
+    audio.kit('highscore', { volume: 0.8 });
+    this.showBanner(`${e.lap}번째 밤 완주!`, '그림자 여왕 격파 · 다음 밤은 더 빨라요', 0xFFD23F);   /* 도장 뒤 첫 띠(줄 서기 · bannerAt) */
+    for (let i = 0; i < 16; i++) this.time.delayedCall(2600 + i * 90, () => { this.fx('sheet_ring', Phaser.Math.Between(120, W - 120), Phaser.Math.Between(300, H * 0.6), 1.6, [0xFFE14D, 0xFF9EC4, 0x9AE8FF][i % 3]); });
+  }
 
   // ── 추락 → 이어하기 / 결과 ──────────────────────────────────
   onDead() {
@@ -801,6 +916,8 @@ export class PlayScene extends Phaser.Scene {
       dist: Math.floor(s.dist), score: s.score, coins: Math.floor(s.coins), gems: s.gems, treats: s.treats, crystals: s.crystals, paws: s.paws,
       kills: s.kills, bosses: this.bossKills, sRank: this.sRank, items: this.items, witch: s.witch,
       revived: s.revived, helped: this.helped, orbsGot: s.orbs, afterRevive: s.revived ? Math.floor(s.dist - this.reviveAt) : 0, offers: this.reviveOffers,
+      /* 2026-12-08: 점수 내역 · 보스 등급들 · 한 줄 전멸 · ×5 처치 · 만난 가장 높은 등급 · 최종 보스 · 보석 · 첫 처치 초 */
+      sc: { ...s.sc }, ranks: s.ranks.slice(), allKills: s.allKills, close5: s.close[5], grade: s.grade, finals: s.finals, jewels: s.jewels, lucky: s.lucky, firstKill: this.firstKillT,
     };
     if (!this.bot) noteRun({ dist: s.dist, t: s.t, best: this.bestDist, runsBefore: this.runsBefore, quit: this.quit, helped: this.helped });
     audio.stopMusic();

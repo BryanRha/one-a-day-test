@@ -9,10 +9,11 @@ function fresh() {
     cats: { cheese: 1 }, equip: ['cheese', null], adopt: 'tuxedo', paws: {},
     boosters: { dash: false, shield: false },
     best: 0, bestDist: 0, weekly: { week: '', best: 0 },
-    totals: { runs: 0, dist: 0, kills: 0, bosses: 0, coins: 0, sRank: 0, items: 0 },
+    totals: { runs: 0, dist: 0, kills: 0, bosses: 0, coins: 0, sRank: 0, items: 0, finals: 0 },
     missions: { date: '', list: [] }, daily: { last: '', streak: 0 }, ach: {},
     walk: { cat: null, until: 0 }, ads: { day: '' }, outfit: null, help: { day: '', n: 0, streak: 0 },
     orbs: 1, orbPick: null, outfitAds: 0,   /* 마법 구슬 개수 · 출발 때 쓸 종류(null = 안 씀) · 오로라 망토 광고 모은 횟수 (2026-12-03) */
+    skills: {}, seenGrade: -1,   /* 마법 연구 단계(능력 5종 × 8) · 만난 가장 높은 몬스터 등급 (2026-12-08) */
     sfx: true, music: true, tutorial: false, tips: {}, createdAt: Date.now(),
   };
 }
