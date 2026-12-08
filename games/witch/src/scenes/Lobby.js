@@ -1,5 +1,5 @@
 // 로비: 마녀 선택·강화 · 고양이(입양/성장/장착/산책) · 부스터 · 미션 · 출석 · 업적 · 주간 랭킹 · 상점 · 설정 → 출발
-import { W, H } from '../config.js?v=0.99.162';
+import { W, H, SENS_NAME, SENS_ORDER } from '../config.js?v=0.99.162';
 import { txt, fmt, fit, button, iconButton, currencyBar, popup, toast, rewardText, scrollArea } from '../ui.js?v=0.99.162';
 import { audio } from '../audio.js?v=0.99.162';
 import { load, save, reset } from '../save.js?v=0.99.162';
@@ -673,11 +673,18 @@ export class LobbyScene extends Phaser.Scene {
       const bt = button(this, 250, y, get() ? '켜짐' : '꺼짐', () => { toggle(); bt.setLabel(get() ? '켜짐' : '꺼짐'); }, { key: 'btn_purple', w: 240, h: 110, size: 40 });
       b.add(bt);
     };
-    row(-200, '효과음', () => d.sfx, () => audio.toggleSfx());
-    row(-50, '배경음', () => d.music, () => { audio.toggleMusic(); if (d.music) audio.music('bgm_lobby', this); });
-    b.add(txt(this, 0, 110, '조작: 화면 아무 곳이나 누른 채 좌우로 밀기', 32, '#D8CCFF'));
+    row(-250, '효과음', () => d.sfx, () => audio.toggleSfx());
+    row(-110, '배경음', () => d.music, () => { audio.toggleMusic(); if (d.music) audio.music('bgm_lobby', this); });
+    /* 조작 감도: 누를 때마다 느리게 → 보통 → 빠르게 */
+    b.add(txt(this, -300, 30, '조작 감도', 46, '#FFFFFF', { ox: 0 }));
+    const sb = button(this, 250, 30, SENS_NAME[d.sens] || SENS_NAME.mid, () => {
+      const i = SENS_ORDER.indexOf(d.sens); d.sens = SENS_ORDER[(i + 1) % SENS_ORDER.length]; save();
+      sb.setLabel(SENS_NAME[d.sens]);
+    }, { key: 'btn_purple', w: 240, h: 110, size: 40 });
+    b.add(sb);
+    b.add(txt(this, 0, 150, '화면 아무 곳이나 누른 채 좌우로 밀기\n빠를수록 조금만 밀어도 멀리 가요', 32, '#D8CCFF'));
     let confirm = false;
-    const rb = button(this, 0, 260, '처음부터 다시', () => { if (!confirm) { confirm = true; rb.setLabel('정말요? 한 번 더'); return; } reset(); pop.close(); this.scene.restart(); }, { key: 'btn_pink', w: 460, h: 110, size: 38 });
+    const rb = button(this, 0, 300, '처음부터 다시', () => { if (!confirm) { confirm = true; rb.setLabel('정말요? 한 번 더'); return; } reset(); pop.close(); this.scene.restart(); }, { key: 'btn_pink', w: 460, h: 110, size: 38 });
     b.add(rb);
   }
 }

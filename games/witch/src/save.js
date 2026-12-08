@@ -14,6 +14,7 @@ function fresh() {
     walk: { cat: null, until: 0 }, ads: { day: '' }, outfit: null, help: { day: '', n: 0, streak: 0 },
     orbs: 1, orbPick: null, outfitAds: 0,   /* 마법 구슬 개수 · 출발 때 쓸 종류(null = 안 씀) · 오로라 망토 광고 모은 횟수 (2026-12-03) */
     skills: {}, seenGrade: -1,   /* 마법 연구 단계(능력 5종 × 8) · 만난 가장 높은 몬스터 등급 (2026-12-08) */
+    sens: 'mid',   /* 조작 감도: slow 느리게(예전 그대로) · mid 보통(기본) · fast 빠르게 (2026-12-09 테스터 '한 번에 끝까지') */
     sfx: true, music: true, tutorial: false, tips: {}, createdAt: Date.now(),
   };
 }

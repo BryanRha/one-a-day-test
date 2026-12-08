@@ -1,5 +1,5 @@
 // 비행 화면: core/run.js 시뮬레이션을 고정 간격으로 돌리고, 상태(s)와 사건(events)을 그림·소리로 옮긴다.
-import { W, H } from '../config.js?v=0.99.162';
+import { W, H, SENS } from '../config.js?v=0.99.162';
 import { Run, LANE_W, LANES, ZONE_EVERY, orbKind, GRADES, BOSS_EVERY, CASTLE_AFTER, rankOf, RANK_MULT } from '../core/run.js?v=0.99.162';
 import { decideX } from '../core/ai.js?v=0.99.162';
 import { txt, fmt, fit, iconButton, button, popup, toast } from '../ui.js?v=0.99.162';
@@ -227,7 +227,7 @@ export class PlayScene extends Phaser.Scene {
   makeInput() {
     this.drag = null;
     this.input.on('pointerdown', p => { if (p.y < 200) return; this.drag = { px: p.x, x: this.s.player.tx }; });
-    this.input.on('pointermove', p => { if (this.drag && p.isDown) this.run.setTarget(this.drag.x + (p.x - this.drag.px) * 1.15); });
+    this.input.on('pointermove', p => { if (this.drag && p.isDown) this.run.setTarget(this.drag.x + (p.x - this.drag.px) * (SENS[load().sens] || SENS.mid)); });
     this.input.on('pointerup', () => { this.drag = null; });
     this.keys = this.input.keyboard?.createCursorKeys();
   }
