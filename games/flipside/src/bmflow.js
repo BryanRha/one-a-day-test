@@ -3,7 +3,7 @@
    · hello 한 번 + 가격이 비었으면 다시 묻기(판 시작 · 막힘 창 직전) · 원어데이 밖이면 ok=false → 골드 · 광고 단추 숨김
    · 전면 광고: 판을 깼을 때만 roundOver(), 결과 창에서 '다음 판'으로 넘어갈 때 afterRound() 를 기다림
    · 광고 · 확인 창 동안 소리 멈춤(onPause) · 기록 oad:track */
-import { bm } from './oad_bm.js?v=0.99.159';
+import { bm } from './oad_bm.js?v=0.99.160';
 
 let hp = null;
 const frameOn = () => { try { return window.parent !== window; } catch { return true; } };

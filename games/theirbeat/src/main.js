@@ -1,21 +1,21 @@
 // 남의 순찰 — 화면 흐름 · 입력 · 도둑 판 진행. 경비 판은 editor.js · 다시 보기는 replay.js
-import * as M from './map.js?v=0.99.159';
-import { createSim, step, DT, nearLoot, nearKeyCar, nearDropped, nearAnchor, score, rewind, TUNE, TOOLS, phaseAt, taken } from './sim.js?v=0.99.159';
-import { newLog, logStep, quantInput } from './inputlog.js?v=0.99.159';
-import { newMeter, meterStep, meterEnd, tierOf } from './metrics.js?v=0.99.159';
-import { Night, loadArt, fmt, blueprint, resetBlueprint } from './render.js?v=0.99.159';
-import { unsafeRaster, STEPS, CELLS, ABS_TIME, DTV } from './validate.js?v=0.99.159';
-import { PERIOD, carAt } from './patrol.js?v=0.99.159';
-import { audioInit, audioFrame, audioQuiet, sfx, setSound, setVolume } from './audio.js?v=0.99.159';
-import * as PF from './platform.js?v=0.99.159';
-import { BOT_PATROLS } from '../data/bot_patrols.js?v=0.99.159';
-import { PARIS_PATROLS } from '../data/paris_patrols.js?v=0.99.159';
-import { LEVELS, blockOf, useLevel, usePatrolLevel } from '../levels/index.js?v=0.99.159';
-import { openEditor, editorPick } from './editor.js?v=0.99.159';
-import { openReplays, openReplay } from './replay.js?v=0.99.159';
-import { humanBot } from './bots.js?v=0.99.159';
-import * as NET from './net.js?v=0.99.159';
-import { t, getLang, setLang, onLangChange, applyDoc, displayName, whyText, escapeName, lootName, lk } from './i18n.js?v=0.99.159';
+import * as M from './map.js?v=0.99.160';
+import { createSim, step, DT, nearLoot, nearKeyCar, nearDropped, nearAnchor, score, rewind, TUNE, TOOLS, phaseAt, taken } from './sim.js?v=0.99.160';
+import { newLog, logStep, quantInput } from './inputlog.js?v=0.99.160';
+import { newMeter, meterStep, meterEnd, tierOf } from './metrics.js?v=0.99.160';
+import { Night, loadArt, fmt, blueprint, resetBlueprint } from './render.js?v=0.99.160';
+import { unsafeRaster, STEPS, CELLS, ABS_TIME, DTV } from './validate.js?v=0.99.160';
+import { PERIOD, carAt } from './patrol.js?v=0.99.160';
+import { audioInit, audioFrame, audioQuiet, sfx, setSound, setVolume } from './audio.js?v=0.99.160';
+import * as PF from './platform.js?v=0.99.160';
+import { BOT_PATROLS } from '../data/bot_patrols.js?v=0.99.160';
+import { PARIS_PATROLS } from '../data/paris_patrols.js?v=0.99.160';
+import { LEVELS, blockOf, useLevel, usePatrolLevel } from '../levels/index.js?v=0.99.160';
+import { openEditor, editorPick } from './editor.js?v=0.99.160';
+import { openReplays, openReplay } from './replay.js?v=0.99.160';
+import { humanBot } from './bots.js?v=0.99.160';
+import * as NET from './net.js?v=0.99.160';
+import { t, getLang, setLang, onLangChange, applyDoc, displayName, whyText, escapeName, lootName, lk } from './i18n.js?v=0.99.160';
 
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('cv'), scr = $('scr'), hud = $('hud');

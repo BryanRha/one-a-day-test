@@ -4,7 +4,7 @@
 //   보는 횟수: once 한 번 · daily 하루 한 번('오늘 하루 보지 않기') · always 열 때마다(꼭 알림만) — 이 기기 기록(oad_notice)
 //   닫은 알림은 설정 › 알림함에서 다시 봄 · 목록은 서버 GET /api/me?notice=1 (server/api/_lib/notice.js · 운영실 「공지」 탭 · CDN 60초)
 //   골드 선물은 이번 판에 없음 (원스토어판 무료 골드 대표 결정 뒤)
-import { ic } from './ui.js?v=0.99.159';
+import { ic } from './ui.js?v=0.99.160';
 
 const SKEY = 'oad_notice', MAXN = 3;
 const ls = () => { try { return JSON.parse(localStorage.getItem(SKEY) || '{}') || {}; } catch { return {}; } };

@@ -79,6 +79,12 @@ export const GAMES = {
     desc: '올라오는 서류를 보고 승인과 반려를 순간 판단해 도장을 쾅! 머리 띠 색 · 서명 · 중복 도장 · 기한 · 긴급까지 규정이 하나씩 늘고, 판 중간에 규정이 뒤집히기도 해요. 찍은 서류로 탑을 쌓아 사장실 층까지 올라가 보세요.',
     path: 'games/stamp/', cover: 'covers/stamp.png', icon: 'covers/stamp_icon.png', time: '1~3분', level: '쉬움',
   },
+  raccoon: {
+    title: '너구리 몰래 야식 털기', en: 'Raccoon Midnight Heist', genre: '잠행 액션', color: '#F2B24C',
+    tagline: '발소리가 보이는 잠행',
+    desc: '잠든 집에 창문으로 숨어들어 야식을 자루에 담아 오는 잠행 게임. 살살 밀면 조용히, 자루가 무거울수록 발소리가 커져요. 집주인 · 로봇 청소기 · 고양이의 눈과 귀를 피해 들어온 창문으로 돌아 나와야 내 야식.',
+    path: 'games/raccoon/', cover: 'covers/raccoon.png', icon: 'covers/raccoon_icon.png', time: '1~3분', level: '보통',
+  },
   blade: {
     title: '애쉬 블레이드', en: 'Ash Blade', genre: '3D 액션 RPG', color: '#B0702A',
     tagline: '잿빛 숲을 대검 하나로 베어 가르는 3D 액션',
@@ -168,7 +174,7 @@ export const START = ['blocks', 'witch', 'ocean', 'racer', 'diary'];
 export const SAVES = {
   witch: ['witch_whiskers_v1'], ocean: ['dessertpop_save_v1'], racer: ['honk_rush_v1'], blocks: ['panda_blocks_v1'],
   dice: ['rune_dice_v1'], war: ['front_tactics_v1', 'front_tactics_maps', 'front_tactics_resume'], seek: ['his_secret_v1'],
-  beauty: ['kbeauty_v1'], farm: ['thefarm_v1', 'thefarm_puzzle_v1'], blade: ['ashblade_v1'], ohaeng: ['ohaeng.v1'], stamp: ['stamp.v1'],
+  beauty: ['kbeauty_v1'], farm: ['thefarm_v1', 'thefarm_puzzle_v1'], blade: ['ashblade_v1'], ohaeng: ['ohaeng.v1'], stamp: ['stamp.v1'], raccoon: ['raccoon.v1'],
   bagel: ['marumi_v4', 'marumi_v3', 'marumi_v2', 'marumi_v1', 'marumi_slot_*'],   /* 2026-11-12 마루미 0.5.0 저장 v4 (v3 · v2 · v1 은 게임이 처음 열 때 v4 로 옮김 · 옛 키는 되돌리기용으로 같이 올림) */
   gamsung: ['gamsung_v2', 'gamsung_v1', 'gamsung_slot_*'],   /* 2026-11-10 감성커피 0.2.0 저장 v2 (v1 은 처음 열 때 v2 로 옮김 · 되돌리기용으로 같이 올림) */ pae: ['oad_pae_v1'], camp: ['camp_v1'], diary: ['oad_diary_v1'], fdefense: ['fdefense_v1', 'fdefense_resume_v1'],
   hanson: ['hanson_v1'], rhythm: ['onetrack_v1'],
@@ -181,7 +187,7 @@ export const SAVES_ALWAYS = { beauty: ['kbeauty_receipts_v1'], dice: ['rune_dice
 //   DAILY = 오늘의 게임으로 하루씩 돌아가며 공개 (컬렉션 번호 #1… 는 이 순서, 바뀌지 않음) — 브랜드 게임도 같은 규칙 (2026-10-28 대표)
 //   BRAND = 브랜드 콜라보 표시 + 라이브러리 '브랜드관'에 늘 노출 · 골드 규칙은 일반 게임과 같음(2026-11-09 대표 · 전체 소장에는 안 넣음 — 브랜드 매출 따로 집계)
 //   ORDER = 지금 목록에 올라 있는 게임 전부 · 여기 없는 게임(내린 게임)은 라이브러리 · 컬렉션에서 숨김(소장했으면 '잠시 쉬는 중')
-export const DAILY = ['witch', 'ocean', 'racer', 'blocks', 'dice', 'war', 'seek', 'beauty', 'farm', 'bagel', 'gamsung', 'pae', 'camp', 'diary', 'fdefense', 'hanson', 'salvage', 'rhythm', 'flipside', 'ohaeng', 'stamp'];   /* 2026-12-07 stamp(결재 쾅) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-06 ohaeng(오늘의 오행 머지) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-11-29 flipside 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림 → 실서버 순환 · #번호 그대로) · 2026-11-05 salvage 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-29 camp 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-28 대표: 애쉬 블레이드(blade)는 게임성 보강 전까지 목록에서 빼고 보관 → RETIRED */
+export const DAILY = ['witch', 'ocean', 'racer', 'blocks', 'dice', 'war', 'seek', 'beauty', 'farm', 'bagel', 'gamsung', 'pae', 'camp', 'diary', 'fdefense', 'hanson', 'salvage', 'rhythm', 'flipside', 'ohaeng', 'stamp', 'raccoon'];   /* 2026-12-08 raccoon(너구리 몰래 야식 털기) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-07 stamp(결재 쾅) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-06 ohaeng(오늘의 오행 머지) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-11-29 flipside 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림 → 실서버 순환 · #번호 그대로) · 2026-11-05 salvage 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-29 camp 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-28 대표: 애쉬 블레이드(blade)는 게임성 보강 전까지 목록에서 빼고 보관 → RETIRED */
 export const BRAND = ['bagel', 'gamsung'];
 export const ORDER = DAILY.slice();
 // 게임은 한 번 서비스하면 목록에서 내리지 않음 (2026-10-28 대표). 꼭 내려야 하면 DAILY 에서 빼고 여기에 넣음:
@@ -228,6 +234,7 @@ export const TEASE = {
   pae: '열두 달 꽃패, 오늘의 패로 넘길 수 있을까요',
   rhythm: '방송 3초 전, 캐스트가 무대 위에서 신호를 기다려요',
   flipside: '반쯤 돌다 멈춘 타일 한 장, 뒷면에는 뭐가 있을까요',
+  raccoon: '불 꺼진 부엌, 냉장고 쪽에서 작은 발소리가 나요',
 };
 
 // 그날 점쟁이가 오늘의 게임을 한 줄로 소개 (메인 B · 2026-10-28 사업 안 A) — 점쟁이 말투(반말 · 짧게) · “오늘은 ○○의 날.” 뒤에 붙음 · 새 게임을 올리면 한 줄 추가
@@ -252,4 +259,5 @@ export const PICK = {
   salvage: '욕심은 가방만큼만. 들고 나와야 네 것이다.',
   rhythm: '박자는 거짓말을 안 해. 귀를 믿고 눌러.',
   flipside: '앞만 보지 마. 뒤집으면 짝이 보인다.',
+  raccoon: '발소리를 줄여. 들키는 건 늘 욕심낸 다음이다.',
 };

@@ -1,17 +1,17 @@
 // 작전 결과: 승패 · 별 · 전과 · 경험치 · 계급 · 새 지휘관
-import { W, H } from '../config.js?v=0.99.159';
-import { T, C, fmt, panel, btn, iconBtn, toast } from '../pui.js?v=0.99.159';
-import { audio } from '../audio.js?v=0.99.159';
-import { load } from '../save.js?v=0.99.159';
-import * as M from '../meta.js?v=0.99.159';
-import { COS } from '../core/data.js?v=0.99.159';
-import { MAPS } from '../core/maps.js?v=0.99.159';
-import { insignia } from './Home.js?v=0.99.159';
-import { rankOn } from '../rank.js?v=0.99.159';
-import { rankPopup, postScore } from '../rankui.js?v=0.99.159';
-import { bm } from '../oad_bm.js?v=0.99.159';
-import { supplyShow, supplyLeft, takeSupply, owned, between, track, autoShow } from '../bmwar.js?v=0.99.159';
-import { SUPPORT } from '../core/support.js?v=0.99.159';
+import { W, H } from '../config.js?v=0.99.160';
+import { T, C, fmt, panel, btn, iconBtn, toast } from '../pui.js?v=0.99.160';
+import { audio } from '../audio.js?v=0.99.160';
+import { load } from '../save.js?v=0.99.160';
+import * as M from '../meta.js?v=0.99.160';
+import { COS } from '../core/data.js?v=0.99.160';
+import { MAPS } from '../core/maps.js?v=0.99.160';
+import { insignia } from './Home.js?v=0.99.160';
+import { rankOn } from '../rank.js?v=0.99.160';
+import { rankPopup, postScore } from '../rankui.js?v=0.99.160';
+import { bm } from '../oad_bm.js?v=0.99.160';
+import { supplyShow, supplyLeft, takeSupply, owned, between, track, autoShow } from '../bmwar.js?v=0.99.160';
+import { SUPPORT } from '../core/support.js?v=0.99.160';
 
 const PRAISE = ['완벽한 작전!', '훌륭한 지휘였어요!', '전선이 무너졌어요, 대승!', '역시 명지휘관!'];
 export class ResultScene extends Phaser.Scene {
