@@ -1,8 +1,8 @@
 // 도둑 판 시뮬레이션 — 결정적(같은 입력 = 같은 결과). 게임 화면 · 검증 봇 · 회귀 봇이 모두 이 코드를 쓴다.
-import * as M from './map.js?v=0.99.160';
-import { cone, inPoly, los, ray, VIEW, VIEW_DAY } from './vision.js?v=0.99.160';
-import { carAt, guardAt, camAngle, barRect, PERIOD } from './patrol.js?v=0.99.160';
-import { usePatrolLevel } from '../levels/index.js?v=0.99.160';
+import * as M from './map.js?v=0.99.161';
+import { cone, inPoly, los, ray, VIEW, VIEW_DAY } from './vision.js?v=0.99.161';
+import { carAt, guardAt, camAngle, barRect, PERIOD } from './patrol.js?v=0.99.161';
+import { usePatrolLevel } from '../levels/index.js?v=0.99.161';
 
 export const DT = 1 / 60;
 /* 판정 버전: sim · 지도 · 순찰 규칙이 바뀌면 올림 — 서버가 다른 버전의 기록은 받지 않음(다시 돌리면 결과가 달라지므로) */

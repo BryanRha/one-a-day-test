@@ -1,7 +1,7 @@
 /* 코드 벡터 그림 — 방 배경 굽기(바닥 결 · 가구 · 부드러운 그림자 · 구석 어둠 · 창문 달빛 · 엄폐 · 삐걱 · 센서 자리) + 야식 아이콘
    생성형 이미지 없음. 방에 들어갈 때 오프스크린 캔버스에 한 번 굽고, 프레임마다는 그 그림 한 장 + 움직이는 것만 그림
    좌표는 세계 u(960 × 1600). bakeRoom(room, pxPerU) → 캔버스(가로 960 × pxPerU) */
-import { ROOM } from './constants.js?v=0.99.160';
+import { ROOM } from './constants.js?v=0.99.161';
 
 export const PAL = {
   night: '#0b0e15', wall: '#141824', wallTop: '#1d2333', amber: '#f2b24c', danger: '#ff6b6b', cover: '#6ee7b7',
@@ -156,7 +156,8 @@ function coverArt(g, r) {
 }
 
 /* ── 방 굽기 ── */
-export function bakeRoom(room, pxPerU) {
+/** 방 바닥 그림 한 장. opt.lit = GL 조명이 빛 · 그림자를 대신 그림(달빛 번짐 · 창살 그림자 · 가구 가짜 그림자 · 가장자리 어둠을 뺌 · stage.js) */
+export function bakeRoom(room, pxPerU, opt = {}) {
   const W = ROOM.W, H = ROOM.H;
   const cv = document.createElement('canvas');
   cv.width = Math.max(2, Math.round(W * pxPerU)); cv.height = Math.max(2, Math.round(H * pxPerU));
@@ -178,7 +179,8 @@ export function bakeRoom(room, pxPerU) {
   for (const z of room.sensors) {
     g.save(); g.setLineDash([3, 12]); g.lineCap = 'round'; g.strokeStyle = 'rgba(242,178,76,.22)'; g.lineWidth = 4; rr(g, z.x, z.y, z.w, z.h, 40); g.stroke(); g.restore();
   }
-  /* 창문 달빛(아래 벽에서 위로 번짐) */
+  /* 창문 달빛(아래 벽에서 위로 번짐) — GL 이면 진짜 스포트가 비춤 */
+  if (!opt.lit) {
   const wx = room.window.x + room.window.w / 2;
   const mg = g.createRadialGradient(wx, H, 20, wx, H - 200, 700);
   mg.addColorStop(0, PAL.moon + '0.22)'); mg.addColorStop(0.5, PAL.moon + '0.07)'); mg.addColorStop(1, PAL.moon + '0)');
@@ -187,12 +189,15 @@ export function bakeRoom(room, pxPerU) {
   g.save(); g.globalAlpha = 0.08; g.fillStyle = '#000';
   for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(room.window.x + room.window.w * i / 4, H); g.lineTo(room.window.x + room.window.w * i / 4 + (i - 2) * 90, H - 520); g.lineTo(room.window.x + room.window.w * i / 4 + (i - 2) * 90 + 14, H - 520); g.lineTo(room.window.x + room.window.w * i / 4 + 8, H); g.fill(); }
   g.restore();
+  }
   /* 엄폐 칸 */
   for (const r of room.hide) coverArt(g, r);
-  /* 가구 그림자(굽기 때 한 번 · 부드럽게) */
+  /* 가구 그림자(굽기 때 한 번 · 부드럽게) — GL 이면 빛마다 진짜 그림자 */
+  if (!opt.lit) {
   g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 26 * pxPerU; g.shadowOffsetX = 8 * pxPerU; g.shadowOffsetY = 14 * pxPerU;
   for (const r of room.occ) { rr(g, r.x, r.y, r.w, r.h, 12); g.fillStyle = 'rgba(0,0,0,.5)'; g.fill(); }
   g.restore();
+  }
   for (const r of room.occ) furniture(g, r);
   /* 벽 · 구석 어둠(AO) */
   const T = 18;
@@ -202,7 +207,7 @@ export function bakeRoom(room, pxPerU) {
     const ag = g.createLinearGradient(x0, y0, x1, y1); ag.addColorStop(0, 'rgba(0,0,0,.42)'); ag.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = ag;
     if (x0 === x1) g.fillRect(0, Math.min(y0, y1), W, 90); else g.fillRect(Math.min(x0, x1), 0, 90, H);
   }
-  const vg = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  if (!opt.lit) { const vg = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
   /* 창문(들어온 곳 · 나가는 곳) */
   const w = room.window;
   g.fillStyle = '#0d1526'; g.fillRect(w.x, H - T, w.w, T);

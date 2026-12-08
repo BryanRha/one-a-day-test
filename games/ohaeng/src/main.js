@@ -2,12 +2,12 @@
    화면: 광산 지도(지하 1~5층 · 별 · 오늘의 경매) → 의뢰서 → (새 장치면 그림 카드) → 판 → 결과(별 · 다시 · 다음 / 아깝다 · 잔돌 털기)
    9:16 월드(360×640)를 화면에 맞춰 가운데 · 바탕은 화면 전체 · 물리는 고정 간격(1/120초)으로 따로 돎
    주소: ?lv=N(바로 그 판) · ?nocard=1 · ?daily=1 · ?luck=0~4(시험용: 시세 오른 원석 색 고정) · ?oadtest=1(가짜 지갑) */
-import { Sim, W, H, DT, HOVER_Y, RAD, el, isBig, beats } from './sim.js?v=0.99.160';
-import { STAGES, dailyStage, dayElement, dayKey, JARS } from './stages.js?v=0.99.160';
-import * as A from './art.js?v=0.99.160';
+import { Sim, W, H, DT, HOVER_Y, RAD, el, isBig, beats } from './sim.js?v=0.99.161';
+import { STAGES, dailyStage, dayElement, dayKey, JARS } from './stages.js?v=0.99.161';
+import * as A from './art.js?v=0.99.161';
 const GN = t => A.GEM_NAME[t] || '', GROUP = e => A.GROUP_NAME[e] || '';
-import { sfx, unlock, setOn, isOn, pause as apause } from './audio.js?v=0.99.160';
-import { OADBM } from './bmflow.js?v=0.99.160';
+import { sfx, unlock, setOn, isOn, pause as apause } from './audio.js?v=0.99.161';
+import { OADBM } from './bmflow.js?v=0.99.161';
 
 const Q = new URLSearchParams(location.search);
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');

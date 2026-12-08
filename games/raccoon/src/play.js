@@ -1,16 +1,18 @@
 /* 너구리 몰래 야식 털기 — kit 게임 훅(hud · start · update · render · revive · result · bot)
    규칙은 순수 로직(sim.js · run.js)에 있고, 이 파일은 그것을 화면 · 입력 · 소리 · 연출 · 저장 · 원어데이 연결에 잇는다
    그림: 배경은 방마다 한 번 굽고(art.js), 캐릭터는 부위별 벡터를 시트로 구워(sprites.js) 돌려 찍음 */
-import { ROOM, PLAYER, MOVE, NOISE, HEAR, SEE, OWNER, ROBOT, CAT, LURE, LOOT, VIEW, MILESTONES, MILESTONE_EVERY, comboMul } from './constants.js?v=0.99.160';
-import { rad, clamp, inRect } from './geom.js?v=0.99.160';
-import { ROOMS, KIND_NAME, foodById, FOOD_LIST } from './rooms.js?v=0.99.160';
-import { createRun } from './run.js?v=0.99.160';
-import { createPlanner } from './planner.js?v=0.99.160';
-import { bakeRoom, drawFood, drawLure, PAL, rr } from './art.js?v=0.99.160';
-import { bakeRaccoon, bakeOwner, bakeCat, bakeRobot, drawSack, LOOKS } from './sprites.js?v=0.99.160';
-import { createPointer } from './pointer.js?v=0.99.160';
-import { createHud, openDex } from './hud.js?v=0.99.160';
-import { createSfx } from './sfx.js?v=0.99.160';
+import { ROOM, PLAYER, MOVE, NOISE, HEAR, SEE, OWNER, ROBOT, CAT, LURE, LOOT, VIEW, MILESTONES, MILESTONE_EVERY, comboMul } from './constants.js?v=0.99.161';
+import { rad, clamp, inRect } from './geom.js?v=0.99.161';
+import { ROOMS, KIND_NAME, foodById, FOOD_LIST } from './rooms.js?v=0.99.161';
+import { createRun } from './run.js?v=0.99.161';
+import { createPlanner } from './planner.js?v=0.99.161';
+import { bakeRoom, drawFood, drawLure, PAL, rr } from './art.js?v=0.99.161';
+import { bakeRaccoon, bakeOwner, bakeCat, bakeRobot, drawSack, LOOKS } from './sprites.js?v=0.99.161';
+import { createPointer } from './pointer.js?v=0.99.161';
+import { createHud, openDex } from './hud.js?v=0.99.161';
+import { createSfx } from './sfx.js?v=0.99.161';
+import { createStage, darkSheet } from './stage.js?v=0.99.161';
+import { visionPolygon } from '../lib/gkengine/engine/2d/sense/sense.js?v=0.99.161';
 
 const TAU = Math.PI * 2;
 const GAME0 = () => ({ dex: {}, ch: {}, stock: { cloak: 0, lure: 0 }, opened: { roll: 0, throw: 0 }, mile: 0, bestRoom: {} });
@@ -20,6 +22,7 @@ export function createPlay() {
   const cam = { s: 0.4, ox: 0, oy: 60 };
   let bg = null, titleBg = null, sheets = null, look = LOOKS.burlap, ptr = null, hud = null, snd = null;
   let S = null;   /* 판 상태(start 마다 새로) */
+  let stage = null, racDark = null;   /* 밤 무대(GL 빛 · 그림자 · stage.js) — 없으면 예전 2D 바닥 */
   let titleT = 0;
 
   /* ── 저장(게임 칸) ── */
@@ -66,7 +69,7 @@ export function createPlay() {
   function enterRoom() {
     const R = S.R, room = R.room;
     S.banner = 1.8; S.firstRoom = R.i === 0;
-    ensureBg(room);
+    if (!useStage()) ensureBg(room);   /* GL 이면 바닥은 stage 가 구움 */
     K.hud.set('room', `${room.name} ${R.i + 1}/3`);
     snd.ambience(room.kind);
     K.oad.track('rc_room_in', { room: room.id, kind: room.kind });
@@ -375,18 +378,29 @@ export function createPlay() {
     if (mode !== 'play' || !S || !S.R.room) { drawBackdrop(g, 0.55); return; }
     drawBackdrop(g, 0);
     const R = S.R, sim = R.sim, room = R.room, P = sim.P;
-    ensureBg(room);
+    const gl = useStage();
+    if (!gl) ensureBg(room);
     g.save();
     if (S.shake > 0) g.translate((Math.random() - 0.5) * 8 * S.shake, (Math.random() - 0.5) * 8 * S.shake);
     /* 방 그림자 + 바탕 */
     g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(cam.ox + 6, cam.oy + 10, ROOM.W * cam.s, ROOM.H * cam.s);
-    g.drawImage(bg.cv, cam.ox, cam.oy, ROOM.W * cam.s, ROOM.H * cam.s);
+    g.drawImage(gl ? stage.frame({ room, sim, s: cam.s, dpr: K.view.dpr || 1, t: S.t }) : bg.cv, cam.ox, cam.oy, ROOM.W * cam.s, ROOM.H * cam.s);
     g.save(); g.translate(cam.ox, cam.oy); g.scale(cam.s, cam.s);
     g.beginPath(); g.rect(0, 0, ROOM.W, ROOM.H); g.clip();
     drawWorld(g, R, sim, room, P);
     g.restore();
     g.restore();
     drawScreenFx(g, R, sim, P);
+  }
+
+  /* 밤 무대 준비(처음 한 번) — ?gl=0 이면 끔 · WebGL2 가 없으면 예전 2D */
+  function useStage() {
+    if (!stage) {
+      const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
+      stage = createStage({ off: q.get('gl') === '0', quality: q.get('q') || 'auto' });
+      if (stage.ok && q.has('perfhook')) window.__demo = { perfHook: { R: stage.R, render: () => stage.redraw() }, stage };
+    }
+    return stage.ok;
   }
 
   function drawBackdrop(g, dim) {
@@ -400,7 +414,7 @@ export function createPlay() {
     const t = S.t;
     /* 센서등 빛 */
     for (const z of sim.sensors) {
-      if (z.state === 'on' || z.state === 'warn') {
+      if ((z.state === 'on' || z.state === 'warn') && !(stage && stage.ok)) {   /* GL 이면 센서등이 진짜 빛 */
         const k = z.state === 'on' ? Math.min(1, (3.5 - z.t) * 4 + 0.3) : (Math.sin(t * 40) > 0 ? 0.25 : 0.05);
         const L = z.z.lamp, gr = g.createRadialGradient(L.x, L.y, 20, L.x, L.y, Math.max(z.z.w, z.z.h) * 0.75);
         gr.addColorStop(0, `rgba(255,236,190,${0.42 * k})`); gr.addColorStop(1, 'rgba(255,236,190,0)');
@@ -479,6 +493,12 @@ export function createPlay() {
     else if (P.iframes > 0) alpha = Math.sin(S.t * 30) > 0 ? 0.45 : 0.9;
     if (P.exitK > 0) { g.beginPath(); g.arc(P.x, P.y, 56, -Math.PI / 2, -Math.PI / 2 + TAU * P.exitK); g.strokeStyle = 'rgba(160,200,255,.9)'; g.lineWidth = 7; g.stroke(); }
     sheets.rac.put(g, pose, k, P.x, P.y, P.face, 1, alpha, Math.cos(P.face) < -0.2 && pose !== 'roll');
+    /* 그림자 속이면 몸이 어두워짐(밤 무대의 빛 몫 · 숨으면 더) — 그림만, 판정은 sim 그대로 */
+    if (stage && stage.ok && !caught) {
+      if (!racDark) racDark = darkSheet(sheets.rac);
+      const lum = stage.lumAt(P.x, P.y), d = Math.min(0.7, Math.max(0, 0.58 - lum * 0.35) + (P.hidden ? 0.18 : 0));
+      S.racLum = lum; if (d > 0.02) racDark.put(g, pose, k, P.x, P.y, P.face, 1, alpha * d, Math.cos(P.face) < -0.2 && pose !== 'roll');
+    }
     if (pose !== 'roll' && pose !== 'hide' && P.sack.length) {
       g.save(); g.globalAlpha *= alpha; g.translate(P.x - Math.cos(P.face) * 18, P.y - Math.sin(P.face) * 18); drawSack(g, P.sack.length, look, 1, moving ? Math.sin(P.walkPhase * 4) * 0.05 : 0); g.restore();
     }
@@ -486,29 +506,15 @@ export function createPlay() {
     /* 숨 고르기(잠김) */
     if (P.lock) { g.fillStyle = 'rgba(200,210,230,.8)'; g.font = '700 26px sans-serif'; g.textAlign = 'center'; g.fillText('헉헉', P.x, P.y - 54); }
   }
-  /** 시야 부채꼴 — 광선 40개를 가림막에서 끊어 다각형으로(판정 seeDist 와 같은 가림) */
+  /** 시야 부채꼴 — 판정(seeDist)과 같은 가림으로 만든 정확한 다각형(gamekit sense.visionPolygon · 그림 = 판정, tools/sense_check.mjs 가 검사) */
   function cone(g, x, y, ang, fov, range, occ, kind) {
-    const N = 40, pts = [];
-    for (let i = 0; i <= N; i++) {
-      const a = ang - fov / 2 + fov * i / N, dx = Math.cos(a), dy = Math.sin(a);
-      let tmax = range;
-      for (const r of occ) { const t = rayRect(x, y, dx, dy, r); if (t >= 0 && t < tmax) tmax = t; }
-      const bx = dx > 0 ? (ROOM.W - x) / dx : dx < 0 ? -x / dx : 1e9, by = dy > 0 ? (ROOM.H - y) / dy : dy < 0 ? -y / dy : 1e9;
-      tmax = Math.min(tmax, bx, by);
-      pts.push(x + dx * tmax, y + dy * tmax);
-    }
-    g.beginPath(); g.moveTo(x, y); for (let i = 0; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath();
+    const P = visionPolygon(x, y, ang, fov, range, occ, { bounds: { x: 0, y: 0, w: ROOM.W, h: ROOM.H } });
+    g.beginPath(); g.moveTo(P[0], P[1]); for (let i = 2; i < P.length; i += 2) g.lineTo(P[i], P[i + 1]); g.closePath();
     if (kind === 'ghost') { g.save(); g.setLineDash([10, 10]); g.fillStyle = 'rgba(255,107,107,.05)'; g.fill(); g.strokeStyle = 'rgba(255,140,140,.32)'; g.lineWidth = 3; g.stroke(); g.restore(); return; }
     const gr = g.createRadialGradient(x, y, 10, x, y, range);
     const a0 = kind === 'hot' ? 0.36 : 0.22;
     gr.addColorStop(0, `rgba(255,${kind === 'hot' ? 90 : 120},${kind === 'hot' ? 90 : 110},${a0})`); gr.addColorStop(1, 'rgba(255,107,107,.04)');
     g.fillStyle = gr; g.fill(); g.strokeStyle = `rgba(255,120,120,${kind === 'hot' ? 0.8 : 0.45})`; g.lineWidth = 3; g.stroke();
-  }
-  function rayRect(x, y, dx, dy, r) {
-    let t0 = 0, t1 = 1e9;
-    if (Math.abs(dx) < 1e-9) { if (x < r.x || x > r.x + r.w) return -1; } else { let a = (r.x - x) / dx, b = (r.x + r.w - x) / dx; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
-    if (Math.abs(dy) < 1e-9) { if (y < r.y || y > r.y + r.h) return -1; } else { let a = (r.y - y) / dy, b = (r.y + r.h - y) / dy; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
-    return t0 <= t1 ? t0 : -1;
   }
   function marks(g, e) {
     const hx = e.x, hy = e.y - 66;
@@ -604,7 +610,7 @@ export function createPlay() {
     hud: { left: [{ id: 'room', icon: 'home', value: '거실 1/3' }, { id: 'score', icon: 'star', value: 0, big: true }], right: [] },
     init(k) {
       K = k; W = K.view.W; H = K.view.H; layoutCam();
-      sheets = { rac: bakeRaccoon(look), owner: bakeOwner(), cat: bakeCat(), robot: bakeRobot() };
+      sheets = { rac: bakeRaccoon(look), owner: bakeOwner(), cat: bakeCat(), robot: bakeRobot() }; racDark = null;
       snd = createSfx(K);
       ptr = createPointer(K, { canStart: (x, y) => { const sc = K.view.scale || 1; return y > VIEW.hudH / sc && y < H - VIEW.barH / sc; }, onKey });
       hud = createHud(K, { onRoll: () => S && S.phase === 'play' && doRoll(), onThrowStart: throwStart, onThrowMove: throwMove, onThrowEnd: throwEnd, onCloak: () => S && S.phase === 'play' && doCloak() });

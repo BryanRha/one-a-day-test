@@ -2,15 +2,15 @@
    kit 설명: lib/gamekit/starter/kit/game.js 머리말 · gamekit/starter/README.md · 기획: team/dev/tasks/261208-raccoon/spec_v2.1.md
    이 파일은 어디(원어데이 · 구글/애플 · 스팀)에 나가는지 모른다 — 플랫폼은 kit 이 고르고, 플랫폼마다 다른 표만 아래 platforms 에 적음
    원어데이 BM 파일(src/oad_bm.js)은 kit 이 찾아 씀(import 하지 않음) */
-import { createGame } from '../lib/gamekit/starter/kit/game.js?v=0.99.160';
-import { createPlay, previewLook } from './play.js?v=0.99.160';
+import { createGame } from '../lib/gamekit/starter/kit/game.js?v=0.99.161';
+import { createPlay, previewLook } from './play.js?v=0.99.161';
 
 createGame({
   id: 'raccoon',                       /* 원어데이 catalog 의 게임 id · 저장 키 'raccoon.v1' 과 같아야 함 */
   name: '너구리 몰래 야식 털기',
   eyebrow: '발소리가 보이는 잠행',
   tagline: '살살 밀면 조용히, 자루가 무거울수록 크게. 들어온 창문으로 돌아 나와야 내 야식.',
-  version: '0.1.0',
+  version: '0.1.2',
   theme: { base: 'noir', bg: '#0b0e15', bg2: '#141824', accent: '#f2b24c', accentInk: '#1d1406', accent2: '#8fb7c9', good: '#6ee7b7', bad: '#ff6b6b' },
   save: { key: 'raccoon.v1', game: { dex: {}, ch: {}, stock: { cloak: 0, lure: 0 }, opened: { roll: 0, throw: 0 }, mile: 0, bestRoom: {}, lefty: 0 } },
   /* ?oadtest=1 가짜 지갑에 없는 이 게임 상품 시험값(실제 가격은 원어데이 서버 gold.js SHOP.raccoon — 운영에 요청) */

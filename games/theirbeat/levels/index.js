@@ -1,8 +1,8 @@
 // 지도 목록 — 순찰 · 기록이 어느 지도(block)인지 들고 다니고, sim · 검증 · 정리가 이 목록에서 맞는 지도를 켠다.
 // 새 지도 = levels/<id>.js 데이터 하나 + 여기 한 줄 (i18n 글 · 그림은 따로)
-import { setLevel, LEVEL } from '../src/map.js?v=0.99.160';
-import b1 from './b1.js?v=0.99.160';
-import paris from './paris.js?v=0.99.160';
+import { setLevel, LEVEL } from '../src/map.js?v=0.99.161';
+import b1 from './b1.js?v=0.99.161';
+import paris from './paris.js?v=0.99.161';
 
 export const LEVELS = { b1, paris };
 export const DEFAULT_LEVEL = 'b1';

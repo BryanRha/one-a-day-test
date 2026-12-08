@@ -33,7 +33,7 @@ function sheet(poses, draw, CELL = CELL0, zoom = 1) {
       const p = idx[pose] || idx[names[0]], i = ((Math.floor(k * p.n) % p.n) + p.n) % p.n;
       G.save(); G.translate(x, y); G.rotate(a); if (flipY) G.scale(1, -1);
       if (alpha < 1) G.globalAlpha *= alpha;
-      const d = CELL * s; G.drawImage(cv, i * cs, p.row * cs, cs, cs, -d / 2, -d / 2, d, d);
+      const d = CELL * s; G.drawImage(this.cv || cv, i * cs, p.row * cs, cs, cs, -d / 2, -d / 2, d, d);
       G.restore();
     },
   };

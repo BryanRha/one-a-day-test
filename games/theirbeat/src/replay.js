@@ -1,13 +1,13 @@
 // 다시 보기 — 도면 위에 도둑의 길과 순찰을 시간대로 재생. 내 순찰에 잡힌 장면 · 뚫린 장면 · 내 도둑 판
-import * as M from './map.js?v=0.99.160';
-import { G, show, night, store, title, size, clampCam } from './main.js?v=0.99.160';
-import { blueprint, drawPatrolBP, drawConeBP, drawCar, drawPerson, COL, fmt, tag } from './render.js?v=0.99.160';
-import { cone } from './vision.js?v=0.99.160';
-import { copView } from './sim.js?v=0.99.160';
-import { BOT_PATROLS } from '../data/bot_patrols.js?v=0.99.160';
-import { sfx } from './audio.js?v=0.99.160';
-import { t as tr, has, displayName } from './i18n.js?v=0.99.160';
-import { blockOf, useLevel, usePatrolLevel } from '../levels/index.js?v=0.99.160';
+import * as M from './map.js?v=0.99.161';
+import { G, show, night, store, title, size, clampCam } from './main.js?v=0.99.161';
+import { blueprint, drawPatrolBP, drawConeBP, drawCar, drawPerson, COL, fmt, tag } from './render.js?v=0.99.161';
+import { cone } from './vision.js?v=0.99.161';
+import { copView } from './sim.js?v=0.99.161';
+import { BOT_PATROLS } from '../data/bot_patrols.js?v=0.99.161';
+import { sfx } from './audio.js?v=0.99.161';
+import { t as tr, has, displayName } from './i18n.js?v=0.99.161';
+import { blockOf, useLevel, usePatrolLevel } from '../levels/index.js?v=0.99.161';
 
 let R, t = 0, speed = 2, playing = true, cam, back;
 const findPatrol = r => r.patrolData || BOT_PATROLS.find(p => p.id === r.patrol) || store.get('mine', []).find(p => p.id === r.patrol);

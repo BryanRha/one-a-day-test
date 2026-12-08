@@ -1,0 +1,13 @@
+{
+ "gamekit": "0.3.1",
+ "copiedAt": "2026-12-08",
+ "from": "~/dev/gamekit",
+ "sfx": false,
+ "starter": false,
+ "engine": [
+  "map",
+  "avatar",
+  "sense"
+ ],
+ "fx": []
+}
