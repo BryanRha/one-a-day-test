@@ -5,8 +5,8 @@
    - loot: near(입구 근처 간식) · mid(냉장고 간식) · deep(깊은 곳 후보 3 — 씨앗으로 2곳에 놓고 그중 goldenN 개가 황금)
    - lures: 유인 물건 후보(씨앗으로 lureN 개)
    - owners.angles: 시선 목록 · busy: 그 각도는 '하던 일'(가림막을 봄 · 시선 검사 E2 에서 뺌) */
-import { ROOM, LOOT } from './constants.js?v=0.99.161';
-import { rng } from './geom.js?v=0.99.161';
+import { ROOM, LOOT } from './constants.js?v=0.99.162';
+import { rng } from './geom.js?v=0.99.162';
 
 /* 야식 도감(18 + 전설 3) — 이름은 우리가 지은 것 */
 export const FOODS = {

@@ -1,7 +1,8 @@
 /* 코드 벡터 그림 — 방 배경 굽기(바닥 결 · 가구 · 부드러운 그림자 · 구석 어둠 · 창문 달빛 · 엄폐 · 삐걱 · 센서 자리) + 야식 아이콘
    생성형 이미지 없음. 방에 들어갈 때 오프스크린 캔버스에 한 번 굽고, 프레임마다는 그 그림 한 장 + 움직이는 것만 그림
    좌표는 세계 u(960 × 1600). bakeRoom(room, pxPerU) → 캔버스(가로 960 × pxPerU) */
-import { ROOM } from './constants.js?v=0.99.161';
+import { ROOM } from './constants.js?v=0.99.162';
+import { ART } from './art_assets.js?v=0.99.162';
 
 export const PAL = {
   night: '#0b0e15', wall: '#141824', wallTop: '#1d2333', amber: '#f2b24c', danger: '#ff6b6b', cover: '#6ee7b7',
@@ -19,7 +20,18 @@ function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.
 function hashN(i, j, s = 0) { let h = (i * 374761393 + j * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 
 /* ── 바닥 ── */
+/* v0.2: 생성 바닥 무늬(2m = 200u 한 장 · 이음새 없게 굽힌 것) — 리소스가 없으면 아래 코드 무늬 */
+const FLOOR_TINT = { carpet: 'rgba(40,34,70,.18)', wood: 'rgba(20,10,0,.10)', tile: 'rgba(10,16,30,.12)' };
+function floorTex(g, s, x, y, w, h, seed) {
+  const im = ART.floor[s]; if (!im) return false;
+  const pat = g.createPattern(im, 'repeat'); if (!pat) return false;
+  const k = 200 / im.width, ox = (seed * 37) % 200;
+  if (pat.setTransform && typeof DOMMatrix !== 'undefined') pat.setTransform(new DOMMatrix().translateSelf(ox, ox * 0.6).scaleSelf(k, k));
+  g.save(); g.fillStyle = pat; g.fillRect(x, y, w, h); g.fillStyle = FLOOR_TINT[s] || 'rgba(0,0,0,0)'; g.fillRect(x, y, w, h); g.restore();
+  return true;
+}
 function floorFill(g, s, x, y, w, h, seed = 0) {
+  if (ART.ready && floorTex(g, s, x, y, w, h, seed)) return;
   const F = FLOOR[s] || FLOOR.carpet;
   g.fillStyle = F.base; g.fillRect(x, y, w, h);
   g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
@@ -137,10 +149,11 @@ function furniture(g, r) {
 }
 
 /* ── 엄폐 칸 그림(커튼 · 의자 · 매트 …) — 지나갈 수 있음 ── */
-function coverArt(g, r) {
+function coverArt(g, r, spr = false) {
   const { x, y, w, h, k } = r;
   g.save();
-  if (k === 'curtain') {
+  if (spr) { /* v0.2: 커튼 · 바구니 · 옷걸이 · 매트는 서 있는 스프라이트(art_assets.js) — 바닥엔 그늘 · 점선만 */ }
+  else if (k === 'curtain') {
     for (let i = 0; i < 6; i++) { const cx = x + (i + 0.5) * w / 6; const gr = g.createLinearGradient(cx - w / 12, 0, cx + w / 12, 0); gr.addColorStop(0, '#3a2f4a'); gr.addColorStop(0.5, '#4d4060'); gr.addColorStop(1, '#2f263c'); g.fillStyle = gr; g.globalAlpha = 0.8; g.fillRect(cx - w / 12, y, w / 6, h); }
   } else if (k === 'mat') { g.globalAlpha = 0.7; rr(g, x + 6, y + 6, w - 12, h - 12, 10); g.fillStyle = '#5b3f3a'; g.fill(); g.strokeStyle = 'rgba(255,220,180,.15)'; g.lineWidth = 3; g.setLineDash([8, 8]); g.stroke(); g.setLineDash([]); }
   else if (k === 'basket') { g.globalAlpha = 0.85; rr(g, x + 10, y + 10, w - 20, h - 20, 16); g.fillStyle = '#7a5f3e'; g.fill(); g.strokeStyle = '#5e472d'; g.lineWidth = 3; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(x + 10, y + 10 + (h - 20) * i / 4); g.lineTo(x + w - 10, y + 10 + (h - 20) * i / 4); g.stroke(); } }
@@ -191,14 +204,15 @@ export function bakeRoom(room, pxPerU, opt = {}) {
   g.restore();
   }
   /* 엄폐 칸 */
-  for (const r of room.hide) coverArt(g, r);
+  for (const r of room.hide) coverArt(g, r, !!opt.sprites);
   /* 가구 그림자(굽기 때 한 번 · 부드럽게) — GL 이면 빛마다 진짜 그림자 */
   if (!opt.lit) {
   g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 26 * pxPerU; g.shadowOffsetX = 8 * pxPerU; g.shadowOffsetY = 14 * pxPerU;
   for (const r of room.occ) { rr(g, r.x, r.y, r.w, r.h, 12); g.fillStyle = 'rgba(0,0,0,.5)'; g.fill(); }
   g.restore();
   }
-  for (const r of room.occ) furniture(g, r);
+  if (!opt.sprites) for (const r of room.occ) furniture(g, r);
+  else for (const r of room.occ) { rr(g, r.x + 4, r.y + 4, r.w - 8, r.h - 8, 10); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill(); }   /* 가구 발밑 어둠(스프라이트가 덮음 · 틈새만 보임) */
   /* 벽 · 구석 어둠(AO) */
   const T = 18;
   g.fillStyle = PAL.wall; g.fillRect(0, 0, W, T); g.fillRect(0, 0, T, H); g.fillRect(W - T, 0, T, H); g.fillRect(0, H - T, W, T);
@@ -225,6 +239,14 @@ export function drawFood(g, f, s, glow = true) {
     const gc = k === 'legend' ? 'rgba(255,214,90,' : k === 'golden' ? 'rgba(242,178,76,' : 'rgba(242,178,76,';
     const gg = g.createRadialGradient(0, 0, r * 0.2, 0, 0, r * (k === 'legend' ? 2.2 : k === 'golden' ? 1.8 : 1.4));
     gg.addColorStop(0, gc + (k === 'snack' ? '0.22)' : '0.4)')); gg.addColorStop(1, gc + '0)'); g.fillStyle = gg; g.beginPath(); g.arc(0, 0, r * 2.2, 0, 7); g.fill();
+  }
+  /* v0.2: 생성 그림이 있으면 그 한 장(빛 고리는 위에서 그린 것 그대로) */
+  const A = ART.ready && ART.A.items, sp = A && A.sprites[f.id];
+  if (sp) {
+    const fr = A.frames[sp.clips.idle.frames[0][0]], [sx, sy, fw, fh] = fr, kk = s * 1.12 / Math.max(fw, fh);
+    g.drawImage(A.image, sx, sy, fw, fh, -fw * kk / 2, -fh * kk / 2, fw * kk, fh * kk);
+    if (k === 'legend' || k === 'golden') { g.strokeStyle = k === 'legend' ? 'rgba(255,230,140,.75)' : 'rgba(242,178,76,.55)'; g.lineWidth = Math.max(1, r * 0.06); g.beginPath(); g.ellipse(0, fh * kk * 0.3, r * 1.02, r * 0.45, 0, 0, 7); g.stroke(); }
+    g.restore(); return;
   }
   /* 접시(냉장고 · 황금 · 전설) */
   if (k !== 'snack') { g.beginPath(); g.ellipse(0, r * 0.18, r * 0.95, r * 0.8, 0, 0, 7); g.fillStyle = k === 'legend' ? '#f3e2a8' : '#dcd6cc'; g.fill(); g.beginPath(); g.ellipse(0, r * 0.18, r * 0.72, r * 0.58, 0, 0, 7); g.fillStyle = k === 'legend' ? '#e8cf86' : '#c8c1b4'; g.fill(); }
@@ -261,6 +283,8 @@ export function drawFood(g, f, s, glow = true) {
 /* 유인 물건(캔 · 공) */
 export function drawLure(g, k, s) {
   const r = s / 2; g.save();
+  const A = ART.ready && ART.A.items, sp = A && A.sprites[k === 'can' ? 'can' : 'ball'];
+  if (sp) { const [sx, sy, fw, fh] = A.frames[sp.clips.idle.frames[0][0]], kk = s * 1.1 / Math.max(fw, fh); g.drawImage(A.image, sx, sy, fw, fh, -fw * kk / 2, -fh * kk / 2, fw * kk, fh * kk); g.restore(); return; }
   if (k === 'can') { rr(g, -r * 0.8, -r * 0.45, r * 1.6, r * 0.9, r * 0.3); g.fillStyle = '#a9b4c0'; g.fill(); g.fillStyle = '#c8443a'; g.fillRect(-r * 0.35, -r * 0.45, r * 0.7, r * 0.9); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-r * 0.75, -r * 0.3, r * 1.5, r * 0.12); }
   else { g.beginPath(); g.arc(0, 0, r * 0.7, 0, 7); g.fillStyle = '#e8574a'; g.fill(); g.strokeStyle = '#f6e6a8'; g.lineWidth = r * 0.16; g.beginPath(); g.arc(0, 0, r * 0.7, -0.6, 0.9); g.stroke(); g.beginPath(); g.arc(-r * 0.2, -r * 0.25, r * 0.15, 0, 7); g.fillStyle = 'rgba(255,255,255,.4)'; g.fill(); }
   g.restore();

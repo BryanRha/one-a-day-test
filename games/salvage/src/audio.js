@@ -501,7 +501,7 @@ for (const k of Object.keys(sfx)) { const fn = sfx[k], tuned = TUNED.test(k), g 
   sfx[k] = function (...a) { if (!ctx) return; const prev = EV, pb = CUR_BUS; EV = tuned ? { p: 1, f: rnd(0.95, 1.05), a: 0.05, j: 0, g } : { p: rnd(0.965, 1.035), f: rnd(0.88, 1.12), a: 0.1, j: 0.002, g }; if (vb) CUR_BUS = vocBus; try { return fn.apply(this, a); } finally { EV = prev; CUR_BUS = pb; } }; }
 
 /* 지도 환경음 (판 중에만 · 배경음을 꺼도 남음) — assets/audio/env.js 를 판 시작 때 늦게 받음 · 구역 · 날씨 · 정전 · 급류 · 침수 따라 바뀜 */
-function loadEnv() { if (envLoad || !ctx) return envLoad; envLoad = import('../assets/audio/env.js?v=0.99.161').then(m => (env = m.createEnv({ ctx, out: ambBus, rev: revIn, noise: noiseBuf }))).catch(e => { console.warn('환경음', e); envLoad = null; }); return envLoad; }
+function loadEnv() { if (envLoad || !ctx) return envLoad; envLoad = import('../assets/audio/env.js?v=0.99.162').then(m => (env = m.createEnv({ ctx, out: ambBus, rev: revIn, noise: noiseBuf }))).catch(e => { console.warn('환경음', e); envLoad = null; }); return envLoad; }
 const envState = r => ({ map: r?.map || 'ware', zone: r?.zone || 1, cond: r?.cond || 'normal', wx: r?.wx || 'none', /* M4-B 판 상태 → 날씨 소리 */ dark: (r?.dark || 0) > 0 || (r?.douse || 0) > 0, surge: (r?.surge || 0) > 0, flood: !!r?.events?.flood });
 export function ambience(on) {
   ambOn = !!on; if (!ctx) return; /* 소리가 아직 안 풀렸으면 기억만 → 첫 탭 뒤 tick 이 받음 */
@@ -516,7 +516,7 @@ function duck(to, dur) { if (!musBus || !SET.music) return; const g = musBus.gai
 let seenRaid = false, chaseT = 0;
 /* 11-29 대표: 배경음 = 파일 10곡(assets/audio/tracks.js · ElevenLabs Music) · 합성 곡(music.js)은 받는 동안 · 못 받을 때 예비 · 시험 ?bgm=synth 는 합성 곡만 */
 const BGM_FORCE = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('bgm') || '' : '';
-function loadMusic() { if (musLoad || !ctx || !SET.music) return musLoad; musLoad = Promise.all([import('../assets/audio/music.js?v=0.99.161'), import('../assets/audio/tracks.js?v=0.99.161')]).then(([m, tk]) => { const synth = m.createMusic({ ctx, out: musBus, rev: revIn, noise: noiseBuf }); mus = tk.createTracks({ ctx, out: musBus, synth, force: BGM_FORCE }); return mus; }).catch(e => { console.warn('배경음', e); musLoad = null; }); return musLoad; }
+function loadMusic() { if (musLoad || !ctx || !SET.music) return musLoad; musLoad = Promise.all([import('../assets/audio/music.js?v=0.99.162'), import('../assets/audio/tracks.js?v=0.99.162')]).then(([m, tk]) => { const synth = m.createMusic({ ctx, out: musBus, rev: revIn, noise: noiseBuf }); mus = tk.createTracks({ ctx, out: musBus, synth, force: BGM_FORCE }); return mus; }).catch(e => { console.warn('배경음', e); musLoad = null; }); return musLoad; }
 /* M5-A 이야기 장면 배경음 덮어쓰기 (엔딩 · 크레딧 = 'ending') — null 이면 평소대로 */
 let scoreOv = null; export function setScore(id) { scoreOv = id || null; }
 function scene() {

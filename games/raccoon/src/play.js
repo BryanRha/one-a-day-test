@@ -1,18 +1,20 @@
 /* 너구리 몰래 야식 털기 — kit 게임 훅(hud · start · update · render · revive · result · bot)
    규칙은 순수 로직(sim.js · run.js)에 있고, 이 파일은 그것을 화면 · 입력 · 소리 · 연출 · 저장 · 원어데이 연결에 잇는다
-   그림: 배경은 방마다 한 번 굽고(art.js), 캐릭터는 부위별 벡터를 시트로 구워(sprites.js) 돌려 찍음 */
-import { ROOM, PLAYER, MOVE, NOISE, HEAR, SEE, OWNER, ROBOT, CAT, LURE, LOOT, VIEW, MILESTONES, MILESTONE_EVERY, comboMul } from './constants.js?v=0.99.161';
-import { rad, clamp, inRect } from './geom.js?v=0.99.161';
-import { ROOMS, KIND_NAME, foodById, FOOD_LIST } from './rooms.js?v=0.99.161';
-import { createRun } from './run.js?v=0.99.161';
-import { createPlanner } from './planner.js?v=0.99.161';
-import { bakeRoom, drawFood, drawLure, PAL, rr } from './art.js?v=0.99.161';
-import { bakeRaccoon, bakeOwner, bakeCat, bakeRobot, drawSack, LOOKS } from './sprites.js?v=0.99.161';
-import { createPointer } from './pointer.js?v=0.99.161';
-import { createHud, openDex } from './hud.js?v=0.99.161';
-import { createSfx } from './sfx.js?v=0.99.161';
-import { createStage, darkSheet } from './stage.js?v=0.99.161';
-import { visionPolygon } from '../lib/gkengine/engine/2d/sense/sense.js?v=0.99.161';
+   그림(v0.2): Figma 생성 원화 → gamekit 변환기 리소스(art_assets.js) — GL 이면 맵 엔진 빛 · 노멀맵으로(stage.js), ?gl=0 이면 캔버스 2D
+   리소스를 못 불러오면 예전 코드 그림(art.js 바닥 · sprites.js 시트)이 그대로 그림 */
+import { ROOM, PLAYER, MOVE, NOISE, HEAR, SEE, OWNER, ROBOT, CAT, LURE, LOOT, VIEW, MILESTONES, MILESTONE_EVERY, comboMul } from './constants.js?v=0.99.162';
+import { rad, clamp, inRect } from './geom.js?v=0.99.162';
+import { ROOMS, KIND_NAME, foodById, FOOD_LIST } from './rooms.js?v=0.99.162';
+import { createRun } from './run.js?v=0.99.162';
+import { createPlanner } from './planner.js?v=0.99.162';
+import { bakeRoom, drawFood, drawLure, PAL, rr } from './art.js?v=0.99.162';
+import { bakeRaccoon, bakeOwner, bakeCat, bakeRobot, drawSack, LOOKS } from './sprites.js?v=0.99.162';
+import { createPointer } from './pointer.js?v=0.99.162';
+import { createHud, openDex } from './hud.js?v=0.99.162';
+import { createSfx } from './sfx.js?v=0.99.162';
+import { createStage, darkSheet } from './stage.js?v=0.99.162';
+import { ART, loadArt, roomProps, foodItem, lureItem, raccoonItems, sackItem, ownerItem, catItem, robotItem, sortItems, drawItems2D, drawTinted2D, LOOK_TINT } from './art_assets.js?v=0.99.162';
+import { visionPolygon } from '../lib/gkengine/engine/2d/sense/sense.js?v=0.99.162';
 
 const TAU = Math.PI * 2;
 const GAME0 = () => ({ dex: {}, ch: {}, stock: { cloak: 0, lure: 0 }, opened: { roll: 0, throw: 0 }, mile: 0, bestRoom: {} });
@@ -40,7 +42,8 @@ export function createPlay() {
 
   function ensureBg(room) {
     const px = cam.s * (K.view.dpr || 1);
-    if (!bg || bg.id !== room.id || Math.abs(bg.px - px) > 0.01) bg = { id: room.id, px, cv: bakeRoom(room, px) };
+    const av = ART.ready ? ART.ver : 0;
+    if (!bg || bg.id !== room.id || Math.abs(bg.px - px) > 0.01 || bg.av !== av) bg = { id: room.id, px, av, cv: bakeRoom(room, px, { sprites: !!av }), props: av ? roomProps(room) : [] };
   }
 
   /* ── 판 시작 ── */
@@ -105,7 +108,7 @@ export function createPlay() {
   function closeCoach(kind) {
     if (!S || !S.coach) return;
     if (kind && S.coachKind !== kind) return;
-    S.coach.close(); K.markSeen('rc_c_' + S.coachKind); S.coach = null; S.coachKind = null;
+    S.coach.close(); K.markSeen('rc_c_' + S.coachKind); S.coach = null; S.coachKind = null; S.coachGap = 2;   /* 다음 안내까지 2초 쉼 — 안내가 줄줄이 붙지 않게 */
   }
 
   /* ── 입력 → sim 입력 ── */
@@ -189,6 +192,7 @@ export function createPlay() {
     S.floats = S.floats.filter((f) => f.life > 0);
     S.shake = Math.max(0, S.shake - dt * 3); S.flash = Math.max(0, S.flash - dt * 4); S.banner = Math.max(0, S.banner - dt);
     if (S.coach && S.coachT > 0) { S.coachT -= dt; if (S.coachT <= 0) closeCoach(); }
+    if (S.coachGap > 0) S.coachGap -= dt;
     if (S.phase === 'card') {
       S.cardT -= dt;
       if (S.cardT <= 0) { if (S.R.next()) { S.phase = 'play'; enterRoom(); } else finishClear(); }
@@ -225,6 +229,13 @@ export function createPlay() {
         K.oad.track('rc_lesson', { step: 1 });
       }
     }
+    /* 숨기 안내(처음 한 번): 첫 화면엔 '스틱' 하나만 · 처음 초록 점선 근처에 왔을 때 따로 — 한 번에 한 행동 */
+    if (!S.bot && !S.coach && !(S.coachGap > 0) && S.moved > 0.6 && !K.seen('rc_c_hide') && !P.hidden) {
+      const hr = R.room.hide || [];
+      const near = hr.findIndex((r) => P.x > r.x - 90 && P.x < r.x + r.w + 90 && P.y > r.y - 90 && P.y < r.y + r.h + 90);
+      if (near >= 0) { const r = hr[near], c = toScreen(r.x + r.w / 2, r.y - 40); showCoach('hide', { ...K.toCss(c.x, c.y), text: '초록 점선 안에서 멈추면 숨어요' }, 3.5); }
+    }
+    if (S.coachKind === 'hide' && P.hidden) closeCoach('hide');
     hudTick();
     if (R.state === 'clear') onClear();
     else if (R.state === 'caught') onCaught();
@@ -380,13 +391,17 @@ export function createPlay() {
     const R = S.R, sim = R.sim, room = R.room, P = sim.P;
     const gl = useStage();
     if (!gl) ensureBg(room);
+    const dyn = ART.ready ? dynItems(sim, room, P) : null;
     g.save();
     if (S.shake > 0) g.translate((Math.random() - 0.5) * 8 * S.shake, (Math.random() - 0.5) * 8 * S.shake);
     /* 방 그림자 + 바탕 */
     g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(cam.ox + 6, cam.oy + 10, ROOM.W * cam.s, ROOM.H * cam.s);
-    g.drawImage(gl ? stage.frame({ room, sim, s: cam.s, dpr: K.view.dpr || 1, t: S.t }) : bg.cv, cam.ox, cam.oy, ROOM.W * cam.s, ROOM.H * cam.s);
+    g.drawImage(gl ? stage.frame({ room, sim, s: cam.s, dpr: K.view.dpr || 1, t: S.t, items: dyn ? dyn.items : [], ghosts: dyn ? dyn.ghosts : [] }) : bg.cv, cam.ox, cam.oy, ROOM.W * cam.s, ROOM.H * cam.s);
     g.save(); g.translate(cam.ox, cam.oy); g.scale(cam.s, cam.s);
     g.beginPath(); g.rect(0, 0, ROOM.W, ROOM.H); g.clip();
+    /* 스프라이트를 누가 그렸나: GL 무대(빛) · 2D(빛 없음) · 없음(예전 코드 그림) */
+    S.spr = gl && stage.items ? 'gl' : dyn ? '2d' : '';
+    S.dyn2d = S.spr === '2d' ? sortItems([...bg.props, ...dyn.items]) : null; S.ghost2d = S.spr === '2d' ? dyn.ghosts : null;
     drawWorld(g, R, sim, room, P);
     g.restore();
     g.restore();
@@ -444,17 +459,29 @@ export function createPlay() {
     for (const n of sim.noises) { const k = 1 - n.t / n.max; g.beginPath(); g.arc(n.x, n.y, n.r * Math.min(1, k * 3), 0, TAU); g.strokeStyle = `rgba(242,178,76,${0.5 * (1 - k)})`; g.lineWidth = 5; g.stroke(); }
     /* 창문 안내(자루가 있으면 반짝) */
     const w = room.window, pulse = 0.5 + Math.sin(t * 4) * 0.5;
-    if (P.sack.length || P.exitK > 0) { g.fillStyle = `rgba(150,190,240,${0.10 + pulse * 0.12})`; rr(g, w.x, w.y - 30, w.w, w.h + 30, 18); g.fill(); g.fillStyle = `rgba(220,235,255,${0.6 + pulse * 0.3})`; g.font = '800 34px sans-serif'; g.textAlign = 'center'; g.fillText('창문 ↓', w.x + w.w / 2, w.y - 4); }
+    if (P.sack.length || P.exitK > 0) { g.fillStyle = `rgba(150,190,240,${0.10 + pulse * 0.12})`; rr(g, w.x, w.y - 30, w.w, w.h + 30, 18); g.fill(); g.font = '800 34px sans-serif'; g.textAlign = 'center'; const tw = g.measureText('창문 ↓').width + 36; g.fillStyle = 'rgba(11,14,21,.82)'; rr(g, w.x + w.w / 2 - tw / 2, w.y - 44, tw, 50, 25); g.fill(); g.strokeStyle = `rgba(150,190,240,${0.45 + pulse * 0.4})`; g.lineWidth = 2; g.stroke(); g.fillStyle = '#eef4ff'; g.fillText('창문 ↓', w.x + w.w / 2, w.y - 7); }   /* 어두운 알약 위 흰 글자 — 달빛 바닥 위에서도 대비 4.5:1 이상 */
     /* 야식 · 유인 물건 */
-    for (const l of room.loot) if (!l.taken) { const f = { ...(foodById(l.id) || {}), kind: l.kind, id: l.id }; g.save(); g.translate(l.x, l.y + Math.sin(t * 3 + l.x) * 3); drawFood(g, f, l.kind === 'snack' ? 50 : 58); g.restore(); if (l.kind === 'legend') sparkle(g, l.x, l.y, t); }
+    const spr = S.spr;
+    if (!spr) {
+    for (const l of room.loot) if (!l.taken) { const f = { ...(foodById(l.id) || {}), kind: l.kind, id: l.id }; g.save(); g.translate(l.x, l.y + Math.sin(t * 3 + l.x) * 3); drawFood(g, f, l.kind === 'snack' ? 50 : 58); g.restore(); }
     for (const u of room.lures) if (!u.taken) { g.save(); g.translate(u.x, u.y); g.globalAlpha = u.wait > 0 ? 0.5 : 1; drawLure(g, u.k, 42); g.restore(); }
+    }
+    /* 야식 빛 고리(얻을 것 = 호박색 · 스프라이트 아래 바닥에) */
+    if (spr) for (const l of room.loot) if (!l.taken) { const r = l.kind === 'snack' ? 34 : l.kind === 'legend' ? 60 : 46, gg = g.createRadialGradient(l.x, l.y, 4, l.x, l.y, r * 1.6); gg.addColorStop(0, `rgba(242,178,76,${l.kind === 'snack' ? 0.22 : 0.4})`); gg.addColorStop(1, 'rgba(242,178,76,0)'); g.fillStyle = gg; g.beginPath(); g.arc(l.x, l.y, r * 1.6, 0, TAU); g.fill(); }
+    for (const l of room.loot) if (!l.taken && l.kind === 'legend') sparkle(g, l.x, l.y - (spr ? 30 : 0), t);
     /* 적 */
-    for (const e of sim.robots) { sheets.robot.put(g, 'go', (S.t * 1.6) % 1, e.x, e.y, e.ang, 1); g.beginPath(); g.arc(e.x + Math.cos(e.ang) * 18, e.y + Math.sin(e.ang) * 18, 6, 0, TAU); g.fillStyle = e.state === 'chase' ? '#ff5a5a' : e.state === 'stay' ? '#f2b24c' : '#6ee7b7'; g.fill(); }
-    for (const e of sim.cats) { const pose = e.state === 'doze' ? 'doze' : e.state === 'pounce' || e.state === 'home' ? 'run' : e.state === 'sniff' ? 'sniff' : 'sit'; sheets.cat.put(g, pose, (S.t * (pose === 'run' ? 2.4 : 0.5)) % 1, e.x, e.y, e.state === 'doze' ? e.base : e.ang, 1); if (e.state === 'meow') bubble(g, e.x, e.y - 60, '야옹'); if (e.state === 'doze') zzz(g, e.x + 20, e.y - 30, t); }
-    for (const e of sim.owners) { const pose = e.state === 'go' || e.state === 'back' ? 'walk' : e.state === 'look' ? 'look' : e.o.pose === 'stand' ? 'stand' : 'sit'; sheets.owner.put(g, pose, pose === 'walk' ? (e.walkT * 1.4) % 1 : (S.t * 0.4) % 1, e.x, e.y, e.ang, 1); if (pose === 'sit' && e.o.pose !== 'stand') phoneGlow(g, e); }
+    if (!spr) {
+    for (const e of sim.robots) sheets.robot.put(g, 'go', (S.t * 1.6) % 1, e.x, e.y, e.ang, 1);
+    for (const e of sim.cats) { const pose = catPose(e); sheets.cat.put(g, pose, (S.t * (pose === 'run' ? 2.4 : 0.5)) % 1, e.x, e.y, e.state === 'doze' ? e.base : e.ang, 1); }
+    for (const e of sim.owners) { const pose = ownerPose(e); sheets.owner.put(g, pose, pose === 'walk' ? (e.walkT * 1.4) % 1 : (S.t * 0.4) % 1, e.x, e.y, e.ang, 1); }
+    } else if (spr === '2d') drawItems2D(g, S.dyn2d);
+    for (const e of sim.robots) { const lx = e.x + Math.cos(e.ang) * 18, ly = e.y + Math.sin(e.ang) * 18 - (spr ? 30 : 0); g.beginPath(); g.arc(lx, ly, 6, 0, TAU); g.fillStyle = e.state === 'chase' ? '#ff5a5a' : e.state === 'stay' ? '#f2b24c' : '#6ee7b7'; g.fill(); }
+    for (const e of sim.cats) { if (e.state === 'meow') bubble(g, e.x, e.y - (spr ? 110 : 60), '야옹'); if (e.state === 'doze') zzz(g, e.x + 20, e.y - (spr ? 70 : 30), t); }
+    for (const e of sim.owners) if (ownerPose(e) === 'sit' && e.o.pose !== 'stand') phoneGlow(g, e);
     for (const e of [...sim.owners, ...sim.cats, ...sim.robots]) marks(g, e);
     /* 던지는 중인 물건 */
-    for (const f of sim.flying) { g.beginPath(); g.ellipse(f.x, f.y + 8, 14, 7, 0, 0, TAU); g.fillStyle = 'rgba(0,0,0,.3)'; g.fill(); g.save(); g.translate(f.x, f.y - f.h); g.rotate(S.t * 14); drawLure(g, f.k, 38); g.restore(); }
+    if (!spr) for (const f of sim.flying) { g.beginPath(); g.ellipse(f.x, f.y + 8, 14, 7, 0, 0, TAU); g.fillStyle = 'rgba(0,0,0,.3)'; g.fill(); g.save(); g.translate(f.x, f.y - f.h); g.rotate(S.t * 14); drawLure(g, f.k, 38); g.restore(); }
+    else for (const f of sim.flying) { g.beginPath(); g.ellipse(f.x, f.y + 8, 14, 7, 0, 0, TAU); g.fillStyle = 'rgba(0,0,0,.3)'; g.fill(); }
     /* 쏟아진 자루 · 효과 */
     for (const p of S.parts) { if (p.ring) { const k = 1 - p.life / 0.8; g.beginPath(); g.arc(p.x, p.y, p.ring * k, 0, TAU); g.strokeStyle = `rgba(242,178,76,${0.6 * (1 - k)})`; g.lineWidth = 6; g.stroke(); continue; } g.globalAlpha = Math.min(1, p.life * 2); g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.size, 0, TAU); g.fill(); g.globalAlpha = 1; }
     /* 소리 고리(내 발소리) */
@@ -492,6 +519,7 @@ export function createPlay() {
     if (P.cloakT > 0) alpha = 0.32 + Math.sin(S.t * 18) * 0.08;
     else if (P.iframes > 0) alpha = Math.sin(S.t * 30) > 0 ? 0.45 : 0.9;
     if (P.exitK > 0) { g.beginPath(); g.arc(P.x, P.y, 56, -Math.PI / 2, -Math.PI / 2 + TAU * P.exitK); g.strokeStyle = 'rgba(160,200,255,.9)'; g.lineWidth = 7; g.stroke(); }
+    if (S.spr) { if (S.spr === '2d' && S.ghost2d) drawItems2D(g, S.ghost2d); drawRaccoonMarks(g, P); return; }
     sheets.rac.put(g, pose, k, P.x, P.y, P.face, 1, alpha, Math.cos(P.face) < -0.2 && pose !== 'roll');
     /* 그림자 속이면 몸이 어두워짐(밤 무대의 빛 몫 · 숨으면 더) — 그림만, 판정은 sim 그대로 */
     if (stage && stage.ok && !caught) {
@@ -502,10 +530,42 @@ export function createPlay() {
     if (pose !== 'roll' && pose !== 'hide' && P.sack.length) {
       g.save(); g.globalAlpha *= alpha; g.translate(P.x - Math.cos(P.face) * 18, P.y - Math.sin(P.face) * 18); drawSack(g, P.sack.length, look, 1, moving ? Math.sin(P.walkPhase * 4) * 0.05 : 0); g.restore();
     }
+    drawRaccoonMarks(g, P);
+  }
+  function drawRaccoonMarks(g, P) {
     if (P.cloakT > 0) { g.beginPath(); g.arc(P.x, P.y, 50, 0, TAU); g.strokeStyle = `rgba(170,210,255,${0.35 + Math.sin(S.t * 10) * 0.15})`; g.lineWidth = 3; g.stroke(); }
     /* 숨 고르기(잠김) */
-    if (P.lock) { g.fillStyle = 'rgba(200,210,230,.8)'; g.font = '700 26px sans-serif'; g.textAlign = 'center'; g.fillText('헉헉', P.x, P.y - 54); }
+    if (P.lock) { g.fillStyle = 'rgba(200,210,230,.8)'; g.font = '700 26px sans-serif'; g.textAlign = 'center'; g.fillText('헉헉', P.x, P.y - (S.spr ? 84 : 54)); }
   }
+  /* ── v0.2 스프라이트 목록(움직이는 것) — 정지 가구는 roomProps(방마다 한 번) ── */
+  function catPose(e) { return e.state === 'doze' ? 'doze' : e.state === 'pounce' || e.state === 'home' ? 'run' : e.state === 'sniff' ? 'sniff' : 'sit'; }
+  function ownerPose(e) { return e.state === 'go' || e.state === 'back' ? 'walk' : e.state === 'look' ? 'look' : e.o.pose === 'stand' ? 'stand' : 'sit'; }
+  function racPose(P) {
+    const caught = S.phase === 'caught', moving = P.speed > 12;
+    const pose = caught ? 'caught' : P.hidden ? 'hide' : P.rollT > 0 ? 'roll' : P.pick > 0 ? 'pick' : !moving ? 'idle' : P.gear === 'sprint' ? 'run' : P.gear === 'walk' ? 'walk' : 'crawl';
+    const k = pose === 'caught' ? Math.min(1, S.caughtT / 0.6) : pose === 'idle' || pose === 'hide' ? (S.t * 0.45) % 1 : pose === 'roll' ? (S.t * 3) % 1 : pose === 'pick' ? 1 - P.pick / 0.25 : (P.walkPhase * 0.55) % 1;
+    let alpha = 1;
+    if (P.cloakT > 0) alpha = 0.32 + Math.sin(S.t * 18) * 0.08;
+    else if (P.iframes > 0) alpha = Math.sin(S.t * 30) > 0 ? 0.45 : 0.9;
+    return { pose, k, alpha, moving };
+  }
+  const ghostOf = (it) => it && { ...it, alpha: it.alpha * 0.3, emissive: 0.5, top: true };
+  function dynItems(sim, room, P) {
+    const t = S.t, items = [], ghosts = [];
+    for (const l of room.loot) if (!l.taken) items.push(foodItem(l.id, l.kind, l.x, l.y, t));
+    for (const u of room.lures) if (!u.taken) items.push(lureItem(u.k, u.x, u.y, u.wait > 0 ? 0.5 : 1));
+    for (const f of sim.flying) items.push(lureItem(f.k, f.x, f.y, 1, f.h || 0));
+    for (const e of sim.robots) items.push(robotItem(e, t));
+    for (const e of sim.cats) { const it = catItem(e, catPose(e), t); items.push(it); ghosts.push(ghostOf(it)); }
+    for (const e of sim.owners) { const it = ownerItem(e, ownerPose(e), t); items.push(it); ghosts.push(ghostOf(it)); }
+    const rs = racPose(P), lookId = lookIdOf(look);
+    const rac = raccoonItems(P, { ...rs, t, lookId, dark: P.hidden ? 0.35 : 0 });
+    if (rs.pose !== 'roll' && rs.pose !== 'hide') rac.push(sackItem(P, P.sack.length, lookId, rs.alpha, t, rs.moving));
+    items.push(...rac);
+    if (rs.pose !== 'hide') for (const it of rac) ghosts.push(it && { ...ghostOf(it), alpha: it.alpha * 0.42 });
+    return { items: items.filter(Boolean), ghosts: ghosts.filter(Boolean) };
+  }
+  function lookIdOf(L) { for (const [k, v] of Object.entries(LOOKS)) if (v === L) return k; return 'burlap'; }
   /** 시야 부채꼴 — 판정(seeDist)과 같은 가림으로 만든 정확한 다각형(gamekit sense.visionPolygon · 그림 = 판정, tools/sense_check.mjs 가 검사) */
   function cone(g, x, y, ang, fov, range, occ, kind) {
     const P = visionPolygon(x, y, ang, fov, range, occ, { bounds: { x: 0, y: 0, w: ROOM.W, h: ROOM.H } });
@@ -517,7 +577,9 @@ export function createPlay() {
     g.fillStyle = gr; g.fill(); g.strokeStyle = `rgba(255,120,120,${kind === 'hot' ? 0.8 : 0.45})`; g.lineWidth = 3; g.stroke();
   }
   function marks(g, e) {
-    const hx = e.x, hy = e.y - 66;
+    /* 머리 위: v0.2 서 있는 그림은 키만큼 더 위(집주인 서기 ≈ 160u · 앉기 ≈ 100u · 고양이 · 로봇은 낮음) */
+    const tall = !S.spr ? 66 : e.kind === 'owner' ? (ownerPose(e) === 'sit' ? 118 : 182) : e.kind === 'cat' ? 92 : 78;
+    const hx = e.x, hy = e.y - tall;
     if (e.gauge > 0.02) {
       g.beginPath(); g.arc(hx, hy, 22, 0, TAU); g.fillStyle = 'rgba(10,12,18,.75)'; g.fill();
       g.beginPath(); g.arc(hx, hy, 22, -Math.PI / 2, -Math.PI / 2 + TAU * e.gauge); g.strokeStyle = e.gauge > 0.7 ? '#ff5a5a' : e.gauge > SEE.suspicious ? '#ff9a5a' : '#f2c55c'; g.lineWidth = 7; g.stroke();
@@ -569,20 +631,27 @@ export function createPlay() {
   function drawTitle(g) {
     const room = ROOMS[0];
     const s = Math.max(W / ROOM.W, H / ROOM.H) * 1.02, px = s * (K.view.dpr || 1);
-    if (!titleBg || Math.abs(titleBg.px - px) > 0.01) titleBg = { px, cv: bakeRoom({ ...room, surface: room.surface, floors: room.floors || [] }, px) };
+    if (!titleBg || Math.abs(titleBg.px - px) > 0.01) {
+      const cv = bakeRoom({ ...room, surface: room.surface, floors: room.floors || [] }, px, { sprites: ART.ready });
+      if (ART.ready) { const tg = cv.getContext('2d'); tg.save(); tg.scale(px, px); drawItems2D(tg, sortItems(roomProps(room))); tg.fillStyle = 'rgba(8,10,22,.38)'; tg.fillRect(0, 0, ROOM.W, ROOM.H); tg.restore(); }
+      titleBg = { px, cv };
+    }
     const ox = (W - ROOM.W * s) / 2, oy = H - ROOM.H * s;
     g.drawImage(titleBg.cv, ox, oy, ROOM.W * s, ROOM.H * s);
     g.save(); g.translate(ox, oy); g.scale(s, s);
     /* 집주인은 TV 쪽을 봄(시선은 옅게) · 너구리는 마루 띠를 살금살금 */
     const e = room.owners[0], a = rad(-90) + Math.sin(titleT * 0.35) * 0.35;
     cone(g, e.x, e.y, a, rad(OWNER.fovDeg), OWNER.range, room.occ, 'ghost');
-    sheets.owner.put(g, 'sit', (titleT * 0.4) % 1, e.x, e.y, a, 1); phoneGlow(g, { x: e.x, y: e.y, ang: a });
+    const oi = ART.ready && ownerItem({ x: e.x, y: e.y, ang: a }, 'sit', titleT);
+    if (oi) drawItems2D(g, [oi]); else sheets.owner.put(g, 'sit', (titleT * 0.4) % 1, e.x, e.y, a, 1);
+    phoneGlow(g, { x: e.x, y: e.y, ang: a });
     for (const [x, y, id] of [[660, 1060, 'chicken'], [250, 1120, 'tangerine'], [130, 1380, 'chips']]) { const f = FOOD_LIST.find((q) => q.id === id); g.save(); g.translate(x, y + Math.sin(titleT * 2 + x) * 4); drawFood(g, f, 64); g.restore(); }
     const ph = (titleT * 0.12) % 1, rx = 260 + ph * 360, ry = 1050 + Math.sin(ph * TAU) * 30;
     g.beginPath(); g.arc(rx, ry, 70, 0, TAU); g.strokeStyle = 'rgba(110,231,183,.55)'; g.lineWidth = 4; g.stroke();
     g.fillStyle = 'rgba(110,231,183,.06)'; g.fill();
-    sheets.rac.put(g, 'crawl', (titleT * 0.9) % 1, rx, ry, Math.atan2(Math.cos(ph * TAU) * 30 * TAU, 360), 1.4);
-    g.save(); g.translate(rx - 22, ry); drawSack(g, 3, look, 1.3, 0); g.restore();
+    const fa = Math.atan2(Math.cos(ph * TAU) * 30 * TAU, 360);
+    if (ART.ready) { const P0 = { x: rx, y: ry, face: fa }, lid = lookIdOf(look); g.save(); g.translate(rx, ry); g.scale(1.3, 1.3); g.translate(-rx, -ry); drawItems2D(g, [...raccoonItems(P0, { pose: 'crawl', k: (titleT * 0.9) % 1, t: titleT, lookId: lid }), sackItem(P0, 3, lid, 1, titleT, true)].filter(Boolean)); g.restore(); }
+    else { sheets.rac.put(g, 'crawl', (titleT * 0.9) % 1, rx, ry, fa, 1.4); g.save(); g.translate(rx - 22, ry); drawSack(g, 3, look, 1.3, 0); g.restore(); }
     g.restore();
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(11,14,21,.9)'); gr.addColorStop(0.3, 'rgba(11,14,21,.78)'); gr.addColorStop(0.47, 'rgba(11,14,21,.74)'); gr.addColorStop(0.6, 'rgba(11,14,21,.1)'); gr.addColorStop(0.72, 'rgba(11,14,21,.35)'); gr.addColorStop(1, 'rgba(11,14,21,.92)');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -611,6 +680,7 @@ export function createPlay() {
     init(k) {
       K = k; W = K.view.W; H = K.view.H; layoutCam();
       sheets = { rac: bakeRaccoon(look), owner: bakeOwner(), cat: bakeCat(), robot: bakeRobot() }; racDark = null;
+      loadArt().then((ok) => { titleBg = null; bg = null; if (!ok) console.warn('[raccoon] 그림 리소스 없음 → 코드 그림', ART.err); });
       snd = createSfx(K);
       ptr = createPointer(K, { canStart: (x, y) => { const sc = K.view.scale || 1; return y > VIEW.hudH / sc && y < H - VIEW.barH / sc; }, onKey });
       hud = createHud(K, { onRoll: () => S && S.phase === 'play' && doRoll(), onThrowStart: throwStart, onThrowMove: throwMove, onThrowEnd: throwEnd, onCloak: () => S && S.phase === 'play' && doCloak() });
@@ -638,7 +708,7 @@ export function createPlay() {
       K.hud.set('score', 0);
       enterRoom();
       if (run.gift && run.gift.cloak) K.ui.toast('응원 선물 · 망토 1개를 챙겼어요(칩을 누르면 3초)', { kind: 'good', ms: 2600 });
-      if (!K.seen('rc_c_move')) setTimeout(() => { if (S && S.phase === 'play' && S.moved < 0.6) showCoach('move', { el: hud.stick, text: `${SG().lefty ? '오른쪽' : '왼쪽'} 아래 스틱을 밀어요`, sub: '조금 밀면 살살 · 초록 점선 안에서 멈추면 숨어요', gesture: 'swipe-right' }); }, 500);
+      if (!K.seen('rc_c_move')) setTimeout(() => { if (S && S.phase === 'play' && S.moved < 0.6) showCoach('move', { el: hud.stick, text: `${SG().lefty ? '오른쪽' : '왼쪽'} 아래 스틱을 밀어요`, gesture: 'swipe-right' }); }, 500);
       hudTick();
     },
     update,
@@ -666,6 +736,13 @@ const previewCache = {};
 export function previewLook(cv, item) {
   const g = cv.getContext('2d'), w = cv.width, h = cv.height;
   const L = LOOKS[item.id] || LOOKS.burlap;
+  if (ART.ready) {   /* v0.2: 생성 그림 정면 + 꾸미기 빛깔 */
+    const gr = g.createRadialGradient(w / 2, h * 0.55, 10, w / 2, h * 0.55, w * 0.6); gr.addColorStop(0, '#2a2836'); gr.addColorStop(1, '#0d1018'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const P0 = { x: 0, y: 0, face: Math.PI / 2 }, its = raccoonItems(P0, { pose: 'idle', k: 0, t: 0, lookId: item.id }); const sk = sackItem(P0, 5, item.id, 1, 0, false);
+    const k = Math.min(h / 120, w / 110); g.save(); g.translate(w / 2, h * 0.82); g.scale(k, k);
+    for (const it of its) drawTinted2D(g, it); if (sk) drawTinted2D(g, sk);
+    g.restore(); return;
+  }
   const sh = previewCache[item.id] || (previewCache[item.id] = bakeRaccoon(L));
   const gr = g.createRadialGradient(w / 2, h * 0.55, 10, w / 2, h * 0.55, w * 0.6); gr.addColorStop(0, '#2a2836'); gr.addColorStop(1, '#0d1018'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
   const k = Math.min(1.25, h / 210, w / 150); g.save(); g.translate(w / 2, h * 0.53); g.scale(k, k);   /* 꼬리까지 칸 안에 */

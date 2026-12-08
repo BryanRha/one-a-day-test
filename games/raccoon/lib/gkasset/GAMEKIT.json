@@ -1,0 +1,6 @@
+{
+ "from": "~/dev/gamekit/tools/asset/runtime",
+ "copiedAt": "2026-12-08",
+ "files": ["gkasset.js", "lit_gl.js"],
+ "note": "사본 · 고치지 않음(올릴 때 다시 복사)"
+}

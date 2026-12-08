@@ -4,12 +4,14 @@
    빛: 창문 달빛(스포트 · 그림자) · 냉장고 문틈 빛 · TV 깜빡임(그림자) · 집주인 손전등(시선 방향 스포트 · 그림자 · 움직임) · 로봇 불빛 · 센서등(켜지면 · 그림자)
    엄폐 칸은 '그림자만 드리우는' 얇은 판으로 세워 그 칸이 실제로 어두워짐 → 너구리가 그 안에서 어둡게 보임(lum)
    WebGL2 가 없거나 ?gl=0 이면 만들지 않음(play.js 가 예전 2D 바닥으로 그림) */
-import { createMapRenderer } from '../lib/gkengine/engine/2d/map/map_gl.js?v=0.99.161';
-import { createCamera, applyView } from '../lib/gkengine/engine/2d/map/map_camera.js?v=0.99.161';
-import { boxMap } from '../lib/gkengine/engine/2d/map/map_prims.js?v=0.99.161';
-import { lightAt } from '../lib/gkengine/engine/2d/sense/sense.js?v=0.99.161';
-import { ROOM, OWNER } from './constants.js?v=0.99.161';
-import { bakeRoom } from './art.js?v=0.99.161';
+import { createMapRenderer } from '../lib/gkengine/engine/2d/map/map_gl.js?v=0.99.162';
+import { createCamera, applyView } from '../lib/gkengine/engine/2d/map/map_camera.js?v=0.99.162';
+import { boxMap } from '../lib/gkengine/engine/2d/map/map_prims.js?v=0.99.162';
+import { lightAt } from '../lib/gkengine/engine/2d/sense/sense.js?v=0.99.162';
+import { ROOM, OWNER } from './constants.js?v=0.99.162';
+import { bakeRoom } from './art.js?v=0.99.162';
+import { createLitRenderer } from '../lib/gkasset/lit_gl.js?v=0.99.162';
+import { ART, roomProps, sortItems, toLitItems } from './art_assets.js?v=0.99.162';
 
 const U = 100, WM = ROOM.W / U, DM = ROOM.H / U;
 export const toMap = (x, y) => [x / U, (ROOM.H - y) / U];
@@ -31,6 +33,8 @@ export function createStage(opt = {}) {
     const cv = document.createElement('canvas');
     const R = createMapRenderer(cv, { quality: opt.quality || 'auto' });
     st.R = R; st.canvas = cv; st.ok = true;
+    /* v0.2 그림 리소스: 같은 GL 에 노멀맵 스프라이트(맵 빛을 그대로 받음) — 깊이 기준은 벽(2.4m)보다 앞(2.6) → 가구 · 캐릭터가 벽 띠에 잘리지 않음 */
+    try { st.LR = createLitRenderer(cv.getContext('webgl2'), { bias: 2.6, shadowAlpha: 0.42 }); } catch (e) { st.LR = null; st.err = 'lit ' + String(e && e.message || e); }
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); st.ok = false; st.err = 'context lost'; });   /* 폰에서 GL 을 잃으면 예전 2D 바닥으로 이어 그림 */
   } catch (e) { st.err = String(e && e.message || e); st.ok = false; return st; }
   const R = st.R;
@@ -41,7 +45,8 @@ export function createStage(opt = {}) {
   function build(room, px) {
     const R0 = (r) => [r.x / U, (ROOM.H - r.y - r.h) / U, (r.x + r.w) / U, (ROOM.H - r.y) / U];
     const boxes = [];
-    for (const r of room.occ) { const [x0, z0, x1, z1] = R0(r); boxes.push({ min: [x0, 0, z0], max: [x1, HEIGHT[r.k] ?? 0.8, z1], mat: 'room' }); }
+    const spr = !!(ART.ready && st.LR);   /* 그림 리소스가 있으면 가구 상자는 '그림자만'(색은 서 있는 스프라이트가) */
+    for (const r of room.occ) { const [x0, z0, x1, z1] = R0(r); boxes.push({ min: [x0, 0, z0], max: [x1, HEIGHT[r.k] ?? 0.8, z1], mat: 'room', shadow: spr ? 'only' : undefined }); }
     /* 벽(위 · 왼 · 오른 · 아래는 창문 자리 비움) */
     const w = room.window;
     boxes.push({ min: [0, 0, DM - WALL_T], max: [WM, WALL_H, DM], mat: 'room' }, { min: [0, 0, 0], max: [WALL_T, WALL_H, DM], mat: 'room' }, { min: [WM - WALL_T, 0, 0], max: [WM, WALL_H, DM], mat: 'room' });
@@ -69,15 +74,16 @@ export function createStage(opt = {}) {
       env: { ambient: { sky: [0.36, 0.4, 0.56], equator: [0.3, 0.33, 0.46], ground: [0.2, 0.22, 0.3] }, lights: [{ kind: 'sun', dir: [0.3, -0.9, 0.2], color: [0.6, 0.7, 1], intensity: 0.08 }], clear: [0.03, 0.035, 0.05], shadowStrength: 0,
         post: { tonemap: 'neutral', exposure: 1.0, bloom: { threshold: 1.1, intensity: 0.35, scatter: 0.55 } } },
       lights: L });
-    st.lights = L; st.roomId = room.id; st.px = px;
-    R.setTexture('canvas:raccoon_room', bakeRoom(room, px, { lit: true }));
+    st.lights = L; st.roomId = room.id; st.px = px; st.art = spr ? ART.ver : 0;
+    st.props = spr ? roomProps(room) : [];
+    R.setTexture('canvas:raccoon_room', bakeRoom(room, px, { lit: true, sprites: spr }));
   }
 
   /* 한 프레임: 판(sim)의 지금 상태로 빛을 옮기고 그림 → st.canvas(방 크기 × dpr) */
-  st.frame = ({ room, sim, s, dpr, t }) => {
+  st.frame = ({ room, sim, s, dpr, t, items = [], ghosts = [] }) => {
     const px = Math.min(2, s * dpr);
     st.lastDpr = dpr;
-    if (st.roomId !== room.id || Math.abs(st.px - px) > 0.01) build(room, px);
+    if (st.roomId !== room.id || Math.abs(st.px - px) > 0.01 || st.art !== (ART.ready && st.LR ? ART.ver : 0)) build(room, px);
     for (const l of st.lights) {
       if (l.owner != null) { const e = sim.owners[l.owner]; if (!e) { l.off = true; continue; } const [x, z] = toMap(e.x, e.y), a = e.ang, dx = Math.cos(a), dz = -Math.sin(a);
         l.off = false; l.pos[0] = x + dx * 0.34; l.pos[2] = z + dz * 0.34; const n = Math.hypot(dx, 0.3, dz); l.spot.dir = [dx / n, -0.3 / n, dz / n];
@@ -94,14 +100,35 @@ export function createStage(opt = {}) {
     if (sim.P && !sim.P.hidden) put(sim.P.x, sim.P.y, 0.36, 0.34);
     st.casters = casters;
     cam.w = ROOM.W * s; cam.h = ROOM.H * s; cam.ppu = s * U; cam.target = [WM / 2, 0, DM / 2]; cam.update();
-    st.stats = R.render(st.map, cam, { casters, time: t, dpr });
+    st.items = st.LR && st.art ? toLitItems(sortItems([...st.props, ...items]), ROOM.H) : null;
+    st.ghosts = st.items && ghosts.length ? toLitItems(ghosts, ROOM.H).map((g) => { g.pos[1] += 0.5; return g; }) : null;
+    st.stats = R.render(st.map, cam, { casters, time: t, dpr, extra: st.items ? extra : undefined });
     lumCache.t = -1;
     return st.canvas;
   };
+  /* 스프라이트 빛: 스포트(손전등 · 달빛)는 스프라이트 셰이더가 원뿔을 모르므로 원뿔 가운데쯤의 점광원으로 바꿔 줌 */
+  const pl = [];
+  function spriteLights(list) {
+    pl.length = 0;
+    for (const l of list) {
+      if (l.off) continue;
+      const sp = l.spot;
+      if (sp && sp.dir) { const d = l.id === 'moon' ? 2.4 : 1.5, r = l.id === 'moon' ? 7 : (l.range || 5) * 0.55;
+        pl.push({ pos: [l.pos[0] + sp.dir[0] * d, 1.0, l.pos[2] + sp.dir[2] * d], color: l.color, intensity: (l.intensity ?? 1) * (l.id === 'moon' ? 0.32 : 0.5), range: r, _f: l._f }); }
+      else pl.push(l);
+    }
+    return pl;
+  }
+  function extra(gl, ctx) {
+    const c2 = { ...ctx, lights: spriteLights(ctx.lights || []) };
+    st.LR.drawMap(c2, st.items, st.map);
+    if (st.ghosts) { st.LR.shadow = false; st.LR.drawMap(c2, st.ghosts, st.map); st.LR.shadow = true; }
+    st.spriteStats = { ...st.LR.stats };
+  }
   /* 게임 좌표 (x, y) 의 밝기(빛 몫 합 · 바탕 빛 뺌) — 너구리 · 집주인 그림을 어둡게 할 때(그림만 · 판정 아님) */
   st.lumAt = (x, y, h = 0.35) => { if (!st.map) return 1; const [mx, mz] = toMap(x, y); return lightAt(R, st.map, [mx, h, mz]).lum; };
   /* 성능 도구용(gamekit/tools/engine_perf.mjs): 마지막 프레임을 그대로 다시 그림 */
-  st.redraw = () => { if (st.map) R.render(st.map, cam, { casters: st.casters || [], time: (R.time || 0) + 1 / 60, dpr: st.lastDpr || 1 }); };
+  st.redraw = () => { if (st.map) R.render(st.map, cam, { casters: st.casters || [], time: (R.time || 0) + 1 / 60, dpr: st.lastDpr || 1, extra: st.items ? extra : undefined }); };
   return st;
 }
 

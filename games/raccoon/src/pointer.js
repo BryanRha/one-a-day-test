@@ -4,7 +4,7 @@
    - 마우스 · 펜: 방 위를 끌면 지금처럼 그 자리에서 뜨는 스틱(PC 편의) · 터치는 방 위에서 스틱을 띄우지 않음(고정 받침 하나만)
    - 반경은 화면 CSS px 고정(VIEW.stickR = 68) — 폰 · 폴드 · PC 모두 같은 엄지 거리(논리 px 로는 kit 배율로 나눔)
    - 첫 손가락만 · 두 번째 손가락은 무시 · 손을 떼거나 취소 · 창 숨김 · 포커스 잃음 → 0 */
-import { VIEW } from './constants.js?v=0.99.161';
+import { VIEW } from './constants.js?v=0.99.162';
 
 export function createPointer(K, { canStart, onKey }) {
   const P = { id: null, ox: 0, oy: 0, x: 0, y: 0, active: false, mode: null, keys: new Set(), pad: { x: 0, y: 0, prev: {} }, t0: 0 };
