@@ -1,4 +1,5 @@
 // 시작: 렌더러 · 쿼터뷰 카메라(끌어서 둘러보기 · 두 손가락/휠 확대) · 누르기 · 저장 · 루프
+import { installGuard } from './guard.js?v=0.99.162';
 import * as THREE from 'three';
 import { Game, STACK } from './game.js?v=0.99.162';
 import { UI } from './ui.js?v=0.99.162';
@@ -9,6 +10,8 @@ import { areaBox } from './world.js?v=0.99.162';
 import { music, setAudio, preloadSfx } from './audio.js?v=0.99.162';
 import { installBack, runBack, inOAD, track } from './oad.js?v=0.99.162';
 import { bm } from './oad_bm.js?v=0.99.162';
+
+installGuard();   /* 그림 길게 누르기 · 우클릭 · 끌기 브라우저 메뉴 막기 (시트 21) — 다른 무엇보다 먼저 */
 
 const app = {}; window.__app = app; window.__S = () => S;
 const canvas = document.getElementById('view');

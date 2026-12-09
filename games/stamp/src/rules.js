@@ -2,6 +2,8 @@
    · 서류 한 장 = 화면에 보이는 판정 요소(머리 띠 색 · 서명 · 기존 도장 · 기한 모래시계 · 긴급 클립)
    · 규칙 6단계 순차 도입(report 2-2) · 게이지 곡선(2-3) · 결재 폭주(2-5) · 층 · 직급(2-4)
    · 판정 = 규정 메모에 보이는 그대로: 긴급 → 승인 / 반려 표시(서명 없음 · 중복 · 기한 지남) 하나라도 → 반려 / 그 밖엔 색의 뜻
+   · 규정이 바뀌는 순간(테스터 의견 261209): 처음 보는 규칙 = 가운데 큰 안내(멈춤) → 연습 서류 / 아는 규칙 · 색 뒤집기 = 처음 GUIDE_N 번은 멈추고 크게(눌러서 계속),
+     그 뒤엔 멈춤 없이 가운데 띠로 강조(게이지만 잠깐 멈춤) — 어느 경우든 말없이 바뀌는 규정 0 (봇이 검사)
    · 시간은 update(dt) 로만 흐름 · 무작위는 씨앗 고정(같은 씨앗 = 같은 서류 순서 → 주간 랭킹 v0.2 대비) */
 
 export function rng(seed) {
@@ -27,6 +29,8 @@ export const zoneAt = n => { const f = floorAt(n); let z = 0; for (let i = 0; i 
 /* 규칙 단계 · 시작 장수 (2회차부터 1단계는 10장) */
 export const STAGE_AT = [0, 15, 35, 60, 90, 130];
 export const STAGE_AT_SHORT = [0, 10, 35, 60, 90, 130];
+/* 규정이 붙는 장수 — 판(Run) · 시작 전 안내 표 · 가운데 카드가 모두 여기서 읽음(숫자 한 곳) */
+export const stageAt = short => (short ? STAGE_AT_SHORT : STAGE_AT);
 export const RULES = ['color', 'sign', 'dup', 'flip', 'late', 'urgent'];
 export const RULE_TEXT = {
   color: { title: '색으로 결재', body: '파란 띠는 승인, 빨간 띠는 반려' },
@@ -38,7 +42,9 @@ export const RULE_TEXT = {
 };
 export const DOC_TITLES = ['기안서', '품의서', '지출결의서', '출장보고서', '구매요청서', '휴가신청서', '회의록', '업무협조전', '시말서', '계약검토서'];
 
-export const GAUGE = { start: 100, max: 100, gain: 12, miss: 30, flipWarn: 1.5, notice: 1.2, feverNeed: 25, feverTime: 5 };
+export const GAUGE = { start: 100, max: 100, gain: 12, miss: 30, flipWarn: 1.5, notice: 1.2, feverNeed: 25, feverTime: 5, annLock: 1.0, annEye: 0.6 };
+/* 멈추고 크게 알려 주는 규정 변경 횟수(처음 보는 규칙의 연습은 따로 · 저장 guide 로 여러 판에 걸쳐 셈) */
+export const GUIDE_N = 4;
 /* 응원 선물 '출근 커피': 처음 N장 게이지 안 줄어듦 (bm_sketch 3장 · 봇: 이어하기 1회 효과의 ½ 이하) */
 export const COFFEE = 15;
 export const drain = n => 8 + 22 * (1 - Math.exp(-n / 200));
@@ -64,7 +70,7 @@ export class Run {
   constructor(opt = {}) {
     this.seed = opt.seed || 1;
     this.r = rng(this.seed);
-    this.at = opt.short ? STAGE_AT_SHORT : STAGE_AT;
+    this.at = stageAt(opt.short);
     this.seen = Object.assign({}, opt.seen || {});
     this.coffee = opt.coffee || 0;
     this.best = opt.best || 0;
@@ -74,6 +80,7 @@ export class Run {
     this.fever = 0; this.feverStreak = 0; this.fevers = 0; this.pendingStage = -1;
     this.mode = 'play'; this.modeT = 0; this.pauseT = 0; this.revives = 0;
     this.practice = null; this.events = [];
+    this.guideLeft = opt.guide || 0; this.announce = null; this.guided = 0;
     this.rank = 0; this.zone = 0; this.newBestFired = false;
     this.doc = null;
     /* 첫 판 · 첫 규칙: 연습 서류부터 */
@@ -102,7 +109,8 @@ export class Run {
   /* 화면에 보이는 것 (봇 판정용 · 그림과 같은 자리) */
   view() {
     const d = this.doc;
-    return { mode: this.mode, memo: this.memo(), doc: d ? { band: d.band, signed: d.signed, dup: d.dup, glass: d.glass, clip: d.clip } : null, fever: this.fever > 0, gauge: this.gauge, n: this.n };
+    return { mode: this.mode, memo: this.memo(), doc: d ? { band: d.band, signed: d.signed, dup: d.dup, glass: d.glass, clip: d.clip } : null, fever: this.fever > 0, gauge: this.gauge, n: this.n,
+      announce: this.announce ? { rule: this.announce.rule, practice: this.announce.practice, t: this.announce.t } : null };
   }
 
   enterStage(s) {
@@ -115,15 +123,42 @@ export class Run {
       if (rule === 'flip') { this.approve = this.approve === 'blue' ? 'red' : 'blue'; this.flips++; this.emit('flip', { approve: this.approve, practice: true }); }
       const q = this.practiceDocs(rule);
       this.practice = { rule, q, i: 0, tries: 0 };
-      this.mode = 'practice';
       this.doc = q[0];
-      this.emit('practice', { rule });
+      /* 첫 규칙(색)은 시작 전 안내 창이 맡음 → 바로 연습 · 그 뒤 새 규칙은 가운데 큰 안내부터 */
+      if (s > 0) this.startAnnounce(rule, true);
+      else { this.mode = 'practice'; this.emit('practice', { rule }); }
     } else {
-      /* 아는 규칙: 짧은 알림(게이지 잠깐 멈춤) + 첫 장은 그 규칙이 보이게 */
+      /* 아는 규칙: 첫 장은 그 규칙이 보이게 · 색 뒤집기는 다음 장에서 뒤집기 자체가 알림 */
       this.forceRule = rule;
-      if (rule === 'flip') { this.nextFlip = this.n; }
-      if (s > 0) { this.pauseT = GAUGE.notice; this.emit('notice', { rule }); }
+      if (rule === 'flip') { this.nextFlip = this.n; return; }
+      if (s > 0) {
+        if (this.guideLeft > 0) { this.guideLeft--; this.startAnnounce(rule, false); }
+        else { this.pauseT = GAUGE.notice; this.emit('notice', { rule }); }
+      }
     }
+  }
+
+  /* 가운데 큰 안내: 판 멈춤(시간 · 게이지) → annLock 초 뒤 누르면 계속 */
+  startAnnounce(rule, practice) {
+    this.mode = 'announce'; this.announce = { rule, practice, t: 0 };
+    if (!practice) this.guided++;
+    this.emit('announce', { rule, practice, approve: this.approve, at: this.at[this.stage], n: this.n });
+  }
+  ack() {
+    const a = this.announce;
+    if (this.mode !== 'announce' || !a || a.t < GAUGE.annLock) return false;
+    this.announce = null;
+    if (a.practice) { this.mode = 'practice'; this.emit('practice', { rule: a.rule }); }
+    else { this.mode = 'play'; this.pauseT = Math.max(this.pauseT, GAUGE.annEye); }
+    this.emit('announce_done', { rule: a.rule, practice: a.practice });
+    return true;
+  }
+  /* 색 뒤집기 실행(예고 끝 · 또는 멈춤 안내와 함께) */
+  doFlip(guided) {
+    this.approve = this.approve === 'blue' ? 'red' : 'blue'; this.flips++; this.soft = 2;
+    this.mode = 'play'; this.nextFlip = this.n + 15 + Math.floor(this.r() * 11);
+    this.doc = this.makeDoc();
+    this.emit('flip', { approve: this.approve, guided: !!guided });
   }
 
   practiceDocs(rule) {
@@ -177,15 +212,11 @@ export class Run {
   update(dt) {
     if (this.mode === 'over') return;
     if (this.mode === 'practice') return;   /* 연습 서류: 시간 정지 */
+    if (this.mode === 'announce') { this.announce.t += dt; return; }   /* 가운데 큰 안내: 시간 정지 */
     this.t += dt;
     if (this.mode === 'flipwarn') {
       this.modeT -= dt;
-      if (this.modeT <= 0) {
-        this.approve = this.approve === 'blue' ? 'red' : 'blue'; this.flips++; this.soft = 2;
-        this.mode = 'play'; this.nextFlip = this.n + 15 + Math.floor(this.r() * 11);
-        this.doc = this.makeDoc();
-        this.emit('flip', { approve: this.approve });
-      }
+      if (this.modeT <= 0) this.doFlip(false);
       return;
     }
     if (this.fever > 0) {
@@ -217,6 +248,7 @@ export class Run {
   answer(side) {
     if (this.mode === 'over') return { blocked: 'over' };
     if (this.mode === 'flipwarn') return { blocked: 'flip' };
+    if (this.mode === 'announce') { const acked = this.ack(); return { blocked: 'announce', acked }; }   /* 안내 중 누름 = 계속(도장 아님) */
     const doc = this.doc, want = judge(doc, this.approve), ok = side === want;
     if (this.mode === 'practice') {
       const P = this.practice;
@@ -254,8 +286,10 @@ export class Run {
       this.fever = GAUGE.feverTime; this.fevers++; this.emit('fever_on');
       this.doc = this.makeDoc(); return res;
     }
-    if (this.fever <= 0 && this.checkStage()) { if (this.mode === 'play' && !this.practice) this.doc = this.makeDoc(); return res; }
+    if (this.fever <= 0 && this.checkStage()) { if (!this.practice) this.doc = this.makeDoc(); return res; }
     if (this.fever <= 0 && this.stage >= 3 && this.n >= this.nextFlip && this.mode === 'play') {
+      /* 처음 몇 번: 바로 뒤집고 멈춤 안내 · 익숙해진 뒤: 1.5초 예고 카드 */
+      if (this.guideLeft > 0) { this.guideLeft--; this.doFlip(true); this.startAnnounce('flip', false); return res; }
       this.mode = 'flipwarn'; this.modeT = GAUGE.flipWarn; this.emit('flipwarn'); this.doc = null; return res;
     }
     this.doc = this.makeDoc();

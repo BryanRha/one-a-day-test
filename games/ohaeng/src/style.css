@@ -96,8 +96,9 @@ canvas.ic{display:block}
 .floorSign{position:absolute;right:calc(var(--u)*18);top:calc(var(--u)*102);width:calc(var(--u)*74);padding:calc(var(--u)*4) 0;border-radius:calc(var(--u)*6);text-align:center;font-size:calc(var(--u)*12);font-weight:800;color:#fff3dc;
   background:repeating-linear-gradient(180deg,#6e4a2e 0,#6e4a2e calc(var(--u)*11),#5a3c24 calc(var(--u)*11),#5a3c24 calc(var(--u)*12));box-shadow:0 0 0 calc(var(--u)*2) var(--ink),inset 0 calc(var(--u)*1) 0 rgba(255,220,170,.25);pointer-events:none!important;white-space:nowrap}
 
-.toast{position:absolute;left:50%;top:calc(var(--u)*176);transform:translate(-50%,calc(var(--u)*-6));max-width:calc(var(--u)*300);padding:calc(var(--u)*8) calc(var(--u)*14);border-radius:calc(var(--u)*12);
-  font-size:calc(var(--u)*12.5);text-align:center;line-height:1.4;background:rgba(30,22,30,.9);box-shadow:0 0 0 calc(var(--u)*2) var(--ink);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none!important;word-break:keep-all}
+/* 알림 글은 화면 맨 아래 세공 순서 띠 자리에(아래끝 기준 · 최대 두 줄) — 통 안 원석 · 금 표시 · 떠 있는 원석 · HUD 와 겹치지 않게(12-09 총괄 2차 검수 · shots 'layout' 검사) */
+.toast{position:absolute;left:50%;bottom:calc(var(--u)*2);transform:translate(-50%,calc(var(--u)*6));width:max-content;max-width:calc(var(--u)*344);padding:calc(var(--u)*4) calc(var(--u)*12);border-radius:calc(var(--u)*12);
+  font-size:calc(var(--u)*11.5);text-align:center;line-height:1.35;background:rgba(30,22,30,.94);box-shadow:0 0 0 calc(var(--u)*2) var(--ink);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none!important;word-break:keep-all}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- 창(양피지) ---------- */
@@ -159,4 +160,51 @@ canvas.ic{display:block}
   background:radial-gradient(circle at 40% 35%,#ea5c4c,#a8221e 65%,#7a1410);box-shadow:0 0 0 calc(var(--u)*2) var(--ink),inset 0 0 0 calc(var(--u)*5) rgba(120,10,10,.45),0 calc(var(--u)*3) calc(var(--u)*5) rgba(0,0,0,.3)}
 .letter .seal::after{content:'';position:absolute;inset:calc(var(--u)*11);background:#ffd27a;clip-path:polygon(0 100%,0 30%,25% 60%,50% 10%,75% 60%,100% 30%,100% 100%);opacity:.85}
 .letter.royal .seal{background:radial-gradient(circle at 40% 35%,#7a5cd8,#3a2480 65%,#24145a)}
+/* 게임 시작 전 그림 안내 · 지도 '게임 방법' */
+.snd.help{right:auto;left:calc(var(--u)*10)}
+/* 판 왼쪽 위 결 고리(캔버스 그림) 위 투명 단추 — 누르면 쪼개기표 */
+.cycBtn{position:absolute;left:calc(var(--u)*3);top:calc(var(--u)*62);width:calc(var(--u)*44);height:calc(var(--u)*62);border-radius:calc(var(--u)*22);background:transparent}
+.sheet .pic.chart{height:calc(var(--u)*150)}
+/* 글 안 원석 그림(색 이름 대신) */
+#ui canvas.gi{display:inline-block;width:1.45em;height:1.45em;vertical-align:-0.4em;margin:0 .06em}
+.sheet .pic.tut{height:calc(var(--u)*170)}
+.sheet.tut .tag b{font-weight:800}
+.sheet.tut ul{min-height:calc(var(--u)*64)}
+.dots{display:flex;justify-content:center;gap:calc(var(--u)*8);margin-top:calc(var(--u)*12)}
+.dots i{width:calc(var(--u)*8);height:calc(var(--u)*8);border-radius:50%;background:rgba(110,74,46,.3);box-shadow:0 0 0 calc(var(--u)*1.2) var(--ink);cursor:pointer}
+.dots i.on{background:#e8a830;transform:scale(1.25)}
 @media (prefers-reduced-motion:reduce){.sheet .box,.stars i,.node.now{transition:none;animation-duration:.01s!important}}
+
+/* ===== 위쪽 정보판 다시 짜기(12-09 대표 '쪼개기표가 넘 작다 · 저쪽 UIUX 수정') =====
+   h-strip(기본): 1줄 = 멈춤 · 의뢰(층 합침) · 남은 원석+감정가 · 다음 원석 / 2줄 = 쪼개기표 가로 줄(캔버스 · 월드 6~354 × 70~128) */
+#hud.h-strip .back,#hud.h-ring .back{width:calc(var(--u)*46);height:calc(var(--u)*46)}
+#hud.h-strip .back{left:calc(var(--u)*5);top:calc(var(--u)*12)}
+#hud.h-strip .goal,#hud.h-ring .goal{height:calc(var(--u)*58);display:grid;grid-template-columns:calc(var(--u)*40) 1fr;grid-template-rows:auto auto auto;column-gap:calc(var(--u)*6);row-gap:0;align-content:center;justify-items:start;padding:calc(var(--u)*4) calc(var(--u)*8) calc(var(--u)*4) calc(var(--u)*6)}
+#hud.h-strip .goal{left:calc(var(--u)*56);top:calc(var(--u)*6);width:calc(var(--u)*140)}
+#hud.h-strip .goal .ic,#hud.h-ring .goal .ic{grid-row:1/4;width:calc(var(--u)*40);height:calc(var(--u)*40);align-self:center}
+#hud.h-strip .goal .gt,#hud.h-ring .goal .gt{font-size:calc(var(--u)*9.5)}
+#hud.h-strip .goal .gx,#hud.h-ring .goal .gx{font-size:calc(var(--u)*9);max-width:calc(var(--u)*86)}
+#hud.h-strip .goal .cnt,#hud.h-ring .goal .cnt{font-size:calc(var(--u)*15)}
+#hud.h-strip .goal::after,#hud.h-ring .goal::after{width:calc(var(--u)*16);height:calc(var(--u)*16);right:calc(var(--u)*-5);bottom:calc(var(--u)*-4)}
+#hud.h-strip .stats{left:calc(var(--u)*206);top:calc(var(--u)*6);width:calc(var(--u)*72);gap:calc(var(--u)*3)}
+#hud.h-strip .board,#hud.h-ring .board{height:calc(var(--u)*40);margin-top:0}
+#hud.h-strip .board::before,#hud.h-strip .board::after,#hud.h-ring .board::before,#hud.h-ring .board::after{display:none}
+#hud.h-strip .board span,#hud.h-ring .board span{font-size:calc(var(--u)*9)}
+#hud.h-strip .board b,#hud.h-ring .board b{font-size:calc(var(--u)*21)}
+#hud.h-strip .stats .sc,#hud.h-ring .stats .sc{font-size:calc(var(--u)*10)}
+#hud.h-strip .stats .sc b,#hud.h-ring .stats .sc b{font-size:calc(var(--u)*12.5)}
+#hud.h-strip .next,#hud.h-ring .next{width:calc(var(--u)*62);height:calc(var(--u)*62)}
+#hud.h-strip .next{right:calc(var(--u)*6);top:calc(var(--u)*5)}
+#hud.h-strip .next::before,#hud.h-ring .next::before{display:none}
+#hud.h-strip .next .ic,#hud.h-ring .next .ic{width:calc(var(--u)*34);height:calc(var(--u)*34)}
+#hud.h-strip .next span,#hud.h-ring .next span{font-size:calc(var(--u)*8.5)}
+#hud.h-strip .floorSign,#hud.h-ring .floorSign{display:none}
+.sheet .pic.chart.st{height:calc(var(--u)*84)}
+#hud.h-strip .cycBtn{left:calc(var(--u)*6);top:calc(var(--u)*70);width:calc(var(--u)*348);height:calc(var(--u)*58);border-radius:calc(var(--u)*10)}
+/* h-ring(비교 시안): 왼쪽 큰 고리(월드 중심 58,62) · 오른쪽 위 의뢰 · 다음 원석 · 멈춤 / 오른쪽 아래 남은 원석 + 감정가 한 줄 */
+#hud.h-ring .back{left:auto;right:calc(var(--u)*6);top:calc(var(--u)*10)}
+#hud.h-ring .goal{left:calc(var(--u)*114);top:calc(var(--u)*6);width:calc(var(--u)*124)}
+#hud.h-ring .next{right:calc(var(--u)*54);top:calc(var(--u)*5)}
+#hud.h-ring .stats{left:calc(var(--u)*114);top:calc(var(--u)*74);width:calc(var(--u)*240);flex-direction:row;justify-content:center;gap:calc(var(--u)*14)}
+#hud.h-ring .board{width:calc(var(--u)*120)}
+#hud.h-ring .cycBtn{left:calc(var(--u)*8);top:calc(var(--u)*12);width:calc(var(--u)*100);height:calc(var(--u)*116);border-radius:calc(var(--u)*50)}

@@ -9,6 +9,8 @@
 import { WORKS, SOON } from './works.js';
 import { WORKS2 } from './works2.js';
 import { NR_OFF } from '../rules.js';   /* 실서버 너랑 공개 스위치 (rules.js PROD_NR_OPEN · 2026-11-24) */
+import { installGuard } from '../guard.js';   /* 그림 · 글 길게 누르기 메뉴 · 우클릭 · 끌기 · 고르기 막기 (12-09 셸과 같은 장치 · 이 문서엔 app.css 가 없어 CSS 도 붙임 · 대화 입력칸은 예외) */
+installGuard(document, { css: true });
 
 const $ = s => document.querySelector(s), app = $('#app');
 const EMB = (() => { try { return window.parent !== window; } catch { return true; } })();

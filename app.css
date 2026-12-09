@@ -6,6 +6,10 @@
   --r: 22px; --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* 길게 누르기 막기 (2026-12-09 운영 · 테스터 시트 감성커피 21번): 그림 · 버튼을 길게 누르면 이미지 저장/복사 · 전체 다운로드 메뉴가 뜨던 것 — 아이폰 메뉴(touch-callout) · 고르기 · 끌기를 전부 끔 · 안드로이드 · PC 메뉴는 guard.js
+   예외는 입력칸만(guard.js COPY_OK 와 같은 목록 — tools/imgmenu_check.mjs 가 비교) · 12-09 대표 "복사가 안되야 되는거 아니냐?" → 운세 결과 등 글 복사 예외는 뺌 · 복사 단추는 그대로 */
+* { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+input, textarea, select, [contenteditable]:not([contenteditable="false"]) { -webkit-touch-callout: default; -webkit-user-select: text; user-select: text; }
 html, body { margin: 0; height: 100%; }
 body {
   background: radial-gradient(1200px 600px at 80% -10%, #3B2A7A 0%, transparent 60%), radial-gradient(900px 500px at -10% 30%, #2A1A5A 0%, transparent 60%), var(--bg);

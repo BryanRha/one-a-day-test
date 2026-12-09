@@ -1,6 +1,6 @@
 // 비행 화면: core/run.js 시뮬레이션을 고정 간격으로 돌리고, 상태(s)와 사건(events)을 그림·소리로 옮긴다.
 import { W, H, SENS } from '../config.js?v=0.99.162';
-import { Run, LANE_W, LANES, ZONE_EVERY, orbKind, GRADES, BOSS_EVERY, CASTLE_AFTER, rankOf, RANK_MULT } from '../core/run.js?v=0.99.162';
+import { Run, LANE_W, LANES, ZONE_EVERY, orbKind, orbLocked, GRADES, BOSS_EVERY, CASTLE_AFTER, rankOf, RANK_MULT } from '../core/run.js?v=0.99.162';
 import { decideX } from '../core/ai.js?v=0.99.162';
 import { txt, fmt, fit, iconButton, button, popup, toast } from '../ui.js?v=0.99.162';
 import { audio } from '../audio.js?v=0.99.162';
@@ -403,13 +403,14 @@ export class PlayScene extends Phaser.Scene {
     this.pDrop.begin(); this.pOrb.begin();
     for (const d of s.drops) {
       if (d.kind === 'orb') {
-        /* 마법 구슬(몬스터 위에 그림): 1.4초마다 색(종류)이 바뀌고 바뀔 때 톡 튐 · 아래에 종류 이름 */
-        const o = this.pOrb.get(d.id), k = orbKind(d, s.t);
+        /* 마법 구슬(몬스터 위에 그림): 쏘아 맞히면 색(종류)이 바뀌고 톡 튐 · 아래에 종류 이름 · 마녀 가까이 내려오면 색이 굳어 고리가 멈추고 밝아짐 */
+        const o = this.pOrb.get(d.id), k = orbKind(d), lock = orbLocked(d, s.player);
         if (o._new || o.orb !== k) { o.i.setTexture(`orb_${k}`); o.name.setText(SHOT_INFO[k].name).setColor(SHOT_INFO[k].css); o.ring.setTint(SHOT_INFO[k].color); o.orb = k; o.pop = 1; }
         o.pop = Math.max(0, (o.pop || 0) - dt * 5);
         o.setPosition(d.x, d.y);
         o.i.setScale(0.95 + Math.sin(t * 5 + d.id) * 0.05 + o.pop * 0.25);
-        o.ring.setAngle(t * 120).setScale(0.62 + o.pop * 0.2);
+        if (!lock) o.ring.setAngle(t * 120);
+        o.ring.setScale(0.62 + o.pop * 0.2 + (lock ? 0.06 : 0)).setAlpha(lock ? 1 : 0.8);
         continue;
       }
       const i = this.pDrop.get(d.id);
@@ -567,7 +568,8 @@ export class PlayScene extends Phaser.Scene {
       case 'chain': this.lightning(e.from, e.to); break;
       case 'catShot': { const i = this.s.cats.findIndex(c => c.side === e.side); const sp = this.catSprites[i]; if (sp) { sp.jump = 1; this.catSparks.emitParticleAt(sp.x, sp.y - 30, 6); } break; }
       case 'pick': this.onPick(e); break;
-      case 'orbCome': this.showTip('orb', '마법 구슬! 원하는 색일 때 먹으면 그 마법탄으로 바뀌어요'); break;
+      case 'orbCome': this.showTip('orb2', '마법 구슬! 쏘아 맞히면 색이 바뀌어요 · 원하는 색일 때 먹어요'); break;
+      case 'orbHit': audio.kit('pop', { volume: 0.4, rate: 1 + 0.12 * ['fan', 'lance', 'moth', 'bloom'].indexOf(e.kind), gap: 0.05 }); break;
       case 'shotUp': {
         const info = SHOT_INFO[e.kind];
         this.popText(W / 2, H * 0.47, e.lv > 1 && !e.swap ? `${info.name} Lv${e.lv}!` : `${info.name}!`, info.css, 76, 800);

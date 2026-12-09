@@ -188,14 +188,21 @@ export const hearts = who => Math.floor(load().love[who] / HEART_PTS);
 export function marry(who) { const s = load(); if (s.spouse || hearts(who) < HEARTS || !countOf('wedding')) return false; s.spouse = who; give(SUITORS[who].gift); return true; }
 // ── 광산: 바위 판 (곡괭이 1개 = 1칸 · 다이너마이트 = 3×3) · 다 캐면 새 층
 function newMine(depth) { const cells = []; for (let i = 0; i < MINE.cols * MINE.rows; i++) { let r = Math.random(), k = 'rock'; for (const [kk, w] of MINE.rocks) { if (r < w) { k = kk; break; } r -= w; } cells.push(k); } return { depth, cells }; }
-export function mine() { const s = load(); if (!s.mine) s.mine = newMine(1); return s.mine; }
+/* 저장된 판 바로잡기(오래된 · 깨진 저장): 층 번호가 없거나 이상하면 1 · 칸 수를 판 크기에 맞춤 · 모르는 바위는 일반 바위 · 바위가 하나도 없는 빈 판이면 다음 층 (빈 판은 누를 칸이 없어 영영 막힘 — 테스터 시트 12-09 20번) */
+function fixMine(m) { if (!Number.isFinite(m.depth) || m.depth < 1) m.depth = 1; m.depth = Math.floor(m.depth); const n = MINE.cols * MINE.rows;
+  if (!Array.isArray(m.cells)) m.cells = []; if (m.cells.length !== n) m.cells = Array.from({ length: n }, (_, i) => m.cells[i] || null);
+  for (let i = 0; i < n; i++) if (m.cells[i] && !(m.cells[i] in LOOT)) m.cells[i] = 'rock';
+  return m.cells.some(c => c) ? m : newMine(m.depth + 1); }
+export function mine() { const s = load(); s.mine = s.mine && typeof s.mine === 'object' ? fixMine(s.mine) : newMine(1); return s.mine; }
 const LOOT = { rock: null, rock_iron: { items: { ironore: 1 } }, rock_gold: { items: { goldore: 1 } }, rock_gem: { gems: 2 }, chest: { coins: 80, tools: 1 }, dirt: { items: { clay: 2 } } };
 // 도구(곡괭이 · 다이너마이트)가 둘 다 0 → 광산에서 바위를 깰 방법이 없는 막힌 상태. 이때만 광산에서 도구를 보석 · 광고로 얻을 수 있음 (철광석 ↔ 곡괭이 자기참조 고리 탈출 · docs/game-quality 5원칙 · docs/bm-policy '막힌 길 여는 열쇠는 안 팔되, 바닥나도 안전망')
 export const noMineTool = () => { const it = load().items; return !(it.pickaxe) && !(it.dynamite); };
 // 도구 1개 값(보석): 모자란 재료 환산 = 조리법 재료 수 × gemFill 단가(4) — 곡괭이 = 철 막대1 + 밀2 → 💎12 · gemFill(모자란 재료 1개 = 보석 4)과 일관
 export const toolGem = tool => Object.values((RECIPES[tool] || { in: {} }).in).reduce((a, n) => a + n, 0) * 4;
 // 막힌 상태에서 얻은 도구가 바로 쓸모 있게: 지금 층에 철 바위가 하나도 없으면(철을 이미 다 캔 층) 새 층으로 바꿔 철 바위를 보장 → 빠른 복구
-function ensureMineIron() { const m = mine(); if (!m.cells.some(c => c === 'rock_iron')) load().mine = newMine(m.depth); }
+/* 캐던 층은 그대로 둔다 — 예전엔 새 판으로 바꿔 '1층을 거의 다 캤는데 곡괭이를 받자 1층이 다시 꽉 참' → 1층이 끝나지 않는 것처럼 보였음(테스터 시트 12-09 20번). 남은 바위 중 최대 3칸(철광석 3 = 철 막대 1)을 철 바위로 바꿈 · 값 없는 바위부터 */
+const IRON_ORDER = ['rock', 'dirt', 'rock_gold', 'rock_gem', 'chest'];
+function ensureMineIron() { const m = mine(); if (m.cells.some(c => c === 'rock_iron')) return; let k = 3; for (const kind of IRON_ORDER) for (let i = 0; i < m.cells.length && k > 0; i++) if (m.cells[i] === kind) { m.cells[i] = 'rock_iron'; k--; } }
 // 막힌 상태에서만: 도구 1개를 보석으로 사기 (무료 길은 store.rewardAd 성공 뒤 giveTool — docs/bm-policy '같은 보상 = 💎 또는 광고 1회')
 export function buyToolGem(tool) { const s = load(); if (!noMineTool()) return '아직 곡괭이가 있어요'; const g = toolGem(tool); if (s.gems < g) return '보석이 모자라요'; s.gems -= g; add(tool, 1); ensureMineIron(); return null; }
 export function giveTool(tool) { if (!noMineTool()) return false; add(tool, 1); ensureMineIron(); return true; }   // 광고 보상 지급 (막힌 상태에서만 · store.rewardAd 성공 뒤)

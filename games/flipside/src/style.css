@@ -798,3 +798,31 @@ svg{display:block}
 .tool.sm .c{width:40px;height:40px;border-radius:14px}
 .tool.sm .c b{font:900 19px/1 P;color:#e9d6a8}
 .tool.sm .l{font-size:10.5px;margin-top:5px}
+/* 12-09 테스터 시트 11 · 13: '안 비침' 표에 수면 선이 지나가던 것 — 표를 선 위 층 · 불투명 바탕 · 흐림 가림 없음 */
+#reflect .rf.no{z-index:2;-webkit-mask-image:none;mask-image:none;background-color:#17232e;box-shadow:inset 0 0 0 1.5px rgba(150,160,170,.55),0 2px 6px rgba(0,0,0,.35)}
+/* 12-09 테스터 시트 13: 자물쇠 짐 = 테두리 두께가 아니라 '무늬'로 — 세로 쇠 띠 두 줄(징) + 위 오른쪽 자물쇠 표(묻힌 타일의 보이는 윗부분에도) · 짝 표 없음 */
+.t.one .onefr,.lgt.one .onefr{box-shadow:inset 0 0 0 2.5px #56606b,inset 0 0 0 3.5px rgba(8,12,16,.55),0 0 0 1.5px rgba(8,10,14,.8),0 0 7px rgba(170,185,200,.3)}
+.onefr .bd{position:absolute;top:2px;bottom:2px;width:4.5px;border-radius:1.5px;background:linear-gradient(90deg,#3a434d,#b4c0cb 45%,#5d6772);box-shadow:0 0 0 .8px rgba(8,10,14,.7),0 0 3px rgba(0,0,0,.35)}
+.onefr .bd.l{left:5px}.onefr .bd.r{right:5px}
+.t.one .onefr b,.lgt.one .onefr b{width:4px;height:4px;background:radial-gradient(circle at 35% 35%,#f4f7fa,#6f7a85 70%)}
+.onefr b:nth-child(3){left:5.3px;top:5px}.onefr b:nth-child(4){right:5.3px;left:auto;top:5px}.onefr b:nth-child(5){left:5.3px;top:auto;bottom:5px}.onefr b:nth-child(6){right:5.3px;left:auto;top:auto;bottom:5px}
+.onefr .onelock{position:absolute;right:-7px;top:-7px;width:19px;height:19px;border-radius:50%;z-index:2;background:linear-gradient(160deg,#f6e3a6,#b48d40);box-shadow:0 0 0 1.5px rgba(30,20,8,.8),0 2px 3px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#2b2013}
+.onefr .onelock svg{width:11px;height:11px}
+.t.one .back{display:none}
+.t.one.top .onefr .onelock{animation:onelock 2.6s ease-in-out infinite}
+@keyframes onelock{0%,100%{transform:rotate(0)}8%{transform:rotate(-10deg)}16%{transform:rotate(8deg)}24%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.t.one.top .onefr .onelock{animation:none}}
+.lgcmp{display:flex;gap:30px;justify-content:center;align-items:flex-start}
+.lgc{display:flex;flex-direction:column;align-items:center;gap:8px}
+.lgc small{font:700 11.5px/1.35 P;color:#9fb0bd;text-align:center}.lgc small b{color:#9ff0de}.lgc small b.no{color:#ffb4a0}
+.lgbk{position:absolute;right:-5px;bottom:-5px;width:21px;height:21px;border-radius:50%;background:#22313e;box-shadow:0 0 0 1.5px #1a2733,0 0 0 2.5px rgba(226,191,122,.8);display:flex;align-items:center;justify-content:center;z-index:5}
+.lgbk img,.lgbk svg{width:13px!important;height:13px!important}
+/* 12-09 규칙 창 '이 판의 규칙'(새 규칙 안내와 같은 목록) */
+.rules .rk0{font:900 11px/1 P;color:#8fd3f0;letter-spacing:.04em;text-align:left;margin:2px 0 -2px}
+.rules .rk0.base{color:#7d8e9b;margin-top:6px}
+.rules .r.rk{background:rgba(255,226,160,.06);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,226,160,.16)}
+.rkdot{width:12px;height:12px;border-radius:50%;background:#e2bf7a;box-shadow:0 0 0 3px rgba(226,191,122,.25)}
+.limlast{font-size:13px;color:#d8e8f0;line-height:1.5}.limlast b{color:#9ff0de}.limlast span{font-size:11.5px;color:#9fb0bd}
+.rules .r.rk{padding-right:10px;padding-left:4px}
+.lgt.one .onefr{z-index:8} /* 안내 · 규칙 창 그림: 타일 그림(img) 위에 쇠 띠 · 자물쇠 표 */
+.lgt.one .onefr .onelock{pointer-events:auto} /* 창 그림에서만(판 타일은 터치를 막지 않게 none 그대로) — 가림 검사(sheetcheck)가 표를 찾게 */

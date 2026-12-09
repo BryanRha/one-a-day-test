@@ -3,18 +3,19 @@
    · 논리 좌표: 가로 390 고정 · 세로 H = 화면 비율대로(최소 700) → 폰 390×844 는 1:1 · PC 는 가운데 판
    · 조작: 화면 아래(HUD 밑) 왼쪽 절반 = 승인 · 오른쪽 절반 = 반려 · PC ← → (A · D 도)
    · 저장 키 stamp.v1 (최고 기록 · 최고 직급 · 근속 실적 · 본 규칙 · 소리 · 응원 선물 · 수집 구조) */
-import { Run, RANKS, ZONES, RULE_TEXT, floorAt, rankAt, GAUGE, COFFEE } from './rules.js?v=0.99.162';
+import { Run, RANKS, ZONES, RULE_TEXT, floorAt, rankAt, GAUGE, COFFEE, GUIDE_N, stageAt } from './rules.js?v=0.99.162';
 import * as A from './art.js?v=0.99.162';
 import { sfx, unlock, setSfx, setBgm, pause as apause, startBgm, setTempo, isMuted, musicOn } from './audio.js?v=0.99.162';
 import { OADBM } from './bmflow.js?v=0.99.162';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const KEY = 'stamp.v1';
 const Q = new URLSearchParams(location.search);
 const W = 390;
 
 /* ── 저장 ── */
-const DEF = () => ({ v: 1, best: { n: 0, score: 0, floor: 1, combo: 0 }, topRank: 0, career: 0, plays: 0, seen: {}, sfx: 1, bgm: 1, short: 0, help: { day: '', n: 0 },
+/* guide = 멈추고 크게 보여 준 규정 변경 수(GUIDE_N 까지) · intro = 시작 전 규정 안내 창을 봤는지 */
+const DEF = () => ({ v: 1, best: { n: 0, score: 0, floor: 1, combo: 0 }, topRank: 0, career: 0, plays: 0, seen: {}, sfx: 1, bgm: 1, short: 0, help: { day: '', n: 0 }, guide: 0, intro: 0,
   col: { stamps: ['basic'], themes: ['morning'], stamp: 'basic', theme: 'morning' }, last: 0 });
 let SV = load();
 function load() { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.v === 1) { const d = DEF(); return Object.assign(d, o, { best: Object.assign(d.best, o.best || {}), help: Object.assign(d.help, o.help || {}), col: Object.assign(d.col, o.col || {}) }); } } catch { /* */ } return DEF(); }
@@ -78,6 +79,7 @@ const G = {
   flying: [], parts: [], floats: [], shake: 0, press: { A: 0, R: 0 }, stamp: null,
   enter: 1, shownDoc: null, hist: [], sway: 0, swayV: 0, plateBump: 0, memoFlash: 0,
   ending: 0, revVia: [], doubled: false, coffee: 0, flipT: 0, bestGlow: 0, lastAns: 0,
+  ann: null, fly: null, blink: 0, memoHi: null,
 };
 window.__stamp = { G, ok: () => finiteL(), get SV() { return SV; }, L: () => L, view, act, start: () => startRun(), back: () => back(), version: VERSION, zone: i => { bgZone = i; bgPrev = i; bgFade = 1; bgCache = null; }, setSave: o => { SV = Object.assign(DEF(), o); save(); } };
 
@@ -121,11 +123,45 @@ function showTitle() {
     <p class="tag">서류를 읽고, 쾅. 찍은 서류로 탑을 쌓아 사장실까지</p>
     <div class="rec">${SV.plays ? `<div><small>최고 결재</small><b>${fmt(SV.best.n)}<em>장</em></b></div><div><small>최고 층</small><b>${SV.best.floor}<em>F</em></b></div><div><small>최고 직급</small><b>${rk}</b></div>` : `<div class="first">왼쪽은 <b class="g">승인</b>, 오른쪽은 <b class="r">반려</b><br>규정 메모만 보면 누구나 할 수 있어요</div>`}</div>
     <button class="go" id="goBtn">출근하기</button>
-    <div class="row"><button class="ghost" id="setBtn">소리 설정</button>${SV.career ? `<span class="careerT">근속 실적 ${fmt(SV.career)}</span>` : ''}</div>
+    <div class="row"><span><button class="ghost" id="setBtn">소리 설정</button> <button class="ghost" id="ruleBtn">규정 안내</button></span>${SV.career ? `<span class="careerT">근속 실적 ${fmt(SV.career)}</span>` : ''}</div>
     <p class="keys">PC: ← 승인 · → 반려</p>`;
   tl.className = 'title on';
   tl.querySelector('#goBtn').onclick = () => { unlock(); startBgm(); sfx.tap(); tl.className = 'title'; startRun(); };
   tl.querySelector('#setBtn').onclick = () => { unlock(); sfx.tap(); openSettings(); };
+  tl.querySelector('#ruleBtn').onclick = () => { unlock(); sfx.tap(); openGuide(); };
+}
+
+/* ── 규정 안내 창 (테스터 의견 261209 · 첫 판 시작 전 1번 + 첫 화면 · 멈춤 창에서 다시 보기)
+   '결재 몇 장째에 어떤 규정이 붙는지'를 그림 줄로 · 그림은 메모 · 서류와 같은 기호(art.js) ── */
+const GUIDE_ROWS = [
+  { k: 'color', txt: '<b class="b">파란 띠</b> 승인 · <b class="r">빨간 띠</b> 반려' },
+  { k: 'sign', txt: '서명 칸이 비면 반려' },
+  { k: 'dup', txt: '이미 도장 찍힌 서류는 반려' },
+  { k: 'flip', txt: '15~25장마다 <b>승인 색이 뒤바뀜</b>' },
+  { k: 'late', txt: '빨간 모래시계(기한 지남)는 반려' },
+  { k: 'urgent', txt: '금색 클립 긴급은 <b>무조건 승인</b>' },
+];
+function ruleIcon(c, k, x, y, s, approve = 'blue') {
+  /* 규칙 하나를 메모 줄과 같은 그림으로: 표시 + 승인/반려 동그라미 */
+  const other = approve === 'blue' ? 'red' : 'blue';
+  if (k === 'color') { A.bandChip(c, approve, x - s * 2.3, y, s * 1.9, s * 1.3); A.mark(c, true, x - s * 0.7, y, s * 0.55); A.bandChip(c, other, x + s * 1.05, y, s * 1.9, s * 1.3); A.mark(c, false, x + s * 2.65, y, s * 0.55); }
+  else if (k === 'flip') { A.bandChip(c, approve, x - s * 1.7, y, s * 1.9, s * 1.3); c.save(); c.fillStyle = A.INK; c.font = `800 ${Math.round(s * 1.3)}px P, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⇄', x, y); c.restore(); A.bandChip(c, other, x + s * 1.7, y, s * 1.9, s * 1.3); }
+  else if (k === 'sign') { A.miniSign(c, x - s * 0.9, y, s * 0.75); A.mark(c, false, x + s * 1.3, y, s * 0.55); }
+  else if (k === 'dup') { A.oldStamp(c, x - s * 0.9, y, s * 0.85, -0.3); A.mark(c, false, x + s * 1.3, y, s * 0.55); }
+  else if (k === 'late') { A.hourglass(c, x - s * 0.9, y, s * 0.75, true); A.mark(c, false, x + s * 1.3, y, s * 0.55); }
+  else if (k === 'urgent') { A.clip(c, x - s * 0.9, y, s * 1.5, 0.2); A.mark(c, true, x + s * 1.3, y, s * 0.55); }
+}
+function openGuide(onGo) {
+  const at = stageAt(SV.plays >= 1);   /* 판과 같은 조건(short = plays ≥ 1) · 같은 함수 */
+  const rows = GUIDE_ROWS.map((g, i) => `<li><span class="at">${at[i] ? `<b>${at[i]}</b>장` : '<b>처음</b>'}</span><canvas data-k="${g.k}" width="152" height="56"></canvas><span class="tx">${g.txt}</span></li>`).join('');
+  const s = sheet('guide', `<h3>규정은 결재할수록 늘어나요</h3>
+    <p class="small">처리한 장수에 따라 규정이 하나씩 붙어요</p>
+    <ol class="guide">${rows}</ol>
+    <p class="gnote">규정이 바뀌면 <b>화면 가운데</b>에 크게 알려 드려요. 처음 몇 번은 판도 잠깐 멈춰요.<br>그 뒤엔 왼쪽 위 <b>규정 메모</b>에 붙어 있어요</p>
+    <button class="btn pri" id="gGo">${onGo ? '알겠어요, 출근!' : '닫기'}</button>`, 'guidebox');
+  for (const cv2 of s.querySelectorAll('canvas[data-k]')) { const x = cv2.getContext('2d'); x.scale(2, 2); ruleIcon(x, cv2.dataset.k, 38, 14, 9); }
+  s.querySelector('#gGo').onclick = () => { sfx.tap(); SV.intro = 1; save(); closeSheets('guide'); if (onGo) onGo(); else if (G.scr === 'play' && G.paused) openPause(); };
+  OADBM.track('rule_guide', { first: onGo ? 1 : 0 });
 }
 
 /* ── 소리 설정 (원어데이 사운드 점검: window.__settings · data-a sfx/bgm/close) ── */
@@ -145,6 +181,7 @@ async function startRun(opt = {}) {
   closeSheets(); document.getElementById('title').className = 'title';
   G.scr = 'play'; G.paused = false; G.flying = []; G.parts = []; G.floats = []; G.hist = []; G.stamp = null; G.ending = 0; G.revVia = []; G.doubled = false;
   G.sway = 0; G.swayV = 0; G.enter = 1; G.shownDoc = null; G.memoFlash = 0; G.bestGlow = 0; G.flipT = 0;
+  G.ann = null; G.fly = null; G.blink = 0; G.memoHi = null;
   bgZone = 0; bgPrev = 0; bgFade = 1; bgCache = null; setTempo(100);
   /* 응원 선물(아케이드 점수형: 짧은 판 3판 연속 · 하루 2회) */
   let coffee = 0;
@@ -155,8 +192,10 @@ async function startRun(opt = {}) {
     OADBM.track('help_eligible', { short: SV.short, on: on ? 1 : 0 });
     if (on) { coffee = await offerHelp(); if (G.scr !== 'play') return; }
   }
+  /* 첫 판 시작 전: 규정이 몇 장마다 바뀌는지 그림 안내(한 번) */
+  if (!SV.intro && !SV.plays) { await new Promise(res => openGuide(res)); if (G.scr !== 'play') return; }
   const seed = Number(Q.get('seed')) || ((Date.now() ^ (Math.random() * 1e9)) >>> 0);
-  G.run = new Run({ seed, short: SV.plays >= 1, seen: SV.seen, coffee, best: SV.best.n });
+  G.run = new Run({ seed, short: SV.plays >= 1, seen: SV.seen, coffee, best: SV.best.n, guide: Math.max(0, GUIDE_N - (SV.guide || 0)) });
   G.coffee = coffee;
   G.run.takeEvents().forEach(onEvent);
   OADBM.track('run_start', { plays: SV.plays, short: SV.plays >= 1 ? 1 : 0, coffee });
@@ -176,6 +215,13 @@ function act(side) {
   const r = G.run;
   if (G.scr !== 'play' || !r || G.paused || G.modal || G.ending > 0) return { ignored: true };
   unlock();
+  if (r.mode === 'announce') {
+    /* 가운데 큰 안내 중: 누르면 계속(잠금 시간 안엔 무시 · 도장 아님) */
+    const res = r.answer(side);
+    if (res.acked) sfx.tap();
+    r.takeEvents().forEach(onEvent);
+    return res;
+  }
   G.press[side] = 1;
   const doc = r.doc;
   const res = r.answer(side);
@@ -247,9 +293,22 @@ function onEvent(e) {
       OADBM.track('practice_done', { rule: e.rule });
       break;
     }
-    case 'notice': { const T = RULE_TEXT[e.rule]; banner(T.title.replace('새 규정 · ', '규정 · '), T.body, 'rule'); break; }
-    case 'flipwarn': sfx.bell(); G.memoFlash = 1; G.flipT = GAUGE.flipWarn; banner('규정 변경!', '메모를 확인하세요', 'flip'); break;
-    case 'flip': if (!e.practice) { sfx.flip(); G.memoFlash = 1; banner(`이제 ${e.approve === 'blue' ? '파랑' : '빨강'} = 승인`, '바뀐 직후 두 장은 실수가 가볍게', 'flip'); } else G.memoFlash = 1; break;
+    /* 규정 변경 알림(테스터 의견 261209): 위 띠 대신 화면 가운데 → 끝나면 왼쪽 위 메모로 날아가 붙음 */
+    case 'announce': {
+      G.ann = { kind: e.practice ? 'new' : 'guided', rule: e.rule, approve: e.approve, at: e.at, t: 0 }; G.blink = 1.6; sfx.bell();
+      if (!e.practice) { SV.guide = (SV.guide || 0) + 1; save(); }
+      OADBM.track('rule_stop', { rule: e.rule, practice: e.practice ? 1 : 0 });
+      break;
+    }
+    case 'announce_done': { const R = annRect(G.ann); flyToMemo(e.rule, R); G.ann = null; break; }
+    case 'notice': G.ann = { kind: 'strip', rule: e.rule, approve: r.approve, t: 0 }; G.blink = 1.0; sfx.bell(); break;
+    case 'flipwarn': sfx.bell(); G.memoFlash = 1; G.flipT = GAUGE.flipWarn; G.blink = GAUGE.flipWarn; break;
+    case 'flip':
+      if (e.practice) { G.memoFlash = 1; break; }
+      if (e.guided) { sfx.flip(); break; }   /* 멈춤 안내가 바로 이어서 뜸 */
+      sfx.flip(); flyToMemo('flip', flipRect());
+      toast(`이제 ${e.approve === 'blue' ? '파란' : '빨간'} 띠 = 승인`, 'soft');
+      break;
     case 'fever_on': sfx.fever(); setTempo(128); banner('결재 폭주!', '5초 동안 점수 ×2 · 게이지 멈춤', 'fever'); confetti(L.pcx, L.pcy, 26, ['#ffd23f', '#fff1a8', '#f5a623']); break;
     case 'fever_off': sfx.feverEnd(); setTempo(100 + Math.min(20, r.stage * 3)); break;
     case 'promote': {
@@ -358,9 +417,10 @@ function openPause() {
   if (G.scr !== 'play') return;
   G.paused = true;
   const s = sheet('pause', `<h3>잠깐 쉬어요</h3><p class="small">게이지도 같이 멈춰 있어요</p>
-    <button class="btn pri" id="pGo">계속하기</button><button class="btn" id="pSet">소리 설정</button><button class="btn ghost" id="pHome">이 판 그만하기</button>`);
+    <button class="btn pri" id="pGo">계속하기</button><button class="btn" id="pRule">규정 안내</button><button class="btn" id="pSet">소리 설정</button><button class="btn ghost" id="pHome">이 판 그만하기</button>`);
   s.querySelector('#pGo').onclick = () => { sfx.tap(); resume(); };
   s.querySelector('#pSet').onclick = () => { sfx.tap(); openSettings(); };
+  s.querySelector('#pRule').onclick = () => { sfx.tap(); openGuide(); };
   s.querySelector('#pHome').onclick = () => { sfx.tap(); closeSheets(); G.paused = false; if (G.run && G.run.n > 0) { G.run.mode = 'over'; showResult(); } else showTitle(); };
 }
 function resume() { closeSheets(); G.paused = false; }
@@ -368,6 +428,7 @@ function back() {
   if (G.modal) {
     const k = G.modal.kind;
     if (k === 'settings') { closeSheets('settings'); if (G.scr === 'play' && G.paused) openPause(); return true; }
+    if (k === 'guide') { const b = G.modal.el.querySelector('#gGo'); if (b) b.click(); return true; }
     if (k === 'pause') { resume(); return true; }
     if (k === 'cont') { const b = G.modal.el.querySelector('#cNo'); if (b) b.click(); return true; }
     if (k === 'help') { const b = G.modal.el.querySelector('#hNo'); if (b) b.click(); return true; }
@@ -391,6 +452,7 @@ cv.addEventListener('pointerdown', e => {
   if (G.scr !== 'play') return;
   /* 멈춤 단추(오른쪽 위) */
   if (Math.hypot(p.x - 362, p.y - 34) < 30 && !(G.run && G.run.mode === 'practice')) { unlock(); sfx.tap(); openPause(); return; }
+  if (G.run && G.run.mode === 'announce') { act('A'); return; }   /* 가운데 안내: 아무 곳이나 눌러 계속 */
   if (p.y < L.hud || p.x < 0 || p.x > W) return;
   act(p.x < W / 2 ? 'A' : 'R');
 }, { passive: false });
@@ -400,6 +462,7 @@ addEventListener('keydown', e => {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { act('A'); e.preventDefault(); }
     else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { act('R'); e.preventDefault(); }
     else if (e.key === 'Escape' || e.key === 'p') openPause();
+    else if ((e.key === 'Enter' || e.key === ' ') && G.run && G.run.mode === 'announce') { act('A'); e.preventDefault(); }
   } else if (e.key === 'Escape') back();
   else if ((e.key === 'Enter' || e.key === ' ') && G.scr === 'title' && !G.modal) document.getElementById('goBtn').click();
 });
@@ -415,7 +478,11 @@ function frame(dt) {
     if (G.ending > 0) { G.ending -= dt; if (G.ending <= 0) { G.ending = 0; afterEnding(); } }
     else { r.update(dt); r.takeEvents().forEach(onEvent); }
     if (G.flipT > 0) G.flipT -= dt;
+    if (G.ann) { G.ann.t += dt; if (G.ann.kind === 'strip' && G.ann.t > STRIP_HOLD) { flyToMemo(G.ann.rule, annRect(G.ann)); G.ann = null; } }
   }
+  G.blink = Math.max(0, G.blink - dt);
+  if (G.fly) { G.fly.t += dt; if (G.fly.t >= G.fly.dur) { G.memoFlash = 1; G.memoHi = { k: memoKey(G.fly.rule), t: 1.6 }; G.fly = null; } }
+  if (G.memoHi) { G.memoHi.t -= dt; if (G.memoHi.t <= 0) G.memoHi = null; }
   /* 연출 값 */
   G.shake = Math.max(0, G.shake - dt * 40);
   G.press.A = Math.max(0, G.press.A - dt * 7); G.press.R = Math.max(0, G.press.R - dt * 7);
@@ -473,6 +540,11 @@ function draw() {
     const yy = L.pcy + (1 - e) * (L.ph * 0.5), sc = 0.92 + 0.08 * e;
     A.drawDoc(c, doc, L.pcx, yy, L.pw, L.ph, { scale: sc, hint: r.mode === 'practice' ? doc.hint : null, t: G.t });
   } else if (r.mode === 'flipwarn') drawFlipCard(r);
+  /* 결재 창 점멸: 규정이 바뀌는 순간 서류 둘레가 주황 · 흰빛으로 깜빡 */
+  if (G.blink > 0 && r.mode !== 'flipwarn') {
+    const on = Math.sin(G.t * 22) > 0;
+    c.save(); A.rr(c, L.pcx - L.pw / 2 - 7, L.ptop - 7, L.pw + 14, L.ph + 14, 14); c.lineWidth = 6; c.strokeStyle = on ? '#ff7a1a' : 'rgba(255,255,255,.95)'; c.stroke(); c.restore();
+  }
   /* 날아가는 서류 */
   for (const f of G.flying) drawFlying(f, tw);
   /* 도장 */
@@ -496,6 +568,7 @@ function draw() {
   if (r.mode === 'flipwarn') { c.fillStyle = 'rgba(20,24,36,.35)'; A.rr(c, L.btnAx, L.btnY, W - 30, L.btnH, 26); c.fill(); }
   /* HUD */
   drawHud(r);
+  drawAnnounce(r);
   for (const f of G.floats) { const a = 1 - f.t / 0.9; c.globalAlpha = a; A.bigText(c, f.text, f.x, f.y - f.t * 40, 22, f.col); }
   c.globalAlpha = 1;
   c.restore();
@@ -522,6 +595,7 @@ function drawFlipCard(r) {
   c.save(); c.translate(x, y); c.rotate(-0.03);
   c.fillStyle = A.COL.note; c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 16; c.fillRect(-w / 2, -h / 2, w, h); c.shadowBlur = 0;
   c.lineWidth = 3; c.strokeStyle = A.INK; c.strokeRect(-w / 2, -h / 2, w, h);
+  if (Math.sin(G.t * 22) > 0) { c.lineWidth = 6; c.strokeStyle = '#ff7a1a'; c.strokeRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12); }
   A.bigText(c, '규정 변경', 0, -h / 2 + 34, 28, '#ff7a3d');
   A.bandChip(c, next, -w * 0.2, -4, 70, 44); A.mark(c, true, w * 0.2, -4, 20);
   A.bandChip(c, prev, -w * 0.2, 56, 70, 44); A.mark(c, false, w * 0.2, 56, 20);
@@ -530,10 +604,90 @@ function drawFlipCard(r) {
   c.restore();
 }
 
+/* ── 규정 변경 알림 (가운데) ──
+   · new / guided: 판 멈춤 · 큰 카드 + 어둡게 · 잠금 1초 뒤 '눌러서 계속' · 끝나면 메모로 날아감
+   · strip: 멈춤 없이(게이지만 잠깐 멈춤) 서류 가운데 띠 — 판정 자리(띠 · 모래시계 · 도장 칸 · 서명 칸)는 가리지 않음 */
+const STRIP_HOLD = 0.85;
+const memoKey = k => (k === 'urgent' ? 'urgent' : (k === 'color' || k === 'flip') ? 'color' : 'reject');
+function annRect(a) {
+  if (a && a.kind === 'strip') return { x: W / 2 - 4 - 150, y: L.pcy - 40, w: 300, h: 80 };
+  const w = 330, h = 286; return { x: W / 2 - w / 2, y: Math.max(L.hud + 6, L.pcy - h / 2 - 10), w, h };
+}
+function flipRect() { const w = L.pw * 0.92, h = 210; return { x: L.pcx - w / 2, y: L.pcy - h / 2, w, h }; }
+function flyToMemo(rule, from) { G.fly = { rule, from, t: 0, dur: 0.42, approve: G.run ? G.run.approve : 'blue' }; }
+function annText(a, r) {
+  if (a.rule === 'flip' && a.kind !== 'new') return { tag: '규정 변경', title: '승인 색이 바뀌었어요', body: `이제 <${a.approve === 'blue' ? '파란' : '빨간'} 띠>가 승인이에요`, small: '바뀐 직후 두 장은 실수해도 가볍게' };
+  const T = RULE_TEXT[a.rule];
+  return { tag: a.kind === 'new' ? '새 규정' : '규정 추가', title: T.title.replace('새 규정 · ', ''), body: T.body, small: `결재 ${a.at}장부터 붙는 규정 · 지금부터 적용` };   /* 안내 표와 같은 숫자(지금 장수 r.n 은 폭주 뒤엔 더 클 수 있음) */
+}
+function wrapLine(c, text, x, y, maxW, lh) {
+  /* <...> 는 강조색 · 넘치면 낱말 단위로 줄 바꿈 */
+  const words = text.split(' '); let line = '', yy = y; const out = [];
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (c.measureText(t.replace(/[<>]/g, '')).width > maxW && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line);
+  for (const l of out) { c.fillText(l.replace(/[<>]/g, ''), x, yy); yy += lh; }
+  return yy;
+}
+function drawAnnounce(r) {
+  /* 날아가 붙는 메모 */
+  if (G.fly) {
+    const f = G.fly, u = Math.min(1, f.t / f.dur), e = u * u * (3 - 2 * u), to = { x: 10, y: 12, w: 108, h: A.memoHeight(r.memo()) };
+    const x = f.from.x + (to.x - f.from.x) * e, y = f.from.y + (to.y - f.from.y) * e - Math.sin(e * Math.PI) * 30, w = f.from.w + (to.w - f.from.w) * e, h = f.from.h + (to.h - f.from.h) * e;
+    c.save(); c.globalAlpha = 1 - e * 0.35; c.translate(x + w / 2, y + h / 2); c.rotate(-0.035 * e);
+    c.fillStyle = A.COL.note; c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 12; c.fillRect(-w / 2, -h / 2, w, h); c.shadowBlur = 0;
+    c.lineWidth = 2.5; c.strokeStyle = A.INK; c.strokeRect(-w / 2, -h / 2, w, h);
+    ruleIcon(c, f.rule === 'flip' ? 'color' : f.rule, 0, 0, Math.max(5, 14 * (1 - e) + 6 * e), f.approve);
+    c.restore();
+  }
+  const a = G.ann; if (!a) return;
+  const R = annRect(a), on = Math.sin(G.t * 22) > 0;
+  if (a.kind === 'strip') {
+    const pop = Math.min(1, a.t / 0.14), s = 0.7 + 0.3 * (1 - Math.pow(1 - pop, 3));
+    c.save(); c.translate(R.x + R.w / 2, R.y + R.h / 2); c.scale(s, s); c.rotate(-0.02);
+    c.fillStyle = A.COL.note; c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 14; c.fillRect(-R.w / 2, -R.h / 2, R.w, R.h); c.shadowBlur = 0;
+    c.lineWidth = 3; c.strokeStyle = A.INK; c.strokeRect(-R.w / 2, -R.h / 2, R.w, R.h);
+    if (on) { c.lineWidth = 5; c.strokeStyle = '#ff7a1a'; c.strokeRect(-R.w / 2 - 5, -R.h / 2 - 5, R.w + 10, R.h + 10); }
+    ruleIcon(c, a.rule, -R.w / 2 + 52, 0, 12, a.approve);
+    c.fillStyle = '#d2550f'; c.font = '800 13px P, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('규정 추가', -R.w / 2 + 112, -16);
+    c.fillStyle = A.INK; c.font = '800 15.5px P, sans-serif'; wrapLine(c, RULE_TEXT[a.rule].body, -R.w / 2 + 112, 6, R.w - 124, 19);
+    c.restore();
+    return;
+  }
+  /* 멈춤 안내: 뒤를 어둡게 · 카드 점멸 테두리 */
+  c.fillStyle = 'rgba(16,20,32,.55)'; c.fillRect(0, 0, W, H);
+  const pop = Math.min(1, a.t / 0.22), s = 0.6 + 0.4 * (1 - Math.pow(1 - pop, 3)) + (pop >= 1 ? 0 : 0.06 * Math.sin(pop * Math.PI));
+  const T = annText(a, r);
+  c.save(); c.translate(R.x + R.w / 2, R.y + R.h / 2); c.scale(s, s); c.rotate(-0.015);
+  if (G.blink > 0 && on) { c.fillStyle = 'rgba(255,122,26,.55)'; A.rr(c, -R.w / 2 - 12, -R.h / 2 - 12, R.w + 24, R.h + 24, 18); c.fill(); }
+  c.fillStyle = A.COL.note; c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 18; c.fillRect(-R.w / 2, -R.h / 2, R.w, R.h); c.shadowBlur = 0;
+  c.lineWidth = 3.5; c.strokeStyle = A.INK; c.strokeRect(-R.w / 2, -R.h / 2, R.w, R.h);
+  c.beginPath(); c.arc(0, -R.h / 2 + 5, 8, 0, Math.PI * 2); c.fillStyle = '#e8a33a'; c.fill(); c.lineWidth = 2.5; c.stroke();
+  /* 꼬리표 · 제목 */
+  c.font = '800 14px P, sans-serif'; const tw = c.measureText(T.tag).width + 22;
+  A.rr(c, -tw / 2, -R.h / 2 + 18, tw, 26, 13); c.fillStyle = a.rule === 'flip' ? '#f2632a' : '#d2550f'; c.fill();
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(T.tag, 0, -R.h / 2 + 31.5);
+  A.bigText(c, T.title, 0, -R.h / 2 + 72, 28, '#ffffff');
+  /* 그림(메모 줄과 같은 기호 · 크게) */
+  c.fillStyle = 'rgba(255,255,255,.65)'; A.rr(c, -R.w / 2 + 22, -R.h / 2 + 96, R.w - 44, 70, 14); c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(29,36,51,.25)'; c.stroke();
+  ruleIcon(c, a.rule === 'flip' ? 'color' : a.rule, 0, -R.h / 2 + 131, 18, a.approve);   /* 뒤집기 = 바뀐 뒤의 색 뜻 그대로 */
+  /* 설명 */
+  c.fillStyle = A.INK; c.font = '800 17px P, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  let y = wrapLine(c, T.body, 0, -R.h / 2 + 190, R.w - 40, 22);
+  c.fillStyle = '#7a6a30'; c.font = '700 12.5px P, sans-serif'; c.fillText(T.small, 0, y + 2);
+  /* 눌러서 계속 (잠금 동안은 채워지는 막대) */
+  const lock = Math.min(1, a.t / GAUGE.annLock);
+  if (lock < 1) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(-60, R.h / 2 - 26, 120, 6); c.fillStyle = '#ff7a1a'; c.fillRect(-60, R.h / 2 - 26, 120 * lock, 6); }
+  else { c.globalAlpha = 0.65 + 0.35 * Math.sin(G.t * 6); c.fillStyle = '#d2550f'; c.font = '800 15px P, sans-serif'; c.fillText(a.kind === 'new' ? '화면을 눌러 연습 서류 받기' : '화면을 눌러 계속', 0, R.h / 2 - 22); c.globalAlpha = 1; }
+  c.restore();
+  /* 붙을 자리(왼쪽 위 메모) 다시 밝게 */
+  A.drawMemo(c, r.memo(), 10, 12, 108, { flash: on ? 0.8 : 0.2 });
+}
+
 function drawHud(r) {
   /* 규정 메모(왼쪽 위 · 상시) */
   const lines = r.memo();
-  if (r.mode === 'practice') { const k = r.practice.rule, want = k === 'urgent' ? 'urgent' : (k === 'color' || k === 'flip') ? 'color' : 'reject'; for (const l of lines) if (l.k === want) l.hi = 1; }
+  if (r.mode === 'practice') { const want = memoKey(r.practice.rule); for (const l of lines) if (l.k === want) l.hi = 1; }
+  if (G.memoHi) for (const l of lines) if (l.k === G.memoHi.k && Math.sin(G.t * 12) > -0.3) l.hi = 1;
   A.drawMemo(c, lines, 10, 12, 108, { flash: G.memoFlash > 0 ? 0.5 + 0.5 * Math.sin(G.t * 18) * G.memoFlash : 0 });
   if (r.mode === 'practice') return;   /* 연습 중엔 오른쪽 위에 연습 카드(DOM) */
   /* 점수 · 콤보 */

@@ -7,6 +7,10 @@
 export const W = 360, H = 640;
 export const DT = 1 / 120;
 export const HOVER_Y = 158;
+/* 떠 있는 원석이 HUD(의뢰 카드 · 결 고리 · 다음 원석 · 층 표지) 아래에서 시작하도록 — HUD 아래끝 HUD_B 밑으로 원석 위끝이 오게(12-09 총괄 2차 검수)
+   큰 원석일수록 조금 낮게 시작(작은 원석은 예전 HOVER_Y 그대로) · 그림과 판정이 같은 높이 */
+export const HUD_B = 130;
+export const dropY = t => Math.max(HOVER_Y, HUD_B + RAD[t == null ? 0 : t] + 2);
 /* 단계 0~9 = 목(작) 목(큰) 화(작) 화(큰) 토(작) 토(큰) 금(작) 금(큰) 수(작) 수(큰) · 10 = 태극 */
 export const RAD = [12, 16, 20, 25, 30, 35, 41, 47, 53, 59, 64];
 export const EL_NAME = ['목', '화', '토', '금', '수', '태극'];
@@ -92,7 +96,7 @@ export class Sim {
   drop(x) {
     if (!this.canDrop()) return null;
     const t = this.cur;
-    const b = this.add({ t, x: this.clampX(x, t), y: HOVER_Y, vy: 60 });
+    const b = this.add({ t, x: this.clampX(x, t), y: dropY(t), vy: 60 });
     b.dropped = 1;
     this.dropsLeft--; this.drops++;
     this.cur = null; this.cool = COOL;
@@ -289,7 +293,7 @@ export class Sim {
         this.breaks++; this.score += BREAK_PTS; nEv++;
         if (isBig(lose.t)) { lose.t -= 1; lose.R = RAD[lose.t]; lose.r = Math.min(lose.r, lose.R); lose.m = lose.R * lose.R; }
         else lose.dead = 1;
-        ev.push({ k: 'break', id: lose.id, x: (a.x * a.r + b.x * b.r) / (a.r + b.r), y: (a.y * a.r + b.y * b.r) / (a.r + b.r), lx: lose.x, ly: lose.y, t: was, to: lose.dead ? -1 : lose.t, win: win.t, v: vin });
+        ev.push({ k: 'break', id: lose.id, wid: win.id, x: (a.x * a.r + b.x * b.r) / (a.r + b.r), y: (a.y * a.r + b.y * b.r) / (a.r + b.r), lx: lose.x, ly: lose.y, t: was, to: lose.dead ? -1 : lose.t, win: win.t, v: vin });
       }
     }
     /* 연쇄 = 마지막으로 떨어뜨린 뒤 이어진 사건 수(떨어뜨림 없이 끝없이 이어지면 무한 연쇄) */
@@ -338,15 +342,16 @@ export class Sim {
   /* 화면용: x 에서 아래로 내린 조준선이 처음 닿는 y */
   aimY(x, r) {
     let y = this.jar.bottom;
+    const y0 = dropY(RAD.indexOf(r) < 0 ? 0 : RAD.indexOf(r));
     for (const b of this.orbs) {
       const dx = Math.abs(b.x - x), rr = r + b.r;
-      if (dx < rr) { const yy = b.y - Math.sqrt(rr * rr - dx * dx); if (yy < y && yy > HOVER_Y) y = yy; }
+      if (dx < rr) { const yy = b.y - Math.sqrt(rr * rr - dx * dx); if (yy < y && yy > y0) y = yy; }
     }
     for (const s of this.segs) {
       for (let u = 0; u <= 1.0001; u += 0.25) {
         const px = s.ax + (s.bx - s.ax) * u, py = s.ay + (s.by - s.ay) * u, rr = r + (s.r || 0);
         const dx = Math.abs(px - x);
-        if (dx < rr) { const yy = py - Math.sqrt(rr * rr - dx * dx); if (yy < y && yy > HOVER_Y) y = yy; }
+        if (dx < rr) { const yy = py - Math.sqrt(rr * rr - dx * dx); if (yy < y && yy > y0) y = yy; }
       }
     }
     return y;

@@ -191,23 +191,28 @@ export class PlayScene extends Phaser.Scene {
     this.jumpBtn = this.add.container(W - 130, H - 170).setDepth(D);
     this.jumpRing = this.add.graphics();
     this.jumpBtn.add([this.add.circle(0, 0, 92, 0x101830, 0.6), this.jumpRing, this.add.image(0, -4, 'item_jump').setDisplaySize(110, 110), txt(this, 0, 74, '점프', 30, '#FFFFFF')]);
-    this.jumpBtn.setSize(190, 190).setInteractive().on('pointerdown', (p, x, y, e) => { e.stopPropagation(); this.jumpPressed = true; this.race.jump(); });
+    this.jumpBtn.setSize(190, 190).setInteractive().on('pointerdown', (p, x, y, e) => { e.stopPropagation(); this.race.jump(); });
   }
 
-  // 화면 왼쪽/오른쪽 탭 → 차로 이동 · 좌우 밀기도 됨 · 위로 밀기 → 점프
+  // 화면 왼쪽/오른쪽 탭 → 차로 이동 · 좌우 밀기도 됨 · 위로 밀기 → 점프 · 공중에서도 좌우가 바로 먹음
+  // 손가락마다 따로 기억(포인터 id) — 점프 버튼을 누른 손가락은 여기 안 들어옴(버튼이 전파를 멈춤)
+  // 예전엔 버튼이 남긴 깃발이 다음 좌우 탭 하나를 버려서, 버튼으로 뛰면 공중에서 첫 탭이 안 먹었음(테스터 12-09)
   makeInput() {
-    this.input.on('pointerdown', p => { if (p.y < 250) return; this.down = { x: p.x, y: p.y }; });
+    this.downs = {};
+    this.input.on('pointerdown', p => { if (p.y < 250) return; this.downs[p.id] = { x: p.x, y: p.y }; });
     this.input.on('pointerup', p => {
-      if (!this.down) return;
-      if (this.jumpPressed) { this.jumpPressed = false; this.down = null; return; }
-      const dx = p.x - this.down.x, dy = p.y - this.down.y;
+      const d = this.downs[p.id]; if (!d) return;
+      delete this.downs[p.id];
+      const dx = p.x - d.x, dy = p.y - d.y;
       if (dy < -90 && Math.abs(dy) > Math.abs(dx)) this.race.jump();
       else if (Math.abs(dx) > 60) this.race.move(Math.sign(dx));
       else this.race.move(p.x < W / 2 ? -1 : 1);
-      this.down = null;
     });
     const k = this.input.keyboard;
-    if (k) { k.on('keydown-LEFT', () => this.race.move(-1)); k.on('keydown-RIGHT', () => this.race.move(1)); k.on('keydown-UP', () => this.race.jump()); k.on('keydown-SPACE', () => this.race.jump()); }
+    // 같은 키 이벤트는 한 번만: Phaser 3.90 은 키가 들어올 때마다 그 프레임의 키 큐 전체를 다시 돌려서
+    // 한 프레임에 두 키(점프 ↑ + 바로 →)가 오면 앞 키를 한 번 더 내보냄 → → 가 두 칸 가던 것 막음
+    const seen = new WeakSet(), once = f => e => { if (seen.has(e)) return; seen.add(e); f(); };
+    if (k) { k.on('keydown-LEFT', once(() => this.race.move(-1))); k.on('keydown-RIGHT', once(() => this.race.move(1))); k.on('keydown-UP', once(() => this.race.jump())); k.on('keydown-SPACE', once(() => this.race.jump())); }
   }
 
   // ── ① 첫 판 따라하기 (3단계, 연습 중엔 연료가 줄지 않음) ──

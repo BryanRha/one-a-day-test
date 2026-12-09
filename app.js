@@ -1,6 +1,7 @@
 // One a Day 앱 화면: 아래 탭 [홈 · 운세 · 너랑 · MY] (2026-12-03 이름만 바꿈 · 안쪽 이름 today · fortune · neorang · box 그대로 — 예전 이름 오늘 · 점방 · 너랑 · 보관함) + 설정 시트(머리줄 톱니) + 게임 실행(iframe) + 잠금 해제(테스트 광고)
 //   2026-10-30 대표 A안 확정 (lab/story-mock/oad.html) — 예전 탭 오늘 · 라이브러리 · 컬렉션 · 설정은 게임 · 보관함 칸 · 설정 시트로 옮김
 //   2026-11-04 대표 '오늘 허브'(lab/home-hub/b 4칸 안): 첫 탭 = 오늘 허브(게임 · 점방 · 너랑 카드) + 그 아래 이번 주 게임(달력 · 진열장) — hub.js
+import { installGuard } from './guard.js?v=0.99.162';   /* 그림 · 버튼 길게 누르기 메뉴 · 우클릭 · 끌기 막기 (12-09 시트 감성커피 21 · 입력칸 · 운세 결과 글은 예외) — 아래 맨 처음에 켬 */
 import * as OS from './onestore.js?v=0.99.162';   /* 원스토어 앱 안이면 SDK 를 불러 초기화 (OS.ready) — 밖에서는 아무것도 안 함 */
 import * as PV from './provider.js?v=0.99.162';
 import { PLANNED, TEASE, START, NEW_UNTIL } from './catalog.js?v=0.99.162';
@@ -36,6 +37,7 @@ const owShare = from => owLoad().then(m => m.shareToday(XC(), from)).catch(er =>
 /* 공유 링크로 들어온 사람 (2026-11-02): ?type=<유형>[&from=share] · ?from=compat — 첫 화면에서 그 안내를 먼저 띄우고 소개 · 설치 제안은 이번엔 쉼 */
 const LAND = (() => { const q = new URLSearchParams(location.search), type = q.get('type'), from = q.get('from'); return type || from === 'share' || from === 'compat' || from === 'oneword' ? { type, from: from || 'link', g: q.get('g') || '', f: /^f\d{3}$/.test(q.get('f') || '') ? q.get('f') : '', sp: q } : null; })();   /* 한 단어 v2(2026-11-03): sp 에 친구 비교 정보(r · d · q · a · g · m) */
 
+installGuard(document);
 const $ = s => document.querySelector(s);
 const view = $('#view');
 const VERSION = '0.99.162';
@@ -284,11 +286,15 @@ const won = n => n.toLocaleString('ko-KR') + '원';
    shown(원스토어 상품 ID, 웹 가격[, 기본가격]) · 운세도 원스토어 기본가격 = 웹 가격(19,900 → 결제가 21,890 · 11-29 대표 '콘솔에 맞춰 앱에서') */
 const shown = (pid, web, base = web) => (PV.store() ? OS.paidPrice(pid, base) : web);
 const fprice = (id, web) => shown('oad_fortune_' + id, web);   /* 원스토어 기본가격 = 웹 가격 그대로(11-29 대표 · 서버 FORTUNE_BASE) → 결제가 = 웹 × 1.1 */
-/* 12-04 F3 (rules.js GOLD_FORT · 테스트 서버만): 점방 유료 풀이는 골드만 · 값은 서버 gold.js FORT_GOLD(/api/pay/config fort) → 가격 글자가 전부 'N골드'로 바뀜 · 원화 결제 버튼은 골드 쓰기로 감
-   서버 값이 오기 전에는 같은 임시 표(FORT_GOLD0) — 서버 표와 같게 둠 */
+/* 12-04 F3 (rules.js GOLD_FORT): 점방 유료 풀이는 골드만 · 값은 서버 gold.js FORT_GOLD(/api/pay/config fort) → 가격 글자가 전부 'N골드'로 바뀜 · 원화 결제 버튼은 골드 쓰기로 감
+   서버 값이 오기 전에는 같은 임시 표(FORT_GOLD0) — 서버 표와 같게 둠
+   12-09 채널별(대표 "원스토어는 골드만" · "oneaday는 원화"): 골드만인지는 FG() 한 곳 = rules.js fortGold(원스토어 안이면 골드 · 웹은 결제가 켜져 있을 때만 원화)
+   서버에도 채널을 알림(CHN — 테스트 서버는 한 배포가 두 채널을 받으므로 · 실서버는 배포 채널 OAD_CHANNEL 이 이김) */
+const FG = () => R.fortGold(PV.store(), payCfg);
+const CHN = () => (PV.store() ? 'onestore' : 'web');
 const FORT_GOLD0 = { monthly: 190, exam: 190, wealth: 490, newyear: 690, compat: 690, reunion: 690, inner: 690, cheating: 890, forbidden: 890, after: 990, pack: 1290 };
-const fgold = (id, web) => (R.GOLD_FORT ? ((payCfg.fort && payCfg.fort[id]) || FORT_GOLD0[id] || Math.round((web || 0) / 10)) : Math.round((web || 0) / 10));
-const fwon = (id, web) => (R.GOLD_FORT ? `${gnum(fgold(id, web))}골드` : won(fprice(id, web)));
+const fgold = (id, web) => (FG() ? ((payCfg.fort && payCfg.fort[id]) || FORT_GOLD0[id] || Math.round((web || 0) / 10)) : Math.round((web || 0) / 10));
+const fwon = (id, web) => (FG() ? `${gnum(fgold(id, web))}골드` : won(fprice(id, web)));
 // ── 골드 상점 (1골드 = 10원 · 보너스는 무상 골드 · 가격은 서버가 다시 확인) ──
 const PACKS = [['g100', 1000, 100, 0], ['g315', 3000, 300, 15], ['g550', 5000, 500, 50], ['g1100', 10000, 1000, 100], ['g2300', 20000, 2000, 300], ['g6000', 50000, 5000, 1000]];
 const gnum = n => Number(n || 0).toLocaleString('ko-KR');
@@ -518,7 +524,7 @@ async function fortuneGold(b) {
   const m = await ft(), PR = m.paidOf(id), me0 = m.loadMe(), me = m.toInput(me0), pt = m.toInput(m.pairOf(id, me0)), label = b.textContent;
   const adult = m.isAdultFortune(id); if (adult) { if (m.isUnder19(me0)) return adultOnly(); if (!(await adultCheck(id, `🪙 ${gnum(fgold(id, PR.price))}골드로 열기`))) return paidPage(id); }
   b.disabled = true; b.textContent = '여는 중…';
-  try { const r = await A.call({ act: 'spend', what: id, me, partner: pt, adult }); P.keepReceipt(r.receipt, me, pt); T.track('gold_spend', { what: id }); A.refresh().catch(() => {}); sdClose(); toast('전체 풀이가 열렸어요'); paidPage(id); }
+  try { const r = await A.call({ act: 'spend', what: id, me, partner: pt, adult, ch: CHN() }); P.keepReceipt(r.receipt, me, pt); T.track('gold_spend', { what: id }); A.refresh().catch(() => {}); sdClose(); toast('전체 풀이가 열렸어요'); paidPage(id); }
   catch (e) { if (e.short) { sdClose(); const have = e.paidOnly ? (e.gold && e.gold.paid) || 0 : (e.gold && e.gold.total) || 0; return shop(`${e.paidOnly ? '충전한 ' : ''}골드가 ${gnum(e.need - have)}개 모자라요${e.paidOnly ? ' (보너스 골드는 입문 운세에만 쓸 수 있어요)' : ''}`, 'fort', e.need - have, id); } toast(e.message); b.disabled = false; b.textContent = label; }
 }
 // 골드로 사기: 소장 · 하루 열기 · 전체 소장 (모자라면 상점으로)
@@ -644,12 +650,12 @@ function fortuneBody(m, me, f, date, past) {
   const EL = ['wood', 'fire', 'earth', 'metal', 'water'], EN = { wood: '木', fire: '火', earth: '土', metal: '金', water: '水' };
   const lg = m.luckyGame(f, R.openGames()), lucky = lg && G(lg);
   const bar = (k, v) => `<div class="sbar"><span>${k}</span><div><s style="width:${v}%"></s></div><b>${v}</b></div>`;
-  const PK = m.PACK, pkWon = fwon('pack', PK.price), single = [PK.base, ...PK.picks].map(id => (R.GOLD_FORT ? fgold(id, m.paidOf(id).price) : fprice(id, m.paidOf(id).price))), money = n => (R.GOLD_FORT ? `${gnum(n)}골드` : won(n)), maxSum = single[0] + single.slice(1).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0), minSum = single[0] + single.slice(1).sort((a, b) => a - b).slice(0, 2).reduce((a, b) => a + b, 0);
-  const packCard = `<div class="sdp pk" data-fpack ${KB}>${face(m, 'wolryeong', 'sm')}<div class="sdpi"><small>월령선생 · 묶음</small><b>${PK.title} · ${pkWon}</b><p>“신년운세 + 원하는 풀이 2개”</p><ul><li>재물·횡재 · 우리 궁합 · 이번 달 · 합격운 중 2개</li><li>낱개로 사면 ${money(minSum)}~${money(maxSum)}</li></ul><em>구성 고르기 → ${pkWon}${R.GOLD_FORT ? '' : ` (충전 골드 ${gnum(PK.price / 10)})`}</em></div><span class="seal sm">月令</span></div>`;
+  const PK = m.PACK, pkWon = fwon('pack', PK.price), single = [PK.base, ...PK.picks].map(id => (FG() ? fgold(id, m.paidOf(id).price) : fprice(id, m.paidOf(id).price))), money = n => (FG() ? `${gnum(n)}골드` : won(n)), maxSum = single[0] + single.slice(1).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0), minSum = single[0] + single.slice(1).sort((a, b) => a - b).slice(0, 2).reduce((a, b) => a + b, 0);
+  const packCard = `<div class="sdp pk" data-fpack ${KB}>${face(m, 'wolryeong', 'sm')}<div class="sdpi"><small>월령선생 · 묶음</small><b>${PK.title} · ${pkWon}</b><p>“신년운세 + 원하는 풀이 2개”</p><ul><li>재물·횡재 · 우리 궁합 · 이번 달 · 합격운 중 2개</li><li>낱개로 사면 ${money(minSum)}~${money(maxSum)}</li></ul><em>구성 고르기 → ${pkWon}${FG() ? '' : ` (충전 골드 ${gnum(PK.price / 10)})`}</em></div><span class="seal sm">月令</span></div>`;
   /* 만 19세 미만(내 생년 기준): 연애 독설 5종은 새로 사는 카드를 빼고(산 건 그대로) 맨 아래 안내 한 칸 */
   const young = m.isUnder19(me), bought = boughtFn(m, me), list = m.PAID.filter(p => !(young && m.isAdultFortune(p.id) && !bought(p.id)));
   const youngCard = young && list.length < m.PAID.length ? `<div class="sdp young"><div class="sdpi"><b>연애 운세는 만 19세부터 열려요</b><p>대신 오늘은 궁합이랑 이번 달 운세 어때요?</p><div class="sdbtns" style="margin-top:8px"><button class="sdbtn ghost" data-paid="compat">우리 궁합 보기</button><button class="sdbtn ghost" data-paid="monthly">이번 달 내 운세</button></div></div></div>` : '';
-  const paid = (bought(PK.base) ? '' : packCard) + list.map(p => `<div class="sdp${bought(p.id) ? ' own' : ''}" data-paid="${p.id}" ${KB}>${m.isAdultFortune(p.id) ? '<span class="a19" aria-label="만 19세 이상 이용 가능">19+</span>' : ''}${face(m, p.ch, 'sm')}<div class="sdpi"><small>${m.CHARS[p.ch].name}${p.entry ? ' · 입문' : ''}</small><b>${p.title} · ${fwon(p.id, p.price)}</b><p>“${p.hook}”</p><ul>${p.tease.map(t => `<li>${t}</li>`).join('')}</ul><em>${bought(p.id) ? '✓ 열림 · 전체 풀이 다시 보기' : `무료 미리보기 → 전체 ${fwon(p.id, p.price)}${p.entry && !R.GOLD_FORT ? ' · 보너스 골드 OK' : ''}`}</em></div><span class="seal sm">${m.CHARS[p.ch].seal}</span></div>`).join('') + youngCard;
+  const paid = (bought(PK.base) ? '' : packCard) + list.map(p => `<div class="sdp${bought(p.id) ? ' own' : ''}" data-paid="${p.id}" ${KB}>${m.isAdultFortune(p.id) ? '<span class="a19" aria-label="만 19세 이상 이용 가능">19+</span>' : ''}${face(m, p.ch, 'sm')}<div class="sdpi"><small>${m.CHARS[p.ch].name}${p.entry ? ' · 입문' : ''}</small><b>${p.title} · ${fwon(p.id, p.price)}</b><p>“${p.hook}”</p><ul>${p.tease.map(t => `<li>${t}</li>`).join('')}</ul><em>${bought(p.id) ? '✓ 열림 · 전체 풀이 다시 보기' : `무료 미리보기 → 전체 ${fwon(p.id, p.price)}${p.entry && !FG() ? ' · 보너스 골드 OK' : ''}`}</em></div><span class="seal sm">${m.CHARS[p.ch].seal}</span></div>`).join('') + youngCard;
   return `<div class="sdhero">${face(m, f.ch, 'lg')}<div class="sdheroin"><div class="sdtag">${c.name} · ${fmtDate(date)} · ${f.today.ko}일</div><h1>${me.name},<br>${past ? '그날은' : '오늘은'} <em>${f.key}</em>의 날${past ? '이었다' : '이다'}</h1><div class="sdscore big"><b>${f.total}</b><small>/100</small></div></div><span class="seal lg">${c.seal}</span></div>
     ${!past ? `<div class="rk-luckslot">${RS.luckHTML()}</div>` : ''}
     ${!past && EX ? EX.chat.entry(m, me, f, XC()) : ''}
@@ -744,7 +750,7 @@ async function paidPage(id = 'cheating') {
   if (rc) { try { rp = await P.report(rc, m.toInput(me), m.toInput(pt)); paid = true; } catch (e) { toast(e.message); } }
   const pk = paid ? null : (await import('./fortune/peek.js?v=0.99.162')).peek(id, rp, me, pt, m);   /* 궁금증 설계: 개인화 부제 · 첫 문장 앞부분 · 절벽 (fortune/peek.js) */
   let lk = 0;
-  const lvlCol = PR.cols[rp.grade.level], locked = rp.sections.filter(s => !s.free).length, gold = gnum(fgold(id, PR.price)), life = rp.line === 'life', paidGold = !R.GOLD_FORT && PR.price > 3900, prWon = fwon(id, PR.price);
+  const lvlCol = PR.cols[rp.grade.level], locked = rp.sections.filter(s => !s.free).length, gold = gnum(fgold(id, PR.price)), life = rp.line === 'life', paidGold = !FG() && PR.price > 3900, prWon = fwon(id, PR.price);
   /* 가려진 시기: 미리보기엔 ██ · 결제 후 서버가 계산한 같은 값 */
   const teas = rp.teasers && rp.teasers.length ? `<div class="tzs">${rp.teasers.map(t => `<div class="tz"><small>${t.label}</small><b>${t.value || '██'}</b></div>`).join('')}</div>` : '';
   const chart = rp.chart ? `<section class="rsec"><small>2027 · 열두 달</small><h3>월별 총운 그래프</h3><div class="ych">${rp.chart.map(x => `<div><s style="height:${Math.max(6, x.score - 30)}px"></s><b>${x.score}</b><small>${x.label}</small></div>`).join('')}</div></section>` : '';
@@ -765,7 +771,7 @@ async function paidPage(id = 'cheating') {
     ${rp.sections.filter(s => s.free).map(sec).join('')}
     ${paid ? '' : `<div class="pcliff"><small>${pk.who}</small><p>${pk.cliff}</p></div>`}
     ${paid ? '' : `<div class="paywall"><b>${life ? '여기서부터 자세히 볼게요.' : '여기서부터 진짜다.'}</b><p>남은 ${locked}개 풀이 — ${PR.lock}${teas ? ' · 위에 가려진 시기도 실제 계산값 그대로 열려요' : ''}</p>
-      <button class="sdbtn" data-buy="${id}">${R.GOLD_FORT ? coin(18) : ''}전체 풀이 열기 · ${prWon}</button>${R.GOLD_FORT && A.current() ? `<small class="gfmine">내 골드 ${gnum(goldOf())}${goldOf() < fgold(id, PR.price) ? ` · ${gnum(fgold(id, PR.price) - goldOf())}골드 모자라면 상점에서 채워요` : ''}</small>` : ''}${A.ON && !R.GOLD_FORT ? `<button class="sdbtn ghost gfort" data-gfort="${id}">🪙 ${gold}골드로 열기${paidGold ? ' (충전 골드)' : ''}${A.current() ? ` · 내 골드 ${gnum(goldOf())}` : ''}</button>` : ''}<small>한 번 결제하면 ${PR.monthly ? `${rp.ym ? Number(rp.ym.slice(5)) : ''}월 풀이는` : PR.solo ? '내 풀이는' : '이 두 사람 풀이는'} 계속 볼 수 있어요${R.GOLD_FORT ? ' · 모은 골드(보너스 포함)로 열어요' : paidGold ? ' · 보너스 골드는 입문 운세에만 쓸 수 있어요' : ' · 보너스 골드도 쓸 수 있어요'}${PR.monthly ? ' · 21일부터는 다음 달 운세로 팔아요' : ''}</small>${R.GOLD_FORT ? '' : agreeNote()}</div>`}
+      <button class="sdbtn" data-buy="${id}">${FG() ? coin(18) : ''}전체 풀이 열기 · ${prWon}</button>${FG() && A.current() ? `<small class="gfmine">내 골드 ${gnum(goldOf())}${goldOf() < fgold(id, PR.price) ? ` · ${gnum(fgold(id, PR.price) - goldOf())}골드 모자라면 상점에서 채워요` : ''}</small>` : ''}${A.ON && !FG() ? `<button class="sdbtn ghost gfort" data-gfort="${id}">🪙 ${gold}골드로 열기${paidGold ? ' (충전 골드)' : ''}${A.current() ? ` · 내 골드 ${gnum(goldOf())}` : ''}</button>` : ''}<small>한 번 결제하면 ${PR.monthly ? `${rp.ym ? Number(rp.ym.slice(5)) : ''}월 풀이는` : PR.solo ? '내 풀이는' : '이 두 사람 풀이는'} 계속 볼 수 있어요${FG() ? ' · 모은 골드(보너스 포함)로 열어요' : paidGold ? ' · 보너스 골드는 입문 운세에만 쓸 수 있어요' : ' · 보너스 골드도 쓸 수 있어요'}${PR.monthly ? ' · 21일부터는 다음 달 운세로 팔아요' : ''}</small>${FG() ? '' : agreeNote()}</div>`}
     ${chart}${cal}
     ${rp.sections.filter(s => !s.free).map(sec).join('')}
     ${paid ? '' : `<div class="paywall"><button class="sdbtn" data-buy="${id}">🔓 ${prWon}에 전부 열기</button></div>`}
@@ -781,10 +787,10 @@ async function fortunePack() {
   if (has(PK.base)) return toast('신년운세를 이미 가지고 있어요 · 나머지는 낱개로 골라 보세요');
   const row = id => { const p = m.paidOf(id), owned = has(id), needPt = id === 'compat' && !m.loadPartner('compat');
     return `<label class="pkrow${owned ? ' off' : ''}"><input type="checkbox" name="pk" value="${id}" ${owned ? 'disabled' : ''}><b>${p.title}</b><span>${owned ? '이미 있어요' : `낱개 ${fwon(id, p.price)}${needPt ? ' · 상대 정보 필요' : ''}`}</span></label>`; };
-  sdOff(); fSheet(`<form class="intro paysheet" id="pkForm"><h2>🎁 ${PK.title}</h2><p class="fsub">${R.GOLD_FORT ? pkWon : `${pkWon} · 충전 골드 ${gold}`} — 신년운세(${fwon(PK.base, m.paidOf(PK.base).price)})에 아래에서 <b>2개</b>를 더해요</p>
+  sdOff(); fSheet(`<form class="intro paysheet" id="pkForm"><h2>🎁 ${PK.title}</h2><p class="fsub">${FG() ? pkWon : `${pkWon} · 충전 골드 ${gold}`} — 신년운세(${fwon(PK.base, m.paidOf(PK.base).price)})에 아래에서 <b>2개</b>를 더해요</p>
     <div class="pkrow on"><b>2027 정미년 신년운세</b><span>기본 포함</span></div>${PK.picks.map(row).join('')}
-    <p class="paynote">이번 달 운세 · 합격운은 지금 팔리는 달(${Number(m.curYm().slice(5))}월) 기준이에요. 결제 후 고른 풀이가 모두 바로 열려 단순 변심 환불은 제한돼요.</p>${R.GOLD_FORT ? '' : agreeNote()}
-    <div class="stack"><button class="sdbtn" type="submit" data-how="${R.GOLD_FORT ? 'gold' : 'won'}" data-label="${R.GOLD_FORT ? `🪙 ${gold}골드로 열기` : `${pkWon}로 결제하기`}" disabled>2개를 골라 주세요</button>${A.ON && !R.GOLD_FORT ? `<button class="sdbtn ghost" type="submit" data-how="gold" disabled>🪙 충전 골드 ${gold}로 열기</button>` : ''}<button class="btn ghost" type="button" data-close>닫기</button></div></form>`);
+    <p class="paynote">이번 달 운세 · 합격운은 지금 팔리는 달(${Number(m.curYm().slice(5))}월) 기준이에요. 결제 후 고른 풀이가 모두 바로 열려 단순 변심 환불은 제한돼요.</p>${FG() ? '' : agreeNote()}
+    <div class="stack"><button class="sdbtn" type="submit" data-how="${FG() ? 'gold' : 'won'}" data-label="${FG() ? `🪙 ${gold}골드로 열기` : `${pkWon}로 결제하기`}" disabled>2개를 골라 주세요</button>${A.ON && !FG() ? `<button class="sdbtn ghost" type="submit" data-how="gold" disabled>🪙 충전 골드 ${gold}로 열기</button>` : ''}<button class="btn ghost" type="button" data-close>닫기</button></div></form>`);
   $('#sheet .panel').classList.add('sdpanel');
   const f = $('#pkForm'), picks = () => [...f.querySelectorAll('input[name=pk]:checked')].map(x => x.value);
   f.onchange = e => { if (picks().length > 2) e.target.checked = false; const n = picks().length; f.querySelectorAll('input[name=pk]:not([disabled])').forEach(x => x.parentElement.classList.toggle('pkdim', n >= 2 && !x.checked)); f.querySelectorAll('[data-how]').forEach(b => { b.disabled = n !== 2; }); const won1 = f.querySelector('[data-label]'); won1.textContent = n === 2 ? won1.dataset.label : `${2 - n}개 더 골라 주세요`; };
@@ -798,12 +804,12 @@ async function packBuy(picks, how, btn) {
   if (how === 'gold') {
     if (!A.current()) { closeSheet(); return needLogin('골드로 열려면 로그인해 주세요'); }
     btn.disabled = true; btn.textContent = '여는 중…';
-    try { const r = await A.call({ act: 'spend', what: 'pack', me, partner: pt, ...extra }); keepMany(r.receipts || []); T.track('gold_spend', { what: 'pack' }); A.refresh().catch(() => {}); closeSheet(); toast('신년 패키지가 열렸어요'); paidPage('newyear'); }
-    catch (e) { if (e.short) { closeSheet(); return R.GOLD_FORT ? shop(`골드가 ${gnum(e.need - ((e.gold && e.gold.total) || 0))}개 모자라요`, 'fort', e.need - ((e.gold && e.gold.total) || 0), 'pack') : shop(`충전한 골드가 ${gnum(e.need - ((e.gold && e.gold.paid) || 0))}개 모자라요 (보너스 골드는 입문 운세에만)`); } toast(e.message); btn.disabled = false; btn.textContent = '다시 시도'; }
+    try { const r = await A.call({ act: 'spend', what: 'pack', me, partner: pt, ...extra, ch: CHN() }); keepMany(r.receipts || []); T.track('gold_spend', { what: 'pack' }); A.refresh().catch(() => {}); closeSheet(); toast('신년 패키지가 열렸어요'); paidPage('newyear'); }
+    catch (e) { if (e.short) { closeSheet(); return FG() ? shop(`골드가 ${gnum(e.need - ((e.gold && e.gold.total) || 0))}개 모자라요`, 'fort', e.need - ((e.gold && e.gold.total) || 0), 'pack') : shop(`충전한 골드가 ${gnum(e.need - ((e.gold && e.gold.paid) || 0))}개 모자라요 (보너스 골드는 입문 운세에만)`); } toast(e.message); btn.disabled = false; btn.textContent = '다시 시도'; }
     return;
   }
   if (PV.store()) return storeBuy('oad_fortune_pack', async x => {   /* 원스토어: 패키지 값의 충전 골드 → 바로 그 골드로 엶 (os = 이 결제 · 받은 골드만큼 정확히) */
-    try { const r = await A.call({ act: 'spend', what: 'pack', me, partner: pt, ...extra, os: x.purchaseId }); keepMany(r.receipts || []); T.track('pay_done', { product: 'pack', via: PV.name() }); A.refresh().catch(() => {}); closeSheet(); toast('신년 패키지가 열렸어요'); paidPage('newyear'); }
+    try { const r = await A.call({ act: 'spend', what: 'pack', me, partner: pt, ...extra, os: x.purchaseId, ch: CHN() }); keepMany(r.receipts || []); T.track('pay_done', { product: 'pack', via: PV.name() }); A.refresh().catch(() => {}); closeSheet(); toast('신년 패키지가 열렸어요'); paidPage('newyear'); }
     catch (e) { toast(`골드로 넣어 두었어요 · ${e.message}`); }
   });
   const c = await P.config(); if (c.mode === 'off') { closeSheet(); return payReadyOnly(c, 'pack', { fortune: true, cancel: () => closeSheet() }); }
@@ -826,7 +832,7 @@ async function freebieClaim(id, b) {
   if (!A.current()) { closeSheet(); return needLogin('출석 선물은 로그인하고 받을 수 있어요'); }
   const m = await ft(), me0 = m.loadMe(), me = m.toInput(me0), pt = m.toInput(m.pairOf(id, me0));
   b.disabled = true; b.textContent = '여는 중…';
-  try { const r = await A.call({ act: 'freebie', what: id, me, partner: pt }); P.keepReceipt(r.receipt, me, pt); localStorage.setItem('oad_freebie', '1'); T.track('freebie', { what: id }); closeSheet(); toast('출석 선물이 열렸어요 🎁'); paidPage(id); }
+  try { const r = await A.call({ act: 'freebie', what: id, me, partner: pt, ch: CHN() }); P.keepReceipt(r.receipt, me, pt); localStorage.setItem('oad_freebie', '1'); T.track('freebie', { what: id }); closeSheet(); toast('출석 선물이 열렸어요 🎁'); paidPage(id); }
   catch (e) { if (e.used) { try { localStorage.setItem('oad_freebie', '1'); } catch { /* */ } } closeSheet(); toast(e.message); go(tab); }
 }
 /* 링크 공유 (2026-11-02 대표 제보): 그림 파일을 같이 보내면 안드로이드 카카오톡 · 인스타가 글 · 주소를 버리고 그림만 보냄 → 받은 사람이 들어올 길이 없었음
@@ -896,7 +902,7 @@ async function buy(product) {
     const adult = m.isAdultFortune(product); if (adult) { if (m.isUnder19(me0)) return adultOnly(); if (!(await adultCheck(product, `${fwon(product, PR.price)} 결제하기`))) return paidPage(product); }
     T.track('pay_click', { product, via: PV.name() });
     return storeBuy('oad_fortune_' + product, async x => {
-      try { const r = await A.call({ act: 'spend', what: product, me, partner: pt, adult, os: x.purchaseId }); P.keepReceipt(r.receipt, me, pt); T.track('pay_done', { product, via: PV.name() }); A.refresh().catch(() => {}); sdClose(); toast('전체 풀이가 열렸어요'); paidPage(product); }
+      try { const r = await A.call({ act: 'spend', what: product, me, partner: pt, adult, os: x.purchaseId, ch: CHN() }); P.keepReceipt(r.receipt, me, pt); T.track('pay_done', { product, via: PV.name() }); A.refresh().catch(() => {}); sdClose(); toast('전체 풀이가 열렸어요'); paidPage(product); }
       catch (e) { toast(`골드로 넣어 두었어요 · ${e.message}`); }
     });
   }
@@ -1733,7 +1739,7 @@ addEventListener('message', e => {
 
 // ── 게임 안 BM: 게임(iframe)의 요청 → 확인 · 광고 · 골드 → 결과를 돌려줌 (게임 혼자서는 골드가 빠지지 않음) ──
 try { const k = 'oad_exp_day', t = R.keyOf(new Date()); if (localStorage.getItem(k) !== t) { localStorage.setItem(k, t); setTimeout(() => T.track('exp', { bm: BM.group(), help: BM.helpOn() ? 1 : 0 }), 1500); } } catch { /* */ }
-let payCfg = {}; const payReady = P.config().then(c => { payCfg = c || {}; if (c && c.ads) { for (const k of Object.keys(BM.LIMIT)) if (Number.isFinite(c.ads[k])) BM.LIMIT[k] = c.ads[k]; if (c.ads.rewardBy && typeof c.ads.rewardBy === 'object') BM.LIMIT.rewardBy = { ...BM.LIMIT.rewardBy, ...c.ads.rewardBy }; } });   /* rewardBy: 게임별 보상형 한도 (브랜드 게임 10 · 2026-11-09) */
+let payCfg = {}; const payReady = P.config().then(c => { const fg0 = FG(); payCfg = c || {}; if (FG() !== fg0 && tab === 'fortune' && player.hidden && sheet.hidden) go('fortune');   /* 12-09: 설정이 와서 점방 원화/골드가 바뀌면 보고 있던 점방 가격 글자를 다시 그림 */ if (c && c.ads) { for (const k of Object.keys(BM.LIMIT)) if (Number.isFinite(c.ads[k])) BM.LIMIT[k] = c.ads[k]; if (c.ads.rewardBy && typeof c.ads.rewardBy === 'object') BM.LIMIT.rewardBy = { ...BM.LIMIT.rewardBy, ...c.ads.rewardBy }; } });   /* rewardBy: 게임별 보상형 한도 (브랜드 게임 10 · 2026-11-09) */
 const reply = (id, result) => { try { frame && frame.contentWindow.postMessage({ type: 'oad:res', id, result }, location.origin); } catch { /* */ } };
 /* 그날 운세와 같은 씨앗 (오늘의 패 등 — 날짜 · 점쟁이 · 키워드 · 점수의 해시만 · 생년월일 X) · 운세 정보가 없으면 '' (게임은 날짜 씨앗) */
 function fortuneSeed() { try { const me = FT && FT.loadMe(); if (!me) return ''; const f = FT.fortune(me, R.now()); let h = 2166136261; for (const c of `${R.keyOf(R.now())}|${f.ch}|${f.key}|${f.total}`) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); } catch { return ''; } }
@@ -1882,7 +1888,7 @@ document.addEventListener('click', e => {
   else if ('trackOff' in d) { T.setOptOut(!T.optedOut()); go('settings'); toast(T.optedOut() ? '이용 기록을 보내지 않아요' : '이용 기록 보내기를 다시 켰어요'); }
   else if ('sdClose' in d) { if (sdOpen) history.back(); else sdClose(); }
   else if (d.paid) { T.track('paid_click', { product: d.paid, from: FFROM || 'other' }); partnerForm(d.paid); }
-  else if ('buy' in d) { T.track('buy_click', { product: d.buy, gold: R.GOLD_FORT ? 1 : 0 }); if (R.GOLD_FORT) fortuneGold(t); else buy(d.buy); }   /* 12-04 F3: 테스트 서버는 원화 결제 대신 골드 */
+  else if ('buy' in d) { T.track('buy_click', { product: d.buy, gold: FG() ? 1 : 0 }); if (FG()) fortuneGold(t); else buy(d.buy); }   /* 12-04 F3 · 12-09: 원스토어 · 결제 꺼진 웹은 원화 결제 대신 골드 (FG) */
   else if ('fortune' in d) fortuneDetail();
   else if ('fortuneEdit' in d) fortuneForm();
   else if ('fortuneDel' in d) { localStorage.removeItem('oad_fortune_me'); SY.fmeDel(); closeSheet(); go(tab); toast('사주 정보를 지웠어요'); }

@@ -1,4 +1,4 @@
-// 게임 밖 성장: 마녀 강화 · 고양이 입양/성장 · 미션 · 출석 · 업적 · 산책 · 상점 · 주간 랭킹
+// 게임 밖 성장: 마녀 강화 · 고양이 입양/성장 · 미션 · 출석 · 업적 · 산책 · 상점 (순위는 원어데이 명예의 전당만 — 게임이 만든 연습 상대는 대표 12-09 '연습랭킹은 필요없어'로 없앰)
 // 확률형 뽑기 없음 — 고양이는 비행 중 모은 발바닥 도장으로 "정해 둔 고양이"를 입양한다.
 import { load, save, todayKey, weekKey } from './save.js?v=0.99.162';
 
@@ -259,9 +259,6 @@ export function applyRun(r) {
   out.pawCat = pawCat;
   if (r.score > d.best) { d.best = r.score; out.newBest = true; }
   if (r.dist > d.bestDist) d.bestDist = r.dist;
-  const wk = weekKey();
-  if (d.weekly.week !== wk) d.weekly = { week: wk, best: 0 };
-  d.weekly.best = Math.max(d.weekly.best, r.score);
   const t = d.totals;
   t.runs++; t.dist += r.dist; t.kills += r.kills; t.bosses += r.bosses; t.coins += r.coins; t.sRank += r.sRank; t.items += r.items; t.finals += r.finals || 0;
   /* 처음 만난 몬스터 (등급) — 결과 화면 '새로 만난 몬스터' · 업적 */
@@ -277,18 +274,6 @@ export function applyRun(r) {
   }
   save();
   return out;
-}
-
-// ── 주간 랭킹 (연습 상대: 게임 속 마녀들) ─────────────────
-const RIVALS = [['노아', 'rival'], ['세라', 'luna'], ['미르', 'ciel'], ['하루', 'pia'], ['비비', 'volt'], ['토토', 'luna'], ['엘라', 'ciel'], ['코코', 'pia'], ['모모', 'volt'], ['리리', 'luna']];
-export function ranking() {
-  const d = load(), wk = weekKey();
-  let h = 0; for (const c of wk) h = (h * 33 + c.charCodeAt(0)) >>> 0;
-  const scale = Math.max(30000, d.best * 0.9);
-  const list = RIVALS.map(([name, w], i) => { h = (h * 1103515245 + 12345) >>> 0; return { name, w, score: Math.round(scale * (2.2 - i * 0.2) * (0.8 + (h % 400) / 1000) / 10) * 10 }; });
-  list.push({ name: '나', w: d.witch, score: d.weekly.week === wk ? d.weekly.best : 0, me: true });
-  list.sort((a, b) => b.score - a.score);
-  return list;
 }
 
 // ── 상점 (게임 재화 교환만 — 현금 결제는 출시 단계에서 연결) ─────

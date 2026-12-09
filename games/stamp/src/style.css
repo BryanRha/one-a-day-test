@@ -107,3 +107,17 @@ button{font-family:inherit;font-weight:800;cursor:pointer;pointer-events:auto;bo
 .result .career span{display:block;font-size:15px}
 .result .career small{display:block;font-size:11.5px;color:#7a6a30;margin-top:2px}
 .result .career{background:#fff8d6;color:var(--ink)}
+
+/* 규정 안내 창 (테스터 의견 261209 · 몇 장째에 어떤 규정이 붙는지) */
+.guidebox .box{padding:18px 14px 12px}
+.guidebox h3{font-size:21px}
+.guide{list-style:none;margin-top:8px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.guide li{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid rgba(29,36,51,.18);border-radius:12px;padding:3px 8px 3px 6px;min-height:40px}
+.guide .at{flex:0 0 44px;text-align:center;font-size:11.5px;color:#6b7487;line-height:1.1}
+.guide .at b{display:block;font-size:17px;color:var(--ink)}
+.guide canvas{flex:0 0 76px;width:76px;height:28px}
+.guide .tx{flex:1;font-size:13.5px;line-height:1.3;color:#2a3246}
+.guide .tx b{color:#d2550f}.guide .tx b.b{color:var(--blue)}.guide .tx b.r{color:var(--red)}
+.gnote{font-size:13px !important;line-height:1.45 !important;background:#fff8d6;border:2px solid rgba(29,36,51,.25);border-radius:12px;padding:7px 8px;margin-top:8px !important}
+.title .row>span{display:flex;gap:6px}
+.sheet p,.guide .tx{word-break:keep-all}

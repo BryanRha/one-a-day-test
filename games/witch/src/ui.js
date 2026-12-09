@@ -69,6 +69,13 @@ export function iconButton(scene, x, y, icon, onClick, size = 150, o = {}) {
   return pressable(scene, c, size, size, onClick, bg, 'btn_icon');
 }
 
+// 재화 이름 · 쓰는 곳 · 얻는 곳 (표시줄을 누르면 보여 줌)
+export const CUR_INFO = {
+  coins: ['코인', '마녀 강화 · 마법 연구 · 고양이 성장에 써요 · 비행에서 모아요'],
+  gems: ['별가루', '이어하기 · 상점 교환에 써요 · 비행 · 보스 · 출석 · 상점 광고에서 받아요'],
+  treats: ['간식', '고양이 성장에 써요 · 비행 중 몬스터 · 산책 · 미션 · 출석 · 상점에서 받아요'],
+  crystals: ['마력 결정', '상점에서 간식 · 별가루로 바꿔요 · 정예 몬스터를 잡으면 나와요'],
+};
 // 재화 표시줄: 코인 · 별가루 · 간식 · 마력 결정
 export function currencyBar(scene, y, keys = ['coins', 'gems', 'treats', 'crystals']) {
   const ICON = { coins: 'cur_coin', gems: 'cur_gem', treats: 'cur_treat', crystals: 'cur_crystal' };
@@ -77,7 +84,10 @@ export function currencyBar(scene, y, keys = ['coins', 'gems', 'treats', 'crysta
   const vals = {};
   keys.forEach((k, i) => {
     const x = 20 + cw * i + cw / 2;
-    c.add(scene.add.rectangle(x + 16, 0, cw - 30, 64, 0x120830, 0.72).setStrokeStyle(3, 0x8A6AD8, 0.8));
+    const slot = scene.add.rectangle(x + 16, 0, cw - 30, 64, 0x120830, 0.72).setStrokeStyle(3, 0x8A6AD8, 0.8);
+    /* 누르면 이 재화가 무엇이고 어디서 얻는지 (테스터 시트 2차 13번 — 숫자만 있어 무슨 재화인지 몰랐음) */
+    slot.setInteractive().on('pointerup', () => { if (!scene.__scrolled) toast(scene, `${CUR_INFO[k][0]} ${fmt(load()[k])}\n${CUR_INFO[k][1]}`, '#FFFFFF', 330); });
+    c.add(slot);
     c.add(scene.add.image(x - cw / 2 + 44, 0, ICON[k]).setDisplaySize(68, 68));
     vals[k] = txt(scene, x + 30, 0, '0', 36, '#FFFFFF', { thick: 6 });
     c.add(vals[k]);
@@ -85,6 +95,20 @@ export function currencyBar(scene, y, keys = ['coins', 'gems', 'treats', 'crysta
   c.refresh = () => { const d = load(); for (const k of keys) vals[k].setText(fmt(d[k])); };
   c.refresh();
   return c;
+}
+
+/* 바깥(어두운 배경) 눌러 닫기 — 테스터 시트 2차 12번(12-09) '업적 목록을 아래로 끌다 손을 떼면 창이 닫힘'
+   원인: 배경이 화면 전체를 덮는 터치 판이라 ① 창 안 빈 곳을 눌러도 ② 목록을 끌다 창 밖에서 손을 떼도 배경의 '뗌'으로 닫혔음
+   → '창 밖에서 누르고 · 창 밖에서 떼고 · 거의 안 움직인(끌기 아님)' 한 번의 탭일 때만 닫음 (tools/popup_e2e.mjs 가 모든 창에서 검사) */
+export const TAP_SLOP = 24;
+export function dimCloser(scene, dim, cx, cy, pw, ph, close) {
+  const outside = p => Math.abs(p.x - cx) > pw / 2 || Math.abs(p.y - cy) > ph / 2;
+  let down = null;
+  dim.on('pointerdown', p => { down = outside(p) ? { x: p.x, y: p.y } : null; });
+  dim.on('pointerup', p => {
+    const d0 = down; down = null;
+    if (d0 && outside(p) && Math.hypot(p.x - d0.x, p.y - d0.y) < TAP_SLOP && !scene.__scrolled) close();
+  });
 }
 
 // 팝업: 어두운 배경 + 유리 패널 + 리본 제목 + 닫기
@@ -114,7 +138,7 @@ export function popup(scene, title, ph = 1200, o = {}) {
   if (o.closable !== false) {
     const x = iconButton(scene, pw / 2 - 30, -ph / 2 + 30, 'ico_close', close, 120);
     box.add(x);
-    if (o.dimClose !== false) dim.on('pointerup', close);
+    if (o.dimClose !== false) dimCloser(scene, dim, W / 2, cy, pw, ph, close);
   }
   // 뒤로가기 (One a Day): 맨 위 팝업부터 — 닫을 수 있으면 닫고, 닫기 없는 창은 onBack 이 있으면 그것(예: 일시정지 → 계속하기), 없으면 그대로 둠
   const unback = pushBack(() => { if (root.closing) return false; if (o.onBack) { o.onBack(); return true; } if (o.closable === false) return true; close(); return true; });

@@ -8,7 +8,7 @@ function fresh() {
     witch: 'luna', witches: { luna: 1 },
     cats: { cheese: 1 }, equip: ['cheese', null], adopt: 'tuxedo', paws: {},
     boosters: { dash: false, shield: false },
-    best: 0, bestDist: 0, weekly: { week: '', best: 0 },
+    best: 0, bestDist: 0,
     totals: { runs: 0, dist: 0, kills: 0, bosses: 0, coins: 0, sRank: 0, items: 0, finals: 0 },
     missions: { date: '', list: [] }, daily: { last: '', streak: 0 }, ach: {},
     walk: { cat: null, until: 0 }, ads: { day: '' }, outfit: null, help: { day: '', n: 0, streak: 0 },
@@ -26,6 +26,7 @@ export function load() {
   if (!data || data.v !== 1) data = f;
   for (const k of Object.keys(f)) if (data[k] === undefined) data[k] = f[k];
   for (const k of Object.keys(f.totals)) if (data.totals[k] === undefined) data.totals[k] = 0;
+  delete data.weekly;   /* 예전 연습 랭킹용 이번 주 최고 (2026-12-09 연습 랭킹 없앰) — 남아 있어도 안 씀 */
   return data;
 }
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(load())); } catch { /* 저장 공간 없음 */ } }

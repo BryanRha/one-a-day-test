@@ -12,8 +12,11 @@ export const HIT = { pr: 30, ex: 52, ey: 56, bx: 80, by: 64, mx: 52, my: 82 };
 export const SHOTS = ['fan', 'lance', 'moth', 'bloom'];
 export const SHOT_TIME = 15;
 export const SHOT_MAX = 3;
-export const ORB_CYCLE = 1.4;          // 구슬 색(종류)이 바뀌는 간격 — 먹는 순간의 종류가 됨
-export const orbKind = (d, t) => SHOTS[(d.k0 + Math.floor((t - d.born) / ORB_CYCLE)) % SHOTS.length];
+/* 구슬 색(종류) — 테스터 시트 2차 9번(12-09): 시간으로 저절로 바뀌던 것(1.4초) → 마녀가 쏘아 맞힐 때마다 다음 종류로 바뀜 · 먹는 순간의 종류가 됨
+   ORB_HIT_CD 한 번 바뀐 뒤 이만큼은 탄이 그냥 지나감(계속 쏘아도 휙휙 넘어가지 않게) · ORB_LOCK 마녀 위 이 거리(px) 안으로 내려오면 색이 굳음(먹으러 가는 동안 안 바뀜) */
+export const ORB_HIT_CD = 0.45, ORB_LOCK = 520;
+export const orbKind = d => SHOTS[(d.k0 + (d.n || 0)) % SHOTS.length];
+export const orbLocked = (d, p) => d.pulled || d.y > p.y - ORB_LOCK;
 // 출현 패턴: [이름, 나오기 시작하는 거리(m), 비중] — 처음 250m 는 기본 벽만 (뚫는 법 익히기)
 export const PATTERNS = [['wall', 0, 4], ['column', 250, 1.2], ['v', 350, 1.4], ['stair', 550, 1.3], ['split', 750, 1.1], ['hole', 950, 1], ['sweep', 1150, 1], ['double', 3200, 0.9]];
 export const PX_PER_M = 20;            // 스크롤 20px = 1m
@@ -119,6 +122,16 @@ export const bossHard = lvl => {
   const b = k <= 3 ? { hard: 0.78 + 0.11 * (k - 1), more: k - 1 } : { hard: Math.min(1.3, 1 + 0.05 * (k - 3)), more: Math.min(3, 2 + Math.floor((k - 3) / 3)) };
   return { hard: Math.min(1.45, b.hard + 0.05 * lap), more: b.more };
 };
+/* [조정] 달토끼 떡방아(마녀 둘레에 떨어지는 표식 = 지뢰) 개수 — 테스터 시트 2차 10번(12-09) '두 번째 보스가 세 · 네 번째보다 훨씬 어려움'
+   그 판에서 달토끼가 처음 나올 때 1개 → 다시 나올 때마다 +1 · 최대 4 (회차가 넘어가도 이어서 셈) · 2단계(체력 절반)도 개수는 같고 간격만 빨라짐
+   예전: 두 번째 보스부터 3개 · 2단계 4개 (정예 · 최종 보스의 떡방아는 그대로) */
+export const MOCHI = { first: 1, step: 1, max: 4 };
+const MOCHI_PER_LAP = BOSS_SEQ.filter(t => t === 'moonrabbit').length;
+export const mochiCount = lvl => {
+  const i = (lvl - 1) % BOSS_CYCLE, lap = Math.floor((lvl - 1) / BOSS_CYCLE);
+  const k = lap * MOCHI_PER_LAP + BOSS_SEQ.slice(0, i + 1).filter(t => t === 'moonrabbit').length;   /* 이 판에서 몇 번째 달토끼인가 (1부터) */
+  return Math.min(MOCHI.max, MOCHI.first + MOCHI.step * Math.max(0, k - 1));
+};
 /* 보스 처치 시간 등급 [원작]: 1~5초 SSS +300% · 6~10 SS +200% · 11~15 S +150% · 16~20 A +100% · 21~25 B +50% · 26~30 C +20% · 그 뒤 D · 놓치면 50%
    보스전 중 맞으면(보호막 깨짐 · 이어하기) 2번에 1단계 내려감 */
 export const RANKS = ['SSS', 'SS', 'S', 'A', 'B', 'C', 'D'];
@@ -168,6 +181,10 @@ export const SPECIAL = {
   skull: { pts: 50, coin: 1 },
 };
 const ELITES = ['eliteFire', 'eliteIce', 'eliteSteel'];
+/* [조정] 폭탄 적(화염 박쥐 · 잡으면 같은 줄이 다 터짐) 나오는 비율 — 테스터 시트 2차 11번 · 9번(12-09) '세 번째 보스 뒤 빈칸 없는 줄이 너무 잦음 · 초반의 다 터지는 몹이 중반에 안 보임'
+   from 이 거리부터 · 벽마다 p 확률 (예전 그대로 9%) → mid(세 번째 보스 무렵)부터는 pMid 확률 + '벽 every 개 안에 꼭 한 번'(정해진 비율 — 운이 나빠 오래 안 나오는 일 없음)
+   예전: 처음부터 끝까지 벽마다 9% — 4.5km 뒤 화염몹 없이 이어진 줄 최대 약 80줄 (tools/sheet2_check.js) */
+export const FIREBAT = { from: 150, p: 0.09, mid: 4500, pMid: 0.2, every: 5 };
 
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -193,7 +210,7 @@ export class Run {
       cats: (opts.cats || []).filter(Boolean).map((c, i) => ({ ...c, ...CATS[c.id], side: i ? 1 : -1, t: 0, lv: c.level || 1 })),
       bullets: [], enemies: [], drops: [], meteors: [], ebullets: [], marks: [],
       giftUntil: opts.giftShield || 0,
-      shot: SHOTS.includes(opts.startShot) ? { kind: opts.startShot, lv: 1, t: shotTime + 5 } : null, orbs: 0, nextOrb: 350, lastPat: '', pats: {},
+      shot: SHOTS.includes(opts.startShot) ? { kind: opts.startShot, lv: 1, t: shotTime + 5 } : null, orbs: 0, nextOrb: 350, lastPat: '', pats: {}, noFire: 0,
       boss: null, bossCount: 0, nextBoss: BOSS_EVERY, rowY: 0, nextMeteor: 500,
       adoptTarget: opts.adoptTarget || null,
       /* 2026-12-08 고도화: 점수 내역 · 등급 · 한 줄 전멸 · 보스 등급 · 성 · 별똥별 소나기 */
@@ -403,7 +420,7 @@ export class Run {
     const pat = this.pickPattern(d);
     s.lastPat = pat; s.pats[pat] = (s.pats[pat] || 0) + 1;
     const rowId = this.id();
-    let n = 0;
+    let n = 0, fire = false;
     const add = (l, kind, dy = 0, more) => {
       const g = GRADE_OF[kind], sp = SPECIAL[kind];
       const hp = g != null ? GRADES[g].hp : kind === 'firebat' ? GRADES[1].hp : kind === 'chest' ? 0.01 : sp.special === 'elite' ? GRADES[G].hp * 1.3 : GRADES[wg].hp;
@@ -419,11 +436,12 @@ export class Run {
       while (!opt.weakAt && weak.size < Math.min(nWeak, lanes.length)) weak.add(Math.floor(R() * lanes.length));
       for (const i of weak) row[i] = opt.weakG ?? wg;
       const kinds = row.map(g => GRADES[g].kind);
-      const strong = lanes.map((_, i) => i).filter(i => !weak.has(i));
+      const strong = lanes.map((_, i) => i).filter(i => !weak.has(i) && lanes[i] !== opt.hole);   /* 구멍 칸엔 특수 칸을 두지 않음 (두면 안 나옴) */
       const somewhere = () => strong[Math.floor(R() * strong.length)];
-      if (strong.length && d > 150 && R() < 0.09) kinds[somewhere()] = 'firebat';
-      if (strong.length && d > 250 && R() < 0.06) kinds[somewhere()] = 'chest';
-      if (strong.length && d > 800 && R() < 0.035) kinds[somewhere()] = ELITES[Math.floor(R() * 3)];
+      if (strong.length && d > FIREBAT.from && (d >= FIREBAT.mid ? (!fire && s.noFire >= FIREBAT.every - 1) || R() < FIREBAT.pMid : R() < FIREBAT.p)) { kinds[somewhere()] = 'firebat'; fire = true; }
+      const put = (k, i = somewhere()) => { if (kinds[i] !== 'firebat') kinds[i] = k; };   /* 상자 · 정예가 화염몹 자리를 덮지 않게 (덮으면 '정해진 비율'이 깨짐) */
+      if (strong.length && d > 250 && R() < 0.06) put('chest');
+      if (strong.length && d > 800 && R() < 0.035) put(ELITES[Math.floor(R() * 3)]);
       lanes.forEach((l, i) => { if (!(opt.hole != null && l === opt.hole)) add(l, kinds[i], offs[i] || 0); });
     };
     const all = [...Array(LANES).keys()];
@@ -458,6 +476,7 @@ export class Run {
       extent = 320;
     } else wall(all, []);
     s.rows[rowId] = { n, k: 0, pts: 0 };               /* 한 줄 전멸 셈 [원작: ALL KILL] */
+    if (pat !== 'sweep' && pat !== 'column') s.noFire = fire ? 0 : s.noFire + 1;   /* 화염몹 없이 이어진 벽 수 (FIREBAT.every) */
     s.rowY = -extent;                                   // 긴 무리는 그만큼 다음 무리를 늦춤
   }
 
@@ -539,6 +558,14 @@ export class Run {
       }
       if (!b.dead && s.boss && s.boss.state === 'fight' && Math.abs(b.x - s.boss.x) < 195 && Math.abs(b.y - s.boss.y) < 160) {
         b.dead = true; this.hitBoss(b.dmg, b);
+      }
+      /* 마법 구슬 맞히기: 마녀 탄(고양이 털뭉치 X)이 높이 있는 구슬에 닿으면 다음 종류로 · 한 번 바뀌면 ORB_HIT_CD 동안은 그냥 지나감 */
+      if (!b.dead && b.kind !== 'furball') for (const d of s.drops) {
+        if (d.kind !== 'orb' || d.got || orbLocked(d, p) || s.t - (d.hitT ?? -9) < ORB_HIT_CD || Math.abs(b.x - d.x) > 75 || Math.abs(b.y - d.y) > 75) continue;
+        d.n = (d.n || 0) + 1; d.hitT = s.t;
+        if (!b.pierce) b.dead = true;
+        this.ev('orbHit', { id: d.id, x: d.x, y: d.y, kind: orbKind(d) });
+        break;
       }
       if (!b.dead) for (const m of s.meteors) {
         if (m.warn > 0 || !m.big || Math.abs(b.x - m.x) > 62 || Math.abs(b.y - m.y) > 80) continue;
@@ -702,7 +729,7 @@ export class Run {
       /* 마법 구슬은 자석에 멀리서 끌려오지 않음 (색을 보고 먹는 때를 고르는 재미) — 가까이(200)만 */
       if (dist < (orb ? 200 : mag) && d.vy > -100) { const sp = 1600 * dt; d.x += dx / dist * Math.min(sp, dist); d.y += dy2 / dist * Math.min(sp, dist); d.vy = 0; d.vx = 0; d.pulled = 1; }
       if (dist < (orb ? 95 : 70)) {
-        if (orb) { d.got = true; const k = orbKind(d, s.t); this.pickShot(k); this.ev('pick', { kind: 'orb', item: k, x: d.x, y: d.y }); continue; }
+        if (orb) { d.got = true; const k = orbKind(d); this.pickShot(k); this.ev('pick', { kind: 'orb', item: k, x: d.x, y: d.y }); continue; }
         d.got = true;
         const coinBonus = 1 + (s.passive === 'coin10' ? 0.1 : 0) + s.cats.filter(c => c.ability === 'coin').reduce((a, c) => a + 0.1 + c.lv * 0.01, 0);
         if (d.kind === 'coin') { s.coins = Math.min(RUN_COIN_CAP, s.coins + coinBonus); s.score += 20; s.sc.hunt += 20; }
@@ -769,7 +796,7 @@ export class Run {
   patCannon(B, hard, more) { B.pt2 = 3.0 / hard; B.burst = 1 + Math.min(2, more); B.bt = 0; }
   cannonTick(B, hard, dt) { if (B.burst > 0 && (B.bt -= dt) <= 0) { B.burst--; B.bt = 0.28; const a = this.aim(B.x, B.y); this.s.ebullets.push({ id: this.id(), x: B.x, y: B.y + 60, vx: Math.cos(a) * 540 * hard, vy: Math.sin(a) * 540 * hard, r: 26, kind: 'cannon' }); this.ev('cannon', {}); } }
   patMinion(B) { const s = this.s, l = Math.floor(this.R() * LANES), hp = GRADES[weakGrade(s.dist)].hp; s.enemies.push({ id: this.id(), row: -1, kind: 'skull', g: -1, pts: 50, lane: l, x: this.laneX(l), y: B.y + 80, hp, maxHp: hp, frozen: 0, wob: 0, vy: 160 }); }
-  patMarks(B, hard, more, ph2, t = 2.5) { const s = this.s, p = s.player, R = this.R; B.pt = (ph2 ? t * 0.72 : t) / hard; for (let i = 0; i < (ph2 ? 3 : 2) + Math.min(1, more); i++) s.marks.push({ id: this.id(), x: i === 0 ? p.x : 120 + R() * (W - 240), y: p.y - R() * 260, r: 115, t: 1.0 }); this.ev('mochi', {}); }
+  patMarks(B, hard, more, ph2, t = 2.5, cnt) { const s = this.s, p = s.player, R = this.R; B.pt = (ph2 ? t * 0.72 : t) / hard; const n = cnt ?? (ph2 ? 3 : 2) + Math.min(1, more); for (let i = 0; i < n; i++) s.marks.push({ id: this.id(), x: i === 0 ? p.x : 120 + R() * (W - 240), y: p.y - R() * 260, r: 115, t: 1.0 }); this.ev('mochi', {}); }
   patRing(B, hard, more) { B.pt2 = 3.4 / hard; const n = 10 + more * 2; for (let i = 0; i < n; i++) this.shoot(B.x, B.y, (i / n) * Math.PI * 2 + B.age, 360 * hard, 18, 'moon'); this.ev('bossShot', {}); }
   patSpiral(B, hard, more, ph2) { B.pt = 0.11 / hard; B.ang += 0.41; const arms = (ph2 ? 2 : 1) + (more >= 2 ? 1 : 0); for (let i = 0; i < arms; i++) this.shoot(B.x, B.y, B.ang + i * Math.PI * 2 / arms, 360 * hard, 16, 'spark'); }
   patAimed(B, hard) { B.pt2 = 2.3 / hard; const a = this.aim(B.x, B.y); for (let i = -1; i <= 1; i++) this.shoot(B.x, B.y, a + i * 0.16, 560 * hard, 20, 'star'); this.ev('bossShot', {}); }
@@ -813,7 +840,7 @@ export class Run {
       this.cannonTick(B, hard, dt);
       if (B.pt3 <= 0) { B.pt3 = 6; this.patMinion(B); }
     } else if (type === 'moonrabbit') {
-      if (B.pt <= 0) this.patMarks(B, hard, more, ph2);
+      if (B.pt <= 0) this.patMarks(B, hard, more, ph2, 2.5, B.type === 'moonrabbit' ? mochiCount(B.lvl) : undefined);   /* 달토끼 보스만 나온 횟수대로 (최종 보스의 떡방아 차례는 그대로) */
       if (B.pt2 <= 0) this.patRing(B, hard, more);
       if (B.pt3 <= 0 && !B.dashing) { B.pt3 = 7; B.dashing = 1; B.dx = p.x; this.ev('bossDash', {}); }
       if (B.dashing) this.dashTick(B, dt);

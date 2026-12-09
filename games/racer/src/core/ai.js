@@ -35,6 +35,22 @@ export function decide(race, skill = 0.6) {
     v -= Math.abs(l - p.lane) * 4;
     score.push(v);
   }
+  // 공중 조작: 남은 체공 뒤 착지 자리를 내다봄 — 밑에 차가 오면 점프샷(가산) · 착지 바로 앞에 차가 있으면 피함
+  // 공중에선 부딪히지 않으니 옆 차 막힘(blockedSide)은 보지 않고 바로 옮김
+  if (p.air > 0) {
+    const T = p.air;
+    for (let l = Math.max(0, p.lane - 1); l <= Math.min(LANES - 1, p.lane + 1); l++) {
+      for (const c of s.cars) {
+        if (c.state !== 'drive' || c.lane !== l) continue;
+        const cy = c.y + (s.speed - c.v) * T, reach = (c.len + 180) / 2;
+        if (Math.abs(cy - p.y) < reach - 30) score[l] += 40 * skill;
+        else { const gap = p.y - cy - reach; if (gap > 0 && gap / Math.max(40, s.speed - c.v) < safe) score[l] -= 60; }
+      }
+    }
+    let best = p.lane;
+    for (let l = Math.max(0, p.lane - 1); l <= Math.min(LANES - 1, p.lane + 1); l++) if (score[l] > score[best] + 2) best = l;
+    return { dir: Math.sign(best - p.lane), jump: false };
+  }
   let best = p.lane;
   for (let l = 0; l < LANES; l++) if (score[l] > score[best] + 2) best = l;
   let dir = Math.sign(best - p.lane);

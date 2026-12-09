@@ -4,6 +4,9 @@
 :root { --red: #A92E2B; --redD: #7A1E1C; --ink: #3B2A20; --paper: #F6EFE4; --card: #FFFDF8; --sub: #8A7563; --wood: #9A6B43; --line: #E2D3BF; --sh: #D9C8B2; --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --serif: 'Gowun Batang', serif; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #E9DFD0; font-family: P, sans-serif; font-weight: 800; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; }
+/* 그림 길게 누르기 메뉴 막기 (시트 21 · 2026-12-09): 모든 요소에 아이폰 길게 누르기 메뉴 · 고르기 · 그림 끌기 끔 — 새 그림도 저절로 (contextmenu 는 guard.js) */
+*, *::before, *::after { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+input, textarea, [contenteditable="true"] { -webkit-touch-callout: default; -webkit-user-select: text; user-select: text; }
 #app { position: fixed; inset: 0; overflow: hidden; } #view { position: absolute; inset: 0; width: 100%; height: 100%; }
 #tags, #floats, #hud { position: absolute; inset: 0; pointer-events: none; } #hud > * { pointer-events: auto; }
 button { font-family: inherit; font-weight: 900; border: 0; cursor: pointer; color: inherit; background: none; padding: 0; }

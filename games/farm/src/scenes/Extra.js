@@ -69,11 +69,11 @@ export class MineScene extends Phaser.Scene {
   }
   hit(i) {
     if (noMineTool()) return toast(this, '곡괭이가 없어요 · 아래에서 보석이나 광고로 곡괭이를 얻어요', H / 2);
-    const boom = this.tool === 'dynamite', out = mineHit(i, boom); if (!out) return toast(this, boom ? '다이너마이트가 없어요' : '곡괭이가 없어요 · 대장간에서 만들어요', H / 2);
+    const boom = this.tool === 'dynamite', d0 = mine().depth, out = mineHit(i, boom); if (!out) return toast(this, boom ? '다이너마이트가 없어요' : '곡괭이가 없어요 · 대장간에서 만들어요', H / 2);
     if (out.relic) { this.time.delayedCall(300, () => { audio.play('sfx_levelup', { volume: 0.6 }); const im = icon(this, W / 2, H / 2 - 40, out.relic, 180).setDepth(50); toast(this, `🏛 유물 발견! ${RELIC_N[out.relic]} · 박물관에 모여요`, H / 2 + 90); this.tweens.add({ targets: im, y: im.y - 60, alpha: 0, delay: 900, duration: 700, onComplete: () => im.destroy() }); }); }
     save(); audio.play(boom ? 'sfx_box' : 'sfx_drop', { volume: 0.8, rate: boom ? 0.7 : 1 }); audio.buzz(boom ? [30, 40, 30] : 15); if (boom) this.cameras.main.shake(250, 0.01);
     for (const { j, r } of out) { const im = this.cells[j]; if (!im) continue; this.cells[j] = null; this.tweens.add({ targets: im, scale: im.scale * 1.3, alpha: 0, angle: 20, duration: 250, onComplete: () => im.destroy() }); if (r) { const t = T(this, im.x, im.y, rewardText(r), 28, '#FFE27A', { w: 900 }).setStroke('#3E2A14', 6); this.tweens.add({ targets: t, y: t.y - 80, alpha: 0, duration: 1200, delay: 200, onComplete: () => t.destroy() }); } }
-    this.lab(); if (load().mine.depth !== mine().depth || mine().cells.every(c => c)) this.time.delayedCall(600, () => { toast(this, '새 층이 열렸어요!', H / 2); this.scene.restart(); });
+    this.lab(); if (mine().depth !== d0) this.time.delayedCall(600, () => { toast(this, '새 층이 열렸어요!', H / 2); this.scene.restart(); });
   }
   onBack() { return goPrev(this); }
 }

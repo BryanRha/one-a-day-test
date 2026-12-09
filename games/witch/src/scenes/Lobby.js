@@ -1,4 +1,4 @@
-// 로비: 마녀 선택·강화 · 고양이(입양/성장/장착/산책) · 부스터 · 미션 · 출석 · 업적 · 주간 랭킹 · 상점 · 설정 → 출발
+// 로비: 마녀 선택·강화 · 고양이(입양/성장/장착/산책) · 부스터 · 미션 · 출석 · 업적 · 랭킹(명예의 전당) · 상점 · 설정 → 출발
 import { W, H, SENS_NAME, SENS_ORDER } from '../config.js?v=0.99.162';
 import { txt, fmt, fit, button, iconButton, currencyBar, popup, toast, rewardText, scrollArea } from '../ui.js?v=0.99.162';
 import { audio } from '../audio.js?v=0.99.162';
@@ -9,7 +9,7 @@ import { wind, ELEMENT } from '../fx.js?v=0.99.162';
 import { WITCHES, witchPower } from '../core/run.js?v=0.99.162';
 import { bm } from '../oad_bm.js?v=0.99.162';
 import { inOAD, exitToOAD } from '../oad.js?v=0.99.162';
-import { hofShown, hofPopup } from '../hof.js?v=0.99.162';
+import { hofPopup } from '../hof.js?v=0.99.162';
 import { OUTFITS, OUTFIT_ORDER, AURORA_NEED, outfitShown, outfitUnlocked, activeOutfit, wear, buyGold, addAuroraAd, outfitKey, outfitFx } from '../outfit.js?v=0.99.162';
 
 export class LobbyScene extends Phaser.Scene {
@@ -33,7 +33,7 @@ export class LobbyScene extends Phaser.Scene {
     this.btn.missions = iconButton(this, 95, ly, 'ico_mission', () => this.missionsPopup(), 140, { label: '미션' });
     this.btn.daily = iconButton(this, 95, ly + gap, 'ico_calendar', () => this.dailyPopup(), 140, { label: '출석' });
     this.btn.ach = iconButton(this, 95, ly + gap * 2, 'ico_trophy', () => this.achPopup(), 140, { label: '업적' });
-    this.btn.rank = iconButton(this, W - 95, ly, 'star_on', () => this.rankPopup(), 140, { label: '랭킹' });
+    this.btn.rank = iconButton(this, W - 95, ly, 'star_on', () => hofPopup(this), 140,   /* 랭킹 = 원어데이 명예의 전당(진짜 사람)만 · 원어데이 밖이면 안내만 */ { label: '랭킹' });
     this.btn.cats = iconButton(this, W - 95, ly + gap, 'ico_cat', () => this.catsPopup(), 140, { label: '고양이' });
     this.btn.shop = iconButton(this, W - 95, ly + gap * 2, 'ico_shop', () => this.shopPopup(), 140, { label: '상점' });
     iconButton(this, W - 95, ly + gap * 3, 'ico_settings', () => this.settingsPopup(), 120);
@@ -457,26 +457,50 @@ export class LobbyScene extends Phaser.Scene {
   }
 
   catDetail(id, redrawParent) {
-    const pop = popup(this, M.CAT_INFO[id].name, 1100, { depth: 1100, onClose: () => redrawParent() });
+    const pop = popup(this, M.CAT_INFO[id].name, 1260, { depth: 1100, onClose: () => redrawParent() });
     const draw = () => pop.redraw(b => {
       const d = load(), lv = d.cats[id], cost = M.catUpCost(lv), role = CATS[id].role;
-      b.add(fit(this.add.image(0, -280, `cat_${id}`), 330));
-      b.add(txt(this, 0, -80, `Lv.${lv}  ·  ${M.ROLE_NAME[role]}`, 50, '#FFE8A8'));
+      b.add(fit(this.add.image(0, -340, `cat_${id}`), 330));
+      b.add(txt(this, 0, -140, `Lv.${lv}  ·  ${M.ROLE_NAME[role]}`, 50, '#FFE8A8'));
       let eff = M.CAT_INFO[id].desc;
       if (role === 'attack') eff += `\n털뭉치 위력 ${Math.round((1.6 + lv * 0.12) * 100)}% · 간격 ${Math.max(0.55, 1 - lv * 0.02).toFixed(2)}초`;
       else if (CATS[id].ability === 'magnet') eff += `\n끌어당기는 범위 ${240 + lv * 8}`;
       else if (CATS[id].ability === 'shield') eff += `\n보호막 간격 ${Math.max(12, 22 - lv * 0.4).toFixed(1)}초`;
       else if (CATS[id].ability === 'coin') eff += `\n코인 +${10 + lv}%`;
       else eff += `\n산책 보상 코인 ${M.walkReward(id).coins} · 간식 ${M.walkReward(id).treats}`;
-      b.add(txt(this, 0, 20, eff, 36, '#FFFFFF', { wrap: 760 }));
+      b.add(txt(this, 0, -40, eff, 36, '#FFFFFF', { wrap: 760 }));
       const eq = d.equip.includes(id);
-      b.add(button(this, -200, 220, eq ? '빼기' : '장착', () => { M.toggleEquip(id); audio.play('sfx_meow', { volume: 0.5 }); draw(); }, { key: eq ? 'btn_purple' : 'btn_pink', w: 300, h: 120, size: 40 }));
-      const wb = button(this, 200, 220, '산책 보내기', () => { if (M.startWalk(id)) { toast(this, '30분 뒤에 돌아와요'); draw(); } }, { key: 'btn_purple', w: 320, h: 120, size: 36 });
+      b.add(button(this, -200, 150, eq ? '빼기' : '장착', () => { M.toggleEquip(id); audio.play('sfx_meow', { volume: 0.5 }); draw(); }, { key: eq ? 'btn_purple' : 'btn_pink', w: 300, h: 120, size: 40 }));
+      const wb = button(this, 200, 150, '산책 보내기', () => { if (M.startWalk(id)) { toast(this, '30분 뒤에 돌아와요'); draw(); } }, { key: 'btn_purple', w: 320, h: 120, size: 36 });
       wb.setEnabled(!eq && !d.walk.cat); b.add(wb);
+      /* 성장 재화 (테스터 시트 2차 13번 '고양이 성장 쿠키(?)를 얼마나 가졌는지 · 얼마 빠지는지 모름'): 간식 · 코인을 아이콘 + 이름 + '필요 / 보유'로 보이고
+         성장하면 빠진 만큼 떠오름 · 간식 얻는 곳 안내 */
+      b.add(this.add.rectangle(0, 300, 860, 128, 0x120830, 0.72).setStrokeStyle(3, 0x8A6AD8, 0.8));
+      b.add(txt(this, -400, 262, lv < M.CAT_MAX ? '성장에 필요 / 가진 것' : '가진 것', 28, '#B8A6F0', { ox: 0 }));
+      const need = lv < M.CAT_MAX ? cost : { treats: 0, coins: 0 };
+      [['treats', 'cur_treat', '간식', -205], ['coins', 'cur_coin', '코인', 215]].forEach(([k, ic, nm, x]) => {
+        const lack = need[k] > d[k];
+        b.add(this.add.image(x - 165, 312, ic).setDisplaySize(64, 64));
+        b.add(txt(this, x - 120, 312, lv < M.CAT_MAX ? `${nm} ${fmt(need[k])} / ${fmt(d[k])}` : `${nm} ${fmt(d[k])}`, 38, lack ? '#FF8A9E' : '#FFFFFF', { ox: 0 }));
+      });
+      this.catPaid = this.catPaid || null;
       if (lv < M.CAT_MAX) {
-        const ub = button(this, 0, 380, `성장  🍪${cost.treats} · ${fmt(cost.coins)}`, () => { if (M.upgradeCat(id)) { audio.play('sfx_upgrade'); draw(); this.bar.refresh(); } else toast(this, '간식이나 코인이 부족해요'); }, { key: 'btn_gold', w: 620, h: 140, size: 40 });
+        const ub = button(this, 0, 445, '성장하기', () => {
+          if (M.upgradeCat(id)) { audio.play('sfx_upgrade'); this.catPaid = { id, ...cost }; draw(); this.bar.refresh(); }
+          else toast(this, `${d.treats < cost.treats ? `간식이 ${cost.treats - d.treats}개` : `코인이 ${fmt(cost.coins - d.coins)}`} 모자라요`);
+        }, { key: 'btn_gold', w: 560, h: 130, size: 44 });
         ub.setEnabled(d.treats >= cost.treats && d.coins >= cost.coins); b.add(ub);
-      } else b.add(txt(this, 0, 380, '최대 레벨!', 50, '#FFE14D'));
+      } else b.add(txt(this, 0, 445, '최대 레벨!', 50, '#FFE14D'));
+      b.add(txt(this, 0, 548, '간식 얻는 곳: 비행 중 몬스터(탐험 고양이와 가면 더 자주) · 산책 · 오늘의 미션 · 출석 선물 · 상점', 28, '#D8CCFF', { wrap: 840 }));
+      /* 방금 성장: 빠진 간식 · 코인이 그 자리에서 떠오름 */
+      if (this.catPaid && this.catPaid.id === id) {
+        const p = this.catPaid; this.catPaid = null;
+        [[-205, `간식 −${fmt(p.treats)}`], [215, `코인 −${fmt(p.coins)}`]].forEach(([x, t2]) => {
+          const f = txt(this, x, 300, t2, 46, '#FF7A9A', { thick: 9 }); b.add(f);
+          this.tweens.add({ targets: f, y: 232, duration: 380, ease: 'Back.easeOut' });
+          this.tweens.add({ targets: f, alpha: 0, delay: 1100, duration: 400, onComplete: () => f.destroy() });
+        });
+      }
     });
     draw();
   }
@@ -577,26 +601,6 @@ export class LobbyScene extends Phaser.Scene {
       if (scrollY !== null) area.setScroll(scrollY);
     });
     draw();
-  }
-
-  rankPopup() {
-    const ph = Math.min(H - 200, 1500);
-    const pop = popup(this, '주간 랭킹', ph);
-    const b = pop.box;
-    b.add(txt(this, 0, -ph / 2 + 120, '이번 주 최고 점수로 겨뤄요 · 월요일에 새로 시작', 32, '#D8CCFF'));
-    /* 원어데이 안: 아래에 '이번 주 명예의 전당' (진짜 사람들 · 로그인한 누구나) */
-    const hof = hofShown();
-    const area = scrollArea(this, b, 0, -ph / 2 + 170, 900, ph - 220 - (hof ? 150 : 0));
-    if (hof) b.add(button(this, 0, ph / 2 - 100, '이번 주 명예의 전당', () => hofPopup(this), { key: 'btn_gold', w: 640, h: 120, size: 40 }));
-    M.ranking().forEach((r, i) => {
-      const y = i * 110 + 55;
-      area.add(this.add.rectangle(0, y, 860, 100, r.me ? 0x6A3AC0 : 0x120830, r.me ? 0.9 : 0.6).setStrokeStyle(3, r.me ? 0xFFD95A : 0x4A3A80));
-      area.add(txt(this, -380, y, `${i + 1}`, 48, i < 3 ? '#FFE14D' : '#FFFFFF'));
-      area.add(fit(this.add.image(-270, y, r.w === 'rival' ? 'boss_rival' : `witch_${r.w}_portrait`), 92));
-      area.add(txt(this, -200, y, r.name, 42, '#FFFFFF', { ox: 0 }));
-      area.add(txt(this, 400, y, fmt(r.score), 42, '#FFE8A8', { ox: 1 }));
-    });
-    area.contentH = 11 * 110 + 20;
   }
 
   shopPopup() {

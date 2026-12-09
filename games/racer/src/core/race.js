@@ -14,6 +14,9 @@ export const BOSS_EVERY = 3, BOSS_TIME = 30, BOSS_Y = 620;
 export const ROAD_X = 80;   // 양쪽 길가(풍경) 폭
 export const LANE_W = (W - ROAD_X * 2) / LANES;
 export const PX_PER_M = 20;
+// 차로 이동 빠르기(따라붙는 비율 · 초당): 땅 16 → 0.22초에 자리 잡음 · 공중 20 → 0.17초
+// 공중 조작(테스터 12-09 '점프 뒤 공중에서 좌우로 움직여야 다이나믹'): 체공 0.72초 안에 두 칸도 여유 있게 옮기고 착지 자리를 고르는 맛
+export const STEER = 16, AIR_STEER = 20;
 export const laneX = l => ROAD_X + LANE_W * (l + 0.5);
 
 // 차종: 길이·폭(px), 속도 범위(px/s), 점수 배수
@@ -62,6 +65,8 @@ export class Race {
   id() { return this.s.nextId++; }
 
   // ── 입력 ──
+  // 좌우는 공중에서도 바로 먹음 · 공중에서 바꾼 차로는 착지 때 원래 규칙(위에 차가 있으면 점프샷 · 옆이면 들이받기)
+  // 칼치기 판정만 땅에서 (공중엔 앞차와 닿을 일이 없음)
   move(dir) {
     const p = this.s.p; if (this.s.status !== 'play') return;
     const l = Math.max(0, Math.min(LANES - 1, p.lane + dir));
@@ -95,9 +100,9 @@ export class Race {
     // 연료: 달린 거리만큼 + 시간 조금 (엔진을 강화해도 연료 경제가 무너지지 않게 거리 기준)
     if (!boost && !s.practice) s.fuel -= (dy / PX_PER_M * 0.09 + dt * 0.8) * this.d.fuel;   // 첫 판 연습 중에는 연료가 줄지 않음
     if (s.fuel <= 0) { s.fuel = 0; s.status = 'over'; this.ev('outOfFuel', {}); return; }
-    // 내 차: 옆 차로로 부드럽게 이동, 점프 체공
+    // 내 차: 옆 차로로 부드럽게 이동(공중에서도 · 조금 더 빠르게), 점프 체공
     const tx = laneX(p.lane);
-    p.x += (tx - p.x) * Math.min(1, dt * 16);
+    p.x += (tx - p.x) * Math.min(1, dt * (p.air > 0 ? AIR_STEER : STEER));
     if (Math.abs(tx - p.x) < 4) p.moving = 0;
     if (p.air > 0) { p.air -= dt; p.z = Math.sin(Math.PI * (1 - Math.max(0, p.air) / 0.72)) * 1; if (p.air <= 0) { p.air = 0; p.z = 0; this.land(); } }
     p.jump = Math.min(1, p.jump + s.jumpRate * dt);

@@ -221,7 +221,6 @@
     else if (a === 'tutskip') { closeModal(); tutFinish(true); }
   });
   function settingsSheet(inGame) {
-    void inGame;
     modal(`<h2>설정</h2>
       <div style="margin-top:14px">
        <div class="tog ${SET.sound ? 'on' : ''}" data-a="sound">효과음<i></i></div>
@@ -230,14 +229,30 @@
        <div class="tog ${SET.lite ? 'on' : ''}" data-a="lite">가벼운 연출(컷씬 움직임 줄이기)<i></i></div>
        <div class="tog ${SET.all ? 'on' : ''}" data-a="all">모든 판 열기(시험용)<i></i></div>
       </div>
-      <div class="btns"><div class="two"><div class="bs" data-a="tutagain">튜토리얼 다시 보기</div><div class="bs" data-a="stats">플레이 기록</div></div><div class="bs" data-a="storyagain">이야기 처음부터 다시 보기</div><div class="bm" data-a="close">닫기</div>${inGame ? '' : ''}</div><div style="text-align:center;font:700 10px/1 P;color:#5f7080;margin-top:10px">플립사이드 v${VER}</div>`, 190);
+      <div class="btns">${inGame && G && !G.tut ? '<div class="bs" data-a="rules">이 판 규칙 보기</div>' : ''}<div class="two"><div class="bs" data-a="tutagain">튜토리얼 다시 보기</div><div class="bs" data-a="stats">플레이 기록</div></div><div class="bs" data-a="storyagain">이야기 처음부터 다시 보기</div><div class="bm" data-a="close">닫기</div></div><div style="text-align:center;font:700 10px/1 P;color:#5f7080;margin-top:10px">플립사이드 v${VER}</div>`, 190);
+  }
+  /* 규칙 한 줄(규칙 창 · 설정) — 얼음 · 건넴은 '마지막 한 번으로 다 맞춰도 클리어'를 안내 창 · 실패 창과 같은 말로(12-09 테스터 시트 14) */
+  const RULE_NAME = { ice: '얼음 = 뒤집기 횟수', one: '자물쇠 짐', fog: '물안개', anchor: '닻 내린 섬', order: '출항 순서', rope: '밧줄 짐', soot: '짙은 그을음', beam: '빛 한 줄기', handoff: '건넴 = 손 뒤집기 횟수' };
+  const LAST_OK = nm => `<b>마지막 ${nm}으로 다 맞춰도 클리어</b> · 다 쓴 뒤에도 옮기기는 돼요`;
+  function ruleRow(k) {
+    const L = G.lv, ic = k === 'ice' ? iceGem('on', 24) : k === 'one' ? `<span class="lgt one" style="width:32px;height:35px">${TK.one('f6')}${ONE_FR}</span>` : `<span class="rkdot m${EM}"></span>`;
+    const txt = k === 'ice' ? `얼음 ${L.flips}개 = 뒤집기 ${L.flips}번까지 · ${LAST_OK('얼음')} · 되돌리면 돌아와요`
+      : k === 'handoff' ? `손에서 뒤집기 ${L.flips}번까지 · ${LAST_OK('건넴')} · 되돌리면 돌아와요`
+      : k === 'one' ? '쇠 띠 · 자물쇠 표가 있는 짐은 뒤집을 수 없고 옮기기만 돼요(밑에 깔려도 표가 보여요)'
+      : trickText(k, L).rule;
+    return `<div class="r rk" data-rk="${k}"><div class="ic" style="display:flex;align-items:center;justify-content:center">${ic}</div><div><b style="color:#ffe2a0">${RULE_NAME[k]}</b> — ${txt}</div></div>`;
+  }
+  function ruleBlock() {
+    if (!(G && SCR === 'game' && MODE === 3 && !G.lv.tut)) return '';
+    const ks = rulesIn().filter(k => k !== 'lake');
+    return ks.length ? `<div class="rk0">이 판의 규칙</div>${ks.map(ruleRow).join('')}<div class="rk0 base">기본 규칙</div>` : '';
   }
   function rulesSheet() {
     const tile = (f, hid) => `<div class="t" style="position:absolute;left:0;top:0;transform:scale(.8);transform-origin:0 0"><div class="edge" style="background:${TK.edge(f, EM === 1 ? f ^ 1 : f, hid)}"></div><div class="box"><div class="fa">${faceHTML(f, hid)}</div></div></div>`;
-    const TK0 = G && SCR === 'game' && MODE === 3 ? trickOf(G.lv) : '';
-    const trickLine = TK0 && TRICK0[TK0] ? `<div class="r" style="display:block;text-align:left;color:#ffe2a0">이 판의 트릭 · <b>${trickText(TK0, G.lv).name}</b> — ${trickText(TK0, G.lv).rule}</div>` : '';
+    /* 이 판의 규칙(12-09 테스터 시트 15): 새 규칙 안내와 같은 목록(rulesIn) — 판 데이터의 '주 장치' 하나가 아니라 이 판에 있는 규칙 전부 · 맨 위에 */
+    const rb = ruleBlock();
     if (EM === 2) {
-      modal(`<h2>규칙 · ${MODE === 3 ? '유리 온실 · 추리' : '② 추리 정렬'}</h2><div class="rules">${trickLine}
+      modal(`<h2>규칙 · ${MODE === 3 ? '유리 온실 · 추리' : '② 추리 정렬'}</h2><div class="rules">${rb}
         <div class="r"><div class="ic">${tile(0)}</div><div>줄 <b>끝 타일</b>을 <b>같은 그림 위</b>나 <b>빈 줄</b>에 놓아요 · 같은 그림으로 꽉 차면 닫혀요</div></div>
         <div class="r"><div class="ic">${tile(0, true)}</div><div><b>? 의 짝 색</b>은 짝 두 그림 중 하나(해·달, 불·물 …)</div></div>
         <div class="r"><div class="ic"><div class="rthread"></div></div><div>위아래가 <b>금실로 이어지면 같은 그림</b>, 이어지지 않으면 다른 그림</div></div>
@@ -247,16 +262,12 @@
     }
     if (EM === 3) {
       const L = G && SCR === 'game' ? G.lv : null, ex = [];
+      if (L && L.flips && MODE !== 3) ex.push(`<b>손 뒤집기</b> — 손의 타일을 톡 · 짝 그림으로(${L.flips}번)`);
       if (L && L.cap) ex.push('<b>부두 길이</b> — 줄마다 높이가 달라요(점 개수만큼)');
-      if (L && /~/.test(L.cols.join(' '))) ex.push('<b>밧줄</b> — 묶인 두 장은 함께 옮겨요 · 손에 실으면 풀려요');
       if (L && /B/.test(L.cols.join(' '))) ex.push('<b>큰 짐(×2)</b> — 손 두 칸 · 같은 그림 두 장 몫');
       if (L && L.buoy) ex.push('<b>부표</b> — 아무 그림이나 한 장 맡기는 칸');
-      if (L && L.flips) ex.push(`<b>손 뒤집기</b> — 손의 타일을 톡 · 짝 그림으로(${L.flips}번)`);
       if (L && L.fam) ex.push('<b>비친 색</b> — ? 의 색은 짝 두 그림 중 하나');
-      if (L && L.lock) ex.push(`<b>닻 내린 섬</b> — ${trickText('anchor', L).rule}`);
-      if (L && L.order) ex.push(`<b>출항 순서</b> — ${trickText('order', L).rule}`);
-      if (L && L.flips && MODE === 3) { const i = ex.findIndex(x => x.includes('손 뒤집기')); if (i >= 0) ex[i] = `<b>건넴</b> — ${trickText('handoff', L).rule}`; }
-      modal(`<h2>규칙 · ${MODE === 3 && G && G.lv.n > 90 ? '1막 매듭 · 건넴' : '뒤집힌 군도'}</h2><div class="rules">${ex.length ? `<div class="r" style="display:block;text-align:left;color:#ffe2a0">이 판의 장치 · ${ex.join('<br>')}</div>` : ''}
+      modal(`<h2>규칙 · ${MODE === 3 && G && G.lv.n > 90 ? '1막 매듭 · 건넴' : '뒤집힌 군도'}</h2><div class="rules">${rb}${ex.length ? `<div class="r" style="display:block;text-align:left;color:#ffe2a0">이 판의 장치 · ${ex.join('<br>')}</div>` : ''}
         <div class="r"><div class="ic">${tile(0)}</div><div>줄 <b>끝 타일</b>을 <b>같은 그림 위</b>나 <b>빈 줄</b>에 놓아요</div></div>
         <div class="r"><div class="ic">${tile(3)}</div><div>집은 타일을 <b>아래 손(3칸)</b>에 맡길 수 있어요 · 손의 그림을 끌어 다시 내려놓아요</div></div>
         <div class="r"><div class="ic">${tile(4)}</div><div>손에 <b>같은 그림 3장</b>이 모이면 터져요 · 그 그림은 <b>남은 장수만</b> 한 줄에 모아도 닫혀요(타일에 '남은 n' · 줄 아래 'n장이면 닫힘')</div></div>
@@ -264,11 +275,7 @@
         </div><div class="btns"><div class="bm" data-a="close">알겠어요</div></div>`, 150);
       return;
     }
-    /* 호수: 이 판에 있는 것만 한 줄씩(12-05) — 얼음(뒤집기 횟수) · 비치지 않는 짐(자물쇠 테) · 수면 */
-    const Lm = G && SCR === 'game' ? limitOf() : null, hasOne = G && SCR === 'game' && G.s.cols.some(c => c.some(t => t.o));
-    const lakeEx = (Lm ? `<div class="r"><div class="ic" style="display:flex;align-items:center;justify-content:center">${iceGem('on', 26)}</div><div><b>얼음 ${Lm.n}개 = 뒤집기 ${Lm.n}번까지</b> · 뒤집을 때마다 하나씩 깨져요 · 되돌리면 돌아와요</div></div>` : '')
-      + (hasOne && TK0 !== 'one' ? `<div class="r"><div class="ic" style="display:flex;align-items:center;justify-content:center"><span class="lgt one" style="width:34px;height:37px">${TK.one('f6')}<i class="onefr"><b></b><b></b><b></b><b></b></i></span></div><div><b>자물쇠 테 짐</b>은 물에 비치지 않아 뒤집을 수 없어요 · 그대로 옮겨요</div></div>` : '');
-    modal(`<h2>규칙${MODE === 3 ? ' · 거울 호수 · 뒤집기' : ''}</h2><div class="rules">${trickLine}${lakeEx}
+    modal(`<h2>규칙${MODE === 3 ? ' · 거울 호수 · 뒤집기' : ''}</h2><div class="rules">${rb}
       <div class="r"><div class="ic">${tile(0)}</div><div>줄 <b>끝 타일</b>을 집어 <b>같은 그림 위</b>나 <b>빈 줄</b>에 놓아요</div></div>
       <div class="r"><div class="ic">${tile(1)}</div><div>집은 타일을 <b>뒤집으면 짝 그림</b>이 돼요(한 수) · 모서리 원이 뒷면이에요</div></div>
       <div class="r"><div class="ic">${tile(4)}</div><div>한 줄이 <b>같은 그림으로 꽉 차면</b> 닫히고 빈 줄이 돼요</div></div>
@@ -564,7 +571,7 @@
   const mini = (f, cls) => `<div class="mini tkm${cls ? ' ' + cls : ''}">${TK.one('f' + f)}</div>`;
 
   /* 판 버전(설정 창 아래 · 봇 기록) — 12-05 v0.7.3 테스터 2차 반영 */
-  const VER = '0.7.4';
+  const VER = '0.7.5';
   /* ================= 게임 ================= */
   let G = null;
   const EL = new Map(); /* 타일 id → 요소 */
@@ -577,6 +584,7 @@
      연습장 ① ② 는 예전 배치 그대로 */
   const LAKE = { reflY: 516, capY: 598, toolY: 640 };
   const STORY = () => MODE === 3 && G && G.lv && !G.lv.tut;
+  const ICE_GAP_TOP = 148; /* 얼음 결정 줄 아래(96 + 46) + 6px — 판 테두리가 이보다 위로 못 올라옴 */
   const areaTop = () => { if (EM === 3) return G && G.lv.order ? 150 : 124; if (STORY()) return EM === 1 && G.lv.flips ? 132 : 110; return AREA.top; };
   const areaBot = () => { if (EM === 3) return HAND.y - 30; if (STORY()) return EM === 1 ? LAKE.reflY - 10 : 562; return AREA.bot; };
   /* 판 이벤트 칸(사업 4-2): 방식 · 트릭 */
@@ -585,7 +593,7 @@
   const TRICK0 = { anchor: ['닻 내린 섬', '장부지기', '배 {n}척이 떠나기 전엔 닻 줄에서 꺼내지도 놓지도 못해요.'], order: ['출항 순서', '장부지기', '다 모인 줄은 깃발 차례가 올 때까지 그 자리에서 기다려요.'],
     ice: ['얼음 수면', '등불지기', '이 판의 뒤집기는 {n}번까지예요. 아껴서 건너요.'], fog: ['물안개', '', '‘?’에 짝 색만 보여요. 뒤집어서 원하는 면으로 써요.'], soot: ['짙은 그을음', '정원사', '짙은 ‘?’는 색도 안 보여요. 납선과 남은 장수로 읽어요.'],
     beam: ['빛 한 줄기', '정원사', '빛이 든 줄은 ‘?’가 다 보여요. 거기서부터 읽어요.'], handoff: ['건넴', '등불지기', '손에 든 짐을 눌러 짝으로 뒤집어요. 이 판은 {n}번까지.'],
-    one: ['비치지 않는 짐', '', '자물쇠 테를 두른 짐은 물에 비치지 않아요. 뒤집을 수 없어요.'], rope: ['밧줄 짐', '장부지기', '밧줄로 묶인 두 짐은 함께 옮겨요. 손에 실으면 풀려요.'] };
+    one: ['자물쇠 짐', '', '쇠 띠 · 자물쇠 표가 있는 짐은 뒤집을 수 없어요. 옮기기만 돼요.'], rope: ['밧줄 짐', '장부지기', '밧줄로 묶인 두 짐은 함께 옮겨요. 손에 실으면 풀려요.'] };
   /* 트릭 글: 작가 글(SCRIPT1.tricks) → 없으면 뼈대 · {n} 은 판 숫자(닻 = 척 수 · 얼음 · 건넴 = 횟수) */
   function trickText(k, lv) {
     const t = (S1.tricks || {})[k] || {}, z = TRICK0[k] || ['', '', ''];
@@ -648,27 +656,52 @@
      육각 결정을 위에서 본 모양: 바깥 육각 → 안쪽 육각(윗면) 사이 여섯 깎인 면을 빛 방향(왼쪽 위)에 맞춰 밝기를 달리 칠함 · 윗면 반사광 · 반짝임 · 은은한 빛
      on = 남은 얼음 · used = 쓴 얼음(금 간 서리 결정 · 빛 없음) · crack = 방금 깨짐(흔들림 + 조각) */
   const GEM_O = [[14, 1], [26, 8], [26, 24], [14, 31], [2, 24], [2, 8]], GEM_I = [[14, 9], [20, 12.5], [20, 19.5], [14, 23], [8, 19.5], [8, 12.5]];
-  const GEM_ON = ['#eefaff', '#a6dcf3', '#4e98c6', '#3c7fae', '#7cc0e2', '#d6f1fd'], GEM_USED = ['#4a6a80', '#3b586c', '#263f52', '#22384a', '#2e4a5e', '#42627a'];
-  function ensureIceDefs() {
+    function ensureIceDefs() {
     if (document.getElementById('icedefs')) return;
     document.body.insertAdjacentHTML('beforeend', `<svg id="icedefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
       <linearGradient id="iceTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4fcff"/><stop offset=".45" stop-color="#bfe8fa"/><stop offset="1" stop-color="#6fb5dc"/></linearGradient>
       <linearGradient id="iceUsed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b7d93"/><stop offset="1" stop-color="#2a4458"/></linearGradient>
       <radialGradient id="iceCore" cx=".42" cy=".38" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#e6f7ff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs></svg>`);
   }
+  /* 12-09 테스터 시트 10 '얼음 아이콘 퀄리티': 6면 결정이 평평한 육각 상자처럼 보였음 → 깎인 면 12개(면마다 빛 방향에 맞춘 밝기 계산) · 윗면 서리 결정 무늬(얼음으로 읽히게)
+     · 빛 쪽 가장자리 밝은 선 / 그늘 쪽 어두운 선 · 대각 반사 띠 · 안쪽 빛 · 서리 점 · 반짝임 / 쓴 얼음 = 탁하게 언 결정 + 가는 금(굵은 흰 선 대신) — 모양은 한 번만 계산(GEM_SVG) */
+  const GEM_SVG = {};
+  function gemSvg(on) {
+    const key = on ? 'on' : 'used'; if (GEM_SVG[key]) return GEM_SVG[key];
+    const P = a => a.map(q => q[0].toFixed(2) + ',' + q[1].toFixed(2)).join(' '), cx = 14, cy = 16, Lx = -0.62, Ly = -0.78;
+    let f = '';
+    for (let i = 0; i < 6; i++) {
+      const j = (i + 1) % 6, tri = [[GEM_O[i], GEM_O[j], GEM_I[i]], [GEM_O[j], GEM_I[j], GEM_I[i]]];
+      tri.forEach((t, h) => {
+        const mx = (t[0][0] + t[1][0] + t[2][0]) / 3 - cx, my = (t[0][1] + t[1][1] + t[2][1]) / 3 - cy, d = Math.hypot(mx, my) || 1;
+        const b = Math.max(0, Math.min(1, 0.5 + 0.5 * (mx / d * Lx + my / d * Ly) + (h ? -0.07 : 0.06)));
+        const c = on ? `hsl(${198 + (1 - b) * 10},${68 + b * 12}%,${32 + b * 52}%)` : `hsl(206,${14 + b * 8}%,${20 + b * 26}%)`;
+        f += `<polygon points="${P(t)}" fill="${c}" stroke="${c}" stroke-width=".25" stroke-linejoin="round"/>`;
+      });
+    }
+    const top = `<polygon points="${P(GEM_I)}" fill="url(#${on ? 'iceTop' : 'iceUsed'})"/>`;
+    /* 윗면 서리 결정 무늬(가지 달린 여섯 줄기) — 다이아몬드가 아니라 얼음 */
+    let flake = '';
+    for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 2, ex = cx + Math.cos(a) * 4.6, ey = cy + Math.sin(a) * 4.6, bx = cx + Math.cos(a) * 3, by = cy + Math.sin(a) * 3;
+      flake += `M${cx} ${cy}L${ex.toFixed(2)} ${ey.toFixed(2)}M${bx.toFixed(2)} ${by.toFixed(2)}L${(bx + Math.cos(a + .75) * 1.4).toFixed(2)} ${(by + Math.sin(a + .75) * 1.4).toFixed(2)}M${bx.toFixed(2)} ${by.toFixed(2)}L${(bx + Math.cos(a - .75) * 1.4).toFixed(2)} ${(by + Math.sin(a - .75) * 1.4).toFixed(2)}`; }
+    const fl = `<path d="${flake}" fill="none" stroke="#fff" stroke-width=".55" stroke-linecap="round" opacity="${on ? .55 : .22}"/>`;
+    /* 가장자리: 빛 쪽(왼쪽 위) 밝게 · 그늘 쪽 어둡게 */
+    let rim = '';
+    for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, mx = (GEM_O[i][0] + GEM_O[j][0]) / 2 - cx, my = (GEM_O[i][1] + GEM_O[j][1]) / 2 - cy, d = Math.hypot(mx, my), lit = (mx / d * Lx + my / d * Ly) > 0;
+      rim += `<line x1="${GEM_O[i][0]}" y1="${GEM_O[i][1]}" x2="${GEM_O[j][0]}" y2="${GEM_O[j][1]}" stroke="${lit ? (on ? '#f6fdff' : '#9db5c6') : (on ? '#1f5f8c' : '#18293a')}" stroke-width="${lit ? 1.1 : .9}" stroke-linecap="round" opacity="${on ? .95 : .7}"/>`; }
+    const inner = GEM_I.map((q, i) => `<line x1="${q[0]}" y1="${q[1]}" x2="${GEM_O[i][0]}" y2="${GEM_O[i][1]}" stroke="#fff" stroke-width=".4" opacity="${on ? .5 : .16}"/>`).join('')
+      + `<polygon points="${P(GEM_I)}" fill="none" stroke="#fff" stroke-width=".5" opacity="${on ? .6 : .2}"/>`;
+    const shine = on ? `<polygon points="5.2,9.6 12.4,5.3 13.6,6.6 6.6,11.2" fill="#fff" opacity=".7"/><polygon points="9,13 15.5,9.6 16.2,10.5 9.8,14" fill="#fff" opacity=".35"/><ellipse cx="12.6" cy="14.4" rx="5.2" ry="4.4" fill="url(#iceCore)"/>
+      <circle cx="18.2" cy="20.6" r=".55" fill="#fff" opacity=".8"/><circle cx="9.4" cy="21.4" r=".4" fill="#fff" opacity=".6"/><circle cx="20.6" cy="12.4" r=".35" fill="#fff" opacity=".7"/>
+      <path class="spk" d="M21 4.6l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="#fff"/>` : '';
+    const crack = on ? '' : `<path d="M13.2 2.2L14.6 9.6L11.6 15.2L15.4 21.6L13.6 29.6" fill="none" stroke="#cfe6f5" stroke-width=".7" stroke-linejoin="round" opacity=".75"/><path d="M14.6 9.6L21.6 7.6M11.6 15.2L5.4 17.8M15.4 21.6L21.2 24.6M13.4 12.6L9.6 10.4" fill="none" stroke="#cfe6f5" stroke-width=".45" opacity=".55"/><polygon points="${P(GEM_O)}" fill="#a9c2d4" opacity=".08"/>`;
+    return (GEM_SVG[key] = f + top + fl + inner + rim + shine + crack);
+  }
   function iceGem(st, size) {
     ensureIceDefs();
-    const on = st === 'on', C = on ? GEM_ON : GEM_USED, P = a => a.map(q => q.join(',')).join(' ');
-    let f = ''; for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; f += `<polygon points="${P([GEM_O[i], GEM_O[j], GEM_I[j], GEM_I[i]])}" fill="${C[i]}"/>`; }
-    const top = `<polygon points="${P(GEM_I)}" fill="url(#${on ? 'iceTop' : 'iceUsed'})"/>`;
-    const edge = `<polygon points="${P(GEM_O)}" fill="none" stroke="${on ? '#f2fbff' : '#86aac2'}" stroke-width="${on ? 1 : .9}" stroke-linejoin="round" opacity="${on ? .95 : .7}"/>`
-      + GEM_I.map((q, i) => `<line x1="${q[0]}" y1="${q[1]}" x2="${GEM_O[i][0]}" y2="${GEM_O[i][1]}" stroke="#fff" stroke-width=".5" opacity="${on ? .45 : .2}"/>`).join('');
-    const shine = on ? `<polygon points="9,12.2 14,9.4 15.5,10.4 10.2,13.4" fill="#fff" opacity=".9"/><polygon points="8.6,14.6 9.8,14 9.8,17.6 8.6,18.2" fill="#fff" opacity=".55"/><ellipse cx="13" cy="14.5" rx="5" ry="4" fill="url(#iceCore)"/>
-      <path class="spk" d="M21 4.6l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="#fff"/>` : '';
-    const crack = on ? '' : `<path d="M13 1.5L15.4 10.5L11.2 16.6L16.4 23.4L13.4 30.6" fill="none" stroke="#d8f1ff" stroke-width="1.15" stroke-linejoin="round" opacity=".85"/><path d="M15.4 10.5L22.5 8.6M11.2 16.6L4.6 19M16.4 23.4L22 25.4" fill="none" stroke="#d8f1ff" stroke-width=".8" opacity=".6"/>`;
-    const shards = st === 'crack' ? '<b class="sh s1"></b><b class="sh s2"></b><b class="sh s3"></b><b class="sh s4"></b>' : '';
+    const on = st === 'on', shards = st === 'crack' ? '<b class="sh s1"></b><b class="sh s2"></b><b class="sh s3"></b><b class="sh s4"></b>' : '';
     const w = size || 24;
-    return `<i class="gem ${st}" style="width:${w}px;height:${w * 32 / 28}px"><svg viewBox="0 0 28 32" width="100%" height="100%">${f}${top}${edge}${shine}${crack}</svg>${shards}</i>`;
+    return `<i class="gem ${st}" style="width:${w}px;height:${w * 32 / 28}px"><svg viewBox="0 0 28 32" width="100%" height="100%">${gemSvg(on)}</svg>${shards}</i>`;
   }
   /* ---------- 뒤집기 횟수 제한(얼음 · 건넴) — 12-05 테스터: '얼음이 모자라요'만 나오고 미리 알려 주지 않았음
      판 상태에서 바로 읽음(데이터 표시와 엔진이 어긋나지 않게) → 처음 나오는 판은 시작 전 안내 창 · 그 뒤 판은 시작 카드(머리말)에 한 줄 */
@@ -684,7 +717,7 @@
     const T = trickText(ice ? 'ice' : 'handoff', G.lv);
     modal(`<h2>${ice ? `얼음 ${L.n}개로 건너요` : `건넴 ${L.n}번으로 풀어요`}</h2>${T.story ? `<p class="lgwhy">${T.who ? `<b>${T.who}</b> ` : ''}“${T.story}”</p>` : ''}
       <p>이 판은 <b style="color:#ffe2a0">뒤집기를 ${L.n}번까지</b> 쓸 수 있어요.<br>${ice ? `얼음 ${L.n}개면 충분히 건널 수 있게 만들어 둔 판이에요.` : `${L.n}번이면 충분히 풀 수 있게 만들어 둔 판이에요.`}</p>
-      ${pic}<p style="font-size:12px;color:#9fb0bd">${ice ? '모자라도 괜찮아요 · 되돌리면 쓴 얼음도 돌아와요' : '모자라도 괜찮아요 · 되돌리면 쓴 건넴도 돌아와요'}</p>
+      ${pic}<p class="limlast"><b>마지막 ${ice ? '얼음' : '건넴'}으로 다 맞춰도 클리어</b>예요<br><span>다 쓴 뒤에도 옮기기는 돼요 · 되돌리면 쓴 ${ice ? '얼음' : '건넴'}도 돌아와요</span></p>
       <div class="btns"><div class="bm" data-a="limitgo">${ice ? '건너 볼게요' : '해 볼게요'}</div></div>`, 190);
     G.limitAfter = after;
   }
@@ -695,18 +728,11 @@
   /* 호수 놀이법 미리 보기(12-05 테스터 총평 '뒤집기보다 먼저 플레이 방식을 알려 달라'): 호수에 처음 들어갈 때 네 장(뒤집기 · 수면 = 뒤집으면 될 짝 · 비치지 않는 짐 · 얼음)
      한 장씩 그림 + 한 줄 · 이미 호수를 지난 기기는 그 장치가 처음 나오는 판에서 그 장만 */
   const LG = {
-    flip: ['뒤집기', '줄 끝 짐을 누르고 <b>뒤집기</b>를 누르면 짝 그림으로 바뀌어요.', () => `<span class="lgt">${TK.one('f0')}</span><span class="lgar">⟳</span><span class="lgt">${TK.one('f1')}</span>`],
+    flip: ['뒤집기', '줄 끝 짐을 고르고 <b>뒤집기</b>를 누르면 짝 그림이 돼요.', () => `<span class="lgt">${TK.one('f0')}</span><span class="lgar">⟳</span><span class="lgt">${TK.one('f1')}</span>`],
     surf: ['수면 아래 = 뒤집으면 될 짝', '판 아래 물에 비친 그림이 <b>뒤집으면 나올 그림</b>이에요. 비친 그림으로 줄을 맞춰 봐요.', () => `<span class="lgsurf"><span class="lgt">${TK.one('f2')}</span><i class="lgline"></i><span class="lgt rf">${TK.one('f3')}</span></span>`],
-    one: ['비치지 않는 짐', '등불지기가 <b>쇠 테로 묶어 둔 짐</b>이에요. 물 아래 짝이 없어 비치지 않으니 뒤집을 수 없어요 · 그대로 옮겨서 맞춰요.', () => `<span class="lgsurf"><span class="lgt one">${TK.one('f6')}<i class="onefr"><b></b><b></b><b></b><b></b></i><i class="onelock lgk"><svg viewBox="0 0 16 16"><rect x="3.2" y="7" width="9.6" height="7" rx="1.6" fill="currentColor"/><path d="M5.3 7V5.2a2.7 2.7 0 0 1 5.4 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></i></span><i class="lgline"></i><span class="lgno">안 비침</span></span>`],
+    one: ['자물쇠 짐 — 뒤집히지 않아요', '등불지기가 <b>쇠 띠와 자물쇠로 묶어 둔 짐</b>이에요.<br>뒷면이 없어 <b>뒤집을 수 없고</b> 옮기기만 돼요.<br><span style="color:#9fb0bd;font-size:12.5px">위 오른쪽 자물쇠 표로 알아봐요 · 밑에 깔려 있어도 보여요</span>', () => `<span class="lgcmp"><span class="lgc"><span class="lgt">${TK.one('f6')}<i class="lgbk">${TK.one('m7')}</i></span><small>보통 짐<br><b>뒤집힘</b></small></span><span class="lgc"><span class="lgt one">${TK.one('f6')}${ONE_FR}</span><small>자물쇠 짐<br><b class="no">안 뒤집힘</b></small></span></span>`],
     ice: ['얼음 = 뒤집기 횟수', '어떤 판은 뒤집기 횟수가 정해져 있어요. <b>얼음 하나 = 뒤집기 한 번</b> · 얼음 수만큼이면 풀리게 만들어 둔 판이에요.', () => `<span class="lgice">${iceGem('used', 26)}${iceGem('on', 26)}${iceGem('on', 26)}</span>`],
   };
-  function guidePages(lv) {
-    if (MODE !== 3 || EM !== 1 || lv.daily || lv.tut) return [];
-    const g = PW().lg || (PW().lg = {});
-    if (!g.flip) return ['flip', 'surf', 'one', 'ice'];
-    if (trickOf(lv) === 'one' && !g.oneAt) { g.oneAt = 1; return ['one']; } /* 호수 첫 판에서 미리 봤어도 처음 나오는 판에서 한 번 더(12-05 테스터 8) */
-    return [];
-  }
   function lakeGuide(pages, after, i = 0) {
     const k = pages[i], c = LG[k], last = i === pages.length - 1;
     G.guideAfter = after; G.guide = { pages, i };
@@ -717,7 +743,6 @@
   }
   /* 새 장치 카드(12-05 테스터: 새 규칙이 갑자기 나와 뜻을 모르겠다) — 장치가 처음 나오는 판 시작 전에 '무엇이(이름) · 왜(이야기 한 줄) · 어떻게 보이나(실제 타일 그림) · 어떻게 하나(규칙)'
      얼음 · 건넴은 횟수 안내 창(limitIntro)이 같은 일을 함 · 비치지 않는 짐은 호수 놀이법 장(one)이 함 */
-  const lockSvg = '<svg viewBox="0 0 16 16"><rect x="3.2" y="7" width="9.6" height="7" rx="1.6" fill="currentColor"/><path d="M5.3 7V5.2a2.7 2.7 0 0 1 5.4 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
   const TPIC = {
     anchor: () => `<span class="lgcol"><span class="lgt">${TK.one('f3')}</span><span class="lgt">${TK.one('f4')}</span><i class="lganc"><svg viewBox="0 0 24 24"><path d="M12 3v15M7 8h10M5 13c0 4 3.5 6 7 6s7-2 7-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><b>2</b></i></span>`,
     order: () => `<span class="lgflags">${[4, 0, 3].map((f, i) => `<span class="lgflag${i === 0 ? ' now' : ''}"><i></i><span>${mini(f)}</span><b>${i + 1}</b></span>`).join('')}</span>`,
@@ -733,15 +758,41 @@
     modal(`<div class="lgk0">새 장치</div><h2>${T.name}</h2>${T.story ? `<p class="lgwhy">${T.who ? `<b>${T.who}</b> ` : ''}“${T.story}”</p>` : ''}<div class="lgpic">${pic()}</div><p>${T.rule}</p>
       <div class="btns"><div class="bm" data-a="lgnext">알겠어요</div></div>`, 200);
   }
-  function mechTip(lv) {
-    const tk = trickOf(lv), tc = PW().tcard || (PW().tcard = {});
-    if (MODE === 3 && !lv.daily && TPIC[tk] && !tc[tk]) { tc[tk] = 1; save(); trickCard(tk, lv, () => { if (G && G.lv === lv) mechTip(lv); }); return; }
-    const gp = guidePages(lv);
-    if (gp.length) { const g = PW().lg; for (const k of gp) g[k] = 1; save(); lakeGuide(gp, () => { if (G && G.lv === lv) mechTip(lv); }); return; }
-    const Lm = limitOf(), sl = PW().seenLimit || (PW().seenLimit = {});
-    if (Lm && !sl[Lm.k]) { sl[Lm.k] = 1; save(); limitIntro(Lm, () => { if (G && G.lv === lv) mechTip0(lv, 1); }); return; }
-    mechTip0(lv);
+  /* ---------- 새 규칙 첫 등장 안내 — 한 장치(12-09 테스터 시트 9 · 12 · 16 · 17) ----------
+     예전엔 장치 카드(판 데이터 trickOf) · 호수 놀이법(호수 첫 판에 네 장 미리) · 횟수 안내가 따로 떠서, 한 판에 장치가 둘이면(58 얼음 + 자물쇠 · 53 얼음 + 물안개)
+     판 데이터가 '주 장치' 하나만 알려 나머지는 안내 없이 나오거나, 한참 뒤에 나올 규칙(얼음 · 자물쇠)을 미리 몰아 보여 정작 그 판에선 잊음
+     → 판 상태(엔진)에서 이 판에 실제로 있는 규칙을 읽고(rulesIn) · 한 번도 안내 안 한 규칙은 판을 만지기 전에 하나씩 그림 안내(규칙마다 RULES 한 줄) · 본 것은 PW().rk
+     규칙 창(?) · 설정의 '이 판 규칙'도 같은 rulesIn 으로 이 판의 규칙을 모두 보여 줌 · 봇 tools/rulecheck.mjs 가 판 1~100 × (차례로 · 건너뛰어) 확인 */
+  const RULE_ORDER = ['lake', 'ice', 'one', 'fog', 'anchor', 'order', 'rope', 'soot', 'beam', 'handoff'];
+  function rulesIn() {
+    if (!G || !G.s) return [];
+    const s = G.s, k = new Set(), all = [].concat(...s.cols, s.tray || []).filter(Boolean);
+    if (EM === 1) { k.add('lake'); if (isFinite(FS.flipsLeft(s))) k.add('ice'); if (s.fog) k.add('fog'); if (all.some(t => t.o)) k.add('one'); }
+    if (EM === 2) { if (all.some(t => t.s)) k.add('soot'); if (all.some(t => t.l)) k.add('beam'); }
+    if (EM === 3) { if (s.flipMax > 0) k.add('handoff'); if (s.lock) k.add('anchor'); if (s.order) k.add('order'); if (all.some(t => t.r != null)) k.add('rope'); }
+    return RULE_ORDER.filter(x => k.has(x));
   }
+  /* 본 규칙: 예전 기록(호수 놀이법 · 횟수 안내 · 장치 카드)을 한 번 옮겨 담음 — 이미 안내받은 사람에게 다시 띄우지 않게 */
+  function ruleSeen() {
+    const w = PW();
+    if (!w.rk) { const r = w.rk = {}, lg = w.lg || {}, sl = w.seenLimit || {}, tc = w.tcard || {}; if (lg.flip) r.lake = 1; if (lg.oneAt) r.one = 1; if (sl.ice) r.ice = 1; if (sl.handoff) r.handoff = 1; for (const x in tc) if (tc[x]) r[x] = 1; }
+    return w.rk;
+  }
+  function ruleIntro(k, lv, after) {
+    (G.introLog || (G.introLog = [])).push(k);
+    if (k === 'lake') return lakeGuide(['flip', 'surf'], after);
+    if (k === 'one') return lakeGuide(['one'], after);
+    if (k === 'ice' || k === 'handoff') { const L = limitOf(); if (L) return limitIntro(L, after); return after(); }
+    return trickCard(k, lv, after);
+  }
+  function mechTip(lv) {
+    const rk = ruleSeen(), nw = MODE === 3 && !lv.daily && !lv.tut && !RULE_OFF ? rulesIn().filter(k => !rk[k]) : [];
+    if (nw.length) { const k = nw[0]; rk[k] = 1; save(); ruleIntro(k, lv, () => { if (G && G.lv === lv) mechTip(lv); }); return; }
+    const had = G.introLog && G.introLog.length;
+    if (had && !PW().rkTip) { PW().rkTip = 1; save(); setTimeout(() => { if (!G || G.lv !== lv) return; $('b-rules').classList.add('glow'); toast('규칙은 오른쪽 아래 ? 에서 언제든 다시 봐요', 'warm', 3000); setTimeout(() => $('b-rules').classList.remove('glow'), 3200); }, 700 * SPD); }
+    mechTip0(lv, had);
+  }
+  let RULE_OFF = 0; /* 봇 자가 시험용(rulecheck): 안내를 끈 판을 봇이 잡는지 */
   function mechTip0(lv, late) {
     const k = trickOf(lv), bar = $('trickbar'), fm = FIRST_MODE[lv.n];
     bar.className = ''; bar.innerHTML = '';
@@ -763,8 +814,12 @@
     const bot = areaBot();
     /* 호수(본편): 판 + 수면 띠를 한 덩어리로 위 영역 가운데에 — 판과 수면 사이 빈 곳 없이 · 타일은 크게(시안 play_lake_ice) */
     const lakeS = STORY() && EM === 1;
-    const s = lakeS ? Math.min(1.75, 350 / bw, (LAKE.toolY - 120 - top) / bh) : Math.min(1.45, 350 / bw, (bot - top) / bh);
-    const L = (390 - bw * s) / 2, T = lakeS ? top + Math.max(0, ((LAKE.toolY - 104 - top) - bh * s) / 2) : top + ((bot - top) - bh * s) / 2;
+    /* 12-09 테스터 시트 11: 얼음 결정 줄(#flags 96~142)과 판 테두리(felt = 판 + 12×배율 여백)가 겹침 — 큰 판(42~44 · 46 · 48~50 · 57 · 58 · 60)에서 판 위쪽 여백을 세지 않아 4~8px 파고듦
+       → 얼음 판은 '여백까지 포함한 판 윗변 ≥ 얼음 줄 아래 + 6px(ICE_GAP_TOP)'이 되게 배율을 먼저 정하고 위치를 내림(rulecheck 봇이 모든 얼음 판 × 4화면에서 확인) */
+    const iceTop = lakeS && G.lv.flips ? ICE_GAP_TOP : 0;
+    const s = lakeS ? Math.min(1.75, 350 / bw, iceTop ? (LAKE.toolY - 120 - iceTop) / (bh + 12) : (LAKE.toolY - 120 - top) / bh) : Math.min(1.45, 350 / bw, (bot - top) / bh);
+    const top1 = iceTop ? Math.max(top, iceTop + 12 * s) : top;
+    const L = (390 - bw * s) / 2, T = lakeS ? top1 + Math.max(0, ((LAKE.toolY - 104 - top1) - bh * s) / 2) : top + ((bot - top) - bh * s) / 2;
     if (lakeS) LAKE.reflY = Math.round(T + bh * s + 8);
     const pos = [];
     for (let c = 0; c < n; c++) {
@@ -805,6 +860,8 @@
   }
   const colEl = c => $('board').children[c];
 
+  const LOCK_SVG = '<svg viewBox="0 0 16 16"><rect x="3.2" y="7" width="9.6" height="7" rx="1.6" fill="currentColor"/><path d="M5.3 7V5.2a2.7 2.7 0 0 1 5.4 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+  const ONE_FR = `<i class="onefr"><i class="bd l"></i><i class="bd r"></i><b></b><b></b><b></b><b></b><i class="onelock">${LOCK_SVG}</i></i>`;
   function mkTile(t) {
     const el = document.createElement('div'); el.className = 't';
     el.innerHTML = `<div class="shadow"></div><div class="edge"></div><div class="box"><div class="sl"></div><div class="sr"></div><div class="fa"></div><div class="fb"></div></div><div class="back"></div>`;
@@ -829,8 +886,10 @@
     /* 비치지 않는 짐(12-05 테스터: 굵은 테두리가 3D 앞면에 가려 다른 타일과 똑같아 보였음 · 모서리엔 짝 표까지 있어 '뒤집힌다'로 읽힘)
        → 타일 위 층에 쇠 테(굵은 테 + 모서리 징) · 모서리 짝 표 대신 자물쇠 · 윤기를 죽인 무광 · 수면 띠엔 '안 비침' 표 */
     const one = tf.includes('o') && !h;
-    bk.innerHTML = one ? '<i class="onelock"><svg viewBox="0 0 16 16"><rect x="3.2" y="7" width="9.6" height="7" rx="1.6" fill="currentColor"/><path d="M5.3 7V5.2a2.7 2.7 0 0 1 5.4 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></i>' : TK.one('m' + backF);
-    let fr = el.querySelector('.onefr'); if (one && !fr) { el.insertAdjacentHTML('beforeend', '<i class="onefr"><b></b><b></b><b></b><b></b></i>'); } else if (!one && fr) fr.remove();
+    /* 12-09 테스터 시트 13: '테두리가 두꺼운 건 안 뒤집힌다는데 아무리 봐도 같다' — 쇠 테가 묻힌 타일(윗부분만 보임)에선 테두리 차이뿐이었고 자물쇠는 맨 위 타일에만 보였음
+       → 그림 = 판정: 세로 쇠 띠 두 줄 + 위 오른쪽 자물쇠 표(묻혀 있어도 보이는 자리) · 짝 표(뒷면 원)는 없음(뒤집을 뒷면이 없으니까) — 무늬는 ONE_FR 하나를 판 · 안내 · 규칙 창이 같이 씀 */
+    bk.innerHTML = one ? '' : TK.one('m' + backF);
+    let fr = el.querySelector('.onefr'); if (one && !fr) { el.insertAdjacentHTML('beforeend', ONE_FR); } else if (!one && fr) fr.remove();
     el.classList.toggle('hidden', !!h);
   }
   function place(el, c, i, top) {
@@ -985,7 +1044,7 @@
   }
   function flipWhy(c) {
     const t = FS.top(G.s.cols[c]);
-    if (t && t.o) return '자물쇠 테 짐은 물에 비치지 않아 뒤집히지 않아요';
+    if (t && t.o) return '자물쇠 짐은 뒤집히지 않아요 · 옮기기만 돼요';
     if (t && t.h) return '? 는 열린 뒤에 뒤집어요';
     if (EM === 1 && FS.flipsLeft(G.s) <= 0) return '얼음을 다 썼어요 · 되돌리면 쓴 얼음이 돌아와요';
     return '지금은 뒤집을 수 없어요';
@@ -1455,6 +1514,9 @@
     /* 긴 판(기준 40수 넘음) 진행 저장 — 나갔다 와도 그 자리에서(사업 요청 11) */
     if (MODE === 3 && !G.tut && !G.lv.daily && G.lv.par > 40) { (G.mv || (G.mv = [])).push(m.keepDrag ? { k: m.k, c: m.c } : m); PW().resume[G.lv.n] = { mv: G.mv, t: Date.now(), sig: lvSig(G.lv) }; save(); }
     if (MODE === 3 && !G.tut) { G.deadTry = 0; deadCheck(); stallCheck(ev); }
+    /* 12-09 테스터 시트 14: 마지막 얼음 · 건넴을 쓴 순간 — 다 맞췄으면 그대로 클리어 · 아니면 '끝난 게 아니라 옮기기는 계속'을 한 줄로(못 푸는 길이면 막다른 길 창이 대신 뜸) */
+    const usedLast = G.lv.flips && ((EM === 1 && (m.k === 'f' || m.k === 'fm') && FS.flipsLeft(G.s) === 0) || (EM === 3 && ev.some(e => e.k === 'hflip') && G.s.flips === 0));
+    if (usedLast && !FS.won(G.s)) setTimeout(() => { if (G && !FS.won(G.s) && !$('modal').classList.contains('on') && !G.stuckSeen) toast(EM === 1 ? '마지막 얼음이에요 · 이제 옮기기로 맞춰요' : '마지막 건넴이에요 · 이제 옮기기로 맞춰요', 'warm', 2600); }, 900 * SPD);
     if (m.k === 'f' || m.k === 'fm') { G.tutorFlipDone = true; }
     /* 뒤집은 뒤 그 줄을 계속 집고 있을지: 탭으로 옮기기 방식 · 끄는 중 뒤집기일 때만(스와이프 방식의 탭 뒤집기는 내려놓음) */
     const keepSel = m.k === 'f' && G.s.cols[m.c].length && (SET.tapMove || m.keepDrag) ? m.c : null;
@@ -1497,7 +1559,8 @@
     if (G.lv.flips) { G.iceShort = 1; track('ice_short', { lv: G.lv.n, mode: modeOf(G.lv), k }); }
     G.softK = k;
     if (k && contEligible()) { contSheet(); return; }
-    deadSheet(k, G.lv.flips && EM === 1 ? `남은 얼음 ${FS.flipsLeft(G.s)}개로는 끝까지 못 건너요.` : G.lv.flips ? `남은 건넴 ${G.s.flips}번으로는 끝까지 못 풀어요.` : '', G.lv.flips ? (EM === 1 ? 'ice' : 'handoff') : '');
+    const iceN = EM === 1 ? FS.flipsLeft(G.s) : G.s.flips, nm0 = EM === 1 ? '얼음' : '건넴';
+    deadSheet(k, G.lv.flips ? (iceN > 0 ? `남은 ${nm0} ${iceN}${EM === 1 ? '개' : '번'}로는 남은 짝을 다 못 맞춰요.` : `${nm0} 없이 옮기기만으로는 남은 짝을 못 맞춰요.`) : '', G.lv.flips ? (EM === 1 ? 'ice' : 'handoff') : '');
   }
   /* 헤맴 알림(구조적 안전망 · QA 12-04): 해결기가 시간 안에 판정 못 하는 큰 판에서도 — 같은 판 모양이 세 번째로 나오거나,
      닫힘 · 터짐 · 새로 열림 없이 (기준 수의 절반, 최소 14수) 이어지면 [힌트][처음부터 다시][계속] 창 · 한 번 뜨면 다시 그만큼 지나야 또 뜸 */
@@ -2023,7 +2086,8 @@
     /* 12-05 테스터: 얼음을 다 쓰고 막혔을 때, 막다른 길 확인(650ms 뒤)과 연출 끝 막힘 확인 중 먼저 온 쪽에 따라
        '얼음이 모자라요' 창 또는 '놓을 곳이 없어요' 창이 번갈아 떠 판정이 들쭉날쭉해 보였음 → 막힘 창도 같은 말 · 같은 되돌릴 수(해결기로 셈) */
     const lim = G.lv.flips ? (EM === 1 ? 'ice' : 'handoff') : '', out = lim && (EM === 1 ? FS.flipsLeft(G.s) <= 0 : G.s.flips <= 0);
-    const why = out ? (EM === 1 ? '얼음을 다 써서 더 뒤집을 수 없어요.' : '건넴을 다 써서 더 뒤집을 수 없어요.') : EM === 1 ? '놓을 곳이 없고, 뒤집어도 이어지지 않아요.' : EM === 3 ? '놓을 곳도, 손에 맡길 칸도 없어요.' : '더 놓을 곳이 없어요.';
+    /* 12-09 테스터 시트 14: '다 쓰면 끝난다'로 읽히지 않게 — 실패 이유는 '다 씀'이 아니라 '남은 짝을 옮기기만으로 못 맞춤'(마지막 한 번으로 맞추면 클리어 · 안내 창 · 규칙 창과 같은 규칙) */
+    const why = out ? (EM === 1 ? '얼음 없이 옮기기만으로는 남은 짝을 못 맞춰요.' : '건넴 없이 옮기기만으로는 남은 짝을 못 맞춰요.') : EM === 1 ? '놓을 곳이 없고, 뒤집어도 이어지지 않아요.' : EM === 3 ? '놓을 곳도, 손에 맡길 칸도 없어요.' : '더 놓을 곳이 없어요.';
     if (MODE === 3 && !G.tut) {
       let k = G.deadK || 0;
       if (!k) for (let i = 1; i <= Math.min(10, G.hist.length); i++) { const q = solveT(G.hist[G.hist.length - i].s, 120, 300); if (q && q.path) { k = i; break; } }
@@ -2390,10 +2454,12 @@
     flickPick: () => (D ? flickTarget() : null),
     get PW() { return PROGS[3].w; }, contSheetTest: () => contSheet(), PROGS, startDaily, dailyLevel, showIntro, showScene, drawRegion, contEligible, handGeo, get HANDGEO() { return Object.assign({}, HAND); }, failMark, nextAfterClear, stampLog,
     tutStep: () => tutStep(), playCut,
+    /* 새 규칙 안내 봇(tools/rulecheck.mjs): 판 상태에서 읽은 규칙 · 이번 판에 띄운 안내 · 안내 끄기(자가 시험) */
+    rulesIn: () => rulesIn(), get introLog() { return G && G.introLog ? G.introLog.slice() : []; }, set ruleOff(v) { RULE_OFF = v ? 1 : 0; }, RULE_NAME: k => RULE_NAME[k], rulesSheet: () => rulesSheet(), settingsSheet: g => settingsSheet(g),
     /* 창 넘침 검사 봇(tools/sheetcheck.mjs)이 모든 창을 하나씩 열어 봄 */
     sheets: { settings: () => settingsSheet(false), settingsGame: () => settingsSheet(true), rules: () => rulesSheet(), log: () => logSheet(), bag: () => bagSheet(), practice: () => practiceSheet(), stats: () => statsSheet(),
       short3: () => shortCard(G.s.faces ? G.s.faces[0] : 0, 3), short5: () => shortCard(G.s.faces ? G.s.faces[0] : 0, 5), stall: () => stallSheet(3), resume: () => resumeSheet(57), undoAd: () => undoAdSheet(), help: () => helpSheet(true),
-      stuck: () => stuckSheet(), dead: () => deadSheet(2, '손에 맡길 칸이 없어요'), deadIce: () => deadSheet(2, '남은 얼음 0개로는 끝까지 못 건너요.', 'ice'), deadHand: () => deadSheet(1, '남은 건넴 0번으로는 끝까지 못 풀어요.', 'handoff'),
+      stuck: () => stuckSheet(), dead: () => deadSheet(2, '손에 맡길 칸이 없어요'), deadIce: () => deadSheet(2, '얼음 없이 옮기기만으로는 남은 짝을 못 맞춰요.', 'ice'), deadHand: () => deadSheet(1, '건넴 없이 옮기기만으로는 남은 짝을 못 맞춰요.', 'handoff'),
       limitIce: () => limitIntro({ k: 'ice', n: 7 }, null), limitHand: () => limitIntro({ k: 'handoff', n: 4 }, null), guide0: () => lakeGuide(['flip', 'surf', 'one', 'ice'], null, 0), guide1: () => lakeGuide(['flip', 'surf', 'one', 'ice'], null, 1), guide2: () => lakeGuide(['flip', 'surf', 'one', 'ice'], null, 2), guide3: () => lakeGuide(['flip', 'surf', 'one', 'ice'], null, 3), ...Object.fromEntries(['anchor', 'order', 'fog', 'soot', 'beam', 'rope'].map(k => ['card_' + k, () => trickCard(k, G.lv, null)])), dead0: () => deadSheet(0), cont: () => contSheet(), tools: () => toolsOffer(), pause: () => pauseSheet(), clear: () => clearLevel() },
     modeCardScreen,
     /* 봇용: 일꾼과 같은 단계로 이 판이 막다른 길인가('alive' | 'dead' | 'unknown') */

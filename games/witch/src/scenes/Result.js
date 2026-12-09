@@ -4,7 +4,7 @@ import { txt, fmt, fit, button, iconButton, toast } from '../ui.js?v=0.99.162';
 import { audio } from '../audio.js?v=0.99.162';
 import { load } from '../save.js?v=0.99.162';
 import { wind } from '../fx.js?v=0.99.162';
-import { applyRun, CAT_INFO, missions, ranking, grant, adLeft, adUse, nextGoal } from '../meta.js?v=0.99.162';
+import { applyRun, CAT_INFO, missions, grant, adLeft, adUse, nextGoal } from '../meta.js?v=0.99.162';
 import { GRADES } from '../core/run.js?v=0.99.162';
 import { bm } from '../oad_bm.js?v=0.99.162';
 import { outfitKey } from '../outfit.js?v=0.99.162';
@@ -44,9 +44,6 @@ export class ResultScene extends Phaser.Scene {
     const sc = txt(this, W / 2 + 120, top + 265, '0', 96, '#FFE14D');
     this.tweens.addCounter({ from: 0, to: r.score, duration: 900, ease: 'Cubic.easeOut', onUpdate: tw => sc.setText(fmt(tw.getValue())) });
     txt(this, W / 2 + 120, top + 360, `${fmt(r.dist)}m · 최고 ${fmt(Math.max(before, r.score))}`, 40, '#FFFFFF');
-    // 순위 (주간)
-    const rk = ranking(); const me = rk.findIndex(x => x.me) + 1;
-    txt(this, W / 2 + 120, top + 420, `주간 순위 ${me}위`, 38, '#9AE8FF');
 
     // 주운 것
     const items = [['cur_coin', r.coins], ['cur_gem', r.gems], ['cur_treat', r.treats], ['cur_crystal', r.crystals]];

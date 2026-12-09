@@ -33,6 +33,11 @@ export const FLAGS = { env: ENV, coupon: PROD ? BRAND_COUPON_PROD : BRAND_COUPON
 export const PROD_FREE_PLAY = true, PROD_GOLD_FORT = true, PROD_TODO_ON = true, PROD_AD_FIRST = true;
 export const FREE_PLAY = PROD ? PROD_FREE_PLAY : true;
 export const GOLD_FORT = PROD ? PROD_GOLD_FORT : true;
+/* 점방 결제 채널별로 (2026-12-09 대표 "원스토어는 골드만 적용해" · "oneaday는 원화로 하고" · "실서버웹은 아직 결제모듈이 적용되지 않아서 그래" · team/dev/tasks/261209-fort-channel)
+   GOLD_FORT 는 '점방 골드만' 스위치 — 실제로 골드만인지는 채널마다 이 함수 한 곳에서 정함 (가격 글자 · 풀이 열기 · 묶음 · 소장 창 모두)
+   원스토어 앱 안(store) = 늘 골드만 · 웹 = 서버가 '웹 점방 원화'(/api/pay/config fortWon · gold.js WEB_FORT_WON)라 하고 결제가 실제로 켜져 있을 때(toss · 테스트 서버 mock)만 원화
+   결제가 꺼진 웹(실서버 웹 지금 · mode off) · 설정이 아직 안 온 때 · 옛 서버(fortWon 없음) = 골드 → '가격은 원화인데 살 수 없음' 상태가 생기지 않음 */
+export const fortGold = (store, cfg) => GOLD_FORT && (!!store || !(cfg && cfg.fortWon === true && (cfg.mode === 'toss' || cfg.mode === 'mock')));
 export const TODO_ON = PROD ? PROD_TODO_ON : true;
 /* '오늘의 게임 보상 2배'는 오늘의 할 일 골드에 붙은 것 → 할 일이 꺼진 곳(실서버)에선 글자 · 표시 · 게임에 주는 double 모두 없음 · AD_FIRST = F2 막힌 곳 광고 먼저(실서버 광고 연결 뒤) */
 export const DOUBLE = FREE_PLAY && TODO_ON;

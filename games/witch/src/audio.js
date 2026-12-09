@@ -3,7 +3,7 @@ import { load, save } from './save.js?v=0.99.162';
 /* gamekit 0.5.0 효과음(plinkfx · 코드로 만드는 소리) — 2026-12-08 고도화의 새 순간(새 적 · 전멸 · 가까이 배율 · 보스 등급 · 충격파 · 소나기)에만 씀
    게임 폴더 사본 lib/gamekit (node ~/dev/gamekit/tools/copy_to.mjs … --no-fx) · 켜고 끄기는 게임 설정(save.sfx)을 따름 */
 import { startSfx, SFX as KIT } from '../lib/gamekit/sfx/plinkfx/kit.js?v=0.99.162';
-export const KIT_SOUNDS = ['quest-new', 'unlock', 'combo-chain', 'coin-bag', 'achievement', 'victory', 'shockwave', 'warning', 'gem', 'level-up', 'boss-intro', 'highscore', 'sparkle', 'power-down', 'coin-double'];
+export const KIT_SOUNDS = ['quest-new', 'unlock', 'combo-chain', 'coin-bag', 'achievement', 'victory', 'shockwave', 'warning', 'gem', 'level-up', 'boss-intro', 'highscore', 'sparkle', 'power-down', 'coin-double', 'pop'];
 
 export const SFX = [
   'sfx_shot_star', 'sfx_shot_fire', 'sfx_shot_ice', 'sfx_shot_bolt', 'sfx_hit', 'sfx_kill_0', 'sfx_kill_1', 'sfx_kill_2',

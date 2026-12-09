@@ -1,4 +1,4 @@
-// 이번 주 명예의 전당 (원어데이 공통 랭킹 · 아케이드 공통) — 원어데이 밖에서는 버튼부터 숨김
+// 이번 주 명예의 전당 (원어데이 공통 랭킹 · 아케이드 공통) — 게임의 유일한 순위 (로비 '랭킹' 단추) · 원어데이 밖이면 빈 화면에 안내만 (가짜 사람 없음)
 //   2026-11-27 대표 결정: 로그인한 누구나 · 이어하기 · 응원 선물 · 골드를 쓴 판도 그대로 순위에 오름 (소장 조건 없음)
 //   점수 올리기: 결과 화면에서 bm.submitScore(점수, { assisted }) — assisted 는 기록용으로만 보냄(서버가 순위에 쓰지 않음)
 //   보기: bm.board() 상위 20 · 내 순위 강조 · 이름은 닉네임(최대 10자)
@@ -10,11 +10,15 @@ export const hofShown = () => bm.info.ok;
 export const HOF_MSG = {
   login: '로그인하면 내 기록이 올라가요',
   offline: '연결되면 기록을 다시 올려요',
+  review: '기록 확인 중이에요 · 확인되면 명예의 전당에 보여요',
+  cap: '이번 기록은 확인 범위를 넘어 올리지 못했어요',
+  standalone: '순위는 원어데이 앱에서 볼 수 있어요',
 };
 // 판 결과 올리기 → 화면에 보여 줄 한 줄 (조용히 실패하면 null)
 export async function submitRun(score, assisted) {
   if (!hofShown() || !score) return null;
   const r = await bm.submitScore(score, { assisted });
+  if (r.ok && (r.review || r.hidden)) return HOF_MSG.review;   /* 서버가 '확인 중'(상한 넘음 · 이상치)으로 둔 기록 — 순위표에 안 보임 (예전엔 '올렸어요'라고만 해서 왜 없는지 몰랐음) */
   if (r.ok) return r.rank ? `명예의 전당 ${fmt(r.rank)}위!` : r.tier ? `명예의 전당 상위 ${r.tier}%!` : '명예의 전당에 올렸어요';
   return HOF_MSG[r.reason] || null;
 }

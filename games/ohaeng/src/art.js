@@ -9,13 +9,13 @@ import { W, H, el, isBig, beats } from './sim.js?v=0.99.162';
 export const GEM = [
   { hi: '#e2f5e4', base: '#7fb58a', dk: '#3c7350' },
   { hi: '#8df0b6', base: '#1f8a5b', dk: '#0a432c' },
-  { hi: '#ffd0a6', base: '#d9733a', dk: '#8a3512' },
+  { hi: '#ffb0b0', base: '#d8434a', dk: '#7a0f1c' },
   { hi: '#ff97a6', base: '#c0223e', dk: '#560a1a' },
-  { hi: '#ffedb4', base: '#d9a441', dk: '#86520e' },
+  { hi: '#fff3a8', base: '#e9bd2e', dk: '#8c5c06' },
   { hi: '#fff4a8', base: '#e8b923', dk: '#8f5e04' },
   { hi: '#ffffff', base: '#e6e4ee', dk: '#a6a2bd' },
   { hi: '#ffffff', base: '#e9eef6', dk: '#8d9ab0' },
-  { hi: '#e6f9fd', base: '#8ccfe0', dk: '#347f9c' },
+  { hi: '#d4e8ff', base: '#4f8fe6', dk: '#183f8c' },
   { hi: '#86a4ff', base: '#1e3fa8', dk: '#081650' },
   { hi: '#5a6080', base: '#1a1d2c', dk: '#07080e' },
 ];
@@ -96,7 +96,7 @@ function paintCab(g, R, P, t) {
     /* 월장석: 푸른 빛 띠(물빛 일렁임) */
     g.save(); g.rotate(-0.45);
     const b = g.createLinearGradient(0, -0.35 * Ri, 0, 0.35 * Ri);
-    b.addColorStop(0, 'rgba(130,170,255,0)'); b.addColorStop(0.35, 'rgba(80,140,255,0.85)'); b.addColorStop(0.55, 'rgba(150,120,255,0.6)'); b.addColorStop(0.7, 'rgba(120,220,255,0.45)'); b.addColorStop(1, 'rgba(130,170,255,0)');
+    b.addColorStop(0, 'rgba(130,170,255,0)'); b.addColorStop(0.35, 'rgba(170,190,240,0.4)'); b.addColorStop(0.55, 'rgba(200,180,240,0.3)'); b.addColorStop(0.7, 'rgba(190,230,250,0.25)'); b.addColorStop(1, 'rgba(130,170,255,0)');
     g.fillStyle = b; g.beginPath(); g.ellipse(0, 0.05 * Ri, Ri * 1.0, Ri * 0.34, 0, 0, Math.PI * 2); g.fill();
     g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = Ri * 0.05; g.beginPath(); g.ellipse(0, -0.06 * Ri, Ri * 0.7, Ri * 0.12, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
     g.restore();
@@ -674,28 +674,56 @@ export function paintJarFront(c, jar, extra) {
   }
 }
 
-/* 어긋난 결 고리(HUD) — 다섯 색 원석이 고리 · 화살표 = 세게 부딪히면 쪼개는 방향 · 글자 없음 · cur = 지금 원석 단계 */
-export function drawCycle(c, cx, cy, R, cur, tm, K) {
+/* 어긋난 결 고리(HUD) — 다섯 색 원석이 고리 · 화살표 = 세게 부딪히면 쪼개는 방향 · 글자 없음 · cur = 지금 원석 단계
+   hi = 방금 쪼갠 색(그 화살표를 하얗게 굵게 · 고리 전체가 잠깐 커짐 — 쪼개짐 원인이 고리에서도 보이게) */
+export function drawCycle(c, cx, cy, R, cur, tm, K, hi = -1) {
   const pos = i => { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]; };
   c.save();
-  c.beginPath(); c.arc(cx, cy, R + 12, 0, Math.PI * 2); c.fillStyle = 'rgba(20,14,22,0.55)'; c.fill(); c.lineWidth = 1.6; c.strokeStyle = 'rgba(0,0,0,0.6)'; c.stroke();
+  if (hi >= 0) { const z = 1.08 + Math.sin(tm * 14) * 0.02; c.translate(cx, cy); c.scale(z, z); c.translate(-cx, -cy); }
+  c.beginPath(); c.arc(cx, cy, R + Math.min(12, R * 0.55), 0, Math.PI * 2); c.fillStyle = hi >= 0 ? 'rgba(60,30,20,0.8)' : 'rgba(20,14,22,0.55)'; c.fill(); c.lineWidth = 1.6; c.strokeStyle = 'rgba(0,0,0,0.6)'; c.stroke();
   const ce = cur == null || cur >= 10 ? -1 : el(cur);
   for (let i = 0; i < 5; i++) {
     const j = beats(i);
     const [x1, y1] = pos(i), [x2, y2] = pos(j);
-    const on = i === ce;
+    const flash = i === hi, on = i === ce || flash;
     const ax = x1 + (x2 - x1) * 0.24, ay = y1 + (y2 - y1) * 0.24, bx = x1 + (x2 - x1) * 0.7, by = y1 + (y2 - y1) * 0.7;
     c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by);
-    c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? '#ffd27a' : 'rgba(255,240,220,0.3)'; c.stroke();
-    const a = Math.atan2(y2 - y1, x2 - x1), s = on ? 4.5 : 3.2;
-    c.beginPath(); c.moveTo(bx + Math.cos(a) * s, by + Math.sin(a) * s); c.lineTo(bx + Math.cos(a + 2.5) * s, by + Math.sin(a + 2.5) * s); c.lineTo(bx + Math.cos(a - 2.5) * s, by + Math.sin(a - 2.5) * s); c.closePath(); c.fillStyle = on ? '#ffd27a' : 'rgba(255,240,220,0.4)'; c.fill();
+    const col = flash ? '#ffffff' : on ? '#ffd27a' : 'rgba(255,240,220,0.6)';
+    const lk = Math.max(1, R / 15);
+    c.lineWidth = (flash ? 3 : on ? 2.4 : 1.5) * lk; c.strokeStyle = col; c.stroke();
+    const a = Math.atan2(y2 - y1, x2 - x1), s = (flash ? 5.5 : on ? 4.8 : 3.8) * lk;
+    c.beginPath(); c.moveTo(bx + Math.cos(a) * s, by + Math.sin(a) * s); c.lineTo(bx + Math.cos(a + 2.5) * s, by + Math.sin(a + 2.5) * s); c.lineTo(bx + Math.cos(a - 2.5) * s, by + Math.sin(a - 2.5) * s); c.closePath(); c.fillStyle = flash ? '#ffffff' : on ? '#ffd27a' : 'rgba(255,240,220,0.7)'; c.fill();
   }
   for (let i = 0; i < 5; i++) {
-    const [x, y] = pos(i), on = i === ce, tgt = ce >= 0 && i === beats(ce);
-    const rr = on ? 7 + Math.sin(tm * 4) * 0.5 : 5.6;
+    const [x, y] = pos(i), on = hi >= 0 ? i === hi : i === ce, tgt = hi >= 0 ? i === beats(hi) : ce >= 0 && i === beats(ce);
+    const rr = R * (on ? 0.46 + Math.sin(tm * 4) * 0.02 : 0.38);
     if (on || tgt) { c.beginPath(); c.arc(x, y, rr + 2.4, 0, Math.PI * 2); c.lineWidth = 1.6; c.strokeStyle = on ? '#fff3d0' : `rgba(255,190,120,${0.6 + 0.4 * Math.sin(tm * 6)})`; c.stroke(); }
-    drawSprite(c, orbSprite(i * 2 + 1, rr * K), x, y, rr);
+    /* 판에 떨어지는 작은 돌 + 큰 돌을 묶어(표 그림 = 판 그림) */
+    const q = rr * 0.8; drawSprite(c, orbSprite(i * 2 + 1, q * K), x + q * 0.6, y, q); drawSprite(c, orbSprite(i * 2, q * K), x - q * 0.6, y, q);
   }
+  c.restore();
+}
+
+/* 금(쪼개질 돌 표시 · 쪼개진 순간) — 위쪽 한 점에서 갈라져 나가는 들쭉날쭉한 금 세 줄 · 원 안에만 그림(그림 = 판정) · seed 로 모양 고정 */
+export function drawCracks(c, x, y, r, a, seed = 1) {
+  if (a <= 0 || r < 3) return;
+  c.save(); c.globalAlpha = Math.min(1, a); c.lineJoin = 'round'; c.lineCap = 'round';
+  c.beginPath(); c.arc(x, y, r * 0.96, 0, Math.PI * 2); c.clip();
+  const sx = x + (hsh(seed) - 0.5) * r * 0.3, sy = y - r * 0.45;
+  const path = new Path2D();
+  for (let i = 0; i < 3; i++) {
+    let ang = Math.PI / 2 + (i - 1) * 0.85 + (hsh(seed * 3 + i) - 0.5) * 0.4, px = sx, py = sy;
+    path.moveTo(px, py);
+    for (let j = 1; j <= 4; j++) {
+      ang += (hsh(seed * 7 + i * 5 + j) - 0.5) * 0.9;
+      const st = r * (0.22 + hsh(seed * 11 + i * 3 + j) * 0.1);
+      px += Math.cos(ang) * st; py += Math.sin(ang) * st;
+      path.lineTo(px, py);
+      if (j === 2 && i !== 1) { const bx = px + Math.cos(ang + (i ? 1 : -1) * 0.9) * r * 0.22, by = py + Math.sin(ang + (i ? 1 : -1) * 0.9) * r * 0.22; path.lineTo(bx, by); path.moveTo(px, py); }
+    }
+  }
+  c.lineWidth = Math.max(1.6, r * 0.11); c.strokeStyle = INK; c.stroke(path);
+  c.lineWidth = Math.max(0.7, r * 0.045); c.strokeStyle = '#fff4e2'; c.stroke(path);
   c.restore();
 }
 
@@ -706,5 +734,59 @@ export function sparkle(c, x, y, s, a) {
   c.fillStyle = gl; c.fillRect(x - s * 1.6, y - s * 1.6, s * 3.2, s * 3.2);
   c.globalCompositeOperation = 'source-over';
   star4(c, x, y, s, '#ffffff');
+  c.restore();
+}
+
+/* 쪼개기표 가로 줄(12-09 대표 '쪼개기표가 넘 작다' · '표 색이랑 실제 원석 색이 다른데?'):
+   기운마다 판에 실제로 떨어지는 작은 돌(2e) + 큰 돌(2e+1)을 한 묶음으로 · 다섯 묶음을 쪼개는 차례대로 · 맨 끝 → 맨 앞은 아래 선으로 돌아옴
+   cur = 손에 든 원석(그 화살표 · 상대 강조) · hiE = 방금 쪼갠 기운(흰 화살표) · pair = 이번 판 의뢰 쌍 { e, tag }
+   chainLog: 마지막으로 그린 원석 그림 자리(화면 검사 '표 그림 = 판 그림'용) */
+export const CHAIN = [0, 2, 4, 1, 3];
+export const chainLog = [];
+export function drawChain(c, x, y, w, h, o = {}) {
+  const { cur = null, hiE = -1, pair = null, tm = 0, K = 1, label = true, ir = 13.5 } = o;
+  const ce = cur == null || cur >= 10 ? -1 : el(cur);
+  const fe = hiE >= 0 ? hiE : ce;
+  chainLog.length = 0;
+  c.save();
+  c.beginPath(); c.roundRect(x, y, w, h, 10); c.fillStyle = 'rgba(22,15,24,0.78)'; c.fill();
+  c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,214,150,0.6)'; c.stroke();
+  const iy = label ? y + h * 0.53 : y + h * 0.45, d = ir * 0.66, half = d + ir;
+  if (label) {
+    c.font = `800 ${Math.max(8.5, h * 0.15)}px P, "Apple SD Gothic Neo", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#ffe08a'; c.fillText('쪼개기표 · 화살표 쪽 돌을 쪼개요', x + w / 2, y + h * 0.12);
+  }
+  const pad = half + 8, xs = CHAIN.map((_, i) => x + pad + i * (w - 2 * pad) / 4);
+  const arrowCol = e => (e === hiE ? '#ffffff' : e === ce ? '#ffd27a' : pair && e === pair.e ? '#ff9a6a' : 'rgba(255,240,220,0.78)');
+  const head = (bx, by, dir, s, col) => { c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - dir * s * 1.3, by - s); c.lineTo(bx - dir * s * 1.3, by + s); c.closePath(); c.fillStyle = col; c.fill(); };
+  for (let i = 0; i < 5; i++) {
+    const e = CHAIN[i], strong = e === hiE || e === ce || (pair && e === pair.e), col = arrowCol(e), s = strong ? 6 : 5;
+    c.lineWidth = e === hiE ? 3.4 : strong ? 2.8 : 2; c.strokeStyle = col;
+    if (i < 4) {
+      const ax = xs[i] + half + 3, bx = xs[i + 1] - half - 3;
+      c.beginPath(); c.moveTo(ax, iy); c.lineTo(bx - s, iy); c.stroke(); head(bx, iy, 1, s, col);
+      if (pair && e === pair.e && label && pair.tag) {
+        const mx = (ax + bx) / 2, ty = iy + 12;
+        c.font = '800 8px P, "Apple SD Gothic Neo", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const tw = c.measureText(pair.tag).width + 8;
+        c.beginPath(); c.roundRect(mx - tw / 2, ty - 5.5, tw, 11, 5.5); c.fillStyle = '#ff9a6a'; c.fill();
+        c.fillStyle = '#2a1408'; c.fillText(pair.tag, mx, ty + 0.5);
+      }
+    } else {
+      /* 맨 끝 → 맨 앞: 아래로 돌아오는 선 */
+      const ry = Math.min(y + h - 5, iy + ir + 9), x0 = xs[4], x1 = xs[0];
+      c.beginPath(); c.moveTo(x0, iy + ir + 2); c.lineTo(x0, ry); c.lineTo(x1, ry); c.lineTo(x1, iy + ir + 2 + s * 1.3); c.stroke();
+      c.beginPath(); c.moveTo(x1, iy + ir + 2); c.lineTo(x1 - s, iy + ir + 2 + s * 1.3); c.lineTo(x1 + s, iy + ir + 2 + s * 1.3); c.closePath(); c.fillStyle = col; c.fill();
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    const e = CHAIN[i], on = e === fe, tgt = fe >= 0 && e === beats(fe);
+    if (on || tgt) { c.beginPath(); c.roundRect(xs[i] - half - 3, iy - ir - 3, (half + 3) * 2, (ir + 3) * 2, ir + 3); c.lineWidth = 2; c.strokeStyle = on ? '#fff3d0' : `rgba(255,170,100,${0.6 + 0.4 * Math.sin(tm * 6)})`; c.stroke(); }
+    /* 판과 같은 그림 함수(orbSprite) · 같은 단계 번호 */
+    for (const [t, dx] of [[e * 2 + 1, d], [e * 2, -d]]) {
+      drawSprite(c, orbSprite(t, ir * K), xs[i] + dx, iy, ir);
+      chainLog.push({ t, x: xs[i] + dx, y: iy, r: ir });
+    }
+  }
   c.restore();
 }
