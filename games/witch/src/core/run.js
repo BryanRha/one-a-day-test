@@ -438,7 +438,10 @@ export class Run {
       const kinds = row.map(g => GRADES[g].kind);
       const strong = lanes.map((_, i) => i).filter(i => !weak.has(i) && lanes[i] !== opt.hole);   /* 구멍 칸엔 특수 칸을 두지 않음 (두면 안 나옴) */
       const somewhere = () => strong[Math.floor(R() * strong.length)];
-      if (strong.length && d > FIREBAT.from && (d >= FIREBAT.mid ? (!fire && s.noFire >= FIREBAT.every - 1) || R() < FIREBAT.pMid : R() < FIREBAT.p)) { kinds[somewhere()] = 'firebat'; fire = true; }
+      const rollFire = () => (d >= FIREBAT.mid ? (!fire && s.noFire >= FIREBAT.every - 1) || R() < FIREBAT.pMid : R() < FIREBAT.p);
+      /* 붙은 두 줄(double): 화염몹은 앞 벽에만 — 앞 벽이 두 벽 몫(fireRolls 2)을 굴리고 뒤 벽(noFire)은 굴리지 않음 (대표 12-10 '앞줄 한 놈 뚫고 둘째 줄 노리러 갈 틈이 없다')
+         예전: 두 벽이 따로 굴려 뒤 벽에만 화염몹이 서는 일이 두 줄 붙음의 약 14%(4.5km 뒤) — 앞 벽이 가려 못 맞힘 · 비율(두 벽 몫)은 그대로 */
+      if (!opt.noFire && strong.length && d > FIREBAT.from && (rollFire() || (opt.fireRolls > 1 && rollFire()))) { kinds[somewhere()] = 'firebat'; fire = true; }
       const put = (k, i = somewhere()) => { if (kinds[i] !== 'firebat') kinds[i] = k; };   /* 상자 · 정예가 화염몹 자리를 덮지 않게 (덮으면 '정해진 비율'이 깨짐) */
       if (strong.length && d > 250 && R() < 0.06) put('chest');
       if (strong.length && d > 800 && R() < 0.035) put(ELITES[Math.floor(R() * 3)]);
@@ -471,8 +474,8 @@ export class Run {
       extent = 450;
     } else if (pat === 'double') {                      // 두 줄 붙음 [원작 긴장 장치]: 짧은 간격의 두 벽 — 앞 벽 약한 칸 둘(a · b) · 뒤 벽 약한 칸은 b 하나(한 등급 아래)
       const b = Math.floor(R() * LANES), a = b === 0 ? 1 : b === LANES - 1 ? LANES - 2 : b + (R() < 0.5 ? -1 : 1);
-      wall(all, [], { weakAt: [a, b] });                //   b 에 머물면 언제나 뚫림 · a 로 뚫었으면 앞 벽이 지나간 뒤 옆으로 한 칸 옮겨야 함
-      wall(all, all.map(() => 320), { weakAt: [b], weakG: Math.max(0, wg - 1) });
+      wall(all, [], { weakAt: [a, b], fireRolls: 2 });  //   b 에 머물면 언제나 뚫림 · a 로 뚫었으면 앞 벽이 지나간 뒤 옆으로 한 칸 옮겨야 함
+      wall(all, all.map(() => 320), { weakAt: [b], weakG: Math.max(0, wg - 1), noFire: true });   /* 화염몹은 앞 벽에만 — 맞히면 같은 무리(row)라 뒤 벽까지 함께 터짐 */
       extent = 320;
     } else wall(all, []);
     s.rows[rowId] = { n, k: 0, pts: 0 };               /* 한 줄 전멸 셈 [원작: ALL KILL] */
