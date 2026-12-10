@@ -10,6 +10,7 @@
    열차 반응(손맛): trainAt(id, x, y, ang, speed) 를 매 프레임 — 선로 옆 풀이 눌렸다 일어나고 · 먼지 · 마른 잎 · 가까운 새 떼가 날아오름
    나무 끝 흔들림(0.8.1): setTrees(판 그림, 세상 사각형, [{ x, y, r, sh }]) — 판 그림에서 잎 덩어리(원)와 그 그림자(긴 타원)를 잘라
      바람 쪽으로 살짝 밀어 다시 그림(꼭대기만 움직이는 느낌 · 그림자도 같이) · 돌풍이 숲 위를 물결처럼 지나감 · 판정 사각형에 걸리는 나무는 뺌
+   잎 날림(0.9.1): opt.leafFall(0~1 · 기본 0) — setTrees 한 나무 꼭대기에서 잎이 떨어져 바람 따라 흩날림(돌풍 때 더) · 색 opt.leafColors · setLeafFall(v) 로 바꿈 · 판정 사각형 안에서는 안 생기고 안 그림
    그림자 방향: opt.shadow = [x, y](세상 좌표 단위 벡터 · 판 그림의 해와 맞춤) · 판을 돌리면 setShadow([x, y])
    성능: quality 2(전부) · 1(풀 물결 끔 · 입자 절반) · 0(구름 그림자만) — 'auto' 면 프레임 시간을 보고 스스로 내림 */
 
@@ -67,6 +68,8 @@ export function createNature(opt = {}) {
   const W = { dir: dir0, x: Math.cos(dir0), y: Math.sin(dir0), strength: base, gust: 0 };
   let shd = opt.shadow || [0.55, 0.83];             /* 새 · 입자 그림자가 떨어지는 방향(세상) */
   let trees = null;
+  let leafFall = opt.leafFall ?? 0, fallAcc = 0;
+  const leafCols = opt.leafColors || ['#c9502c', '#d9822b', '#e0b03a', '#a8402a', '#b8733a'];
   let t = 0;
   const cloud = cloudTile(512, seed + 3), wave = waveTile(256, seed + 9);
   let cloudPat = null, wavePat = null, patCtx = null;
@@ -123,6 +126,19 @@ export function createNature(opt = {}) {
     for (const L of lines) { L.life += dt; L.x += W.x * wv * 2.4 * dt; L.y += W.y * wv * 2.4 * dt; }
     for (let i = lines.length - 1; i >= 0; i--) if (lines[i].life > lines[i].max) lines.splice(i, 1);
     const step = (arr, drag) => { for (let i = arr.length - 1; i >= 0; i--) { const p = arr[i]; p.life += dt; p.x += (p.vx + W.x * wv * p.w) * dt; p.y += (p.vy + W.y * wv * p.w) * dt; p.vx *= drag; p.vy *= drag; if (p.spin !== undefined) p.rot += p.spin * dt; if (p.life > p.max) arr.splice(i, 1); } };
+    /* 잎 날림: 나무 꼭대기에서 바람 따라(돌풍 때 더 · 입자 상한) */
+    if (leafFall > 0 && trees && trees.items.length && quality >= 1) {
+      const cap = quality === 2 ? 70 : 28;
+      fallAcc += dt * leafFall * Math.min(40, trees.items.length * 0.05) * (0.25 + 1.6 * W.gust);
+      while (fallAcc >= 1) {
+        fallAcc -= 1;
+        if (leaves.length >= cap) continue;
+        const it = trees.items[Math.floor(r() * trees.items.length)], a = r() * TAU, d = Math.sqrt(r()) * (it.r || 2 * unit) * 0.8;
+        const px = it.x + Math.cos(a) * d, py = it.y + Math.sin(a) * d;
+        if (inKeep(px, py, unit)) continue;
+        leaves.push({ x: px, y: py, vx: (r() - 0.5) * 1.2 * unit, vy: (r() - 0.5) * 1.2 * unit, w: 0.55 + r() * 0.45, life: 0, max: 2.4 + r() * 2.6, rot: r() * TAU, spin: (r() - 0.5) * 7, s: (0.4 + r() * 0.35) * unit, c: leafCols[Math.floor(r() * leafCols.length)] });
+      }
+    }
     step(dust, 0.92); step(leaves, 0.97); step(smoke, 0.96);
     for (let i = marks.length - 1; i >= 0; i--) { marks[i].life += dt; if (marks[i].life > marks[i].max) marks.splice(i, 1); }
     /* 새 */
@@ -226,7 +242,7 @@ export function createNature(opt = {}) {
     const items = [];
     for (const q of list) {
       if (inKeep(q.x, q.y, q.r * 1.3)) continue;
-      const it = { x: q.x, y: q.y, ph: r() * TAU, p: [cutPatch(src, rect, q.x, q.y, q.r, q.r, 0)] };
+      const it = { x: q.x, y: q.y, r: q.r, ph: r() * TAU, p: [cutPatch(src, rect, q.x, q.y, q.r, q.r, 0)] };
       if (q.sh) {
         const L = Math.hypot(q.sh[0], q.sh[1]);
         const sx = q.x + q.sh[0] * 0.62, sy = q.y + q.sh[1] * 0.62;
@@ -353,6 +369,7 @@ export function createNature(opt = {}) {
   return {
     wind: W, update, trainAt, exhaust, setVegMask, setTrees, drawGround, drawAir, drawSky,
     setShadow(v) { shd = v; },
+    setLeafFall(v) { leafFall = Math.max(0, Math.min(1, +v || 0)); },
     keepOut(list) { keep = list || []; for (const f of flocks) if (f.state === 'sit' && inKeep(f.x, f.y, 6 * unit)) seatFlock(f); },
     on(ev, fn) { on[ev] = fn; },
     get quality() { return quality; }, set quality(v) { quality = v; },

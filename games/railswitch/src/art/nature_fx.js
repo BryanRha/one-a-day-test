@@ -43,7 +43,7 @@ export function natureMode(qs) {
 }
 
 /* 판이 읽힌 뒤 한 번: 경계 · 지킬 자리 · 식생 · 새 앉을 자리 */
-export function initNature({ mode, keepRects, trackPts, sound }) {
+export function initNature({ mode, keepRects, trackPts, sound, leafFall = 0 }) {
   if (mode === 'off' || !BK.ready) { N = null; return null; }
   const [bx, by, bw, bh] = BK.board.rect;
   const veg = BK.veg ? vegFromChannel(BK.veg) : vegFromBoard(BK.board.img);
@@ -51,7 +51,7 @@ export function initNature({ mode, keepRects, trackPts, sound }) {
   const isGrass = (x, y) => { const px = Math.floor((x - bx) / bw * veg.width), py = Math.floor((y - by) / bh * veg.height); if (px < 0 || py < 0 || px >= veg.width || py >= veg.height) return false; return vg[(py * veg.width + px) * 4 + 3] > 240; };   /* 풀(1)에만 앉음 — 작물 · 나무 꼭대기 X */
   const nearTrack = (x, y) => { let m = 1e9; for (const [tx, ty] of trackPts) { const d = (tx - x) ** 2 + (ty - y) ** 2; if (d < m) m = d; } return Math.sqrt(m) / K; };
   N = createNature({
-    bounds: { x0: bx, y0: by, x1: bx + bw, y1: by + bh }, unit: K, windDir: -0.35, quality: mode, seed: 11, flocks: 4,
+    bounds: { x0: bx, y0: by, x1: bx + bw, y1: by + bh }, unit: K, windDir: -0.35, quality: mode, seed: 11, flocks: 4, leafFall,   /* 가을 역: 나무 꼭대기 잎 날림(gamekit 0.9.1) */
     perch: (x, y) => { if (!isGrass(x, y)) return false; const d = nearTrack(x, y); return d > 8 && d < 30; },
   });
   N.keepOut(keepRects);
@@ -61,7 +61,9 @@ export function initNature({ mode, keepRects, trackPts, sound }) {
   N.setShadow(SD);
   /* 나무 끝 흔들림: 줄기 점(trees.json) 둘레 잎 덩어리 + 그 그림자를 판 그림에서 잘라 바람 쪽으로 살짝 밂 */
   if (BK.trees && BK.board.img) {
-    N.setTrees(BK.board.img, [bx, by, bw, bh], BK.trees.map((q) => {
+    /* 나무가 많은 판(오쓰키 1032그루)은 큰 나무 480그루만 흔듦 — 한 그루 = 그림 조각 2장(잎 · 그림자)이라 프레임 일이 그루 수에 비례 */
+    const TT = BK.trees.length > 480 ? BK.trees.slice().sort((a, b) => b.h - a.h).slice(0, 480) : BK.trees;
+    N.setTrees(BK.board.img, [bx, by, bw, bh], TT.map((q) => {
       const r = Math.max(1.2, 0.17 * q.h) * K, L = 1.11 * q.h * K;
       return { x: q.v[0], y: q.v[1], r, sh: [SD[0] * L, SD[1] * L], sw: r * 0.75 };
     }), { sway: 0.7 * K });   /* 잔잔할 때 약 0.2 m · 돌풍 때 0.7 m(판 위 화면 1~2 px) */

@@ -100,11 +100,12 @@ function nearFront(W, h, dpr) {
 
 /* 아트 층(side/parallax · 띠 px = 48 px/m) → gamekit parallax 층 정의
    깊이 1 층(뒤 선로 back · 열차 train · 승강장 앞층 front)은 window.js 가 구간 따라 직접 그림 — 여기는 그 사이에 끼우는 층만
-   묶음 G: far(하늘 · 구름 · 연봉 · 들판 · 역사) → [back] → stabled(세워 둔 차량) → [열차] → bridge(육교) → [front · 승객] → near(가까운 앞층) */
+   묶음 G: far(하늘 · 구름 · 연봉 · 들판 · 역사) → [back] → stabled(세워 둔 차량) → [열차] → bridge(뒤 선로 가선 wires → 육교) → [front · 승객] → near(전차선 catenary → 가까운 앞층)
+   전철화 역(오쓰키)만 wires · catenary 가 있음 — 없으면 예전 그대로 */
 export function buildArtParallax(par, w, h, off, mpp, sx) {
   const J = par.json, k = mpp / J.ppm;
   const pick = (names) => J.layers.filter((L) => names.includes(L.name));
-  const far = pick(['sky', 'clouds', 'mountains', 'fields', 'station']), stb = pick(['stabled']), brg = pick(['bridge']), nr = pick(['near']);
+  const far = pick(['sky', 'clouds', 'mountains', 'fields', 'station']), stb = pick(['stabled']), brg = pick(['wires', 'bridge']), nr = pick(['catenary', 'near']);
   const all = [...far, ...stb, ...brg, ...nr];
   const def = (L) => {
     const im = par.img[L.name];

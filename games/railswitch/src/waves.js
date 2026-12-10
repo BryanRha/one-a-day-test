@@ -46,7 +46,45 @@ export function genWaves(seed, n = N_WAVES, board = null) {
     }
     waves.push({ trains, cap, gates });
   }
+  /* 교차 무리(12-10 총괄 '그림만 있는 교차는 손해'): 판 자료 waves.xpair[i] 가 1 인 무리는 첫 두 열차를
+     '평면 교차를 지나는 두 길'로 바꾸고, 두 열차가 교차에 2틱 안으로 닿게 둘째 열차 간격을 맞춤(신호로 한쪽 세우면 별 · 길만 맞추면 사고)
+     따로 쓰는 난수(씨앗 + 104729) — 다른 무리 · 다른 역 난수 순서는 그대로 · rs_waves.py 와 같음 */
+  const xp = R ? R.waves.xpair : null;
+  if (xp) {
+    const pairs = xingPairs(board), xr = new Mulberry32(seed + 104729);
+    waves.forEach((w, i) => {
+      if (!xp[i] || w.trains.length < 2) return;
+      const ok = pairs.filter((q) => w.gates.includes(q[0]) && w.gates.includes(q[3]));
+      if (!ok.length) return;
+      let [ga, ca, ta, gb, cb, tb] = xr.choice(ok);
+      if (ta < tb) [ga, ca, ta, gb, cb, tb] = [gb, cb, tb, ga, ca, ta];
+      w.trains[0] = { gate: ga, color: ca, gap: w.trains[0].gap, kind: 'F' };
+      w.trains[1] = { gate: gb, color: cb, gap: Math.floor(ta - tb + 0.5), kind: 'F', xpair: true };
+    });
+  }
   return waves;
+}
+
+/* 평면 교차를 지나는 두 길 묶음 — [입구 A, 색 A, A offset, 입구 B, 색 B, B offset] · 입구가 다른 것만 · rs_waves.xing_pairs 와 같은 순서 */
+export function xingPairs(b) {
+  const R = b.real, out = [];
+  for (const X of (R && R.crossings) || []) {
+    if (X.type !== 'flat_diamond') continue;
+    const legs = X.edges.map((e, k) => {
+      const f = X.f[k], L = [];
+      for (const g of [...b.gates.keys()].sort((x, y) => x - y)) {
+        for (const c of [...b.colorsOf(g)].sort()) {
+          const r = routeOffsets(b, b.gates.get(g), c, 'F');
+          if (!r) continue;
+          const at = new Map(r.map(([n, off]) => [n, off]));
+          for (const [n, off, prv] of r) if (prv === e[0] && n === e[1]) { const st = at.has(e[0]) ? at.get(e[0]) : 1; L.push([g, c, st + f * (off - st)]); }
+        }
+      }
+      return L;
+    });
+    for (const A of legs[0]) for (const B of legs[1]) if (A[0] !== B[0]) out.push([A[0], A[1], A[2], B[0], B[1], B[2]]);
+  }
+  return out;
 }
 
 /* 같은 역 다른 판 — 건널목(board.variant 'crossing' · 대표 12-10 정정): 열차는 그대로 달리고 플레이어가 차단기를 내리고 올림.

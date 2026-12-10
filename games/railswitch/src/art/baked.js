@@ -202,15 +202,17 @@ export function drawSignalPiece(g, S, V, red, footAt, upright = false) {
 export { tint };
 /* 시골역 성격: 등산객 · 할머니 · 통학생이 많이 · '아이와 엄마'(12-10 아트 수정 끝)는 가끔 */
 export const PAX_MIX = { hiker: 3, grandma: 3, student: 3, grandpa: 2, parentchild: 1, tourist: 1, office: 1, youth: 1 };
-export async function loadSide(base = 'assets/track/') {
+/* 옆 띠는 역별 폴더(side/<역>/ · track_sync.sh) · 승객은 역 공용 */
+export async function loadSide(base = 'assets/track/', st = 'nobeyama') {
   const t0 = performance.now();
-  const side = await json(base + 'side/side.json');
+  const SB = base + 'side/' + st + '/';
+  const side = await json(SB + 'side.json');
   const S = { json: side, img: {} };
-  await Promise.all(['back', 'train', 'front', 'front_open'].map((k) => img(base + 'side/' + side.layers[k].image).then((im) => { S.img[k] = im; })));
+  await Promise.all(['back', 'train', 'front', 'front_open'].map((k) => img(SB + side.layers[k].image).then((im) => { S.img[k] = im; })));
   /* 시차 층(아트 side_parallax.py · 없으면 코드 임시 층) */
   try {
-    const pj = await json(base + 'side/parallax/parallax.json');
-    const ims = await Promise.all(pj.layers.map((L) => img(base + 'side/parallax/' + L.src)));
+    const pj = await json(SB + 'parallax/parallax.json');
+    const ims = await Promise.all(pj.layers.map((L) => img(SB + 'parallax/' + L.src)));
     S.par = { json: pj, img: Object.fromEntries(pj.layers.map((L, i) => [L.name, ims[i]])) };
   } catch (e) { S.par = null; }
   BK.side = S;

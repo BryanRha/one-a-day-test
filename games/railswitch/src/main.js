@@ -63,7 +63,13 @@ const BOARD_KEY = REAL_KEYS.includes(qs.get('board')) ? qs.get('board') : null;
 const XTEST = !!(BOARD_KEY && qs.get('cross') === 'flat' && REAL[BOARD_KEY].alt && REAL[BOARD_KEY].alt.diamond);
 const board = BOARD_KEY ? (XTEST ? buildRealFrom(REAL[BOARD_KEY].alt.diamond) : buildReal(BOARD_KEY)) : buildCore();
 /* ② 수직 단면: 노베야마 판은 완성품 그림이 기본 · ?gray=1 이면 예전 회색 판(나란히 비교용) */
-const ART = BOARD_KEY === 'nobeyama' && qs.get('gray') !== '1';
+/* 완성품 판(구운 판 · 옆 띠)이 있는 역 · 역마다 다른 것: 건널목 길 · 잎 날림(가을) — 그림 자료는 assets/track/<역>/ · side/<역>/ (tools/track_sync.sh) */
+/* rowY: 그 역만의 줄 높이(없으면 기본) — 오쓰키는 7 → 8줄(분기기 8 · 11)을 210u 로 넓혀 가장 작은 가로(882×344 · 780×360)에서도 누름 자리 44px 띄움(tools/track/otsuki_map.json 과 같은 수) */
+const ART_STA = { nobeyama: { road: true, leafFall: 0 }, otsuki: { road: false, leafFall: 0.6, rowY: [0, 85, 170, 255, 340, 425, 540, 690, 900, 1020, 1140, 1260] } };
+/* ?board=otsuki&artprev=1 = 구운 판 없이 완성품 판 규칙(칸 200u · ROWY)으로만 펴 봄 — 아트 굽기 준비용 측정(tools/sim/otsuki_keep_dump.mjs) */
+const ARTPREV = BOARD_KEY === 'otsuki' && qs.get('artprev') === '1';
+const ART = !!ART_STA[BOARD_KEY] && qs.get('gray') !== '1';
+const STA = ART_STA[BOARD_KEY] || ART_STA.nobeyama;
 /* 작은 재미(대표 12-10 '디테일한 재미'): 하나씩 끌 수 있게 · ?fun=0 = 전부 끔 · ?nofun=grade,ontime,sparks,first,ticker */
 const FUN = (() => { const off = qs.get('fun') === '0', no = (qs.get('nofun') || '').split(','); const f = (k) => !off && !no.includes(k); return { grade: f('grade'), ontime: f('ontime'), sparks: f('sparks'), first: f('first'), ticker: f('ticker') }; })();
 /* 소리 2판이 기본 · ?sfx=v1 = 예전 소리(전/후 비교 녹음용) */
@@ -103,7 +109,7 @@ const RL = board.pos ? (() => {
 /* 완성품 판: 칸 200u · 줄 100u(가로를 넓게 — 분기기 사이 누름 여유 · 건넘선 기울기) */
 /* 줄 간격은 고르지 않게(그림만): 먼 접근 선로는 촘촘히 · 분기기 → 합류 → 승강장은 넓게(건넘선 S 곡선 · 승강장 길이) */
 /* 펴기 판(12-10 · 건넘선 둘을 앞뒤로): 4→5줄 · 6→7줄이 건넘선 — 그 두 칸을 넓게 */
-const ROWY = board.real && board.real.relayout === 'ladder' ? [0, 85, 170, 255, 340, 490, 590, 740, 860] : [0, 85, 170, 255, 340, 425, 540, 690, 810];
+const ROWY = ART_STA[BOARD_KEY] && ART_STA[BOARD_KEY].rowY ? ART_STA[BOARD_KEY].rowY : board.real && board.real.relayout === 'ladder' ? [0, 85, 170, 255, 340, 490, 590, 740, 860] : [0, 85, 170, 255, 340, 425, 540, 690, 810];
 const rowY = (r) => { const i = Math.max(0, Math.min(ROWY.length - 2, Math.floor(r))); return ROWY[i] + (ROWY[i + 1] - ROWY[i]) * (r - i); };
 const XPOS = new Map();             /* 평면 교차 자리(화면 · 가상 좌표) — 그림의 실제 엇갈림 자리(완성품 판은 곡선끼리 만나는 점) */
 const P0 = ART
@@ -122,7 +128,7 @@ if (ART) {
   BY0 = 330 - 205; BY1 = 330 + rowY(Math.max(...ys)) + 125;
   GEOM = buildGeom(board, P0);
   for (const C of GEOM.crossings) { const id = board.xingEdge.get(C.top.a + '>' + C.top.b); if (id !== undefined) XPOS.set(id, [C.x, C.y]); }
-  ARTB = createBoardArt({ board, P, geom: GEOM, bounds: { x0: BX0, x1: BX1, y0: BY0, y1: BY1 } });
+  ARTB = createBoardArt({ board, P, geom: GEOM, bounds: { x0: BX0, x1: BX1, y0: BY0, y1: BY1 }, road: STA.road });
   WIN = createWindow();
 }
 const MID_NODE = MERGES[Math.min(3, MERGES.length - 1)] ?? [...board.docks.keys()][0];   /* '전 열차 도착' 글자 자리 */
@@ -225,7 +231,7 @@ function startNature() {
   if (!GEOM || !ARTB) return;
   const panOf = (x, y) => { const [sx] = toScreen(x, y); return Math.max(-0.8, Math.min(0.8, (sx / Math.max(1, view.w)) * 2 - 1)); };
   const trackPts = [...GEOM.curves.values()].flatMap((c) => c.pts.filter((_, i) => i % 3 === 0).map((q) => [q[0], q[1]]));
-  initNature({ mode: natureMode(qs), keepRects: ARTB.keepRects(), trackPts, sound: { birds: (e) => natureSfx.birds(panOf(e.x, e.y)), gust: (w) => natureSfx.gust(Math.max(-0.7, Math.min(0.7, (view.rot ? w.y : w.x) * 0.7))) } });
+  initNature({ mode: natureMode(qs), keepRects: ARTB.keepRects(), trackPts, leafFall: STA.leafFall, sound: { birds: (e) => natureSfx.birds(panOf(e.x, e.y)), gust: (w) => natureSfx.gust(Math.max(-0.7, Math.min(0.7, (view.rot ? w.y : w.x) * 0.7))) } });
   /* 옆 띠 하늘 구름도 같은 바람으로 */
   const nn = nature(); if (nn && WIN) { WIN.skyFx = (g, w, h, hz) => nn.drawSky(g, w, h, hz); WIN.wind = () => nn.wind; }
 }
@@ -1102,11 +1108,14 @@ function star(g, x, y, R, r) {
 }
 
 /* ================= ② 수직 단면: 완성품 판(노베야마) ================= */
-const STATION = stopOf('nobeyama');
+const STATION = stopOf(ART ? BOARD_KEY : 'nobeyama');
 const signHTML = (big) => jSign(STATION, big);
 const SYMC = { R: '■', B: '●', Y: '▲', G: '◆' };
 const GOLD8 = ['#1c1406', '#3d2c0a', '#6e5212', '#a8801c', '#e0b42c', '#ffd85a', '#fff2b0', '#ffffff'];
-const trackOf = (color) => { const p = ARTB.platforms.find((q) => q.col === color); return p ? p.track : '?'; };
+const trackOf = (color) => { const p = ARTB.platforms.find((q) => q.col === color); return p ? p.label : '?'; };
+/* 번선 이름: 숫자면 'N번선' · 글이면 그대로('후지 쪽') · 좁은 자리(번선 표지 · 띠 칸 · 카드)는 앞 낱말만('후지') */
+const trkTxt = (t) => (/^\d+$/.test(String(t)) ? t + '번선' : String(t));
+const trkShort = (t) => String(t).split(' ')[0];
 
 function buildArtStatic() {
   const c = document.createElement('canvas');
@@ -1128,7 +1137,7 @@ function placeTrackLabels() {
     const d = document.createElement('div');
     d.className = 'trkno';
     d.style.left = x + 'px'; d.style.top = y + 'px';
-    d.innerHTML = `${p.track}<i style="color:${COL[p.col]}">${SYMC[p.col]}</i>`;
+    d.innerHTML = `${trkShort(p.label)}<i style="color:${COL[p.col]}">${SYMC[p.col]}</i>`;
     box.appendChild(d);
   }
 }
@@ -1235,12 +1244,12 @@ function updateLed() {
     const ty = r.kind === 'X' ? '<span class="ty x">급행</span>' : '<span class="ty">보통</span>';
     const sh = `<span class="sh" style="color:${COL[r.color]}">${SYMC[r.color]}</span>`;
     const tm = r.arr ? (FUN.ontime && r.late !== undefined ? (r.late === 0 ? '<span class="tm ok">정시</span>' : `<span class="tm">${(r.late * 0.12).toFixed(1)}초 늦음</span>`) : '<span class="tm ok">도착</span>') : `<span class="tm">${r.eta * 0.12 < 1.5 ? '곧' : '0:' + String(Math.round(r.eta * 0.12)).padStart(2, '0')}</span>`;
-    return `<div class="lr">${ty}${sh}<span class="tn">${trackOf(r.color)}번선</span>${tm}</div>`;
+    return `<div class="lr">${ty}${sh}<span class="tn">${trkTxt(trackOf(r.color))}</span>${tm}</div>`;
   });
   while (html.length < 2) html.push(`<div class="lr dim"><span class="ty">—</span></div>`);
   if (FUN.ticker && ctl && ctl.phase === 'rest' && !ctl.done && ctl.waves[ctl.i]) {
     const w = ctl.waves[ctl.i];
-    const items = w.trains.map((tr) => `${tr.kind === 'X' ? '<span class="ty x">급행</span>' : '<span class="ty">보통</span>'}<span class="sh" style="color:${COL[tr.color]}">${SYMC[tr.color]}</span>${trackOf(tr.color)}번선`).join(' · ');
+    const items = w.trains.map((tr) => `${tr.kind === 'X' ? '<span class="ty x">급행</span>' : '<span class="ty">보통</span>'}<span class="sh" style="color:${COL[tr.color]}">${SYMC[tr.color]}</span>${trkTxt(trackOf(tr.color))}`).join(' · ');
     html[0] = `<div class="lr tick"><span class="tk">다음 무리 ${ctl.i + 1}/${ctl.waves.length} — ${items}${w.cross ? ' · <span class="ty x">건널목 경보 예정</span>' : ''}</span></div>`;
   }
   const s = html.join('');
@@ -1687,8 +1696,9 @@ function drawLines(r) {
       const y0 = tops[ri], hh = subs[ri] * lineH;
       g.fillStyle = COL[p.col]; g.fillRect(40, y0 + hh + 4, W - 44, 3);
       g.fillStyle = '#1f2f55'; g.beginPath(); g.roundRect(4, y0 + hh / 2 - 15, 30, 30, 6); g.fill();
-      g.fillStyle = '#fff'; g.font = '800 16px -apple-system, "Apple SD Gothic Neo", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(String(p.track), 16, y0 + hh / 2 + 1);
+      const tl = trkShort(p.label), num = /^\d+$/.test(tl);   /* 글 번선(후지)은 30px 칸에 맞게 작게 */
+      g.fillStyle = '#fff'; g.font = `800 ${num ? 16 : 11}px -apple-system, "Apple SD Gothic Neo", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(tl, num ? 16 : 18, y0 + hh / 2 + (num ? 1 : 3));
       g.fillStyle = COL[p.col]; g.font = '700 10px sans-serif'; g.fillText(SYMC[p.col], 28, y0 + hh / 2 - 8);
       list.forEach((tr, i) => {
         const at = (ri * 0.5 + i) * 70;
@@ -1793,6 +1803,14 @@ window.__rs = {
   switchScreen() { return PRESS.map((S) => { const [x, y] = P(S); const [a, b] = toScreen(x, y); return { S, x: a, y: b }; }); },
   signalScreen() { return [...SIGXY].map(([S, [x, y]]) => { const [a, b] = toScreen(x, y); return { S, x: a, y: b, red: !!(sim && sim.holds.has(S)) }; }); },
   get sigMode() { return SIGMODE; },
+  /* 굽기 준비 측정: 누름 자리(분기기) · 신호기 누름 자리(등) · 기둥 밑 · 판 범위 · 지금 화면에 보이는 가상 영역(가상 좌표) */
+  keepDump() {
+    const A = view && view.area, c4 = A ? [[A.x, A.y], [A.x + A.w, A.y], [A.x, A.y + A.h], [A.x + A.w, A.y + A.h]].map(([a, b]) => toVirt(a, b)) : [];   /* 판 칸(HUD · 역 띠 · 단추 줄 뺀 곳) */
+    const r = (v) => Math.round(v * 10) / 10;
+    return { press: PRESS.map((S) => ({ S, v: P(S).map(r) })), sig: [...SIGINFO].map(([S, o]) => ({ S, head: [r(o.hx), r(o.hy)], foot: o.foot ? o.foot.map(r) : (o.bx !== undefined ? [r(o.bx), r(o.by)] : null), stop: o.sx !== undefined ? [r(o.sx), r(o.sy)] : null })),
+      bars: BARS.map((q) => q.map(r)), bounds: [BX0, BX1, BY0, BY1].map(r), vis: c4.length ? { x0: r(Math.min(...c4.map((q) => q[0]))), x1: r(Math.max(...c4.map((q) => q[0]))), y0: r(Math.min(...c4.map((q) => q[1]))), y1: r(Math.max(...c4.map((q) => q[1]))) } : null,
+      view: view ? { w: view.w, h: view.h, s: +view.s.toFixed(3), rot: view.rot, layout: view.layout } : null, art: ART, rowY: ROWY, roadY: ARTB ? ARTB.ROAD_Y : null };
+  },
   barScreen() { return BARS.map(([x, y]) => { const [a, b] = toScreen(x, y); return { x: a, y: b, down: !!(ctl && ctl.road && ctl.road.down) }; }); },
   tapBar() { toggleBar(); },
   tapSignal(S) { if (sim && SIGXY.has(S)) toggleSig(S); },
@@ -1851,7 +1869,7 @@ if (board.real && ART) {
   WIN.people = FUN.ontime;
   WIN.onDoor = () => { asfx.door(WIN.people); const d = document.createElement('div'); d.className = 'pop ok wp'; const la = lastArrival && FUN.ontime ? lastArrival.late : null; d.textContent = '무사 도착 +100' + (la === null ? '' : la === 0 ? ' · 정시' : ''); d.style.left = '77%'; d.style.top = (WIN.roofY !== null ? Math.max(24, WIN.roofY - 2) + 'px' : '30%');   /* 열차 지붕 위 하늘 · 출발 안내판 아래 틈(역명판 · 열차 몸을 가리지 않게) */ $('wpops').appendChild(d); setTimeout(() => d.remove(), 1200); };
   WIN.onOut = (queued) => { if (!SV1) departBell(queued); };
-  WIN.onTrack = (c) => { $('wtrk').innerHTML = `${c.track}<i style="color:${COL[c.color]}">${SYMC[c.color]}</i>`; };
+  WIN.onTrack = (c) => { $('wtrk').innerHTML = `${trkShort(c.track)}<i style="color:${COL[c.color]}">${SYMC[c.color]}</i>`; };
   $('wtrk').innerHTML = `1<i style="color:${COL.R}">${SYMC.R}</i>`;
   $('introGo').onclick = () => newRun();
   $('btnCard').onclick = () => showCard();
@@ -1861,12 +1879,12 @@ if (board.real && ART) {
   $('btnCardHome').onclick = () => { show('cardov', false); show('intro', true); phase = 'title'; };
   loadTrains().then(() => { staticLayer = null; for (const c of ['railcar_side_R', 'express_side_B']) { const im = $('img_' + c); if (im) im.src = `assets/trains/${c}.png`; } });
   /* 구운 판(gamekit/tools/track 결과 · assets/track) — ?baked=0 이면 예전 코드 그림(비교용) */
-  if (qs.get('baked') !== '0') loadBaked(DEST).then(() => {
+  if (qs.get('baked') !== '0' && !ARTPREV) loadBaked(DEST, `assets/track/${BOARD_KEY}/`).then(() => {
     useSet(view && view.rot === 1); staticLayer = null; placeSignals();
     startNature();
     /* 가로판은 뒤이어 받음 — 지금 가로 화면이면 받자마자 바꿔 끼움 */
     BK.landP.then(() => { if (view && view.rot === 1) swapSet(); });
-    return loadSide();
+    return loadSide('assets/track/', BOARD_KEY);
   }).catch((e) => console.warn('구운 판 읽기 실패', e));
 } else if (board.real) {
   /* 여정의 다음 역(회색 시험판 · 최소 그림): 역명판 한 장 + 노선도 단추 */

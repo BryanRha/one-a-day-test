@@ -37,7 +37,7 @@ function centerLine(g, pts, i0 = 0, i1 = pts.length - 1) {
 /* 곡선을 고른 간격 점으로(침목용) */
 function stepsAlong(c, step) { const out = []; for (let d = step / 2; d < c.len; d += step) out.push(along(c, d / c.len)); return out; }
 
-export function createBoardArt({ board, P, geom, bounds }) {
+export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true }) {
   const R = board.real;
   const docks = [...board.docks.entries()];
   const gates = [...board.gates.entries()];
@@ -45,7 +45,8 @@ export function createBoardArt({ board, P, geom, bounds }) {
   const xMin = Math.min(...xs), xMax = Math.max(...xs);
   const dockY = Math.max(...docks.map(([n]) => P(n)[1]));
   const gateY = Math.min(...gates.map(([, n]) => P(n)[1]));
-  const ROAD_Y = gateY + 205;                  /* 건널목 길: 입구 아래 두 칸 반 */
+  /* 건널목 길: 입구 아래 두 칸 반 · 길 없는 역(오쓰키)은 판 밖 먼 곳(-1e6)으로 보내 모든 길 셈이 비게 — 밖으로는 undefined */
+  const ROAD_Y = hasRoad ? gateY + 205 : -1e6;
   const PLAT_TOP = dockY - 108, PLAT_BOT = dockY + 22;
   /* 승강장: 번선 선로의 바깥쪽(가운데에서 먼 쪽)에 하나씩 */
   const mid = (xMin + xMax) / 2;
@@ -54,7 +55,7 @@ export function createBoardArt({ board, P, geom, bounds }) {
     const side = x <= mid ? -1 : 1;
     const x0 = side < 0 ? x - 22 - 48 : x + 22, x1 = x0 + 48;
     return { n, col, x, side, x0, x1, track: i + 1 };
-  }).sort((a, b) => a.x - b.x).map((p, i) => ({ ...p, track: i + 1 }));
+  }).sort((a, b) => a.x - b.x).map((p, i) => ({ ...p, track: i + 1, label: String((R && R.tracks && R.tracks[p.n]) || i + 1) }));   /* label = 실제 역 번선 이름(오쓰키 '후지 쪽' · 3 · 4 · 5) · 없으면 왼쪽부터 순번 */
   /* 건널목이 걸치는 선로(길 높이에서 선로 위 점) */
   const roadCross = [];
   for (const c of geom.curves.values()) {
@@ -375,7 +376,7 @@ export function createBoardArt({ board, P, geom, bounds }) {
       return;
     }
     ground(g);
-    road(g);
+    if (hasRoad) road(g);
     trees(g);
     stationHouse(g);
     trackBed(g);
@@ -553,5 +554,5 @@ export function createBoardArt({ board, P, geom, bounds }) {
     }
   }
 
-  return { keepRects, bakeStatic, drawSwitches, drawCrossing, drawGateSignals, trainPose, drawTrain, drawUpcoming, platforms, ROAD_Y, dockY, RING, roadCross };
+  return { keepRects, bakeStatic, drawSwitches, drawCrossing, drawGateSignals, trainPose, drawTrain, drawUpcoming, platforms, ROAD_Y: hasRoad ? ROAD_Y : undefined, dockY, RING, roadCross };
 }
