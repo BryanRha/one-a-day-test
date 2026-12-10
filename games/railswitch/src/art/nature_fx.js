@@ -12,7 +12,7 @@ let N = null, smokeAt = new Map(), lastNow = 0, frameMs = 16;
 
 /* 구운 판에서 풀 · 작물(초록) 화소만 흰색으로 — 반 크기 */
 function vegFromBoard(img) {
-  const w = Math.round(img.naturalWidth / 2), h = Math.round(img.naturalHeight / 2);
+  const w = Math.round((img.naturalWidth || img.width) / 2), h = Math.round((img.naturalHeight || img.height) / 2);
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
   const d = g.getImageData(0, 0, w, h), a = d.data;
@@ -27,7 +27,7 @@ function vegFromBoard(img) {
 
 /* 아트 채널(board_veg.png 회색: 풀 1 · 작물 0.7 · 나무 꼭대기 0.5) → 흰색 + 알파 = 값 */
 function vegFromChannel(img) {
-  const w = img.naturalWidth, h = img.naturalHeight;
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, w, h), a = d.data;
@@ -56,6 +56,16 @@ export function initNature({ mode, keepRects, trackPts, sound }) {
   });
   N.keepOut(keepRects);
   N.setVegMask(veg, [bx, by, bw, bh], 1);
+  /* 그림자 방향: 판 그림에서 잰 값(화면 오른쪽 아래 · 길이 = 키 × 1.11 · 해 높이 42°) — 가로판은 화면 기준 같으므로 세상에선 90° 돈 방향 */
+  const land = BK.set === 'land', SD = land ? [-0.423, 0.906] : [0.906, 0.423];
+  N.setShadow(SD);
+  /* 나무 끝 흔들림: 줄기 점(trees.json) 둘레 잎 덩어리 + 그 그림자를 판 그림에서 잘라 바람 쪽으로 살짝 밂 */
+  if (BK.trees && BK.board.img) {
+    N.setTrees(BK.board.img, [bx, by, bw, bh], BK.trees.map((q) => {
+      const r = Math.max(1.2, 0.17 * q.h) * K, L = 1.11 * q.h * K;
+      return { x: q.v[0], y: q.v[1], r, sh: [SD[0] * L, SD[1] * L], sw: r * 0.75 };
+    }), { sway: 0.7 * K });   /* 잔잔할 때 약 0.2 m · 돌풍 때 0.7 m(판 위 화면 1~2 px) */
+  }
   if (sound) { N.on('birds', sound.birds); N.on('gust', sound.gust); }
   return N;
 }

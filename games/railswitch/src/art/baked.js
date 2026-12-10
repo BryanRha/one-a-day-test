@@ -22,7 +22,7 @@ async function json(src) { return (await fetch(src)).json(); }
 /* 회색(#C8C8C8) 칠 자리만 목적지 색을 곱함 — 채도 낮고 너무 밝지 않은 화소(흰 차체 · 검은 유리는 그대로) */
 function tint(im, hex, gray = false, roof = false) {
   const c = document.createElement('canvas');
-  c.width = im.naturalWidth; c.height = im.naturalHeight;
+  c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
   const g = c.getContext('2d');
   g.drawImage(im, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
@@ -39,49 +39,81 @@ function tint(im, hex, gray = false, roof = false) {
   return c;
 }
 
-/* 판 · 조각 · 열차 · 신호기 */
-export async function loadBaked(DEST, base = 'assets/track/nobeyama/') {
-  const t0 = performance.now();
+/* 가로판 그림을 세로 방향 캔버스로(가로 px → 세상 +y(아래) · 가로 py → 세상 −x) — 손실 없는 90° 돌림 */
+function rotPort(im) {
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+  const c = document.createElement('canvas'); c.width = h; c.height = w;
+  const g = c.getContext('2d'); g.setTransform(0, 1, -1, 0, h, 0); g.drawImage(im, 0, 0);
+  return c;
+}
+async function loadSet(DEST, base, land) {
+  const S = { land };
   const [board, states, train, sig] = await Promise.all(['board.json', 'states.json', 'train.json', 'signals.json'].map((f) => json(base + f)));
   const v = board.view, ppm = board.ppm;
-  const px2v = (px, py) => m2v(v.x0 + px / ppm, v.y1 - py / ppm);
-  const rectOf = (box) => { const [a, b] = px2v(box[0], box[1]); return [a, b, box[2] / ppm * K, box[3] / ppm * K]; };
+  /* 세로판: px = (x − x0)·ppm · py = (y1 − y)·ppm  |  가로판(rot 90): px = (y1 − y)·ppm · py = (x1 − x)·ppm → 그림은 세로 방향으로 90° 돌린 캔버스로 바꿔 같은 그리기 코드를 씀 */
+  const px2v = land ? (px, py) => m2v(v.x1 - py / ppm, v.y1 - px / ppm) : (px, py) => m2v(v.x0 + px / ppm, v.y1 - py / ppm);
+  const rectOf = land
+    ? (box) => { const [a, b] = px2v(box[0], box[1] + box[3]); return [a, b, box[3] / ppm * K, box[2] / ppm * K]; }
+    : (box) => { const [a, b] = px2v(box[0], box[1]); return [a, b, box[2] / ppm * K, box[3] / ppm * K]; };
+  const fix = land ? rotPort : (im) => im;
   const jobs = [];
-  const want = (src, put) => jobs.push(img(base + src).then((im) => { if (im) put(im); }));
-  BK.board = { json: board, rect: [...m2v(v.x0, v.y1), (v.x1 - v.x0) * K, (v.y1 - v.y0) * K] };
-  want('board_static.jpg', (im) => { BK.board.img = im; });
+  const want = (src, put, keep = false) => jobs.push(img(base + src).then((im) => { if (im) put(keep ? im : fix(im)); }));
+  S.board = { json: board, rect: [...m2v(v.x0, v.y1), (v.x1 - v.x0) * K, (v.y1 - v.y0) * K] };
+  want('board_static.jpg', (im) => { S.board.img = im; });
   /* 열차 위 층(육교 통로 등 · board.json over[]) — 열차 다음에 반투명으로(밑 열차 지붕 = 목적지 색이 비치게) */
-  BK.over = (board.over || []).map((o) => { const r = { rect: rectOf(o.box), alpha: OVER_ALPHA, img: null }; want(o.image, (im) => { r.img = im; }); return r; });
+  S.over = (board.over || []).map((o) => { const r = { rect: rectOf(o.box), alpha: OVER_ALPHA, img: null }; want(o.image, (im) => { r.img = im; }); return r; });
   /* 자연 효과 채널(풀 1 · 작물 0.7 · 나무 꼭대기 0.5 · 나머지 0) · 나무 자리 */
-  BK.veg = null; want('board_veg.png', (im) => { BK.veg = im; });
-  BK.trees = null; jobs.push(json(base + 'trees.json').then((tj) => { BK.trees = tj; }, () => {}));
-  BK.sw = new Map();
-  BK.xing = [];
+  S.veg = null; want('board_veg.png', (im) => { S.veg = im; });
+  S.trees = null; jobs.push(json(base + 'trees.json').then((tj) => { S.trees = tj.trees.map((q) => ({ ...q, v: px2v(...q.px) })); }, () => {}));
+  S.sw = new Map();
+  S.xing = [];
   for (const [, it] of Object.entries(states.moving)) {
     if (it.kind === 'switch') {
       const o = { routes: it.routes, rect: rectOf(it.states.A.box), img: {} };
       for (const s of ['A', 'M', 'B']) want(it.states[s].image, (im) => { o.img[s] = im; });
-      BK.sw.set(it.node, o);
+      S.sw.set(it.node, o);
     } else if (it.kind === 'crossing') {
       const o = { rect: rectOf(it.states.up.box), img: {} };
       for (const s of ['up', 'down']) want(it.states[s].image, (im) => { o.img[s] = im; });
-      BK.xing.push(o);
+      S.xing.push(o);
     }
   }
   const sp = train.sprites.train_top12;
   /* 판 위 크기(가상): 길이는 같은 선을 한 칸 뒤에 따라오는 차와 띄움(앞뒤 가운데 거리 1% 76 · 보통 85) · 폭은 읽히게 키움(나란한 선 가운데 거리 1% 120) — 실제 비율(20 × 3.7 m)보다 뚱뚱함 */
-  BK.train = { len: TRAIN_LEN, wid: TRAIN_WID, tinted: new Map() };
-  want(sp.image, (im) => { BK.train.img = im; });
+  S.train = { len: TRAIN_LEN, wid: TRAIN_WID, tinted: new Map(), sh: land ? [-5, 4] : [4, 5] };   /* 그림자: 화면 오른쪽 아래(판 해와 같게) */
+  want(sp.image, (im) => { S.train.img = im; });
   const sf = K / sig.ppm;
-  BK.sig = { json: sig, f: sf, img: {}, places: new Map() };
-  for (const [k, vv] of Object.entries(sig.variants)) for (const s of ['red', 'green']) want(vv[s].image, (im) => { BK.sig.img[k + '_' + s] = im; });
-  want('stopmark.png', (im) => { BK.sig.stop = im; });
-  for (const p of sig.places) BK.sig.places.set(p.switch, { foot: px2v(...p.signal.px), stop: px2v(...p.stop.px) });
+  S.sig = { json: sig, f: sf, img: {}, places: new Map() };
+  for (const [k, vv] of Object.entries(sig.variants)) for (const s of ['red', 'green']) want(vv[s].image, (im) => { S.sig.img[k + '_' + s] = im; }, true);
+  want('stopmark.png', (im) => { S.sig.stop = im; }, true);
+  for (const p of sig.places) S.sig.places.set(p.switch, { foot: px2v(...p.signal.px), stop: px2v(...p.stop.px) });
   await Promise.all(jobs);
-  for (const [c, hex] of Object.entries(DEST)) BK.train.tinted.set(c, tint(BK.train.img, hex, false, true));
-  BK.train.tinted.set('gray', tint(BK.train.img, '#888888', true));
+  for (const [c, hex] of Object.entries(DEST)) S.train.tinted.set(c, tint(S.train.img, hex, false, true));
+  S.train.tinted.set('gray', tint(S.train.img, '#888888', true));
+  S.ready = !!(S.board.img && S.train.img);
+  return S;
+}
+const SET_KEYS = ['board', 'sw', 'xing', 'train', 'sig', 'over', 'veg', 'trees'];
+/* 지금 쓸 묶음: 세로 화면 = 세로판 · 가로 화면(판을 돌림) = 가로판(해 · 그림자 · 기울기가 화면 기준으로 맞음) — 없으면 세로판 */
+export function useSet(land) {
+  const S = (land && BK.sets.land && BK.sets.land.ready) ? BK.sets.land : BK.sets.port;
+  if (!S) return false;
+  const was = BK.set;
+  for (const k of SET_KEYS) BK[k] = S[k];
+  BK.set = S.land ? 'land' : 'port';
+  return was !== BK.set;
+}
+
+/* 판 · 조각 · 열차 · 신호기 — 세로판 먼저(바로 그림) · 가로판은 뒤이어 받음 */
+export async function loadBaked(DEST, base = 'assets/track/nobeyama/', landNow = false) {
+  const t0 = performance.now();
+  BK.sets = { port: null, land: null };
+  BK.sets.port = await loadSet(DEST, base, false);
   BK.ms = Math.round(performance.now() - t0);
-  BK.ready = !!(BK.board.img && BK.train.img);
+  BK.ready = BK.sets.port.ready;
+  useSet(false);
+  BK.landP = loadSet(DEST, base + 'land/', true).then((S) => { BK.sets.land = S; BK.landMs = Math.round(performance.now() - t0); return S; }, (e) => { console.warn('가로판 읽기 실패', e); return null; });
+  if (landNow) await BK.landP;
   return BK;
 }
 
@@ -116,7 +148,7 @@ export function drawTrainTop(g, color, x, y, ang, o = {}) {
   g.translate(x, y);
   if (o.alpha !== undefined) g.globalAlpha = o.alpha;
   /* 그림자(해: 왼쪽 위) */
-  g.save(); g.translate(4, 5); g.rotate(ang - Math.PI / 2);
+  g.save(); g.translate(T.sh[0], T.sh[1]); g.rotate(ang - Math.PI / 2);
   g.fillStyle = 'rgba(20,24,18,0.32)'; g.beginPath(); g.roundRect(-T.wid / 2, -T.len / 2, T.wid, T.len, 5); g.fill();
   g.restore();
   g.rotate(ang - Math.PI / 2);

@@ -245,3 +245,20 @@ body.lay-land #wsign, body.lay-wide #wsign { left: 8px; width: calc(56% - 12px);
 body.lay-land .led, body.lay-wide .led { right: 8px; width: calc(44% - 12px); box-sizing: border-box; }
 body.lay-land .led .lr { font-size: 11px; }
 body.lay-land #stats { width: fit-content; margin-left: 0; }
+
+/* 가로 화면 노선도 띠(정보판 역 띠 아래 빈 칸) — 이번 여정의 역 · 지금 역 · 별 */
+#minimap { position: fixed; right: calc(env(safe-area-inset-right) + 6px); top: var(--mt); width: var(--pw); height: var(--mh); border: 0; border-radius: 12px; background: #1c2226; color: #e8ecef; padding: 10px 12px 8px; box-sizing: border-box; text-align: left; font: inherit; display: flex; flex-direction: column; gap: 6px; cursor: pointer; }
+#minimap.hidden { display: none; }
+#minimap .mm-h { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+#minimap .mm-h .jl { width: 18px; height: 6px; border-radius: 3px; }
+#minimap .mm-h small { margin-left: auto; color: #9fb0bb; font-size: 12px; }
+#minimap ol { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; position: relative; flex: 1; align-items: flex-start; }
+#minimap ol::before { content: ''; position: absolute; left: 12px; right: 12px; top: 9px; height: 4px; border-radius: 2px; background: var(--lc); opacity: 0.85; }
+#minimap li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; flex: 1; font-size: 12px; }
+#minimap li i { width: 14px; height: 14px; border-radius: 50%; background: #1c2226; border: 3px solid var(--lc); box-sizing: border-box; }
+#minimap li.pass i { width: 10px; height: 10px; margin: 2px 0; border-width: 2px; border-color: #9fb0bb; }
+#minimap li.here i { width: 20px; height: 20px; margin-top: -3px; background: #fff; box-shadow: 0 0 0 3px rgba(29,180,140,0.35); }
+#minimap li.lock { opacity: 0.55; }
+#minimap li b { font-weight: 600; white-space: nowrap; }
+#minimap li.pass b { font-weight: 400; color: #9fb0bb; }
+#minimap li em { font-style: normal; color: #ffd257; font-size: 11px; letter-spacing: 1px; }

@@ -17,14 +17,14 @@ import { createBoardArt, DEST } from './art/board_art.js?v=0.99.163';
 import { loadTrains, drawTop } from './art/sprites.js?v=0.99.163';
 import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=0.99.163';
 import { natureMode, initNature, drawNature, feedTrains, nature } from './art/nature_fx.js?v=0.99.163';
-import { BK, loadBaked, loadSide, sigGeom, sigPlace, drawSignalPiece, drawOver } from './art/baked.js?v=0.99.163';
+import { BK, loadBaked, loadSide, sigGeom, sigPlace, drawSignalPiece, drawOver, useSet } from './art/baked.js?v=0.99.163';
 import { createWindow } from './art/window.js?v=0.99.163';
 import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=0.99.163';
 import { plan, autoRoute } from './predict.js?v=0.99.163';
 import { routeOffsets } from './board.js?v=0.99.163';
 import * as store from './art/store.js?v=0.99.163';
 import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=0.99.163';
-import { LINE, stopOf, nextOf, renderJourney, signHTML as jSign } from './art/journey.js?v=0.99.163';
+import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=0.99.163';
 
 /* ---------------- 상수 ---------------- */
 const TICK_MS = 120;
@@ -185,7 +185,15 @@ function resize() {
     const wt = ins.t + 8, wh = Math.round(Math.max(150, Math.min(h - barH - wt - 8, pw * 0.62)));
     document.body.style.setProperty('--wt', wt + 'px');
     document.body.style.setProperty('--wh', wh + 'px');
-  }
+    /* 역 띠 아래 빈 칸 = 노선도 띠(64px 넘게 남을 때만) */
+    const mt = wt + wh + 8, mh = Math.min(150, h - barH - ins.b - mt - 8), mm = $('minimap');
+    if (mm) {
+      document.body.style.setProperty('--mt', mt + 'px'); document.body.style.setProperty('--mh', mh + 'px');
+      const on = mh >= 64 && !!stopOf(BOARD_KEY);
+      if (on) mm.innerHTML = miniMapHTML(BOARD_KEY);
+      mm.classList.toggle('hidden', !on);
+    }
+  } else if ($('minimap')) $('minimap').classList.add('hidden');
   const winH = ART && !side ? $('win').getBoundingClientRect().height : 0;
   const credH = $('credit').classList.contains('hidden') ? 0 : $('credit').getBoundingClientRect().height;
   if (ART) $('credit').style.bottom = side ? (ins.b + 2) + 'px' : (barH + winH) + 'px';
@@ -195,6 +203,7 @@ function resize() {
   const rot = layout === 'land' ? 1 : 0;
   view = { ...fitBoard(area, { x0: BX0, x1: BX1, y0: BY0, y1: BY1 }, rot), dpr, w, h, area, layout };
   staticLayer = null;
+  if (BK.ready) swapSet();
   if (fxl) fxl.resize(w, h, 2);
   if (ART) placeTrackLabels();
   placeSignals();
@@ -203,6 +212,23 @@ addEventListener('resize', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 60));
 if (window.visualViewport) visualViewport.addEventListener('resize', resize);   /* 주소창이 줄었다 늘었다 할 때 */
 
+
+function refreshMini() { const mm = $('minimap'); if (mm && !mm.classList.contains('hidden')) mm.innerHTML = miniMapHTML(BOARD_KEY); }
+
+/* 판 그림 묶음(세로판 · 가로판) 바꿔 끼우기 — 화면을 돌리면 resize 에서 */
+function swapSet() {
+  if (!BK.sets || !useSet(view.rot === 1)) return;
+  staticLayer = null; placeSignals(); startNature();
+}
+/* 자연 효과: 소리 좌우 = 화면 x(돌린 판이면 세상 y) · 판 묶음이 바뀌면 다시(식생 · 나무 · 그림자 방향이 그 그림 기준) */
+function startNature() {
+  if (!GEOM || !ARTB) return;
+  const panOf = (x, y) => { const [sx] = toScreen(x, y); return Math.max(-0.8, Math.min(0.8, (sx / Math.max(1, view.w)) * 2 - 1)); };
+  const trackPts = [...GEOM.curves.values()].flatMap((c) => c.pts.filter((_, i) => i % 3 === 0).map((q) => [q[0], q[1]]));
+  initNature({ mode: natureMode(qs), keepRects: ARTB.keepRects(), trackPts, sound: { birds: (e) => natureSfx.birds(panOf(e.x, e.y)), gust: (w) => natureSfx.gust(Math.max(-0.7, Math.min(0.7, (view.rot ? w.y : w.x) * 0.7))) } });
+  /* 옆 띠 하늘 구름도 같은 바람으로 */
+  const nn = nature(); if (nn && WIN) { WIN.skyFx = (g, w, h, hz) => nn.drawSky(g, w, h, hz); WIN.wind = () => nn.wind; }
+}
 
 /* 신호기 자리: 분기기 · 다른 신호기와 화면에서 50px 넘게(누름 44px + 여유) 떨어진 곳 중 선로 위쪽(들어오는 쪽)을 고름.
    기준 화면 = 접힌 폴드 344×882(대표 12-10) — 화면이 바뀌면 그 크기로 다시 놓음 */
@@ -309,6 +335,7 @@ function endRun() {
   runLog.score = total; runLog.delivered = r.delivered; runLog.mis = r.mis; runLog.one = r.oneTick; runLog.two = r.twoTick; runLog.secs = +(r.tick * 0.12).toFixed(1);
   saveLog(runLog);
   setTimeout(() => show('result', true), crashed ? 900 : 350);
+  refreshMini();
 }
 
 function endWaveRun() {
@@ -330,6 +357,7 @@ function endWaveRun() {
     $('resWhy').textContent += ` · 별 ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
   }
   setTimeout(() => show('result', true), 600);
+  refreshMini();
 }
 
 function crashWhy() {
@@ -1718,6 +1746,7 @@ window.__rs = {
   get warn() { return warn; },
   get xwarn() { return xwarn; },
   get BK() { return BK; },
+  get set() { return BK.set; },
   get baked() { return { ready: BK.ready, side: BK.sideReady, pax: BK.paxReady, ms: BK.ms, sideMs: BK.sideMs, paxMs: BK.paxMs, sig: SIGV }; },
   get paxLog() { return WIN ? WIN.paxLog : []; },
   get gapLog() { return gapLog; },
@@ -1727,7 +1756,7 @@ window.__rs = {
   /* 구운 판 좌표 검사: 게임 곡선(열차가 달리는 선)의 점이 판 그림의 선로(자갈 · 레일) 위에 떨어지나 · 분기기 조각 상자가 분기기를 품나 · 신호기 발이 판 안인가 */
   bakedCheck() {
     if (!BK.ready || !GEOM) return null;
-    const im = BK.board.img, c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const im = BK.board.img, c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
     const g = c.getContext('2d'); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, c.width, c.height).data;
     const [bx, by, bw, bh] = BK.board.rect;
     const grass = (x, y) => { const px = Math.round((x - bx) / bw * c.width), py = Math.round((y - by) / bh * c.height); if (px < 0 || py < 0 || px >= c.width || py >= c.height) return null; const i = (py * c.width + px) * 4; const r = D[i], gg = D[i + 1], b = D[i + 2]; return gg > r + 8 && gg > b + 20; };
@@ -1833,13 +1862,10 @@ if (board.real && ART) {
   loadTrains().then(() => { staticLayer = null; for (const c of ['railcar_side_R', 'express_side_B']) { const im = $('img_' + c); if (im) im.src = `assets/trains/${c}.png`; } });
   /* 구운 판(gamekit/tools/track 결과 · assets/track) — ?baked=0 이면 예전 코드 그림(비교용) */
   if (qs.get('baked') !== '0') loadBaked(DEST).then(() => {
-    staticLayer = null; placeSignals();
-    /* 자연 효과: 소리 좌우 = 화면 x(돌린 판이면 세상 y) */
-    const panOf = (x, y) => { const [sx] = toScreen(x, y); return Math.max(-0.8, Math.min(0.8, (sx / Math.max(1, view.w)) * 2 - 1)); };
-    const trackPts = [...GEOM.curves.values()].flatMap((c) => c.pts.filter((_, i) => i % 3 === 0).map((q) => [q[0], q[1]]));
-    initNature({ mode: natureMode(qs), keepRects: ARTB.keepRects(), trackPts, sound: { birds: (e) => natureSfx.birds(panOf(e.x, e.y)), gust: (w) => natureSfx.gust(Math.max(-0.7, Math.min(0.7, (view.rot ? w.y : w.x) * 0.7))) } });
-    /* 옆 띠 하늘 구름도 같은 바람으로 */
-    const nn = nature(); if (nn && WIN) { WIN.skyFx = (g, w, h, hz) => nn.drawSky(g, w, h, hz); WIN.wind = () => nn.wind; }
+    useSet(view && view.rot === 1); staticLayer = null; placeSignals();
+    startNature();
+    /* 가로판은 뒤이어 받음 — 지금 가로 화면이면 받자마자 바꿔 끼움 */
+    BK.landP.then(() => { if (view && view.rot === 1) swapSet(); });
     return loadSide();
   }).catch((e) => console.warn('구운 판 읽기 실패', e));
 } else if (board.real) {
@@ -1856,6 +1882,8 @@ if (board.real && ART) {
   $('startSub').textContent = `회색 시제품 ① · 실제 역 — ${R.name}(${R.local})`;
 }
 document.querySelectorAll('.btnMap').forEach((b) => (b.onclick = () => openMap()));
+/* 노선도 띠: 판 중에는 보기만(실수로 눌러 판이 멈추지 않게) · 끝난 뒤 · 처음 화면에선 노선도 열기 */
+if ($('minimap')) $('minimap').onclick = () => { if (phase !== 'play') openMap(); };
 fxl = createFxLayer({ width: innerWidth, height: innerHeight, pixel: 2 });
 resize();
 syncDev();

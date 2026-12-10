@@ -8,6 +8,9 @@
      drawSky(g, rect, horizon)  옆 띠 하늘 구름(화면 px)
    판정 보호: keepOut([[x, y, w, h], …]) 세상 사각형 안에는 아무것도 안 그림(목적지 색 띠 · 판 · 누름 자리 같은 것)
    열차 반응(손맛): trainAt(id, x, y, ang, speed) 를 매 프레임 — 선로 옆 풀이 눌렸다 일어나고 · 먼지 · 마른 잎 · 가까운 새 떼가 날아오름
+   나무 끝 흔들림(0.8.1): setTrees(판 그림, 세상 사각형, [{ x, y, r, sh }]) — 판 그림에서 잎 덩어리(원)와 그 그림자(긴 타원)를 잘라
+     바람 쪽으로 살짝 밀어 다시 그림(꼭대기만 움직이는 느낌 · 그림자도 같이) · 돌풍이 숲 위를 물결처럼 지나감 · 판정 사각형에 걸리는 나무는 뺌
+   그림자 방향: opt.shadow = [x, y](세상 좌표 단위 벡터 · 판 그림의 해와 맞춤) · 판을 돌리면 setShadow([x, y])
    성능: quality 2(전부) · 1(풀 물결 끔 · 입자 절반) · 0(구름 그림자만) — 'auto' 면 프레임 시간을 보고 스스로 내림 */
 
 const TAU = Math.PI * 2;
@@ -62,6 +65,8 @@ export function createNature(opt = {}) {
   let quality = opt.quality === 'auto' || opt.quality === undefined ? 2 : opt.quality;
   const auto = opt.quality === 'auto' || opt.quality === undefined;
   const W = { dir: dir0, x: Math.cos(dir0), y: Math.sin(dir0), strength: base, gust: 0 };
+  let shd = opt.shadow || [0.55, 0.83];             /* 새 · 입자 그림자가 떨어지는 방향(세상) */
+  let trees = null;
   let t = 0;
   const cloud = cloudTile(512, seed + 3), wave = waveTile(256, seed + 9);
   let cloudPat = null, wavePat = null, patCtx = null;
@@ -200,11 +205,59 @@ export function createNature(opt = {}) {
     veg = { mask: m, rect, off, og: off.getContext('2d'), wp: null };
   }
 
+  /* 나무: 판 그림(src · 세상 rect 에 깔린 것)에서 잎 덩어리 · 그림자를 잘라 부드러운 가장자리로 */
+  function cutPatch(src, rect, cx, cy, a, b, ang) {
+    const iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height, kx = iw / rect[2], ky = ih / rect[3];
+    const R = Math.max(a, b) * 1.15;
+    const cw = Math.max(2, Math.ceil(2 * R * kx)), ch = Math.max(2, Math.ceil(2 * R * ky));
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d');
+    g.drawImage(src, (cx - R - rect[0]) * kx, (cy - R - rect[1]) * ky, 2 * R * kx, 2 * R * ky, 0, 0, cw, ch);
+    g.globalCompositeOperation = 'destination-in';
+    g.translate(cw / 2, ch / 2); g.rotate(ang); g.scale(a * kx, b * ky);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.62, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill();
+    return { c, x: cx - R, y: cy - R, w: 2 * R, h: 2 * R };
+  }
+  function setTrees(src, rect, list, o = {}) {
+    if (!src || !list) { trees = null; return; }
+    const amp = o.sway ?? 0.45 * unit;
+    const items = [];
+    for (const q of list) {
+      if (inKeep(q.x, q.y, q.r * 1.3)) continue;
+      const it = { x: q.x, y: q.y, ph: r() * TAU, p: [cutPatch(src, rect, q.x, q.y, q.r, q.r, 0)] };
+      if (q.sh) {
+        const L = Math.hypot(q.sh[0], q.sh[1]);
+        const sx = q.x + q.sh[0] * 0.62, sy = q.y + q.sh[1] * 0.62;
+        if (L > q.r && !inKeep(sx, sy, L * 0.4)) it.p.push(cutPatch(src, rect, sx, sy, L * 0.42, q.sw ?? q.r * 0.7, Math.atan2(q.sh[1], q.sh[0])));
+      }
+      items.push(it);
+    }
+    trees = { amp, items, maxD: 0 };
+  }
+  function drawTrees(g) {
+    if (!trees || quality === 0) return;
+    const step = quality === 2 ? 1 : 2, wl = 9 * unit;
+    let md = 0;
+    for (let i = 0; i < trees.items.length; i += step) {
+      const it = trees.items[i];
+      /* 돌풍이 숲 위를 물결처럼: 바람 방향으로 늦게 닿음 */
+      const s = Math.sin(t * 1.9 - (it.x * W.x + it.y * W.y) / wl + it.ph * 0.5);
+      const d = trees.amp * (0.25 + 0.75 * W.gust + 0.2 * W.strength) * (0.55 + 0.45 * s);
+      const dx = W.x * d, dy = W.y * d;
+      if (d > md) md = d;
+      for (const p of it.p) g.drawImage(p.c, p.x + dx, p.y + dy, p.w, p.h);
+    }
+    trees.maxD = md;
+  }
+
   function drawGround(g) {
     pats(g);
     g.save();
     clipKeep(g);
     const [bx, by, bw, bh] = [bounds.x0, bounds.y0, bounds.x1 - bounds.x0, bounds.y1 - bounds.y0];
+    drawTrees(g);
     /* 풀 물결(밝은 띠가 바람 따라 흐름) */
     if (veg && quality === 2) {
       const { og, off, mask, rect } = veg;
@@ -272,7 +325,7 @@ export function createNature(opt = {}) {
           g.fillStyle = 'rgba(40,36,30,0.85)'; g.beginPath(); g.ellipse(x, y, 0.95 * unit, 0.6 * unit, f.x % 3, 0, TAU); g.fill();
           continue;
         }
-        const lift = b.z * 7 * unit, sx = x + lift * 0.6, sy = y + lift * 0.9;
+        const lift = b.z * 7 * unit * 1.08, sx = x + lift * shd[0], sy = y + lift * shd[1];
         g.fillStyle = `rgba(20,24,18,${0.22 * (1 - b.z * 0.5)})`; g.beginPath(); g.ellipse(sx, sy, 1.2 * unit, 0.5 * unit, 0, 0, TAU); g.fill();
         const a = Math.atan2(b.vy, b.vx), flap = Math.sin(b.ph) * 0.8, span = 2.3 * unit * (1 + b.z * 0.5);
         g.save(); g.translate(x, y); g.rotate(a);
@@ -298,10 +351,11 @@ export function createNature(opt = {}) {
   }
 
   return {
-    wind: W, update, trainAt, exhaust, setVegMask, drawGround, drawAir, drawSky,
+    wind: W, update, trainAt, exhaust, setVegMask, setTrees, drawGround, drawAir, drawSky,
+    setShadow(v) { shd = v; },
     keepOut(list) { keep = list || []; for (const f of flocks) if (f.state === 'sit' && inKeep(f.x, f.y, 6 * unit)) seatFlock(f); },
     on(ev, fn) { on[ev] = fn; },
     get quality() { return quality; }, set quality(v) { quality = v; },
-    stats() { return { quality, dust: dust.length, leaves: leaves.length, smoke: smoke.length, lines: lines.length, marks: marks.length, flying: flocks.filter((f) => f.state === 'fly').length, sitting: flocks.filter((f) => f.state === 'sit').length, gust: +W.gust.toFixed(2), dir: +W.dir.toFixed(2) }; },
+    stats() { return { quality, dust: dust.length, leaves: leaves.length, smoke: smoke.length, lines: lines.length, marks: marks.length, flying: flocks.filter((f) => f.state === 'fly').length, sitting: flocks.filter((f) => f.state === 'sit').length, gust: +W.gust.toFixed(2), dir: +W.dir.toFixed(2), trees: trees ? trees.items.length : 0, treeSway: trees ? +(trees.maxD / unit).toFixed(2) : 0 }; },
   };
 }

@@ -49,3 +49,15 @@ export function renderJourney(el, here, go) {
   el.querySelector('[data-close]').onclick = () => el.classList.add('hidden');
   el.classList.remove('hidden');
 }
+
+/* 가로 화면 노선도 띠(정보판 빈 칸): 역 점 · 지금 역 · 별 — 누르면 노선도 화면 */
+export function miniMapHTML(here) {
+  const d = load();
+  const li = STOPS.map((S) => {
+    if (S.pass) return `<li class="pass"><i></i><b>${S.name}</b></li>`;
+    const st = d.stations[S.key], stars = st ? st.stars : 0;
+    const cls = [S.key === here ? 'here' : '', S.ready === false ? 'lock' : ''].join(' ');
+    return `<li class="${cls}"><i></i><b>${S.name}</b><em>${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</em></li>`;
+  }).join('');
+  return `<div class="mm-h"><span class="jl" style="background:${LINE.color}"></span><b>${LINE.name}</b><small>노선도 ›</small></div><ol style="--lc:${LINE.color}">${li}</ol>`;
+}
