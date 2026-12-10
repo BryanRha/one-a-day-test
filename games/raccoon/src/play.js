@@ -2,19 +2,19 @@
    규칙은 순수 로직(sim.js · run.js)에 있고, 이 파일은 그것을 화면 · 입력 · 소리 · 연출 · 저장 · 원어데이 연결에 잇는다
    그림(v0.2): Figma 생성 원화 → gamekit 변환기 리소스(art_assets.js) — GL 이면 맵 엔진 빛 · 노멀맵으로(stage.js), ?gl=0 이면 캔버스 2D
    리소스를 못 불러오면 예전 코드 그림(art.js 바닥 · sprites.js 시트)이 그대로 그림 */
-import { ROOM, PLAYER, MOVE, NOISE, HEAR, SEE, OWNER, ROBOT, CAT, LURE, LOOT, VIEW, MILESTONES, MILESTONE_EVERY, comboMul } from './constants.js?v=0.99.162';
-import { rad, clamp, inRect } from './geom.js?v=0.99.162';
-import { ROOMS, KIND_NAME, foodById, FOOD_LIST } from './rooms.js?v=0.99.162';
-import { createRun } from './run.js?v=0.99.162';
-import { createPlanner } from './planner.js?v=0.99.162';
-import { bakeRoom, drawFood, drawLure, PAL, rr } from './art.js?v=0.99.162';
-import { bakeRaccoon, bakeOwner, bakeCat, bakeRobot, drawSack, LOOKS } from './sprites.js?v=0.99.162';
-import { createPointer } from './pointer.js?v=0.99.162';
-import { createHud, openDex } from './hud.js?v=0.99.162';
-import { createSfx } from './sfx.js?v=0.99.162';
-import { createStage, darkSheet } from './stage.js?v=0.99.162';
-import { ART, loadArt, roomProps, foodItem, lureItem, raccoonItems, sackItem, ownerItem, catItem, robotItem, sortItems, drawItems2D, drawTinted2D, LOOK_TINT } from './art_assets.js?v=0.99.162';
-import { visionPolygon } from '../lib/gkengine/engine/2d/sense/sense.js?v=0.99.162';
+import { ROOM, PLAYER, MOVE, NOISE, HEAR, SEE, OWNER, ROBOT, CAT, LURE, LOOT, VIEW, MILESTONES, MILESTONE_EVERY, comboMul } from './constants.js?v=0.99.163';
+import { rad, clamp, inRect } from './geom.js?v=0.99.163';
+import { ROOMS, KIND_NAME, foodById, FOOD_LIST } from './rooms.js?v=0.99.163';
+import { createRun } from './run.js?v=0.99.163';
+import { createPlanner } from './planner.js?v=0.99.163';
+import { bakeRoom, drawFood, drawLure, PAL, rr } from './art.js?v=0.99.163';
+import { bakeRaccoon, bakeOwner, bakeCat, bakeRobot, drawSack, LOOKS } from './sprites.js?v=0.99.163';
+import { createPointer } from './pointer.js?v=0.99.163';
+import { createHud, openDex } from './hud.js?v=0.99.163';
+import { createSfx } from './sfx.js?v=0.99.163';
+import { createStage, darkSheet } from './stage.js?v=0.99.163';
+import { ART, loadArt, roomProps, foodItem, lureItem, raccoonItems, sackItem, ownerItem, catItem, robotItem, sortItems, drawItems2D, drawTinted2D, LOOK_TINT } from './art_assets.js?v=0.99.163';
+import { visionPolygon } from '../lib/gkengine/engine/2d/sense/sense.js?v=0.99.163';
 
 const TAU = Math.PI * 2;
 const GAME0 = () => ({ dex: {}, ch: {}, stock: { cloak: 0, lure: 0 }, opened: { roll: 0, throw: 0 }, mile: 0, bestRoom: {} });

@@ -5,8 +5,8 @@
 //           limit(L) 한도(L = 지도 limits) · count(P) 놓은 수 · tap(P, w, i, L) 도면을 눌렀을 때(못 놓으면 { deny: 글 키, n }) · choice() 도면 대신 고르는 것(값 목록)
 //           clear(P, i) 지우기 · check(src, out, L) 서버 검사(틀리면 이유 글(한국어 원문 = pc.* 키) · 맞으면 out 에 정리해 넣음)
 // 요소가 아닌 편집기 일: 시험 침투(내 플랜을 내가 털어 봄 · 저장 · 올리기 없음 — editor.js) · 버전(META.version · 다음 과제)
-import * as M from './map.js?v=0.99.162';
-import { PERIOD, HZ, snapBarricade, snapCamera } from './patrol.js?v=0.99.162';
+import * as M from './map.js?v=0.99.163';
+import { PERIOD, HZ, snapBarricade, snapCamera } from './patrol.js?v=0.99.163';
 
 const STEP_MAX = 78 / HZ * 1.25 + 1; /* 녹화 걸음(78px/초) 한 칸 최대 + 여유 */
 /* 벽 안쪽 깊이 들어감(가장자리에 붙어 걷는 건 됨 — sim 이 몸 반지름만큼 밀어냄) */

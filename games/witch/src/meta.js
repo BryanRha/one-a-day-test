@@ -1,6 +1,6 @@
 // 게임 밖 성장: 마녀 강화 · 고양이 입양/성장 · 미션 · 출석 · 업적 · 산책 · 상점 (순위는 원어데이 명예의 전당만 — 게임이 만든 연습 상대는 대표 12-09 '연습랭킹은 필요없어'로 없앰)
 // 확률형 뽑기 없음 — 고양이는 비행 중 모은 발바닥 도장으로 "정해 둔 고양이"를 입양한다.
-import { load, save, todayKey, weekKey } from './save.js?v=0.99.162';
+import { load, save, todayKey, weekKey } from './save.js?v=0.99.163';
 
 export const WITCH_INFO = {
   luna: { name: '루나', title: '별빛 마녀', desc: '별빛 마법탄 · 코인 +10%', unlock: null, color: 0xB89AFF },

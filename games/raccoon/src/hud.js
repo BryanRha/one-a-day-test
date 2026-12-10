@@ -1,8 +1,8 @@
 /* 행동 줄(아래 VIEW.barH) · 고정 스틱 · 단추 2개(구르기 · 던지기) · 망토 칩 · 도감 창 — DOM(kit 테마 토큰 --gk-*)
    단추는 차례로 열림(첫 방: 없음 → 캔 주우면 던지기 → 두 번째 방 구르기) · 던지기는 누르고 끌어 조준(포인터 캡처) */
-import { VIEW, MOVE, LOOT, comboMul } from './constants.js?v=0.99.162';
-import { FOOD_LIST, ROOMS } from './rooms.js?v=0.99.162';
-import { drawFood } from './art.js?v=0.99.162';
+import { VIEW, MOVE, LOOT, comboMul } from './constants.js?v=0.99.163';
+import { FOOD_LIST, ROOMS } from './rooms.js?v=0.99.163';
+import { drawFood } from './art.js?v=0.99.163';
 
 const CSS = `
 .rc-bar{position:absolute;left:0;right:0;bottom:0;height:${VIEW.barH}px;padding:12px 14px calc(8px + env(safe-area-inset-bottom,0px));box-sizing:border-box;display:flex;flex-direction:column;gap:4px;

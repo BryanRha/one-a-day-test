@@ -2,17 +2,17 @@
    화면: 광산 지도(지하 1~5층 · 별 · 오늘의 경매) → 의뢰서 → (새 장치면 그림 카드) → 판 → 결과(별 · 다시 · 다음 / 아깝다 · 잔돌 털기)
    9:16 월드(360×640)를 화면에 맞춰 가운데 · 바탕은 화면 전체 · 물리는 고정 간격(1/120초)으로 따로 돎
    주소: ?lv=N(바로 그 판) · ?nocard=1 · ?daily=1 · ?luck=0~4(시험용: 시세 오른 원석 색 고정) · ?oadtest=1(가짜 지갑) */
-import { Sim, W, H, DT, RAD, el, isBig, beats, BREAK_PTS, dropY } from './sim.js?v=0.99.162';
-import { STAGES, dailyStage, dayElement, dayKey, JARS } from './stages.js?v=0.99.162';
-import * as A from './art.js?v=0.99.162';
+import { Sim, W, H, DT, RAD, el, isBig, beats, BREAK_PTS, dropY } from './sim.js?v=0.99.163';
+import { STAGES, dailyStage, dayElement, dayKey, JARS } from './stages.js?v=0.99.163';
+import * as A from './art.js?v=0.99.163';
 const GN = t => A.GEM_NAME[t] || '', GROUP = e => A.GROUP_NAME[e] || '';
 /* 안내 글 안 원석 그림: '{8}' = 8단계 원석 아이콘 · '{9i}' = 껍질에 싸인 9단계 — 색 이름 대신 그림으로(12-09 대표 '무슨 말인지 모르겠어') */
 const gi = (t, ice) => `<canvas class="ic gi" data-t="${t}"${ice ? ' data-ice="1"' : ''}></canvas>`;
 const fmt = s => String(s).replace(/\{(\d+)(i?)\}/g, (m, t, i) => gi(+t, !!i));
-import { sfx, unlock, setOn, isOn, pause as apause } from './audio.js?v=0.99.162';
-import { OADBM } from './bmflow.js?v=0.99.162';
-import { Aim } from './input.js?v=0.99.162';
-import { predictHit } from './hint.js?v=0.99.162';
+import { sfx, unlock, setOn, isOn, pause as apause } from './audio.js?v=0.99.163';
+import { OADBM } from './bmflow.js?v=0.99.163';
+import { Aim } from './input.js?v=0.99.163';
+import { predictHit } from './hint.js?v=0.99.163';
 
 const Q = new URLSearchParams(location.search);
 /* 위쪽 정보판 배치(12-09 대표 '쪼개기표가 넘 작다') — strip: 쪼개기표 가로 한 줄(기본 · 추천) · ring: 큰 고리 · old: 고치기 전(비교용) */

@@ -2,8 +2,8 @@
    kit 설명: lib/gamekit/starter/kit/game.js 머리말 · gamekit/starter/README.md · 기획: team/dev/tasks/261208-raccoon/spec_v2.1.md
    이 파일은 어디(원어데이 · 구글/애플 · 스팀)에 나가는지 모른다 — 플랫폼은 kit 이 고르고, 플랫폼마다 다른 표만 아래 platforms 에 적음
    원어데이 BM 파일(src/oad_bm.js)은 kit 이 찾아 씀(import 하지 않음) */
-import { createGame } from '../lib/gamekit/starter/kit/game.js?v=0.99.162';
-import { createPlay, previewLook } from './play.js?v=0.99.162';
+import { createGame } from '../lib/gamekit/starter/kit/game.js?v=0.99.163';
+import { createPlay, previewLook } from './play.js?v=0.99.163';
 
 createGame({
   id: 'raccoon',                       /* 원어데이 catalog 의 게임 id · 저장 키 'raccoon.v1' 과 같아야 함 */

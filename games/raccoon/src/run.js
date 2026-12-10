@@ -1,9 +1,9 @@
 /* 판 하나(방 3개)의 순수 로직 — 수확 계산 · 방 넘기기 · 들킴 · 이어하기 · 끝. 화면 없음(노드 봇도 그대로 씀)
    수확(게임 안 점수 · 원어데이 골드 아님): 방 = round(Σ값 × 콤보) + 4 × 개수 + (그 방에서 안 들킴 · 자루 3개 이상 ? 10)
                                            판 = Σ방 + (3방 다 나옴 ? 20) + (판 내내 안 들킴 · 모두 9개 이상 ? 20) (+ 들킨 뒤 끝: 남은 자루 값) */
-import { LOOT, ROOMS_PER_RUN, comboMul } from './constants.js?v=0.99.162';
-import { pickRooms, buildRoom } from './rooms.js?v=0.99.162';
-import { createSim } from './sim.js?v=0.99.162';
+import { LOOT, ROOMS_PER_RUN, comboMul } from './constants.js?v=0.99.163';
+import { pickRooms, buildRoom } from './rooms.js?v=0.99.163';
+import { createSim } from './sim.js?v=0.99.163';
 
 export function roomScore(sack, clean) {
   const sum = sack.reduce((a, b) => a + b.value, 0);

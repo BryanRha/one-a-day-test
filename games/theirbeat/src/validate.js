@@ -2,12 +2,12 @@
 //  ㉠ 안 들키고 다 털고 걸어서 나가는 길이 있는가 (시간축 길찾기 · 순찰이 40초 주기라 정확히 셈)
 //  ㉡ 수배 3단계에서 걸어서도 · 차로도 빠져나갈 길이 있는가 (실제 게임 엔진으로 탈출 봇을 여러 번)
 //  ㉢ 바리케이드가 차 탈출선을 다 막지 않는가
-import * as M from './map.js?v=0.99.162';
-import { cone, inPoly, los, polyBox, VIEW, VIEW_DAY } from './vision.js?v=0.99.162';
-import { carAt, guardAt, camAngle, PERIOD } from './patrol.js?v=0.99.162';
-import { createSim, step, copView, copViewDay, forceWanted, inShade, inLamp, TUNE, phaseAt, inDayShade, crowdsAt, lightTimes, itemOf } from './sim.js?v=0.99.162';
-import { escapeBot, planBot, carField, barBlock } from './bots.js?v=0.99.162';
-import { usePatrolLevel } from '../levels/index.js?v=0.99.162';
+import * as M from './map.js?v=0.99.163';
+import { cone, inPoly, los, polyBox, VIEW, VIEW_DAY } from './vision.js?v=0.99.163';
+import { carAt, guardAt, camAngle, PERIOD } from './patrol.js?v=0.99.163';
+import { createSim, step, copView, copViewDay, forceWanted, inShade, inLamp, TUNE, phaseAt, inDayShade, crowdsAt, lightTimes, itemOf } from './sim.js?v=0.99.163';
+import { escapeBot, planBot, carField, barBlock } from './bots.js?v=0.99.163';
+import { usePatrolLevel } from '../levels/index.js?v=0.99.163';
 
 const DTV = 0.25, P = PERIOD / DTV;
 /* 16px 칸 표(걷기 · 그늘 · 탈출선 · 털 곳 · 가로등 빛) — 지도가 바뀌면 다시

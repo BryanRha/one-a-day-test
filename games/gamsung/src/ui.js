@@ -1,16 +1,16 @@
 // 화면: 돈 · 마음 · 원두 · 레벨 · 머신/로스터 창 · 단골 사연 · 꾸미기 · 주문서 · 출석 · 가게(매장·동료) · 설정 · 말풍선
 import * as THREE from 'three';
-import { BRAND, GAME, MENU, CATS, ROAST, FURN, FURN_CATS, TILES, APRONS, STAFF, STAFF_UP, OFFLINE, STORES, REGULARS, XP, COUPON, BEAN_MAX, FAVOR_MAX, MACHINES, PULL, ART, POEMS, POEM_PER, CHEER } from './data.js?v=0.99.162';
-import { S, ST, save, today, couponReady, claimCoupon, levelOf, dayTick, newStore, now, resetAll } from './state.js?v=0.99.162';
-import { cup, FURN_MODEL } from './models.js?v=0.99.162';
-import { fmt, machineCount, storeMult, priceMult, WALL_SLOTS, STACK, poemLen, isJeong, vipOn } from './game.js?v=0.99.162';
-import { bm } from './oad_bm.js?v=0.99.162';
-import { sfx, setAudio } from './audio.js?v=0.99.162';
-import { ico } from './icons.js?v=0.99.162';
-import { tileThumb } from './world.js?v=0.99.162';
-import { pushBack, inOAD, exitToOAD, track, flushDay } from './oad.js?v=0.99.162';
-import { UI2 } from './ui2.js?v=0.99.162';
-import { FLOORS, FINISHED } from './layout.js?v=0.99.162';
+import { BRAND, GAME, MENU, CATS, ROAST, FURN, FURN_CATS, TILES, APRONS, STAFF, STAFF_UP, OFFLINE, STORES, REGULARS, XP, COUPON, BEAN_MAX, FAVOR_MAX, MACHINES, PULL, ART, POEMS, POEM_PER, CHEER } from './data.js?v=0.99.163';
+import { S, ST, save, today, couponReady, claimCoupon, levelOf, dayTick, newStore, now, resetAll } from './state.js?v=0.99.163';
+import { cup, FURN_MODEL } from './models.js?v=0.99.163';
+import { fmt, machineCount, storeMult, priceMult, WALL_SLOTS, STACK, poemLen, isJeong, vipOn } from './game.js?v=0.99.163';
+import { bm } from './oad_bm.js?v=0.99.163';
+import { sfx, setAudio } from './audio.js?v=0.99.163';
+import { ico } from './icons.js?v=0.99.163';
+import { tileThumb } from './world.js?v=0.99.163';
+import { pushBack, inOAD, exitToOAD, track, flushDay } from './oad.js?v=0.99.163';
+import { UI2 } from './ui2.js?v=0.99.163';
+import { FLOORS, FINISHED } from './layout.js?v=0.99.163';
 /* 실서버 주소인가 (oneaday.kr · www — test.oneaday.kr 은 아님): 테스트 도구는 실서버에서 안 보이게 */
 const PROD_HOST = /(^|\.)oneaday\.kr$/i.test(location.hostname) && !/^test\./i.test(location.hostname);
 

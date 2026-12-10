@@ -1,6 +1,6 @@
 /* 공용 격자 길찾기 — 적(조사 · 추적 · 덮치기 · 복귀) · 봇 · room_check 가 같이 씀
    격자 칸 가운데에 반지름 clr 원을 놓아 가림막 · 벽과 겹치면 막힘. 8방향(대각은 양옆이 다 열렸을 때만) */
-import { circleHitsRects, clearLine } from './geom.js?v=0.99.162';
+import { circleHitsRects, clearLine } from './geom.js?v=0.99.163';
 
 export function makeGrid(room, cell, clr) {
   const cols = Math.ceil(room.W / cell), rows = Math.ceil(room.H / cell);

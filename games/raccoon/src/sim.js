@@ -1,9 +1,9 @@
 /* 방 하나의 순수 로직 — 화면 · DOM 없음. 게임(play.js) · 노드 봇(tools/sim_bot.mjs) · room_check 가 같이 씀
    step(dt, input) 한 번 = 고정 스텝 1/60초. input = { sx, sy(스틱 −1~1 · 길이 = 편차), roll(누른 순간), throwAt({x,y} | 'tap'), cloak(누른 순간) }
    events 배열에 이번 스텝에서 생긴 일을 쌓음(소리 · 연출 · 기록은 바깥이 처리) */
-import { ROOM, PLAYER, MOVE, NOISE, HEAR, SEE, OWNER, ROBOT, CAT, SENSOR, LURE, CLOAK, comboMul } from './constants.js?v=0.99.162';
-import { rad, angleDiff, turnToward, inRect, inAnyRect, seeDist, clearLine, moveCircle, circleHitsRects, rng, clamp } from './geom.js?v=0.99.162';
-import { makeGrid, findPath } from './nav.js?v=0.99.162';
+import { ROOM, PLAYER, MOVE, NOISE, HEAR, SEE, OWNER, ROBOT, CAT, SENSOR, LURE, CLOAK, comboMul } from './constants.js?v=0.99.163';
+import { rad, angleDiff, turnToward, inRect, inAnyRect, seeDist, clearLine, moveCircle, circleHitsRects, rng, clamp } from './geom.js?v=0.99.163';
+import { makeGrid, findPath } from './nav.js?v=0.99.163';
 
 const GEARS = ['stand', 'crawl', 'walk', 'sprint'];
 const gridCache = new Map();
