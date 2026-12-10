@@ -1,0 +1,265 @@
+/* 궤도 스위치 — 틱 판정 엔진 (sim/rs_engine.py 를 v1.1 핵심 판 규칙으로 옮김)
+   틱 처리 순서(고정): ① 이동 ② 도착(움직이던 2대 동시 = 충돌 · 서 있던 열차가 먼저) ③ (루프 없음) ④ 출발(잡힌 분기기면 서기) ⑤ 게이트 투입
+   화면 · 소리를 모른다. 같은 스크립트 + 같은 입력이면 파이썬 sim 과 결과가 같아야 한다(tools/bot/sim_compare.mjs). */
+
+import { EXPRESS } from './board.js?v=0.99.163';
+
+export const RUN_TICKS = 750;   /* 90초 */
+/* 평면 교차(다이아몬드): 열차 앞머리가 교차 자리 ± XWIN(간선 길이 비율) 안이면 '교차 위' — 두 선로에서 동시에 교차 위 = 사고 (sim rs_engine XWIN) */
+export const XWIN = 0.3;
+
+export class Train {
+  constructor(id, color, kind, gate, node, tick) {
+    this.id = id; this.color = color; this.kind = kind; this.gate = gate;
+    this.node = node; this.edge = null; this.left = 0; this.total = 0;
+    this.state = 'node'; this.occ = [node];
+    this.blockedSince = null; this.spawnTick = tick; this.enterTick = tick; this.held = 0;
+    this.departTick = null;
+  }
+  copy() {
+    const u = Object.create(Train.prototype);
+    Object.assign(u, this);
+    u.occ = this.occ.slice();
+    return u;
+  }
+}
+
+export class Sim {
+  constructor(board, script, runTicks = RUN_TICKS) {
+    this.b = board;
+    this.runTicks = runTicks;
+    this.script = script.map((s, i) => ({ ...s, _i: i })).sort((p, q) => p.tick - q.tick || p.gate - q.gate || p._i - q._i);
+    this.si = 0;
+    this.tick = 0;
+    this.trains = [];
+    this.queue = new Map([...board.gates.keys()].map((g) => [g, []]));
+    this.nodeOwner = new Map();
+    this.edgeOwner = new Map();
+    this.sw = new Map(board.switches.map((n) => [n, 0]));
+    this.holds = new Set();
+    this.nextId = 1;
+    this.over = false;
+    this.crashMode = 'end';
+    /* 기록 */
+    this.crashes = [];          /* [tick, node, [id...]] */
+    this.deliveries = [];
+    this.flips = 0;
+    this.lastArr = new Map();
+    this.lastMergeTid = new Map();
+    this.oneTick = [];          /* [tick, node, 앞 id, 뒤 id] */
+    this.twoTick = [];
+    this.mergeEvents = [];      /* [tick, node, id] */
+    this.switchPasses = [];     /* [tick, 분기기, 출구, id] */
+    this.spawned = 0;
+    this.events = [];           /* 화면용: 이번 틱에 생긴 일(렌더가 비움) */
+  }
+
+  clone() {
+    const c = Object.create(Sim.prototype);
+    c.b = this.b; c.runTicks = this.runTicks; c.script = this.script; c.si = this.si; c.tick = this.tick;
+    c.trains = [];
+    for (const t of this.trains) if (t.state !== 'gone') c.trains.push(t.copy());
+    c.queue = new Map([...this.queue].map(([g, q]) => [g, q.slice()]));
+    c.nodeOwner = new Map(this.nodeOwner);
+    c.edgeOwner = new Map(this.edgeOwner);
+    c.sw = new Map(this.sw);
+    c.holds = new Set(this.holds);
+    c.nextId = this.nextId;
+    c.over = false;
+    c.crashMode = 'end';
+    c.crashes = []; c.deliveries = []; c.flips = 0;
+    c.lastArr = new Map(this.lastArr);
+    c.lastMergeTid = new Map(this.lastMergeTid);
+    c.oneTick = []; c.twoTick = []; c.mergeEvents = []; c.switchPasses = [];
+    c.spawned = 0;
+    c.events = null;            /* 사본은 화면 기록을 안 남김 */
+    return c;
+  }
+
+  /* ---------- 조작 ---------- */
+  flip(n) { this.sw.set(n, this.sw.get(n) ^ 1); this.flips++; }
+  setSw(n, v) { if (this.sw.get(n) !== v) this.flip(n); }
+  hold(n) { this.holds.add(n); }
+  release(n) { this.holds.delete(n); }
+
+  get active() { return this.trains.filter((t) => t.state !== 'gone'); }
+  occupiedByOther(n, t) { const o = this.nodeOwner.get(n); return o !== undefined && o !== t.id; }
+  _ev(e) { if (this.events) this.events.push(e); }
+
+  _free(t) {
+    for (const n of t.occ) if (this.nodeOwner.get(n) === t.id) this.nodeOwner.delete(n);
+    t.occ = [];
+    if (t.edge !== null && this.edgeOwner.get(t.edge) === t.id) this.edgeOwner.delete(t.edge);
+  }
+
+  _logMerge(n, t) {
+    const T = this.tick;
+    const prev = this.lastArr.get(n);
+    if (prev !== undefined) {
+      const g = T - prev;
+      const front = this.lastMergeTid.get(n);
+      if (g === 1) { this.oneTick.push([T, n, front, t.id]); this._ev({ type: 'one', node: n, a: front, b: t.id, tick: T }); }
+      else if (g === 2) { this.twoTick.push([T, n, front, t.id]); this._ev({ type: 'two', node: n, a: front, b: t.id, tick: T }); }
+    }
+    this.lastArr.set(n, T);
+    this.lastMergeTid.set(n, t.id);
+    this.mergeEvents.push([T, n, t.id]);
+  }
+
+  _crash(n, lst) {
+    this.crashes.push([this.tick, n, lst.map((t) => t.id)]);
+    this._ev({ type: 'crash', node: n, ids: lst.map((t) => t.id), tick: this.tick });
+    if (this.crashMode === 'end') this.over = true;
+    else for (const t of lst) { this._free(t); t.state = 'gone'; }
+  }
+
+  _enter(t, n) {
+    if (this.edgeOwner.get(t.edge) === t.id) this.edgeOwner.delete(t.edge);
+    t.edge = null; t.left = 0; t.blockedSince = null;
+    this.nodeOwner.set(n, t.id);
+    t.occ.push(n);
+    t.node = n; t.state = 'node'; t.enterTick = this.tick;
+    if (this.b.kind.get(n) === 'dock') {
+      const ok = this.b.docks.get(n) === t.color;
+      const d = { tick: this.tick, id: t.id, color: t.color, kind: t.kind, ok, dock: this.b.docks.get(n) };
+      this.deliveries.push(d);
+      this._ev({ type: ok ? 'deliver' : 'mis', node: n, id: t.id, color: t.color, dock: d.dock });
+      this._free(t);
+      t.state = 'gone';
+    }
+  }
+
+  _depart(t) {
+    const n = t.node;
+    if (this.holds.has(n) && t.kind !== 'X') { t.held++; return; }   /* 급행은 꾹에 안 잡힘(sim express_hold) */
+    if (this.b.kind.get(n) === 'dock') return;
+    const outs = this.b.out.get(n);
+    const nxt = this.b.isSwitch(n) ? outs[this.sw.get(n)] : outs[0];
+    const key = n + '>' + nxt;
+    if (this.edgeOwner.has(key)) return;
+    if (this.occupiedByOther(nxt, t)) return;
+    this.edgeOwner.set(key, t.id);
+    if (this.b.isSwitch(n)) this.switchPasses.push([this.tick, n, this.sw.get(n), t.id]);
+    t.edge = key; t.from = n; t.to = nxt;
+    t.state = 'moving';
+    t.left = t.kind === 'X' ? EXPRESS : this.b.edges.get(key);
+    t.total = t.left;
+    t.departTick = this.tick;
+    const keep = [];
+    for (const o of t.occ) if (this.nodeOwner.get(o) === t.id) this.nodeOwner.delete(o);
+    t.occ = keep;
+  }
+
+  /* 열차 t 가 간선 key 위 교차 자리(비율 f) 근처인가 — 움직이는 열차만(막혀 선 열차는 간선 끝 = 교차 밖) */
+  onXing(t, key, f) {
+    if (t.state !== 'moving' || t.edge !== key) return false;
+    const total = t.kind === 'X' ? EXPRESS : this.b.edges.get(key);
+    return Math.abs((total - t.left) / total - f) <= XWIN;
+  }
+
+  _xingCheck() {
+    for (const X of this.b.xings) {
+      const on = [];
+      for (let i = 0; i < 2; i++) {
+        const tid = this.edgeOwner.get(X.keys[i]);
+        if (tid === undefined || tid < 0) continue;
+        const t = this.trains.find((u) => u.id === tid);
+        if (t && this.onXing(t, X.keys[i], X.f[i])) on.push(t);
+      }
+      if (on.length === 2) {
+        this._crash(X.id, on.sort((p, q) => p.id - q.id));
+        if (this.over) return;
+      }
+    }
+  }
+
+  step() {
+    if (this.over) return;
+    this.tick += 1;
+    const T = this.tick;
+    const act = this.active;
+    /* ① 이동 */
+    for (const t of act) if (t.state === 'moving') t.left -= 1;
+    /* ② 도착 수집 */
+    const by = new Map();
+    for (const t of act) {
+      if ((t.state === 'moving' || t.state === 'blocked') && t.left <= 0) {
+        const to = t.to;
+        if (!by.has(to)) by.set(to, []);
+        by.get(to).push(t);
+      }
+    }
+    for (const n of [...by.keys()].sort((a, b) => a - b)) {
+      const lst = by.get(n);
+      let movers = lst.filter((t) => t.state === 'moving');
+      if (this.b.isMerge(n)) for (const t of movers) this._logMerge(n, t);
+      if (movers.length > 1) {
+        this._crash(n, movers);
+        if (this.over) return;
+        movers = [];
+      }
+      const waiting = lst.filter((t) => t.state === 'blocked').sort((p, q) => p.blockedSince - q.blockedSince || p.id - q.id);
+      for (const t of [...waiting, ...movers]) {
+        if (this.occupiedByOther(n, t)) {
+          if (t.state === 'moving') { t.state = 'blocked'; t.blockedSince = T; }
+          continue;
+        }
+        this._enter(t, n);
+      }
+    }
+    /* ②-b 평면 교차: 엇갈리는 두 간선 위 열차가 동시에 교차 자리에 있으면 사고(앞 신호기로 한 대를 세워야 함) */
+    if (this.b.xings.length) {
+      this._xingCheck();
+      if (this.over) return;
+    }
+    /* ④ 출발 */
+    for (const t of this.active.sort((p, q) => p.id - q.id)) if (t.state === 'node') this._depart(t);
+    /* ⑤ 게이트 투입 */
+    while (this.si < this.script.length && this.script[this.si].tick <= T) {
+      const s = this.script[this.si];
+      this.queue.get(s.gate).push(s);
+      this.si++;
+    }
+    for (const g of [...this.queue.keys()].sort((a, b) => a - b)) {
+      const q = this.queue.get(g);
+      const gn = this.b.gates.get(g);
+      if (q.length && !this.nodeOwner.has(gn)) {
+        const s = q.shift();
+        const t = new Train(this.nextId++, s.color, s.kind, g, gn, T);
+        this.trains.push(t);
+        this.nodeOwner.set(gn, t.id);
+        this.spawned++;
+        this._ev({ type: 'spawn', id: t.id, gate: g });
+      }
+    }
+  }
+
+  get finished() { return this.over || this.tick >= this.runTicks; }
+
+  result() {
+    const ok = this.deliveries.filter((d) => d.ok).length;
+    const mis = this.deliveries.length - ok;
+    return {
+      tick: this.tick, spawnedTotal: this.script.length, spawned: this.spawned,
+      delivered: ok, mis, crash: this.crashes.length, crashes: this.crashes.map((c) => [c[0], c[1], c[2].slice()]),
+      flips: this.flips, oneTick: this.oneTick.length, twoTick: this.twoTick.length,
+      oneTickList: this.oneTick.map((x) => x.slice()), deliveries: this.deliveries.map((d) => ({ ...d })),
+      left: this.active.length + [...this.queue.values()].reduce((a, q) => a + q.length, 0),
+      score: scoreV11(this),
+    };
+  }
+}
+
+/* v1.1 점수: 입고 100 + 25×min(콤보, 8) · 오입고 −100 콤보 0 · 한 칸 차 +300 · 아슬 +50 · 무사고 완주 +500 */
+export function scoreParts(sim) {
+  let combo = 0, s = 0;
+  for (const d of sim.deliveries) {
+    if (d.ok) { combo++; s += 100 + 25 * Math.min(combo, 8); }
+    else { s -= 100; combo = 0; }
+  }
+  return { deliver: s, combo, one: sim.oneTick.length * 300, two: sim.twoTick.length * 50, clean: sim.crashes.length === 0 ? 500 : 0 };
+}
+export function scoreV11(sim) {
+  const p = scoreParts(sim);
+  return p.deliver + p.one + p.two + p.clean;
+}

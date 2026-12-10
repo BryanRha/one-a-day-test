@@ -1,0 +1,88 @@
+/* 궤도 스위치 — 자연 효과 연결(gamekit fx/nature 사본 · 버전 고정 lib/gamekit/GAMEKIT.json)
+   대표 12-10 "자연에 줄 수 있는 효과" · 핵심 = 열차가 지나갈 때 반응(눌린 풀 · 먼지 · 마른 잎 · 새 떼)
+   그리는 자리: 판 바닥(구운 그림) 바로 위 · 진로 띠 · 분기기 · 열차 · 신호기 · 누름 고리보다 아래(그림 = 판정)
+   바닥에 구운 판정 그림(목적지 색 띠 · 목적지 판 · 번선 표지)은 keepOut 으로 잘라냄
+   식생 가림 그림: 아트 채널 board_veg.png(tools/track · 12-10) · 없으면 구운 판 색에서 풀색만 골라 임시로
+   끄기 ?nature=0 · 품질 ?nature=1(가볍게) · 기본은 auto(느리면 저절로 줄임) */
+import { createNature } from '../../lib/gamekit/fx/nature/nature.js?v=0.99.163';
+import { BK } from './baked.js?v=0.99.163';
+
+const K = 5.5;
+let N = null, smokeAt = new Map(), lastNow = 0, frameMs = 16;
+
+/* 구운 판에서 풀 · 작물(초록) 화소만 흰색으로 — 반 크기 */
+function vegFromBoard(img) {
+  const w = Math.round(img.naturalWidth / 2), h = Math.round(img.naturalHeight / 2);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h), a = d.data;
+  for (let i = 0; i < a.length; i += 4) {
+    const r = a[i], gg = a[i + 1], b = a[i + 2];
+    const green = gg > r + 6 && gg > b + 14 && gg > 70;
+    a[i] = a[i + 1] = a[i + 2] = 255; a[i + 3] = green ? 255 : 0;
+  }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+
+/* 아트 채널(board_veg.png 회색: 풀 1 · 작물 0.7 · 나무 꼭대기 0.5) → 흰색 + 알파 = 값 */
+function vegFromChannel(img) {
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, w, h), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const v = a[i]; a[i] = a[i + 1] = a[i + 2] = 255; a[i + 3] = v; }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+
+export function natureMode(qs) {
+  const v = qs.get('nature');
+  if (v === '0') return 'off';
+  return v === '1' ? 1 : v === '2' ? 2 : 'auto';
+}
+
+/* 판이 읽힌 뒤 한 번: 경계 · 지킬 자리 · 식생 · 새 앉을 자리 */
+export function initNature({ mode, keepRects, trackPts, sound }) {
+  if (mode === 'off' || !BK.ready) { N = null; return null; }
+  const [bx, by, bw, bh] = BK.board.rect;
+  const veg = BK.veg ? vegFromChannel(BK.veg) : vegFromBoard(BK.board.img);
+  const vg = veg.getContext('2d').getImageData(0, 0, veg.width, veg.height).data;
+  const isGrass = (x, y) => { const px = Math.floor((x - bx) / bw * veg.width), py = Math.floor((y - by) / bh * veg.height); if (px < 0 || py < 0 || px >= veg.width || py >= veg.height) return false; return vg[(py * veg.width + px) * 4 + 3] > 240; };   /* 풀(1)에만 앉음 — 작물 · 나무 꼭대기 X */
+  const nearTrack = (x, y) => { let m = 1e9; for (const [tx, ty] of trackPts) { const d = (tx - x) ** 2 + (ty - y) ** 2; if (d < m) m = d; } return Math.sqrt(m) / K; };
+  N = createNature({
+    bounds: { x0: bx, y0: by, x1: bx + bw, y1: by + bh }, unit: K, windDir: -0.35, quality: mode, seed: 11, flocks: 4,
+    perch: (x, y) => { if (!isGrass(x, y)) return false; const d = nearTrack(x, y); return d > 8 && d < 30; },
+  });
+  N.keepOut(keepRects);
+  N.setVegMask(veg, [bx, by, bw, bh], 1);
+  if (sound) { N.on('birds', sound.birds); N.on('gust', sound.gust); }
+  return N;
+}
+
+export const nature = () => N;
+
+/* 매 프레임: 갱신 + 바닥 · 공중(세상 행렬이 걸린 캔버스) */
+export function drawNature(g, now) {
+  if (!N) return;
+  const dt = lastNow ? (now - lastNow) / 1000 : 0;
+  if (lastNow) frameMs = frameMs * 0.9 + (now - lastNow) * 0.1;
+  lastNow = now;
+  N.update(dt, frameMs);
+  N.drawGround(g);
+  N.drawAir(g);
+}
+
+/* 열차 위치(움직이는 것만 반응) + 디젤 배기(0.3초마다 · 지붕 뒤쪽) */
+export function feedTrains(trains, poses, now) {
+  if (!N) return;
+  const hw = (BK.train ? BK.train.wid : 30) / 2 / K, hl = (BK.train ? BK.train.len : 72) / 2 / K;
+  for (const t of trains) {
+    if (t.state === 'gone') continue;
+    const q = poses.get(t.id);
+    if (!q) continue;
+    const moving = t.state === 'moving';
+    N.trainAt(t.id, q.x, q.y, q.ang, moving ? 1 : 0, { halfWidth: hw, halfLength: hl });
+    if (moving && now - (smokeAt.get(t.id) || 0) > 300) { smokeAt.set(t.id, now); N.exhaust(q.x - Math.cos(q.ang) * hl * K * 0.35, q.y - Math.sin(q.ang) * hl * K * 0.35, t.kind === 'X' ? 1.2 : 1); }
+  }
+}

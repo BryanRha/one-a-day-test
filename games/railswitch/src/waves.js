@@ -1,0 +1,255 @@
+/* 궤도 스위치 — 정리 모드(무리 · 웨이브) 생성기 + 진행기 (대표 12-10 방향 전환)
+   tools/sim/rs_waves.py 와 한 줄씩 같다(같은 씨앗 + 같은 입력 → 같은 결과 · tools/bot/sim_compare.mjs).
+   엔진 규칙(틱 · 합류 · 블록)은 engine.js 그대로 · 사고는 crashMode 'continue'(두 열차 빠짐) + 그 무리 치움 · 3번이면 판 끝 */
+import { Mulberry32 } from './rng.js?v=0.99.163';
+import { COLORS, routeOffsets } from './board.js?v=0.99.163';
+import { plan } from './predict.js?v=0.99.163';
+
+export const REST = 20;          /* 무리 사이 쉼 2.4초 */
+export const FIRST = 24;         /* 첫 무리 전 미리 보기 */
+export const N_WAVES = 8;
+export const MAX_FAILS = 3;
+/* 신호기 방식(대표 12-10 '세우는 것도 스위치로'): 빨강에 오래 선 열차 — 지연(한 대 한 번) · 저절로 파랑(막힘 0) */
+export const SIG_LATE = 60;      /* 7.2초 */
+export const SIG_AUTO = 100;     /* 12초 */
+
+export function waveShape(i) {
+  const size = i < 3 ? 2 : i < 6 ? 3 : 4;
+  const gates = i < 2 ? [3, 5] : i < 5 ? [3, 5, 1] : [3, 5, 1, 7];
+  const cap = i < 3 ? 2 : i < 7 ? 3 : 4;
+  return { size, gates, cap };
+}
+
+/* 실제 역 판: 무리 설계는 판 자료(REAL[key].waves · tools/real/make_realboards.py 한 곳)에서 */
+export function realShape(R, i) {
+  const w = R.waves;
+  return { size: w.sizes[i], gates: R.gateOrder.slice(0, w.open[i]), cap: w.caps[i] };
+}
+
+/* board 를 주면(실제 역 판) 그 판의 무리 설계 · 입구별 색 · 간격을 쓴다. 핵심 판은 예전과 같은 난수 순서 */
+export function genWaves(seed, n = N_WAVES, board = null) {
+  const R = board && board.real;
+  if (R) n = R.waves.sizes.length;
+  const [g0, g1] = R ? R.waves.gap : [5, 12];
+  const rng = new Mulberry32(seed);
+  const waves = [];
+  for (let i = 0; i < n; i++) {
+    const { size, gates, cap } = R ? realShape(R, i) : waveShape(i);
+    const trains = [];
+    for (let j = 0; j < size; j++) {
+      const gate = rng.choice(gates);
+      const color = rng.choice(R ? board.colorsOf(gate) : COLORS);
+      const gap = rng.randint(g0, g1);
+      /* 급행: 판 자료에 무리별 확률이 있을 때만 난수를 더 씀(핵심 판 · 다른 역은 예전 난수 순서 그대로) */
+      const kind = R && R.waves.express ? (rng.next() < R.waves.express[i] ? 'X' : 'F') : 'F';
+      trains.push({ gate, color, gap, kind });
+    }
+    waves.push({ trains, cap, gates });
+  }
+  return waves;
+}
+
+/* 같은 역 다른 판 — 건널목(board.variant 'crossing' · 대표 12-10 정정): 열차는 그대로 달리고 플레이어가 차단기를 내리고 올림.
+   도로의 차가 오는 시각은 따로 쓰는 난수(기본 판 난수 순서는 그대로) · 판 자료 variants.crossing.car 한 곳 */
+export function genRoad(seed, board, auto = true) {
+  const R = board && board.real;
+  const V = R && board.variant === 'crossing' && R.variants ? R.variants.crossing : null;
+  if (!V) return null;
+  const c = V.car, xr = new Mulberry32(seed + 7919);
+  const arrivals = [];
+  for (let t = FIRST + xr.randint(c.gap[0], c.gap[1]); t < 3000; t += xr.randint(c.gap[0], c.gap[1])) arrivals.push(t);
+  const keys = Object.values(V.stops).map(([s, n]) => s + '>' + n);
+  const stopKey = new Map(Object.values(V.stops).map(([s, n]) => [s, s + '>' + n]));
+  return { arrivals, keys, keySet: new Set(keys), stopKey, cross: c.cross, follow: c.follow, wait: c.wait, just: c.just,
+    auto, trainSince: false, autoUps: 0, ai: 0, queue: [], on: [], lastIn: -99, down: false, downAt: -99, passed: 0, toggles: 0, estopIds: new Set(), seen: new Set() };
+}
+
+/* 지금 넣으면 첫 합류점에서 이미 손쓸 수 없는 열차와 2틱 안에 만나나 — 그러면 1틱 미룬다 */
+export function unfair(sim, gate, color, T, kind = 'F') {
+  const b = sim.b;
+  const r = routeOffsets(b, b.gates.get(gate), color, kind);
+  const first = r.find(([n]) => b.isMerge(n));
+  if (!first) return false;
+  const [M, off] = first;
+  const arr = T + 1 + off;
+  for (const t of sim.trains) {
+    if (t.state === 'gone') continue;
+    const steps = plan(sim, t);
+    if (!steps) continue;
+    for (const [n, eta] of steps) if (n === M && Math.abs(eta - arr) <= 2) return true;
+  }
+  return false;
+}
+
+export class WaveCtl {
+  constructor(waves, rest = REST, sig = false, road = null) {
+    this.road = road;
+    this.sig = sig; this.sigLate = 0; this.sigLateIds = new Set(); this.sigAuto = 0;
+    this.waves = waves;
+    this.rest = rest;
+    this.i = 0; this.phase = 'rest'; this.until = FIRST; this.j = 0; this.lastRel = -99;
+    this.fifo = {};
+    for (const w of waves) for (const g of w.gates) if (!this.fifo[g]) this.fifo[g] = [];
+    this.waveOf = new Map();
+    this.known = 0; this.crashSeen = 0; this.fails = 0; this.done = false; this.failed = false;
+    this.results = []; this.curOk = 0; this.curMis = 0; this.delSeen = 0;
+    this.events = [];             /* 화면용: wave-start · wave-clear · wave-fail */
+    /* 건널목 판: 경보 중인 것 · 꾹으로 세운 열차 · 비상 정지 · 보너스 */
+    /* 건널목 판: 딱 맞춰 내림 · 비상 정지 · 오래 기다린 차 */
+    this.xJust = 0; this.xStops = 0; this.xWaits = 0;
+  }
+  /* 차단기 톡: 내림(down) · 올림 */
+  setBarrier(down, T) {
+    const rd = this.road;
+    if (!rd || rd.down === down) return;
+    rd.down = down; rd.toggles++;
+    if (down) { rd.downAt = T; rd.trainSince = false; }
+  }
+  queued(sim) { let k = 0; for (const q of sim.queue.values()) k += q.length; return k; }
+
+  pre(sim) {
+    if (this.done) return;
+    const T = sim.tick;
+    if (this.phase === 'rest' && T >= this.until) {
+      this.phase = 'run'; this.j = 0; this.lastRel = -99; this.failed = false; this.curOk = 0; this.curMis = 0;
+      this.events.push({ type: 'wave-start', i: this.i });
+    }
+    /* 건널목: 차가 와서 줄 섬 → 차단기가 올라 있고 건널목 위에 열차가 없으면 한 대씩 건넘(cross 틱).
+       차가 건널목 위에 있는 동안은 두 선로의 건널목 간선을 막음(엔진 규칙 그대로 — 간선 주인 −1) → 그 앞에 열차가 서면 비상 정지 */
+    const rd = this.road;
+    if (rd) {
+      while (rd.ai < rd.arrivals.length && rd.arrivals[rd.ai] <= T) rd.queue.push(rd.arrivals[rd.ai++]);
+      rd.on = rd.on.filter((x) => x > T);
+      const trainOn = rd.keys.some((k) => (sim.edgeOwner.has(k) ? sim.edgeOwner.get(k) : -1) >= 0);
+      /* 올림 자동(기본 · 12-10 대표 폰 확인): 내린 뒤 열차가 건널목에 들어왔다가 꼬리까지 다 빠지면 저절로 올라감 —
+         단 다음 열차가 건널목 바로 앞 구간(정지점으로 오는 간선 · 정지점)에 있으면 내린 채(실제 건널목의 접근 궤도 회로처럼) */
+      const near = sim.trains.some((t) => (t.state === 'moving' && rd.stopKey.has(t.to)) || (t.state === 'node' && rd.stopKey.has(t.node)));
+      if (rd.auto && rd.down && rd.trainSince && !trainOn && !near) {
+        rd.down = false; rd.trainSince = false; rd.autoUps++;
+        this.events.push({ type: 'bar-up' });
+      }
+      if (!rd.down && !trainOn && rd.queue.length && T - rd.lastIn >= rd.follow) {
+        rd.queue.shift();
+        rd.on.push(T + rd.cross); rd.lastIn = T; rd.passed++;
+      }
+      for (const a of rd.queue) if (T - a === rd.wait) { this.xWaits++; this.events.push({ type: 'car-wait' }); }
+      for (const k of rd.keys) {
+        if (rd.on.length) { if (!sim.edgeOwner.has(k)) sim.edgeOwner.set(k, -1); }
+        else if (sim.edgeOwner.get(k) === -1) sim.edgeOwner.delete(k);
+      }
+    }
+    if (this.phase === 'run') {
+      const w = this.waves[this.i];
+      if (this.j < w.trains.length && !this.failed) {
+        const on = sim.trains.filter((t) => t.state !== 'gone').length + this.queued(sim);
+        const tr = w.trains[this.j];
+        if (on < w.cap && T - this.lastRel >= tr.gap && !unfair(sim, tr.gate, tr.color, T, tr.kind)) {
+          sim.queue.get(tr.gate).push({ tick: T, gate: tr.gate, color: tr.color, kind: tr.kind || 'F' });
+          this.fifo[tr.gate].push(this.i);
+          this.j++;
+          this.lastRel = T;
+        }
+      }
+    }
+  }
+
+  post(sim) {
+    if (this.done) return;
+    for (const t of sim.trains.slice(this.known)) this.waveOf.set(t.id, this.fifo[t.gate].shift());
+    this.known = sim.trains.length;
+    for (const d of sim.deliveries.slice(this.delSeen)) {
+      if (this.waveOf.get(d.id) === this.i) { if (d.ok) this.curOk++; else this.curMis++; }
+    }
+    this.delSeen = sim.deliveries.length;
+    if (sim.crashes.length > this.crashSeen) {
+      this.crashSeen = sim.crashes.length;
+      if (!this.failed) { this.failed = true; this.fails++; }
+      const removed = [];
+      for (const t of sim.trains) {
+        if (t.state !== 'gone' && this.waveOf.get(t.id) === this.i) { removed.push(t.copy()); sim._free(t); t.state = 'gone'; }
+      }
+      for (const [g, q] of sim.queue) {
+        let k = q.length;
+        while (k > 0 && this.fifo[g] && this.fifo[g].length && this.fifo[g][this.fifo[g].length - 1] === this.i) { q.pop(); this.fifo[g].pop(); k--; }
+      }
+      this.j = this.waves[this.i].trains.length;
+      this.events.push({ type: 'wave-fail', i: this.i, removed, fails: this.fails });
+    }
+    /* 건널목: 차 때문에 막혀 정지점에 선 열차 = 비상 정지(한 대 한 번) · 차단기를 내린 지 just 틱 안에 건너기 시작 = 딱 맞춤 */
+    const rd = this.road;
+    if (rd) {
+      const T = sim.tick;
+      for (const t of sim.trains) {
+        if (t.state === 'node' && t.enterTick < T) {
+          const k = rd.stopKey.get(t.node);
+          if (k && sim.edgeOwner.get(k) === -1 && !rd.estopIds.has(t.id)) {
+            rd.estopIds.add(t.id); this.xStops++;
+            this.events.push({ type: 'x-estop', id: t.id, stop: t.node });
+          }
+        } else if (t.state === 'moving' && rd.keySet.has(t.edge)) {
+          if (rd.down) rd.trainSince = true;
+          if (rd.seen.has(t.id)) continue;
+          rd.seen.add(t.id);
+          if (rd.down && T - rd.downAt <= rd.just && !rd.estopIds.has(t.id)) {
+            this.xJust++;
+            this.events.push({ type: 'x-just', id: t.id, stop: t.node });
+          }
+        }
+      }
+    }
+    /* 신호기 방식: 빨강 앞에 선 보통 열차 — 모두 합쳐 SIG_LATE 틱 넘게 섰으면 지연 · SIG_AUTO 틱이면 그 신호를 파랑으로 */
+    if (this.sig) {
+      for (const t of sim.trains) {
+        if (t.state !== 'node' || !sim.holds.has(t.node)) continue;
+        if (t.held >= SIG_LATE && !this.sigLateIds.has(t.id)) {
+          this.sigLateIds.add(t.id); this.sigLate++;
+          this.events.push({ type: 'sig-late', id: t.id, node: t.node });
+        }
+        if (t.held >= SIG_AUTO) {
+          sim.holds.delete(t.node); this.sigAuto++;
+          this.events.push({ type: 'sig-auto', id: t.id, node: t.node });
+        }
+      }
+    }
+    if (this.phase === 'run') {
+      const w = this.waves[this.i];
+      const left = sim.trains.some((t) => t.state !== 'gone' && this.waveOf.get(t.id) === this.i);
+      const queued = Object.values(this.fifo).some((f) => f.length);
+      if (this.j >= w.trains.length && !left && !queued) {
+        const r = { ok: this.curOk, mis: this.curMis, failed: this.failed, size: w.trains.length, end: sim.tick };
+        this.results.push(r);
+        this.events.push({ type: 'wave-end', i: this.i, ...r });
+        this.i++;
+        if (this.i >= this.waves.length || this.fails >= MAX_FAILS) this.done = true;
+        else { this.phase = 'rest'; this.until = sim.tick + this.rest; }
+      }
+    }
+  }
+
+  /* 화면 미리 보기: 아직 안 나간 열차 [{ gate, color, wave, eta(틱 · 대략) }] */
+  upcoming(sim) {
+    const out = [];
+    if (this.done) return out;
+    const T = sim.tick;
+    if (this.phase === 'run' && !this.failed) {
+      const w = this.waves[this.i];
+      let t = Math.max(T, this.lastRel);
+      for (let j = this.j; j < w.trains.length; j++) { t += w.trains[j].gap; out.push({ ...w.trains[j], wave: this.i, eta: t - T }); }
+    }
+    const ni = this.phase === 'rest' ? this.i : this.i + 1;
+    if (ni < this.waves.length) {
+      let t = this.phase === 'rest' ? this.until : T + 40;
+      const w = this.waves[ni];
+      w.trains.forEach((tr, j) => { if (j) t += tr.gap; out.push({ ...tr, wave: ni, eta: Math.max(0, t - T), next: this.phase !== 'rest' }); });
+    }
+    return out;
+  }
+}
+
+/* 입고 100 · 오입고 −50 · 무사 무리(오입고 0 · 사고 0) +크기×100 · 한 칸 차 +300 · 아슬 +50 */
+export function waveScore(sim, ctl) {
+  let s = 0;
+  for (const d of sim.deliveries) s += d.ok ? 100 : -50;
+  for (const r of ctl.results) if (!r.failed && r.mis === 0) s += 100 * r.size;
+  return s + 300 * sim.oneTick.length + 50 * sim.twoTick.length + 100 * (ctl.xJust || 0) - 100 * (ctl.xStops || 0) - 20 * (ctl.xWaits || 0) - 50 * (ctl.sigLate || 0);
+}

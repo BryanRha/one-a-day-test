@@ -1,0 +1,197 @@
+/* 궤도 스위치 — 구운 판 그림(gamekit/tools/track 결과 · assets/track/ 에 복사해 버전 고정 · tools/track_sync.sh)
+   게임은 gamekit 을 import 하지 않고 결과 그림 · json 만 읽는다.
+   좌표: 판 json 미터(x 동 · y 북) ↔ 가상 좌표 — tools/track/map.json 과 같은 수(cx 540 · y0 330 · 1 m = 5.5u)
+     vx = 540 + x · 5.5 · vy = 330 − y · 5.5 · 판 그림 px = (x − view.x0) · ppm · py = (view.y1 − y) · ppm
+   여기서 그리는 것: 판 바닥(움직이는 부품 뺀 것) · 분기기 A/M/B 조각 · 건널목 차단기 조각 · 회색 열차 위 그림(목적지 색 곱함) · 신호기 시안 A~D
+   실행 중에 얹는 것(그림 = 판정): 목적지 색 · 도형 · 열린 진로 띠 · 누름 고리 — board_art.js · main.js */
+
+const K = 5.5, CX = 540, Y0 = 330;
+export const TRAIN_LEN = 72, TRAIN_WID = 30;
+export const BK = { ready: false, sideReady: false, paxReady: false, bytes: 0, ms: 0 };
+
+const m2v = (x, y) => [CX + x * K, Y0 - y * K];
+
+function img(src) {
+  const im = new Image();
+  im.decoding = 'async';
+  im.src = src;
+  return im.decode().then(() => im).catch(() => null);
+}
+async function json(src) { return (await fetch(src)).json(); }
+
+/* 회색(#C8C8C8) 칠 자리만 목적지 색을 곱함 — 채도 낮고 너무 밝지 않은 화소(흰 차체 · 검은 유리는 그대로) */
+function tint(im, hex, gray = false, roof = false) {
+  const c = document.createElement('canvas');
+  c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d');
+  g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+  const cr = parseInt(hex.slice(1, 3), 16), cg = parseInt(hex.slice(3, 5), 16), cb = parseInt(hex.slice(5, 7), 16);
+  for (let i = 0; i < a.length; i += 4) {
+    if (a[i + 3] < 8) continue;
+    const r = a[i], gg = a[i + 1], b = a[i + 2], v = Math.max(r, gg, b), s = v - Math.min(r, gg, b);
+    if (gray) { const l = (r + gg + b) / 3; a[i] = a[i + 1] = a[i + 2] = l * 0.85; continue; }
+    /* roof(위에서 본 판): 지붕 전체(양옆 흰 테두리 2화소 · 앞 유리 · 검은 테 빼고)를 목적지 색으로 · 아니면(옆모습) 회색 띠(#C8C8C8)만 — 밝기는 원래 명암을 따름(에어컨 · 창은 어둡게 남음) */
+    const px = (i / 4) % c.width;
+    if (roof ? (px >= 2 && px < c.width - 2 && s < 24 && v > 100) : (s < 16 && v > 120 && v < 226)) { const k = Math.min(1.08, v / 236); a[i] = Math.min(255, cr * k); a[i + 1] = Math.min(255, cg * k); a[i + 2] = Math.min(255, cb * k); }
+  }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+
+/* 판 · 조각 · 열차 · 신호기 */
+export async function loadBaked(DEST, base = 'assets/track/nobeyama/') {
+  const t0 = performance.now();
+  const [board, states, train, sig] = await Promise.all(['board.json', 'states.json', 'train.json', 'signals.json'].map((f) => json(base + f)));
+  const v = board.view, ppm = board.ppm;
+  const px2v = (px, py) => m2v(v.x0 + px / ppm, v.y1 - py / ppm);
+  const rectOf = (box) => { const [a, b] = px2v(box[0], box[1]); return [a, b, box[2] / ppm * K, box[3] / ppm * K]; };
+  const jobs = [];
+  const want = (src, put) => jobs.push(img(base + src).then((im) => { if (im) put(im); }));
+  BK.board = { json: board, rect: [...m2v(v.x0, v.y1), (v.x1 - v.x0) * K, (v.y1 - v.y0) * K] };
+  want('board_static.jpg', (im) => { BK.board.img = im; });
+  /* 열차 위 층(육교 통로 등 · board.json over[]) — 열차 다음에 반투명으로(밑 열차 지붕 = 목적지 색이 비치게) */
+  BK.over = (board.over || []).map((o) => { const r = { rect: rectOf(o.box), alpha: OVER_ALPHA, img: null }; want(o.image, (im) => { r.img = im; }); return r; });
+  /* 자연 효과 채널(풀 1 · 작물 0.7 · 나무 꼭대기 0.5 · 나머지 0) · 나무 자리 */
+  BK.veg = null; want('board_veg.png', (im) => { BK.veg = im; });
+  BK.trees = null; jobs.push(json(base + 'trees.json').then((tj) => { BK.trees = tj; }, () => {}));
+  BK.sw = new Map();
+  BK.xing = [];
+  for (const [, it] of Object.entries(states.moving)) {
+    if (it.kind === 'switch') {
+      const o = { routes: it.routes, rect: rectOf(it.states.A.box), img: {} };
+      for (const s of ['A', 'M', 'B']) want(it.states[s].image, (im) => { o.img[s] = im; });
+      BK.sw.set(it.node, o);
+    } else if (it.kind === 'crossing') {
+      const o = { rect: rectOf(it.states.up.box), img: {} };
+      for (const s of ['up', 'down']) want(it.states[s].image, (im) => { o.img[s] = im; });
+      BK.xing.push(o);
+    }
+  }
+  const sp = train.sprites.train_top12;
+  /* 판 위 크기(가상): 길이는 같은 선을 한 칸 뒤에 따라오는 차와 띄움(앞뒤 가운데 거리 1% 76 · 보통 85) · 폭은 읽히게 키움(나란한 선 가운데 거리 1% 120) — 실제 비율(20 × 3.7 m)보다 뚱뚱함 */
+  BK.train = { len: TRAIN_LEN, wid: TRAIN_WID, tinted: new Map() };
+  want(sp.image, (im) => { BK.train.img = im; });
+  const sf = K / sig.ppm;
+  BK.sig = { json: sig, f: sf, img: {}, places: new Map() };
+  for (const [k, vv] of Object.entries(sig.variants)) for (const s of ['red', 'green']) want(vv[s].image, (im) => { BK.sig.img[k + '_' + s] = im; });
+  want('stopmark.png', (im) => { BK.sig.stop = im; });
+  for (const p of sig.places) BK.sig.places.set(p.switch, { foot: px2v(...p.signal.px), stop: px2v(...p.stop.px) });
+  await Promise.all(jobs);
+  for (const [c, hex] of Object.entries(DEST)) BK.train.tinted.set(c, tint(BK.train.img, hex, false, true));
+  BK.train.tinted.set('gray', tint(BK.train.img, '#888888', true));
+  BK.ms = Math.round(performance.now() - t0);
+  BK.ready = !!(BK.board.img && BK.train.img);
+  return BK;
+}
+
+const OVER_ALPHA = 0.62;   /* 아트 권장 0.55~0.7 */
+export function drawOver(g) {
+  for (const o of BK.over || []) { if (!o.img) continue; g.globalAlpha = o.alpha; g.drawImage(o.img, ...o.rect); }
+  g.globalAlpha = 1;
+}
+
+export function drawBoardStatic(g) {
+  const [x, y, w, h] = BK.board.rect;
+  g.drawImage(BK.board.img, x, y, w, h);
+}
+
+/* 분기기 조각: 지금 방향(0 = 기본 길 A · 1 = B) · 바뀌는 120ms 동안 M */
+export function drawSwitchPiece(g, S, sel, moving) {
+  const o = BK.sw.get(S);
+  if (!o) return false;
+  const im = o.img[moving ? 'M' : sel ? 'B' : 'A'];
+  if (im) g.drawImage(im, ...o.rect);
+  return true;
+}
+export function drawCrossingPiece(g, down) {
+  for (const o of BK.xing) { const im = o.img[down ? 'down' : 'up']; if (im) g.drawImage(im, ...o.rect); }
+  return BK.xing.length > 0;
+}
+
+/* 위에서 본 열차: (x, y) 가운데 · ang = 앞 방향 · 그림의 앞 = 아래 */
+export function drawTrainTop(g, color, x, y, ang, o = {}) {
+  const T = BK.train, c = T.tinted.get(o.gray ? 'gray' : color) || T.img;
+  g.save();
+  g.translate(x, y);
+  if (o.alpha !== undefined) g.globalAlpha = o.alpha;
+  /* 그림자(해: 왼쪽 위) */
+  g.save(); g.translate(4, 5); g.rotate(ang - Math.PI / 2);
+  g.fillStyle = 'rgba(20,24,18,0.32)'; g.beginPath(); g.roundRect(-T.wid / 2, -T.len / 2, T.wid, T.len, 5); g.fill();
+  g.restore();
+  g.rotate(ang - Math.PI / 2);
+  if (o.ring) { g.strokeStyle = o.ring; g.lineWidth = o.ringW || 5; g.beginPath(); g.roundRect(-T.wid / 2 - 5, -T.len / 2 - 5, T.wid + 10, T.len + 10, 9); g.stroke(); }
+  g.drawImage(c, -T.wid / 2, -T.len / 2, T.wid, T.len);
+  /* 어두운 외곽선(밝은 자갈 위에서 몸이 갈리게) */
+  g.strokeStyle = 'rgba(16,20,24,0.7)'; g.lineWidth = 1.6; g.beginPath(); g.roundRect(-T.wid / 2, -T.len / 2, T.wid, T.len, 4); g.stroke();
+  /* 전조등(앞 = 아래 끝) */
+  if (o.headOn !== false && !o.noLights) {
+    const gl = g.createRadialGradient(0, T.len / 2 + 2, 0, 0, T.len / 2 + 2, 16);
+    gl.addColorStop(0, 'rgba(255,250,220,0.55)'); gl.addColorStop(1, 'rgba(255,250,220,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(0, T.len / 2 + 2, 16, 0, 7); g.fill();
+  }
+  g.restore();
+}
+/* 지붕 위 도형 자리(가운데에서 앞쪽으로 조금) */
+export function roofSpot(x, y, ang) { const d = 0; return [x + Math.cos(ang) * d, y + Math.sin(ang) * d]; }
+
+/* 신호기 시안: 발 자리에 그림의 foot 을 맞춤 · 등 자리(누름 자리 후보) 돌려줌 */
+export function sigVariant(qs) { const v = (qs.get('sig') || 'D').toUpperCase(); return BK.sig && BK.sig.json.variants[v] ? v : 'D'; }
+export function sigHead(S, V) {
+  const p = BK.sig.places.get(S);
+  if (!p) return null;
+  const vv = BK.sig.json.variants[V], f = BK.sig.f;
+  const la = [...vv.red.lamps, ...vv.green.lamps].map((l) => l.at);
+  const ax = la.reduce((s, q) => s + q[0], 0) / la.length, ay = la.reduce((s, q) => s + q[1], 0) / la.length;
+  return [p.foot[0] + (ax - vv.red.foot[0]) * f, p.foot[1] + (ay - vv.red.foot[1]) * f];
+}
+/* 신호기 그림 치수(가상): 발 → 등 가운데 · 발 위로 높이 · 발 아래 */
+export function sigGeom(V) {
+  const vv = BK.sig.json.variants[V], f = BK.sig.f;
+  const la = [...vv.red.lamps, ...vv.green.lamps].map((l) => l.at);
+  const ax = la.reduce((s, q) => s + q[0], 0) / la.length, ay = la.reduce((s, q) => s + q[1], 0) / la.length;
+  return { hdx: (ax - vv.red.foot[0]) * f, hdy: (ay - vv.red.foot[1]) * f, up: vv.red.foot[1] * f, down: (vv.red.size[1] - vv.red.foot[1]) * f, half: vv.red.size[0] / 2 * f };
+}
+export function sigPlace(S) { return BK.sig.places.get(S) || null; }
+export function drawSignalPiece(g, S, V, red, footAt, upright = false) {
+  const p0 = BK.sig.places.get(S);
+  if (!p0) return false;
+  const p = footAt ? { foot: footAt, stop: p0.stop } : p0;
+  const vv = BK.sig.json.variants[V][red ? 'red' : 'green'], im = BK.sig.img[V + '_' + (red ? 'red' : 'green')], f = BK.sig.f;
+  if (BK.sig.stop) { const w = BK.sig.stop.naturalWidth * f, h = BK.sig.stop.naturalHeight * f; g.drawImage(BK.sig.stop, p.stop[0] - w / 2, p.stop[1] - h, w, h); }
+  /* 판을 돌린 화면(가로 폰)에서도 신호기는 화면에 서 있게: 발을 축으로 판 회전만큼 되돌림 */
+  g.save(); g.translate(p.foot[0], p.foot[1]); if (upright) g.rotate(Math.PI / 2);
+  if (im) g.drawImage(im, -vv.foot[0] * f, -vv.foot[1] * f, vv.size[0] * f, vv.size[1] * f);
+  g.restore();
+  return true;
+}
+
+/* ---------- 옆모습 역 띠 4층 + 승객(window.js 가 그림) ---------- */
+export { tint };
+/* 시골역 성격: 등산객 · 할머니 · 통학생이 많이 · '아이와 엄마'(12-10 아트 수정 끝)는 가끔 */
+export const PAX_MIX = { hiker: 3, grandma: 3, student: 3, grandpa: 2, parentchild: 1, tourist: 1, office: 1, youth: 1 };
+export async function loadSide(base = 'assets/track/') {
+  const t0 = performance.now();
+  const side = await json(base + 'side/side.json');
+  const S = { json: side, img: {} };
+  await Promise.all(['back', 'train', 'front', 'front_open'].map((k) => img(base + 'side/' + side.layers[k].image).then((im) => { S.img[k] = im; })));
+  /* 시차 층(아트 side_parallax.py · 없으면 코드 임시 층) */
+  try {
+    const pj = await json(base + 'side/parallax/parallax.json');
+    const ims = await Promise.all(pj.layers.map((L) => img(base + 'side/parallax/' + L.src)));
+    S.par = { json: pj, img: Object.fromEntries(pj.layers.map((L, i) => [L.name, ims[i]])) };
+  } catch (e) { S.par = null; }
+  BK.side = S;
+  BK.sideReady = !!(S.img.back && S.img.train && S.img.front && S.img.front_open);
+  BK.sideMs = Math.round(performance.now() - t0);
+  /* 승객은 첫 도착 전에만 있으면 됨 — 판이 뜬 뒤에 이어서 받음 */
+  const P = { kinds: {} };
+  await Promise.all(Object.keys(PAX_MIX).map(async (k) => {
+    const [j, im] = await Promise.all([json(base + 'passengers/' + k + '.json'), img(base + 'passengers/' + k + '_lit.png')]);
+    if (im) P.kinds[k] = { json: j, sp: j.sprites[k], img: im };
+  }));
+  BK.pax = P;
+  BK.paxReady = Object.keys(P.kinds).length > 0;
+  BK.paxMs = Math.round(performance.now() - t0);
+  return S;
+}

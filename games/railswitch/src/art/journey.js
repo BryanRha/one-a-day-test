@@ -1,0 +1,51 @@
+/* 궤도 스위치 — 여정(다음 역으로) · 노선도 화면 · 역명판 글(DOM)
+   첫 노선 '고원에서 도쿄로': 노베야마(완성품 판) → 고부치자와(갈아탐 · 판 없음) → 오쓰키(회색 시험판) → 신주쿠(준비 중)
+   실제 노선 순서(고우미선 → 고부치자와 → 주오선 → 신주쿠)를 따름. 진행은 store.js(railswitch_v1) */
+import { load } from './store.js?v=0.99.163';
+
+export const LINE = { name: '고원에서 도쿄로', code: 'I', color: '#1DB48C' };
+export const STOPS = [
+  { key: 'nobeyama', no: '01', name: '노베야마', local: '野辺山', roman: 'Nobeyama', prev: '기요사토', next: '시나노카와카미', alt: '해발 1,345m', note: '시골 교행역 · 승강장 2' },
+  { pass: true, name: '고부치자와', note: '갈아탐 — 주오선으로' },
+  { key: 'otsuki', no: '02', name: '오쓰키', local: '大月', roman: 'Ōtsuki', prev: '하쓰카리', next: '사루하시', alt: '해발 약 360m', note: '두 노선이 갈라지는 역 · 승강장 3 · 회색 시험판' },
+  { key: 'shinjuku', no: '03', name: '신주쿠', local: '新宿', roman: 'Shinjuku', ready: false, note: '거대 터미널 한 구역' },
+];
+export const stopOf = (key) => STOPS.find((s) => s.key === key) || null;
+export function nextOf(key) {
+  const i = STOPS.findIndex((s) => s.key === key);
+  for (let j = i + 1; j < STOPS.length; j++) if (!STOPS[j].pass) return STOPS[j];
+  return null;
+}
+
+/* 역명판(우리 디자인: 흰 판 · 노선 색 띠 · 이전/다음 역) */
+export function signHTML(S, big) {
+  return `<div class="ek ${big ? 'big' : ''}"><div class="ek-top"><span class="ek-no" style="--lc:${LINE.color}"><i>${LINE.code}</i><b>${S.no}</b></span>`
+    + `<span class="ek-name"><b>${S.name}</b><small>${S.local} · ${S.roman}</small></span></div>`
+    + `<div class="ek-band" style="--lc:${LINE.color}"><span>◀ ${S.prev || ''}</span><span>${S.next || ''} ▶</span></div>`
+    + `${big && S.alt ? `<div class="ek-alt">${S.alt}</div>` : ''}</div>`;
+}
+
+/* 노선도: 깬 역은 불 켜짐 + 별 · 다음 역은 '출발' · 앞 역 별이 없으면 잠김 · 판 없는 역은 '준비 중' */
+export function renderJourney(el, here, go) {
+  const d = load();
+  let open = true;
+  const rows = STOPS.map((S) => {
+    if (S.pass) return `<li class="jp pass"><i></i><span>${S.name}<small>${S.note}</small></span></li>`;
+    const st = d.stations[S.key];
+    const stars = st ? st.stars : 0;
+    const ready = S.ready !== false;
+    const can = ready && open;
+    const cls = [stars ? 'lit' : '', S.key === here ? 'here' : '', can ? '' : 'lock'].join(' ');
+    const right = !ready ? '<em>준비 중</em>' : !open ? '<em>앞 역 별 1개부터</em>'
+      : `<button data-go="${S.key}">${S.key === here ? '다시' : stars ? '다시' : '출발'}</button>`;
+    open = open && stars > 0;
+    return `<li class="jp ${cls}"><span class="ek-no sm" style="--lc:${LINE.color}"><i>${LINE.code}</i><b>${S.no}</b></span>`
+      + `<span class="jn"><b>${S.name}</b> <small>${S.local}</small><small class="jnote">${S.note}</small></span>`
+      + `<span class="js">${[0, 1, 2].map((k) => `<i class="${k < stars ? 'on' : ''}">★</i>`).join('')}</span>${right}</li>`;
+  }).join('');
+  el.innerHTML = `<div class="card journey"><div class="jh"><span class="jl" style="background:${LINE.color}"></span><b>${LINE.name}</b><small>노선도</small></div>`
+    + `<ol class="jlist" style="--lc:${LINE.color}">${rows}</ol><button class="ghost" data-close>닫기</button></div>`;
+  el.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go)));
+  el.querySelector('[data-close]').onclick = () => el.classList.add('hidden');
+  el.classList.remove('hidden');
+}

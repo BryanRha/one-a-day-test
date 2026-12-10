@@ -1,0 +1,140 @@
+{
+ "format": "gk-passengers",
+ "v": 1,
+ "ppu": 48,
+ "pitch": 12,
+ "dirs": "S(문에서 앞으로) · E(오른쪽) · W = E 좌우 반전(dirMap) · N",
+ "clips": "idle:6:8,walk:8:10,alight:8:10:once",
+ "foot": "frames[i] 의 ax, ay = 발 기준점 — 승강장 윗면 자리(side.json platformTop)에 맞춤",
+ "light": "<종류>_lit.png = 옆모습 해(side.sun)로 빛 입힘 · 엔진 빛을 쓰면 .png + _n.png",
+ "kinds": {
+  "student": {
+   "note": "통학생 — 짙은 남색 재킷 · 회색 바지 · 어깨 가방",
+   "height": 1.66,
+   "child": null,
+   "image": "student.png",
+   "lit": "student_lit.png",
+   "normal": "student_n.png",
+   "json": "student.json",
+   "check": {
+    "charBlender": "통과",
+    "facingBad": [],
+    "heightM": 1.625,
+    "heightWant": 1.624,
+    "heightErr": 0.001
+   }
+  },
+  "office": {
+   "note": "회사원 — 숯색 양복 · 흰 셔츠 · 넥타이 · 서류 가방",
+   "height": 1.73,
+   "child": null,
+   "image": "office.png",
+   "lit": "office_lit.png",
+   "normal": "office_n.png",
+   "json": "office.json",
+   "check": {
+    "charBlender": "통과",
+    "facingBad": [],
+    "heightM": 1.688,
+    "heightWant": 1.692,
+    "heightErr": 0.003
+   }
+  },
+  "hiker": {
+   "note": "등산객 — 큰 배낭 · 챙 모자 · 등산 지팡이 · 니커 바지 · 빨간 양말",
+   "height": 1.7,
+   "child": null,
+   "image": "hiker.png",
+   "lit": "hiker_lit.png",
+   "normal": "hiker_n.png",
+   "json": "hiker.json",
+   "check": {
+    "charBlender": "통과",
+    "facingBad": [],
+    "heightM": 1.812,
+    "heightWant": 1.663,
+    "heightErr": 0.09
+   }
+  },
+  "grandma": {
+   "note": "할머니 — 굽은 등 · 카디건 · 긴 치마 · 지팡이 · 손가방",
+   "height": 1.5,
+   "child": null,
+   "image": "grandma.png",
+   "lit": "grandma_lit.png",
+   "normal": "grandma_n.png",
+   "json": "grandma.json",
+   "check": {
+    "charBlender": "통과",
+    "facingBad": [],
+    "heightM": 1.417,
+    "heightWant": 1.467,
+    "heightErr": 0.034
+   }
+  },
+  "tourist": {
+   "note": "관광객 — 모자 · 밝은 겉옷 · 바퀴 가방 끌기",
+   "height": 1.68,
+   "child": null,
+   "image": "tourist.png",
+   "lit": "tourist_lit.png",
+   "normal": "tourist_n.png",
+   "json": "tourist.json",
+   "check": {
+    "charBlender": "통과",
+    "facingBad": [],
+    "heightM": 1.646,
+    "heightWant": 1.643,
+    "heightErr": 0.002
+   }
+  },
+  "parentchild": {
+   "note": "아이와 엄마 — 손잡고 걸음(아이 1.1 m · 노란 모자)",
+   "height": 1.6,
+   "child": 1.08,
+   "image": "parentchild.png",
+   "lit": "parentchild_lit.png",
+   "normal": "parentchild_n.png",
+   "json": "parentchild.json",
+   "check": {
+    "charBlender": "통과",
+    "facingBad": [],
+    "heightM": 1.583,
+    "heightWant": 1.565,
+    "heightErr": 0.012
+   }
+  },
+  "youth": {
+   "note": "젊은이 — 후드 · 헤드폰 · 천 가방",
+   "height": 1.75,
+   "child": null,
+   "image": "youth.png",
+   "lit": "youth_lit.png",
+   "normal": "youth_n.png",
+   "json": "youth.json",
+   "check": {
+    "charBlender": "통과",
+    "facingBad": [],
+    "heightM": 1.729,
+    "heightWant": 1.712,
+    "heightErr": 0.01
+   }
+  },
+  "grandpa": {
+   "note": "시골 할아버지 — 모자 · 조끼 · 보자기 꾸러미",
+   "height": 1.62,
+   "child": null,
+   "image": "grandpa.png",
+   "lit": "grandpa_lit.png",
+   "normal": "grandpa_n.png",
+   "json": "grandpa.json",
+   "check": {
+    "charBlender": "통과",
+    "facingBad": [],
+    "heightM": 1.562,
+    "heightWant": 1.585,
+    "heightErr": 0.014
+   }
+  }
+ }
+}

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ko">
+<head><!--oad:test--><script>/* 테스트 환경: localStorage 키 앞에 test: 를 붙여 서비스와 분리 */(function(){var P='test:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k=S.key;if(S.__t)return;S.__t=1;
+S.getItem=function(x){return g.call(this,P+x)};S.setItem=function(x,v){return s.call(this,P+x,v)};S.removeItem=function(x){return r.call(this,P+x)};
+S.key=function(i){var a=[];for(var j=0;j<this.length;j++){var y=k.call(this,j);if(y&&y.indexOf(P)===0)a.push(y.slice(P.length))}return a[i]===undefined?null:a[i]};
+S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&y.indexOf(P)===0)r.call(this,y)}};})();</script><!--/oad:test--><!--oad:env--><script>window.OAD_ENV='test'</script><script>/* 원스토어 안 게임 화면 손잡이 (2026-11-24 운영) — 빌드(tools/build.mjs)가 게임 html <head> 맨 앞에 그대로 심음 · 게임 코드는 고치지 않음
+   켜지는 때: 이 화면을 감싼 같은 주소 페이지가 원스토어 SDK 를 초기화했을 때만(window.parent.OAD_HOST === 'onestore') — 원어데이 앱 · 단독 링크 · 개발 서버에서는 아무것도 안 함
+   하는 일 (부모 onestore.js 가 __oadOS 로 부름)
+   · pause(): 게임 루프(requestAnimationFrame) 멈춤 · 소리(AudioContext · audio/video) 멈춤 · 화면이 숨은 것처럼 알림(visibilitychange — Phaser 등 게임의 자체 정지 · 저장도 같이 돎)
+   · resume(): 되돌림 · mute(on): 무음 모드 · save(): 0.5초 안 동기 저장 기회 — 'oad:save' 이벤트 + 숨김 · pagehide 알림 (게임은 대부분 바뀔 때마다 localStorage 에 바로 씀)
+   · 저장 공간은 손대지 않음 (원스토어 WebView 의 이 기기 저장 · 계정 기준 저장은 서버: 원스토어 playerId → 골드 · 소장 · 소장 게임 클라우드 저장) */
+(function () {
+  var P = null; try { if (window.parent !== window && window.parent.OAD_HOST === 'onestore') P = window.parent; } catch (e) { P = null; }
+  if (!P || window.__oadOS) return;
+  var paused = false, muted = false, held = [], ctxs = [], media = [];
+  var raf = window.requestAnimationFrame && window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame && window.cancelAnimationFrame.bind(window);
+  if (raf) {
+    window.requestAnimationFrame = function (cb) { if (!paused) return raf(cb); held.push(cb); return -held.length; };
+    window.cancelAnimationFrame = function (id) { if (id < 0) { held[-id - 1] = null; return; } return caf(id); };
+  }
+  ['AudioContext', 'webkitAudioContext'].forEach(function (n) {
+    var A = window[n]; if (!A || A.__os) return;
+    var W = class extends A {
+      constructor(o) { super(o); ctxs.push(this); }
+      resume() { if (paused || muted) return Promise.resolve(); return super.resume(); }
+    };
+    W.__os = 1; window[n] = W;
+  });
+  var play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () { if (media.indexOf(this) < 0) media.push(this); if (paused || muted) { this.__osWant = true; return Promise.resolve(); } return play.apply(this, arguments); };
+  var hid = false;
+  function vis(h) {
+    hid = h;
+    try { Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return hid; } }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: function () { return hid ? 'hidden' : 'visible'; } }); } catch (e) { /* */ }
+    try { document.dispatchEvent(new Event('visibilitychange')); } catch (e) { /* */ }
+    try { window.dispatchEvent(new Event(h ? 'blur' : 'focus')); } catch (e) { /* */ }
+  }
+  function hush() {
+    ctxs.forEach(function (c) { try { if (c.state === 'running') c.suspend(); } catch (e) { /* */ } });
+    media.forEach(function (m) { try { if (!m.paused) { m.__osWant = true; m.pause(); } } catch (e) { /* */ } });
+  }
+  function wake() {
+    if (paused || muted) return;
+    ctxs.forEach(function (c) { try { if (c.state === 'suspended') Object.getPrototypeOf(Object.getPrototypeOf(c)).resume.call(c); } catch (e) { /* */ } });
+    media.forEach(function (m) { try { if (m.__osWant) { m.__osWant = false; play.call(m).catch(function () {}); } } catch (e) { /* */ } });
+  }
+  window.__oadOS = {
+    pause: function () { if (paused) return; paused = true; hush(); vis(true); },
+    resume: function () { if (!paused) return; paused = false; vis(false); var h = held; held = []; h.forEach(function (cb) { if (cb) raf(cb); }); wake(); },
+    mute: function (on) { muted = !!on; if (muted) hush(); else wake(); },
+    /* 광고 뒤 소리 되살리기 (대표 11-28 룬다이스 「보상광고 보고 오면 소리가 안 나요」): 원스토어 광고가 소리를 가져갔다 돌려주면 안드로이드 웹뷰는
+       소리 엔진이 '켜짐'인데도 무음으로 남음 → 켜진 엔진을 직접 끊었다 다시 켜야 소리를 되찾음 · 게임 안 방식(Phaser · 직접 만든 소리)과 상관없이 */
+    kick: function () {
+      if (paused || muted) return;
+      ctxs.forEach(function (c) { try { var R = Object.getPrototypeOf(Object.getPrototypeOf(c)).resume; if (c.state === 'running') c.suspend().then(function () { setTimeout(function () { if (!paused && !muted) R.call(c); }, 150); }); else if (c.state !== 'closed') R.call(c); } catch (e) { /* */ } });
+      media.forEach(function (m) { try { if (!m.paused) { m.pause(); setTimeout(function () { if (!paused && !muted) play.call(m).catch(function () {}); }, 150); } } catch (e) { /* */ } });
+    },
+    save: function () {
+      try { window.dispatchEvent(new Event('oad:save')); } catch (e) { /* */ }
+      if (!hid) { vis(true); vis(false); }
+      try { window.dispatchEvent(new Event('pagehide')); } catch (e) { /* */ }
+    },
+    state: function () { return { paused: paused, muted: muted, ctx: ctxs.map(function (c) { return c.state; }), media: media.filter(function (m) { return !m.paused; }).length, held: held.length }; },
+  };
+  try { if (P.OAD_OS_MUTE) window.__oadOS.mute(true); } catch (e) { /* */ }
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101215">
+<title>궤도 스위치</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div class="row">
+    <div id="time">90</div>
+    <div id="score">0</div>
+  </div>
+  <div id="stats">입고 0 · 오입고 0 · 한 칸 차 0 · 아슬 0</div>
+  <div id="station" class="hidden"></div>
+</div>
+<div id="credit" class="hidden">지도 자료 © OpenStreetMap contributors · 실제 배선을 게임용으로 단순화</div>
+
+<div id="trk"></div>
+<div id="firstcard" class="hidden art-only"><small>처음 만난 차!</small><img alt=""><b></b></div>
+<div id="pops"></div>
+<div id="coach" class="hidden"></div>
+
+<!-- 승강장 창(완성품 판): 그림은 캔버스, 글은 여기 -->
+<div id="win" class="art-only">
+  <div id="wsign"></div>
+  <div id="led" class="led"></div>
+  <div id="wtrk" class="wtrk"></div>
+  <div id="wpops"></div>
+</div>
+
+<div id="bar">
+  <button id="btnPause" class="small">멈춤</button>
+  <div id="hint">톡 = 길 바꾸기 · 꾹 = 세우기(떼면 출발)</div>
+  <button id="btnDev" class="small">개발</button>
+</div>
+
+<div id="start" class="ov">
+  <div class="card">
+    <h1>궤도 스위치</h1>
+    <p class="sub" id="startSub">회색 시제품 ①</p>
+    <ul>
+      <li>열차를 <b>같은 색 · 같은 도형</b> 승강장으로 보내세요.</li>
+      <li><b>톡</b> — 분기기(동그라미)를 짧게 누르면 길이 바뀝니다.</li>
+      <li><b>꾹</b> — 분기기를 누르고 있으면 그 자리에 열차가 섭니다. 손을 떼면 출발.</li>
+      <li class="m-wave">열차는 <b>무리</b>로 옵니다. 출발점 위에 다음 열차가 미리 보이니, 쉬는 동안 길을 맞춰 두세요. 한 무리가 모두 제 승강장에 닿으면 '전 열차 도착'.</li>
+      <li>두 열차가 <b>같은 순간</b> 합류점(마름모)에 닿으면 사고 — <span class="m-wave">그 무리만 실패, 3번이면 끝.</span><span class="m-one">판이 끝납니다.</span></li>
+      <li>꾹 잡고 있으면 합류점 위에 '지금 놓으면' 표시가 뜹니다<span class="m-wave">(한 칸 차는 노리면 보너스)</span>.<br>
+        <span class="sym x">✕</span> 사고 · <span class="sym star">★</span> 한 칸 차(+300) · <span class="sym dot">●</span> 아슬(+50) · <span class="sym ring">○</span> 넉넉함</li>
+    </ul>
+    <button id="btnStart" class="big" disabled data-label="시작">불러오는 중…</button>
+    <p id="startInfo" class="mini"></p>
+  </div>
+</div>
+
+<!-- 역 소개(완성품 판의 시작 화면) -->
+<div id="intro" class="ov hidden">
+  <div class="card intro">
+    <div id="introSign"></div>
+    <p class="facts">일본 나가노현 · 고원 채소밭 사이의 시골 단선 교행역<br>역 근처에 이 노선에서 가장 높은 지점(1,375m)</p>
+    <div class="today">
+      <div class="todo">열차 <b>8무리</b>를 제 번선으로 — <span class="c-R">■ 주홍 → 1번선</span> · <span class="c-B">● 하늘 → 2번선</span></div>
+      <div class="tcards">
+        <div class="tc"><img id="img_railcar_side_R" alt=""><b>보통 · 1량 디젤 동차</b><small>꾹 누르면 그 분기기 앞에 섭니다</small></div>
+        <div class="tc x"><img id="img_express_side_B" alt=""><b>급행 · 긴 코</b><small>꾹에 안 섭니다 · 조금 빠름 (4무리부터)</small></div>
+      </div>
+      <div class="howto"><span><b>톡</b> 길 바꾸기</span><span><b>꾹</b> 세우기 · 떼면 출발</span></div>
+    </div>
+    <button id="introGo" class="big" disabled data-label="출발">불러오는 중…</button>
+    <button class="ghost btnMap">노선도</button>
+    <p class="mini center">실제 배선을 게임용으로 단순화 · 지도 자료 © OpenStreetMap contributors</p>
+  </div>
+</div>
+
+<!-- 결과: 승강장마다 줄 서 차는 열차 · 별 3 -->
+<div id="artres" class="ov hidden">
+  <div class="card res">
+    <div class="res-sta">I01 노베야마</div>
+    <h2 id="arTitle">정리 완료</h2>
+    <div id="arStars" class="stars"></div>
+    <div id="arScore">0</div>
+    <canvas id="arLines"></canvas>
+    <p id="arLine"></p>
+    <button id="btnCard" class="big">도감 카드 받기</button>
+    <button id="btnNextSta" class="big hidden">다음 역으로 →</button>
+    <button id="btnAgain2" class="ghost">다시 하기</button>
+    <button class="ghost btnMap">노선도</button>
+  </div>
+</div>
+
+<!-- 도감 카드 -->
+<div id="cardov" class="ov hidden">
+  <div class="dcard">
+    <div class="dc-head"><span>차량 도감</span><b>No. 01</b></div>
+    <div class="dc-pic"><img id="cardImg" alt="시골 1량 디젤 동차 옆모습"></div>
+    <div class="dc-name">시골 1량 디젤 동차</div>
+    <dl>
+      <dt>차종</dt><dd>디젤 동차 · 1량</dd>
+      <dt>길이</dt><dd>약 20 m (폭 2.9 m)</dd>
+      <dt>힘</dt><dd>바닥 아래 디젤 엔진 — 전기선이 없는 선로용</dd>
+      <dt>쓰임새</dt><dd>손님이 적은 시골 단선을 혼자 오가는 차. 양 끝에 운전석이 있어 종점에서 돌지 않고 그대로 되돌아갑니다.</dd>
+      <dt>처음 만난 역</dt><dd>노베야마 (해발 1,345m)</dd>
+    </dl>
+    <div class="dc-new">새로 얻음</div>
+    <button id="btnCardNext" class="big hidden">다음 역으로 →</button>
+    <button id="btnCardAgain" class="ghost">다시 하기</button>
+    <button id="btnCardHome" class="ghost">역 소개로</button>
+  </div>
+</div>
+
+<!-- 여정: 노선도 · 다음 역 이동 연출(풍경은 자리표시 그림 · placeholders.js) -->
+<div id="journey" class="ov hidden"></div>
+<div id="travel" class="hidden"><canvas></canvas><div class="tlabel"></div><div class="tsign"></div><button class="tskip">건너뛰기</button></div>
+
+<div id="pause" class="ov hidden">
+  <div class="card"><h2>멈춤</h2><button id="btnResume" class="big">계속</button><button id="btnQuit" class="ghost">처음부터</button></div>
+</div>
+
+<div id="result" class="ov hidden">
+  <div class="card">
+    <h2 id="resTitle">끝</h2>
+    <div id="resScore">0</div>
+    <p id="resLine"></p>
+    <p id="resWhy" class="mini"></p>
+    <button id="btnAgain" class="big">다시 하기</button>
+    <button id="btnNext" class="ghost">다음 판</button>
+    <button class="ghost btnMap hidden">노선도</button>
+  </div>
+</div>
+
+<div id="dev" class="ov hidden">
+  <div class="card dev">
+    <h2>개발 단추 (비교용)</h2>
+    <div class="opt"><span>모드</span><div class="seg" data-k="mode"><button data-v="wave">정리 모드 · 무리씩 · 무사 도착</button><button data-v="one">한 칸 모드 · 90초 · 사고 = 끝</button></div></div>
+    <div class="opt"><span>느려짐(조준 슬로)</span><div class="seg" data-k="slow"><button data-v="2">1/2</button><button data-v="1.5">2/3</button><button data-v="1">없음</button></div></div>
+    <div class="opt"><span>꾹 방식</span><div class="seg" data-k="gesture"><button data-v="1">안 1 · 떼면 전환 · 0.2초 꾹</button><button data-v="2">안 2 · 누르면 전환 · 아래로 끌면 잡기</button></div></div>
+    <div class="opt"><span>판</span><div class="seg" data-k="stage"><button data-v="0">판 1</button><button data-v="1">판 2</button><button data-v="2">판 3</button></div></div>
+    <div class="opt"><span>열차 움직임</span><div class="seg" data-k="motion"><button data-v="smooth">연속</button><button data-v="step">뚝뚝(앞 0.18초)</button></div></div>
+    <div class="opt"><span>박자 소리(슬로 중)</span><div class="seg" data-k="beat"><button data-v="1">켬</button><button data-v="0">끔</button></div></div>
+    <p class="mini">모드 · 판은 다음 판부터, 나머지는 바로. 판 기록은 이 기기에만 남습니다(시험 기록 · 아래 단추로 복사).</p>
+    <div class="rowbtn"><button id="btnLog" class="ghost">시험 기록 복사</button><button id="btnDevClose" class="big">닫기</button></div>
+    <p id="logInfo" class="mini"></p>
+  </div>
+</div>
+
+<script type="module" src="src/main.js?v=0.99.163"></script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+{
+ "note": "tools/blender/trains.py 로 구움 · 앞(진행 방향) = 오른쪽 · 옆 그림: 레일 면이 그림 아래에서 railUp m 위",
+ "colors": {
+  "R": "#EE6A3C",
+  "B": "#55B8F0",
+  "Y": "#F3D93F",
+  "G": "#1DB48C"
+ },
+ "sidePpm": 24,
+ "topPpm": 13.5,
+ "lenTop": {
+  "railcar": 0.42,
+  "express": 0.47
+ },
+ "railUp": 0.2,
+ "items": {
+  "railcar_top_R": {
+   "file": "railcar_top_R.png",
+   "w": 118,
+   "h": 49,
+   "ppm": 13.5,
+   "span": [
+    -4.368,
+    4.368
+   ]
+  },
+  "railcar_top_B": {
+   "file": "railcar_top_B.png",
+   "w": 118,
+   "h": 49,
+   "ppm": 13.5,
+   "span": [
+    -4.368,
+    4.368
+   ]
+  },
+  "railcar_top_Y": {
+   "file": "railcar_top_Y.png",
+   "w": 118,
+   "h": 49,
+   "ppm": 13.5,
+   "span": [
+    -4.368,
+    4.368
+   ]
+  },
+  "railcar_top_G": {
+   "file": "railcar_top_G.png",
+   "w": 118,
+   "h": 49,
+   "ppm": 13.5,
+   "span": [
+    -4.368,
+    4.368
+   ]
+  },
+  "railcar_side_R": {
+   "file": "railcar_side_R.png",
+   "w": 509,
+   "h": 108,
+   "ppm": 24,
+   "span": [
+    -10.6,
+    10.6
+   ]
+  },
+  "railcar_side_B": {
+   "file": "railcar_side_B.png",
+   "w": 509,
+   "h": 108,
+   "ppm": 24,
+   "span": [
+    -10.6,
+    10.6
+   ]
+  },
+  "railcar_side_Y": {
+   "file": "railcar_side_Y.png",
+   "w": 509,
+   "h": 108,
+   "ppm": 24,
+   "span": [
+    -10.6,
+    10.6
+   ]
+  },
+  "railcar_side_G": {
+   "file": "railcar_side_G.png",
+   "w": 509,
+   "h": 108,
+   "ppm": 24,
+   "span": [
+    -10.6,
+    10.6
+   ]
+  },
+  "express_top_R": {
+   "file": "express_top_R.png",
+   "w": 137,
+   "h": 49,
+   "ppm": 13.5,
+   "span": [
+    -5.123,
+    5.029
+   ]
+  },
+  "express_top_B": {
+   "file": "express_top_B.png",
+   "w": 137,
+   "h": 49,
+   "ppm": 13.5,
+   "span": [
+    -5.123,
+    5.029
+   ]
+  },
+  "express_top_Y": {
+   "file": "express_top_Y.png",
+   "w": 137,
+   "h": 49,
+   "ppm": 13.5,
+   "span": [
+    -5.123,
+    5.029
+   ]
+  },
+  "express_top_G": {
+   "file": "express_top_G.png",
+   "w": 137,
+   "h": 49,
+   "ppm": 13.5,
+   "span": [
+    -5.123,
+    5.029
+   ]
+  },
+  "express_side_R": {
+   "file": "express_side_R.png",
+   "w": 703,
+   "h": 108,
+   "ppm": 24,
+   "span": [
+    -18.5,
+    10.8
+   ]
+  },
+  "express_side_B": {
+   "file": "express_side_B.png",
+   "w": 703,
+   "h": 108,
+   "ppm": 24,
+   "span": [
+    -18.5,
+    10.8
+   ]
+  },
+  "express_side_Y": {
+   "file": "express_side_Y.png",
+   "w": 703,
+   "h": 108,
+   "ppm": 24,
+   "span": [
+    -18.5,
+    10.8
+   ]
+  },
+  "express_side_G": {
+   "file": "express_side_G.png",
+   "w": 703,
+   "h": 108,
+   "ppm": 24,
+   "span": [
+    -18.5,
+    10.8
+   ]
+  }
+ }
+}

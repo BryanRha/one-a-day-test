@@ -1,0 +1,307 @@
+/* gamekit 자연 효과(nature) — 위에서 본 판 · 옆 띠에 얹는 바람 · 구름 · 풀 · 새 (2026-12-10 · 처음 쓰는 게임: 스위치맨)
+   우리가 처음부터 짠 코드(외부 효과 코드 · 자료 없음). 캔버스 2D · 의존 없음.
+
+   바람 하나를 모든 효과가 같이 씀(방향 + 세기 + 돌풍) → 소리(바람 · 새)도 nature.wind 를 읽어 같은 방향으로
+   그리는 자리: 게임이 '세상 좌표 행렬'을 걸어 둔 캔버스에 그림(판 바닥 바로 위 · 판정 그림 아래)
+     drawGround(g)  구름 그림자 · 풀 물결(식생 가림 그림이 있을 때) · 눌린 풀 자국
+     drawAir(g)     바람 줄 · 먼지 · 마른 잎 · 배기 연기 · 새(그림자 포함)
+     drawSky(g, rect, horizon)  옆 띠 하늘 구름(화면 px)
+   판정 보호: keepOut([[x, y, w, h], …]) 세상 사각형 안에는 아무것도 안 그림(목적지 색 띠 · 판 · 누름 자리 같은 것)
+   열차 반응(손맛): trainAt(id, x, y, ang, speed) 를 매 프레임 — 선로 옆 풀이 눌렸다 일어나고 · 먼지 · 마른 잎 · 가까운 새 떼가 날아오름
+   성능: quality 2(전부) · 1(풀 물결 끔 · 입자 절반) · 0(구름 그림자만) — 'auto' 면 프레임 시간을 보고 스스로 내림 */
+
+const TAU = Math.PI * 2;
+
+function rng(seed) { let s = (seed >>> 0) || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+/* 1차원 부드러운 잡음(돌풍) */
+function noise1(seed) {
+  const r = rng(seed), v = Array.from({ length: 256 }, r);
+  return (t) => { const i = Math.floor(t), f = t - i, a = v[i & 255], b = v[(i + 1) & 255], k = f * f * (3 - 2 * f); return a + (b - a) * k; };
+}
+
+/* 구름 그림자 무늬(한 번 굽는 타일 · 가장자리가 이어지게 9칸으로 찍음) */
+function cloudTile(size, seed, n = 7) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), r = rng(seed);
+  for (let i = 0; i < n; i++) {
+    const cx = r() * size, cy = r() * size, R = size * (0.09 + r() * 0.12), parts = 5 + Math.floor(r() * 5);
+    for (let j = 0; j < parts; j++) {
+      const x = cx + (r() - 0.5) * R * 1.8, y = cy + (r() - 0.5) * R * 0.9, rr = R * (0.45 + r() * 0.55);
+      for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+        const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rr);
+        gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(x + ox, y + oy, rr, 0, TAU); g.fill();
+      }
+    }
+  }
+  return c;
+}
+/* 풀 물결 무늬: 바람에 수직인 띠(밝음) — 이어지는 타일 */
+function waveTile(size, seed) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), r = rng(seed), img = g.createImageData(size, size), d = img.data;
+  const ph = [r() * TAU, r() * TAU, r() * TAU];
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = x / size * TAU, v = y / size * TAU;
+    let k = 0.55 * Math.sin(u * 2 + Math.sin(v * 1 + ph[0]) * 0.9) + 0.3 * Math.sin(u * 5 + v * 1 + ph[1]) + 0.15 * Math.sin(u * 9 - v * 2 + ph[2]);
+    k = Math.max(0, k);
+    const i = (y * size + x) * 4; d[i] = 255; d[i + 1] = 252; d[i + 2] = 225; d[i + 3] = Math.round(255 * Math.pow(k, 1.6));
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+export function createNature(opt = {}) {
+  const seed = opt.seed ?? 7;
+  const r = rng(seed * 31 + 5);
+  const gustN = noise1(seed * 13 + 1);
+  const dir0 = opt.windDir ?? -0.35;                  /* 라디안 · 세상 좌표(0 = +x 동쪽) — 기본: 서북서에서 불어 동남동으로 */
+  const base = opt.windBase ?? 0.45, gustAmp = opt.gust ?? 0.45;
+  const unit = opt.unit ?? 1;                         /* 세상 1 m 가 몇 단위인가(입자 크기 · 속도 기준) */
+  const bounds = opt.bounds || { x0: 0, y0: 0, x1: 1000, y1: 1000 };
+  let quality = opt.quality === 'auto' || opt.quality === undefined ? 2 : opt.quality;
+  const auto = opt.quality === 'auto' || opt.quality === undefined;
+  const W = { dir: dir0, x: Math.cos(dir0), y: Math.sin(dir0), strength: base, gust: 0 };
+  let t = 0;
+  const cloud = cloudTile(512, seed + 3), wave = waveTile(256, seed + 9);
+  let cloudPat = null, wavePat = null, patCtx = null;
+  let veg = null;                                     /* { img, rect:[x,y,w,h], off, og } */
+  let keep = [];
+  const dust = [], leaves = [], smoke = [], lines = [], marks = [];
+  const flocks = [];
+  const trains = new Map();
+  const on = { birds: null, gust: null };
+  let ft = [], lastAuto = 0;
+
+  function pats(g) {
+    if (patCtx !== g) { cloudPat = g.createPattern(cloud, 'repeat'); wavePat = null; patCtx = g; }
+  }
+  function inKeep(x, y, pad = 0) { for (const [kx, ky, kw, kh] of keep) if (x > kx - pad && x < kx + kw + pad && y > ky - pad && y < ky + kh + pad) return true; return false; }
+  /* 판정 보호 잘라내기: 판 전체 − 지킬 사각형(evenodd) */
+  function clipKeep(g) {
+    const p = new Path2D();
+    p.rect(bounds.x0 - 4000, bounds.y0 - 4000, bounds.x1 - bounds.x0 + 8000, bounds.y1 - bounds.y0 + 8000);
+    for (const [x, y, w, h] of keep) p.rect(x, y, w, h);
+    g.clip(p, 'evenodd');
+  }
+
+  /* 새 떼: 판 안 풀밭 자리에 앉아 있다가 열차가 다가오면 날아오름 */
+  function seatFlock(f) {
+    for (let k = 0; k < 40; k++) {
+      const x = bounds.x0 + r() * (bounds.x1 - bounds.x0), y = bounds.y0 + r() * (bounds.y1 - bounds.y0);
+      if (inKeep(x, y, 40 * unit / 5.5)) continue;
+      if (opt.perch && !opt.perch(x, y)) continue;
+      f.x = x; f.y = y; break;
+    }
+    f.state = 'sit'; f.t0 = t;
+    f.birds = Array.from({ length: f.n }, () => ({ dx: (r() - 0.5) * 22, dy: (r() - 0.5) * 14, ph: r() * TAU, vx: 0, vy: 0, z: 0, peck: r() * 3 }));
+  }
+  for (let i = 0; i < (opt.flocks ?? 3); i++) { const f = { n: 3 + Math.floor(r() * 4) }; seatFlock(f); flocks.push(f); }
+
+  function update(dt, frameMs) {
+    dt = Math.max(0, Math.min(0.1, dt));
+    t += dt;
+    const gst = Math.max(0, gustN(t * 0.35) * 1.4 - 0.45);
+    const was = W.gust;
+    W.gust = Math.min(1, gst);
+    W.strength = base + gustAmp * W.gust;
+    W.dir = dir0 + (gustN(t * 0.07 + 50) - 0.5) * 0.35;
+    W.x = Math.cos(W.dir); W.y = Math.sin(W.dir);
+    if (on.gust && was < 0.55 && W.gust >= 0.55) on.gust(W);
+    const wv = 14 * unit * W.strength;              /* 바람 속도(세상 단위/초) */
+    /* 바람 줄: 돌풍일 때 더 */
+    const wantLines = quality >= 1 ? Math.round((quality === 2 ? 4 : 2) * (0.4 + W.gust)) : 0;
+    if (lines.length < wantLines && r() < dt * 3) {
+      const x = bounds.x0 + r() * (bounds.x1 - bounds.x0), y = bounds.y0 + r() * (bounds.y1 - bounds.y0);
+      lines.push({ x, y, life: 0, max: 1.4 + r() * 1.2, len: (30 + r() * 40) * unit / 5.5 * 5.5, amp: 3 + r() * 4, ph: r() * TAU });
+    }
+    for (const L of lines) { L.life += dt; L.x += W.x * wv * 2.4 * dt; L.y += W.y * wv * 2.4 * dt; }
+    for (let i = lines.length - 1; i >= 0; i--) if (lines[i].life > lines[i].max) lines.splice(i, 1);
+    const step = (arr, drag) => { for (let i = arr.length - 1; i >= 0; i--) { const p = arr[i]; p.life += dt; p.x += (p.vx + W.x * wv * p.w) * dt; p.y += (p.vy + W.y * wv * p.w) * dt; p.vx *= drag; p.vy *= drag; if (p.spin !== undefined) p.rot += p.spin * dt; if (p.life > p.max) arr.splice(i, 1); } };
+    step(dust, 0.92); step(leaves, 0.97); step(smoke, 0.96);
+    for (let i = marks.length - 1; i >= 0; i--) { marks[i].life += dt; if (marks[i].life > marks[i].max) marks.splice(i, 1); }
+    /* 새 */
+    for (const f of flocks) {
+      if (f.state === 'sit') {
+        for (const b of f.birds) { b.peck += dt; }
+        for (const [, q] of trains) {
+          const d = Math.hypot(q.x - f.x, q.y - f.y);
+          if (q.speed > 0.2 && d < 26 * unit) {
+            f.state = 'fly'; f.t0 = t;
+            const ax = f.x - q.x, ay = f.y - q.y, al = Math.hypot(ax, ay) || 1;
+            for (const b of f.birds) { const s = (8 + r() * 6) * unit; b.vx = (ax / al) * s + (r() - 0.5) * 3 * unit; b.vy = (ay / al) * s + (r() - 0.5) * 3 * unit; b.z = 0; }
+            if (on.birds) on.birds({ x: f.x, y: f.y, n: f.n, wind: W });
+            break;
+          }
+        }
+      } else if (f.state === 'fly') {
+        let out = true;
+        for (const b of f.birds) {
+          b.vx += W.x * wv * 0.25 * dt; b.vy += W.y * wv * 0.25 * dt;
+          b.dx += b.vx * dt; b.dy += b.vy * dt; b.z = Math.min(1, b.z + dt * 0.9); b.ph += dt * 16;
+          const x = f.x + b.dx, y = f.y + b.dy;
+          if (x > bounds.x0 - 80 && x < bounds.x1 + 80 && y > bounds.y0 - 80 && y < bounds.y1 + 80) out = false;
+        }
+        if (out || t - f.t0 > 9) { f.state = 'gone'; f.t0 = t; }
+      } else if (t - f.t0 > 6 + r() * 6) seatFlock(f);
+    }
+    /* 열차: 움직인 거리만큼 반응을 뿌림 */
+    for (const [id, q] of trains) {
+      if (t - q.seen > 0.5) { trains.delete(id); continue; }
+    }
+    /* 저절로 줄이기: 프레임 시간 평균이 길면 한 단계씩(되돌리지는 않음 — 깜빡임 방지) */
+    if (auto && frameMs !== undefined) {
+      ft.push(frameMs); if (ft.length > 90) ft.shift();
+      if (ft.length >= 90 && t - lastAuto > 3) {
+        const avg = ft.reduce((a, b) => a + b, 0) / ft.length;
+        if (avg > 22 && quality > 0) { quality--; lastAuto = t; ft = []; }
+      }
+    }
+  }
+
+  function trainAt(id, x, y, ang, speed, o = {}) {
+    let q = trains.get(id);
+    if (!q) { q = { x, y, acc: 0, seen: t, speed: 0 }; trains.set(id, q); }
+    const d = Math.hypot(x - q.x, y - q.y);
+    q.x = x; q.y = y; q.seen = t; q.speed = speed;
+    if (speed <= 0.05 || quality === 0) return;
+    q.acc += d;
+    const every = (quality === 2 ? 9 : 16) * unit;
+    const halfW = (o.halfWidth ?? 2.2) * unit, back = (o.halfLength ?? 9) * unit;
+    const cx = Math.cos(ang), cy = Math.sin(ang), nx = -cy, ny = cx;
+    while (q.acc > every) {
+      q.acc -= every;
+      for (const s of [-1, 1]) {
+        /* 눌린 풀: 열차 옆 띠가 잠깐 어둡게 눌렸다 일어남 */
+        const mx = x + nx * s * (halfW + 1.6 * unit) - cx * back * 0.3, my = y + ny * s * (halfW + 1.6 * unit) - cy * back * 0.3;
+        if (!inKeep(mx, my)) marks.push({ x: mx, y: my, ang, life: 0, max: 1.3, len: every * 1.3, w: 2.2 * unit });
+        if (r() < 0.55) {
+          const px = x - cx * back + nx * s * halfW, py = y - cy * back + ny * s * halfW;
+          dust.push({ x: px, y: py, vx: (nx * s * 2.5 - cx * 1.5) * unit, vy: (ny * s * 2.5 - cy * 1.5) * unit, w: 0.5, life: 0, max: 0.9 + r() * 0.5, r0: 1.4 * unit, r1: 4.5 * unit, c: o.dust || '204,186,150' });
+        }
+        if (quality === 2 && r() < 0.18) {
+          const px = x - cx * back * (0.2 + r() * 0.8) + nx * s * (halfW + r() * 2 * unit), py = y - cy * back * (0.2 + r() * 0.8) + ny * s * (halfW + r() * 2 * unit);
+          leaves.push({ x: px, y: py, vx: (nx * s * 4 + (r() - 0.5) * 3) * unit, vy: (ny * s * 4 + (r() - 0.5) * 3) * unit, w: 0.9, life: 0, max: 1.6 + r(), rot: r() * TAU, spin: (r() - 0.5) * 12, s: (0.5 + r() * 0.4) * unit, c: ['#c9a24a', '#b8733a', '#d8c07a', '#8d6a3a'][Math.floor(r() * 4)] });
+        }
+      }
+    }
+  }
+  /* 배기 연기(디젤 동차): 지붕 배기구 자리에서 한 줌 */
+  function exhaust(x, y, k = 1) {
+    if (quality === 0) return;
+    smoke.push({ x, y, vx: 0, vy: 0, w: 1.1, life: 0, max: 1.6 + r() * 0.8, r0: 1.0 * unit * k, r1: 5.5 * unit * k, c: '214,214,210' });
+  }
+
+  function setVegMask(img, rect, scale = 0.5) {
+    /* 식생 가림 그림(흰 = 풀 · 밭 작물): 물결 밝음을 여기에만 · 작은 캔버스에서 합성(싸게) */
+    const w = Math.max(16, Math.round((img.naturalWidth || img.width) * scale)), h = Math.max(16, Math.round((img.naturalHeight || img.height) * scale));
+    const m = document.createElement('canvas'); m.width = w; m.height = h; m.getContext('2d').drawImage(img, 0, 0, w, h);
+    const off = document.createElement('canvas'); off.width = w; off.height = h;
+    veg = { mask: m, rect, off, og: off.getContext('2d'), wp: null };
+  }
+
+  function drawGround(g) {
+    pats(g);
+    g.save();
+    clipKeep(g);
+    const [bx, by, bw, bh] = [bounds.x0, bounds.y0, bounds.x1 - bounds.x0, bounds.y1 - bounds.y0];
+    /* 풀 물결(밝은 띠가 바람 따라 흐름) */
+    if (veg && quality === 2) {
+      const { og, off, mask, rect } = veg;
+      const sx = off.width / rect[2], sy = off.height / rect[3];
+      if (!veg.wp) veg.wp = og.createPattern(wave, 'repeat');
+      og.globalCompositeOperation = 'copy';
+      const sc = 0.9 * sx * 5.5 / (unit || 1) * (unit / 5.5);
+      const m = new DOMMatrix().rotate(W.dir * 180 / Math.PI).scale(sc * 2.2, sc * 2.2).translate(-t * 18 * W.strength * 1.6, 0);
+      veg.wp.setTransform(m);
+      og.fillStyle = veg.wp; og.globalAlpha = 1; og.fillRect(0, 0, off.width, off.height);
+      og.globalCompositeOperation = 'destination-in'; og.drawImage(mask, 0, 0);
+      og.globalCompositeOperation = 'source-over';
+      g.globalAlpha = 0.16 + 0.22 * W.gust;
+      g.drawImage(off, rect[0], rect[1], rect[2], rect[3]);
+      g.globalAlpha = 1;
+    }
+    /* 눌린 풀 자국 */
+    for (const k of marks) {
+      const e = k.life / k.max, a = (e < 0.15 ? e / 0.15 : 1 - (e - 0.15) / 0.85) * 0.28;
+      g.save(); g.translate(k.x, k.y); g.rotate(k.ang);
+      g.fillStyle = `rgba(28,44,20,${a})`; g.beginPath(); g.ellipse(0, 0, k.len * 0.6, k.w * (1 - e * 0.5), 0, 0, TAU); g.fill();
+      g.restore();
+    }
+    /* 구름 그림자: 바람 따라 천천히 */
+    const cs = 0.85 * unit;                         /* 타일 512 → 판 위 구름 하나 약 40~100 m */
+    const m = new DOMMatrix().translate(W.x * t * 6 * unit, W.y * t * 6 * unit).scale(cs, cs);
+    cloudPat.setTransform(m);
+    g.globalAlpha = 0.3;
+    g.fillStyle = cloudPat; g.fillRect(bx - 200, by - 200, bw + 400, bh + 400);
+    g.globalAlpha = 1;
+    g.restore();
+  }
+
+  function drawAir(g) {
+    g.save();
+    clipKeep(g);
+    /* 바람 줄(가는 흰 선) */
+    g.lineCap = 'round';
+    for (const L of lines) {
+      const e = L.life / L.max, a = Math.sin(Math.PI * e) * 0.45;
+      g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 0.35 * unit;
+      g.beginPath();
+      for (let i = 0; i <= 10; i++) {
+        const s = i / 10, along = (s - 0.5) * L.len, off = Math.sin(s * 5 + L.ph + L.life * 3) * L.amp * (0.4 + e);
+        const x = L.x + W.x * along - W.y * off, y = L.y + W.y * along + W.x * off;
+        if (i) g.lineTo(x, y); else g.moveTo(x, y);
+      }
+      g.stroke();
+    }
+    for (const p of smoke) { const e = p.life / p.max, rr = p.r0 + (p.r1 - p.r0) * Math.sqrt(e); g.fillStyle = `rgba(${p.c},${0.4 * (1 - e)})`; g.beginPath(); g.arc(p.x, p.y, rr, 0, TAU); g.fill(); }
+    for (const p of dust) { const e = p.life / p.max, rr = p.r0 + (p.r1 - p.r0) * e; g.fillStyle = `rgba(${p.c},${0.42 * (1 - e)})`; g.beginPath(); g.arc(p.x, p.y, rr, 0, TAU); g.fill(); }
+    for (const p of leaves) {
+      const e = p.life / p.max;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.globalAlpha = Math.min(1, (1 - e) * 2);
+      g.fillStyle = p.c; g.fillRect(-p.s, -p.s * 0.45 * Math.abs(Math.cos(p.rot * 1.7)) - 0.1, p.s * 2, p.s * 0.9 * Math.abs(Math.cos(p.rot * 1.7)) + 0.2);
+      g.restore();
+    }
+    g.globalAlpha = 1;
+    /* 새: 앉은 새는 작은 점(가끔 고개) · 나는 새는 날개 V + 땅 그림자 */
+    for (const f of flocks) {
+      if (f.state === 'gone') continue;
+      for (const b of f.birds) {
+        const x = f.x + b.dx, y = f.y + b.dy;
+        if (f.state === 'sit') {
+          g.fillStyle = 'rgba(40,36,30,0.85)'; g.beginPath(); g.ellipse(x, y, 0.95 * unit, 0.6 * unit, f.x % 3, 0, TAU); g.fill();
+          continue;
+        }
+        const lift = b.z * 7 * unit, sx = x + lift * 0.6, sy = y + lift * 0.9;
+        g.fillStyle = `rgba(20,24,18,${0.22 * (1 - b.z * 0.5)})`; g.beginPath(); g.ellipse(sx, sy, 1.2 * unit, 0.5 * unit, 0, 0, TAU); g.fill();
+        const a = Math.atan2(b.vy, b.vx), flap = Math.sin(b.ph) * 0.8, span = 2.3 * unit * (1 + b.z * 0.5);
+        g.save(); g.translate(x, y); g.rotate(a);
+        g.strokeStyle = 'rgba(32,30,28,0.92)'; g.lineWidth = 0.55 * unit; g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(-span * 0.5, -span * (0.9 + flap * 0.4)); g.lineTo(0.2 * unit, 0); g.lineTo(-span * 0.5, span * (0.9 + flap * 0.4)); g.stroke();
+        g.restore();
+      }
+    }
+    g.restore();
+  }
+
+  /* 옆 띠 하늘: 먼 산 위 구름 흐름(화면 px · 바람의 좌우 성분으로) */
+  const sky = Array.from({ length: 6 }, (_, i) => ({ x: r(), y: 0.08 + r() * 0.3, s: 0.6 + r() * 0.8, k: 0.4 + r() * 0.6, i }));
+  function drawSky(g, w, h, horizon) {
+    const vx = (W.x >= 0 ? 1 : -1) * (0.004 + 0.006 * W.strength);
+    g.save();
+    for (const c of sky) {
+      const x = (((c.x + t * vx * c.k) % 1.4) + 1.4) % 1.4 * w - 0.2 * w, y = c.y * horizon, s = c.s * Math.max(10, w * 0.05);
+      g.fillStyle = `rgba(255,255,255,${0.55 + 0.25 * c.k})`;
+      g.beginPath(); g.ellipse(x, y, s * 2.1, s * 0.55, 0, 0, TAU); g.ellipse(x + s * 0.9, y - s * 0.25, s * 1.1, s * 0.5, 0, 0, TAU); g.ellipse(x - s * 0.9, y - s * 0.1, s * 0.9, s * 0.4, 0, 0, TAU); g.fill();
+    }
+    g.restore();
+  }
+
+  return {
+    wind: W, update, trainAt, exhaust, setVegMask, drawGround, drawAir, drawSky,
+    keepOut(list) { keep = list || []; for (const f of flocks) if (f.state === 'sit' && inKeep(f.x, f.y, 6 * unit)) seatFlock(f); },
+    on(ev, fn) { on[ev] = fn; },
+    get quality() { return quality; }, set quality(v) { quality = v; },
+    stats() { return { quality, dust: dust.length, leaves: leaves.length, smoke: smoke.length, lines: lines.length, marks: marks.length, flying: flocks.filter((f) => f.state === 'fly').length, sitting: flocks.filter((f) => f.state === 'sit').length, gust: +W.gust.toFixed(2), dir: +W.dir.toFixed(2) }; },
+  };
+}

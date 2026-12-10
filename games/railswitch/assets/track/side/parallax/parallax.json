@@ -1,0 +1,188 @@
+{
+ "format": "gk-parallax-layers",
+ "v": 1,
+ "from_": "side_bake",
+ "ppm": 48,
+ "stripHeight": 394,
+ "horizonRow": 96.0,
+ "order": "위 목록 순서대로 그림(먼 → 가까운)",
+ "rule": "층 x = -카메라 × depth · top = 띠 위에서부터 px(음수면 띠 위로 나감 — 게임 하늘 칸) · x0m = 반복 안 하는 층의 띠 x(m) 자리",
+ "seams": {
+  "clouds": {
+   "clouds": {
+    "src": "clouds.png",
+    "w": 1728,
+    "h": 160,
+    "wrap": "x",
+    "seamBefore": 2.53,
+    "seamAfter": 0.15,
+    "ok": true
+   }
+  },
+  "mountains": {
+   "mountains": {
+    "src": "mountains.png",
+    "w": 1728,
+    "h": 288,
+    "wrap": "x",
+    "seamBefore": 0.89,
+    "seamAfter": 0.16,
+    "ok": true
+   }
+  },
+  "fields": {
+   "fields": {
+    "src": "fields.png",
+    "w": 1728,
+    "h": 288,
+    "wrap": "x",
+    "seamBefore": 0.7,
+    "seamAfter": 0.54,
+    "ok": true
+   }
+  },
+  "back": {
+   "back": {
+    "src": "back.png",
+    "w": 576,
+    "h": 394,
+    "wrap": "x",
+    "seamBefore": 1.04,
+    "seamAfter": 0.68,
+    "ok": true
+   }
+  },
+  "front": {
+   "front": {
+    "src": "front.png",
+    "w": 576,
+    "h": 394,
+    "wrap": "x",
+    "seamBefore": 1.06,
+    "seamAfter": 0.9,
+    "ok": true
+   }
+  },
+  "front_open": {
+   "front_open": {
+    "src": "front_open.png",
+    "w": 576,
+    "h": 394,
+    "wrap": "x",
+    "seamBefore": 0.98,
+    "seamAfter": 0.59,
+    "ok": true
+   }
+  },
+  "near": {
+   "near": {
+    "src": "near.png",
+    "w": 1152,
+    "h": 394,
+    "wrap": "x",
+    "seamBefore": 0.28,
+    "seamAfter": 0.05,
+    "ok": true
+   }
+  }
+ },
+ "layers": [
+  {
+   "name": "sky",
+   "src": "sky.png",
+   "depth": 0.0,
+   "wrap": "none",
+   "stretch": true,
+   "top": -275.9972005987408,
+   "note": "코드 그림 · 늘려 씀"
+  },
+  {
+   "name": "clouds",
+   "src": "clouds.png",
+   "depth": 0.03,
+   "wrap": "x",
+   "top": -245.9972005987408,
+   "scroll": [
+    4,
+    0
+   ]
+  },
+  {
+   "name": "mountains",
+   "src": "mountains.png",
+   "depth": 0.08,
+   "wrap": "x",
+   "top": -156.0,
+   "haze": 0.25,
+   "note": "눈 덮인 연봉"
+  },
+  {
+   "name": "fields",
+   "src": "fields.png",
+   "depth": 0.22,
+   "wrap": "x",
+   "top": -156.0,
+   "haze": 0.1,
+   "note": "앞 낮은 산 · 고원 들판 · 전파망원경"
+  },
+  {
+   "name": "station",
+   "src": "station.png",
+   "depth": 0.6,
+   "wrap": "none",
+   "top": -230.2,
+   "x0m": -10.0,
+   "note": "역사 정면 — 한 번(반복 X)"
+  },
+  {
+   "name": "back",
+   "src": "back.png",
+   "depth": 1.0,
+   "wrap": "x",
+   "top": 0,
+   "note": "뒤 선로 · 땅 · 울타리"
+  },
+  {
+   "name": "stabled",
+   "src": "stabled.png",
+   "depth": 0.92,
+   "wrap": "none",
+   "top": 24.0,
+   "x0m": -1.5,
+   "note": "뒤 선로 다음에 그림(뒤 땅 위 · 울타리 앞) — 유치선 + 세워 둔 모터카 · 화차(불 꺼짐 · 안 움직임)"
+  },
+  {
+   "name": "train",
+   "src": "train.png",
+   "depth": 1.0,
+   "wrap": "none",
+   "top": 0,
+   "note": "열차(게임이 움직임 · 목적지 색 곱함)"
+  },
+  {
+   "name": "bridge",
+   "src": "bridge.png",
+   "depth": 1.0,
+   "wrap": "none",
+   "top": -324.0,
+   "x0m": -1.0,
+   "note": "육교 — 열차 위"
+  },
+  {
+   "name": "front",
+   "src": "front.png",
+   "depth": 1.0,
+   "wrap": "x",
+   "top": 0,
+   "note": "승강장 앞층(승강장 구간) — 없는 구간은 front_open.png"
+  },
+  {
+   "name": "near",
+   "src": "near.png",
+   "depth": 1.35,
+   "wrap": "x",
+   "top": 0,
+   "note": "가까운 앞층(전봇대 · 울타리 · 풀 포기) — 1 보다 커 앞 가림막"
+  }
+ ]
+}

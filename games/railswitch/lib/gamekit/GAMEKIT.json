@@ -1,0 +1,19 @@
+{
+ "gamekit": "0.8.1",
+ "copiedAt": "2026-12-10",
+ "from": "~/dev/gamekit",
+ "sfx": true,
+ "starter": false,
+ "nature": true,
+ "engine": [
+  "parallax"
+ ],
+ "fx": [
+  "holy/_lib",
+  "holy/sunburst",
+  "impacts/_lib",
+  "impacts/parry",
+  "pickups/_lib",
+  "pickups/collect-burst"
+ ]
+}
