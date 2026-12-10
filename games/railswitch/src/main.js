@@ -17,7 +17,7 @@ import { createBoardArt, DEST } from './art/board_art.js?v=0.99.163';
 import { loadTrains, drawTop } from './art/sprites.js?v=0.99.163';
 import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=0.99.163';
 import { natureMode, initNature, drawNature, feedTrains, nature } from './art/nature_fx.js?v=0.99.163';
-import { BK, loadBaked, loadSide, sigGeom, sigPlace, drawSignalPiece, drawOver, useSet } from './art/baked.js?v=0.99.163';
+import { BK, loadBaked, loadSide, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=0.99.163';
 import { createWindow } from './art/window.js?v=0.99.163';
 import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=0.99.163';
 import { plan, autoRoute } from './predict.js?v=0.99.163';
@@ -97,6 +97,15 @@ const BARRIER_AUTO = qs.get('barrier') !== 'manual';   /* 올림 자동(기본) 
 let SIGXY = new Map();               /* 신호기 누름 자리(가상 좌표) — 화면 크기마다 다시 놓음(placeSignals) */
 let redOrder = [];                   /* 빨강으로 바꾼 순서(예상 차 · 슬로는 마지막 것) */
 const lastSig = new Map();
+const sigRedAt = new Map();          /* 신호기가 빨강이 된 때(처음 1초 깜빡임) */
+const STOPANG = new Map();           /* 정지 막대 자리: 구운 정지 자리에 가장 가까운, 그 분기기로 들어오는 선로(PRED_IN → S)의 게임 곡선 점 [x, y, 방향] */
+function stopAt(S) {
+  if (STOPANG.has(S)) return STOPANG.get(S);
+  const p = BK.sig.places.get(S); let best = 1e18, at = null;
+  const in1 = [...GEOM.curves.values()].filter((c) => c.b === S), into = [...in1, ...[...GEOM.curves.values()].filter((c) => in1.some((q) => q.a === c.b))];   /* 들어오는 선 두 칸 */
+  if (p && p.stop) for (const c of (into.length ? into : [...GEOM.curves.values()])) for (const q of c.pts) { const d = (q[0] - p.stop[0]) ** 2 + (q[1] - p.stop[1]) ** 2; if (d < best) { best = d; at = q; } }
+  STOPANG.set(S, at); return at;
+}
 const PRED_IN = new Map();           /* 점 -> 들어오는 점(신호기를 선로 위쪽으로 놓으려고) */
 for (const [n, outs] of board.out) for (const m of outs) if (!PRED_IN.has(m)) PRED_IN.set(m, n);
 const MERGES = board.merges;
@@ -224,7 +233,7 @@ function refreshMini() { const mm = $('minimap'); if (mm && !mm.classList.contai
 /* 판 그림 묶음(세로판 · 가로판) 바꿔 끼우기 — 화면을 돌리면 resize 에서 */
 function swapSet() {
   if (!BK.sets || !useSet(view.rot === 1)) return;
-  staticLayer = null; placeSignals(); startNature();
+  staticLayer = null; STOPANG.clear(); placeSignals(); startNature();
 }
 /* 자연 효과: 소리 좌우 = 화면 x(돌린 판이면 세상 y) · 판 묶음이 바뀌면 다시(식생 · 나무 · 그림자 방향이 그 그림 기준) */
 function startNature() {
@@ -312,7 +321,7 @@ function newRun() {
   }
   waveNote = 0; sweep = 0; replay = null; ghosts = [];
   acc = 0; tickMs = TICK_MS; freezeUntil = 0; slowOn = false; pred = null; warn = null; xwarn = null; fx = []; shake = 0;
-  ptrs.clear(); holdPtr = null; lastToggle = new Map(); deliverFlash = new Map(); redOrder = []; lastSig.clear(); endCoach(); coachDone.clear(); resize();
+  ptrs.clear(); holdPtr = null; lastToggle = new Map(); deliverFlash = new Map(); redOrder = []; lastSig.clear(); sigRedAt.clear(); endCoach(); coachDone.clear(); resize();
   $('pops').innerHTML = '';
   if (ART) { sparks = []; WIN.reset(); resetMelody(); arrived = []; expressSeen = false; lastArrival = null; dirLog = []; $('wpops').innerHTML = ''; show('artres', false); show('cardov', false); show('intro', false); if (!SV1) v3Start(); }
   runLog = {
@@ -1540,7 +1549,12 @@ function drawSigs(g, now, posOf) {
     const lt = lastSig.get(S);
     if (q.baked) {
       /* 구운 신호기(시안 ?sig=A|B|C|D · 기본 D) + 정지 위치 표지 · 오래 서면 등 둘레에 기다린 시간 고리 · 톡한 순간 번쩍 */
+      /* 잘 보이게(대표 12-10): 둘레 어둡게 → 구운 그림 → 큰 머리 · 빨간 빛 · 바닥 정지 막대 */
+      if (red) { if (!sigRedAt.has(S)) sigRedAt.set(S, now); } else sigRedAt.delete(S);
+      drawSignalShade(g, S, SIGV, q.foot, !!view.rot, u);
+      if (red) drawStopBar(g, stopAt(S), u);
       drawSignalPiece(g, S, SIGV, red, q.foot, !!view.rot);
+      drawSignalBoost(g, S, SIGV, red, q.foot, !!view.rot, { u, redFor: red ? now - sigRedAt.get(S) : 1e9 });
       const wt = t && t.kind !== 'X' ? Math.min(1, t.held / SIG_LATE) : 0;
       if (wt > 0) { g.strokeStyle = wt >= 1 ? '#ff5a48' : 'rgba(255,214,90,0.95)'; g.lineWidth = 4 * u; g.beginPath(); g.arc(q.hx, q.hy, 20 * u, -Math.PI / 2, -Math.PI / 2 + wt * Math.PI * 2); g.stroke(); }
       const fl = lt ? Math.max(0, 1 - (now - lt) / 220) : 0;

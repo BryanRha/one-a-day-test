@@ -198,6 +198,65 @@ export function drawSignalPiece(g, S, V, red, footAt, upright = false) {
   return true;
 }
 
+/* 신호기 잘 보이게(대표 폰 12-10 '정지 신호등이 잘 안 보인다' · 그림 = 판정) — 구운 그림 위에 코드로 덧그림
+   ① 둘레 바닥을 살짝 어둡게(반투명 원) ② 머리를 1.6배 크게(화면 14px 아래로는 안 줄임 · 어두운 판 + 밝은 테 · 기둥은 구운 그대로 가늘게) · 등 배치는 시안(?sig=)의 등 자리를 그대로 키움
+   ③ 빨강: 빨간 빛 번짐 + 처음 1초만 은은한 깜빡임 · 바닥 정지 막대(열차가 서는 자리 · 선로 가로)는 drawStopBar */
+export const SIG_HEAD_K = 1.6;
+export function drawSignalBoost(g, S, V, red, footAt, upright, o) {
+  const p0 = BK.sig.places.get(S);
+  if (!p0) return null;
+  const vr = BK.sig.json.variants[V], f = BK.sig.f, u = o.u, K2 = SIG_HEAD_K;
+  const foot = footAt || p0.foot;
+  const lamps = [...vr.red.lamps.map((l) => ({ ...l, red: true })), ...vr.green.lamps.map((l) => ({ ...l, red: false }))];
+  const ax = lamps.reduce((s, q) => s + q.at[0], 0) / lamps.length, ay = lamps.reduce((s, q) => s + q.at[1], 0) / lamps.length;
+  const hx = (ax - vr.red.foot[0]) * f, hy = (ay - vr.red.foot[1]) * f;      /* 발 → 머리 가운데(발 기준 · 돌리기 전) */
+  /* 머리 폭 = 그림 폭 × 1.6 · 단 화면 14px 아래로는 안 줄임(큰 판 · 작은 배율 — 오쓰키 390 에서 구운 그림 폭이 7px 라 1.6배로도 11px) · 등 사이 간격도 같은 비로 */
+  const W = Math.max(vr.red.size[0] * f * K2, 14 * u), sc = W / vr.red.size[0], lr = W * 0.2;
+  const ex = Math.max(...lamps.map((l) => Math.abs(l.at[0] - ax))) * sc + lr * 1.9, ey = Math.max(...lamps.map((l) => Math.abs(l.at[1] - ay))) * sc + lr * 1.9;
+  g.save(); g.translate(foot[0], foot[1]); if (upright) g.rotate(Math.PI / 2);
+  /* 머리 판: 어두운 판 + 바깥 검은 테 + 안쪽 밝은 가는 테(어떤 바닥에서도 떨어져 보이게) */
+  g.beginPath(); g.roundRect(hx - ex, hy - ey, ex * 2, ey * 2, Math.min(ex, ey));
+  g.fillStyle = '#16191e'; g.fill();
+  g.lineWidth = 3 * u; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.stroke();
+  g.lineWidth = 1.2 * u; g.strokeStyle = 'rgba(235,240,246,0.85)'; g.stroke();
+  const blink = red && o.redFor < 1000 ? 0.7 + 0.3 * Math.cos(o.redFor / 1000 * Math.PI * 2 * 3) : 1;
+  for (const l of lamps) {
+    const lx = hx + (l.at[0] - ax) * sc, ly = hy + (l.at[1] - ay) * sc, on = l.red === red;
+    if (on && red) {
+      /* 빨간 빛 번짐 */
+      const gr = g.createRadialGradient(lx, ly, lr * 0.6, lx, ly, lr * 4.2);
+      gr.addColorStop(0, `rgba(255,70,50,${0.6 * blink})`); gr.addColorStop(1, 'rgba(255,70,50,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(lx, ly, lr * 4.2, 0, Math.PI * 2); g.fill();
+    }
+    g.beginPath(); g.arc(lx, ly, lr, 0, Math.PI * 2);
+    g.fillStyle = on ? (l.red ? `rgba(255,${Math.round(60 + 40 * (1 - blink))},45,1)` : '#19d3b0') : (l.red ? '#4a1d1a' : '#173a35');
+    g.fill();
+    if (on) { g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(lx - lr * 0.3, ly - lr * 0.3, lr * 0.35, 0, Math.PI * 2); g.fill(); }
+  }
+  g.restore();
+  return { lr, ex, ey };
+}
+/* 둘레 바닥 어둡게(신호기 그림 · 머리보다 먼저) — 발과 머리 사이 가운데 · 반지름은 화면 px 기준 */
+export function drawSignalShade(g, S, V, footAt, upright, u) {
+  const p0 = BK.sig.places.get(S);
+  if (!p0) return;
+  const G = sigGeom(V), foot = footAt || p0.foot;
+  const hdx = upright ? -G.hdy : G.hdx, hdy = upright ? G.hdx : G.hdy;
+  const cx = foot[0] + hdx * 0.8, cy = foot[1] + hdy * 0.8, R = 24 * u;   /* 머리 둘레 화면 약 24px */
+  const gr = g.createRadialGradient(cx, cy, R * 0.3, cx, cy, R);
+  gr.addColorStop(0, 'rgba(10,14,20,0.34)'); gr.addColorStop(1, 'rgba(10,14,20,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+}
+/* 빨강일 때 바닥 정지 막대: 열차가 서는 자리(signals.json stop 에 가장 가까운 게임 곡선 점 · at = [x, y, 선로 방향]) · 선로에 가로 */
+export function drawStopBar(g, at, u) {
+  if (!at) return;
+  const [x, y, ang] = at, nx = -Math.sin(ang), ny = Math.cos(ang), L = Math.max(15, 7 * u), w = 3.2 * u;   /* 선로 폭(레일 ±8.5)을 넘게 · 화면 약 14px × 3px */
+  g.save(); g.lineCap = 'round';
+  g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = w + 2.4 * u; g.beginPath(); g.moveTo(x - nx * L, y - ny * L); g.lineTo(x + nx * L, y + ny * L); g.stroke();
+  g.strokeStyle = '#ff3b2f'; g.lineWidth = w; g.beginPath(); g.moveTo(x - nx * L, y - ny * L); g.lineTo(x + nx * L, y + ny * L); g.stroke();
+  g.restore();
+}
+
 /* ---------- 옆모습 역 띠 4층 + 승객(window.js 가 그림) ---------- */
 export { tint };
 /* 시골역 성격: 등산객 · 할머니 · 통학생이 많이 · '아이와 엄마'(12-10 아트 수정 끝)는 가끔 */
