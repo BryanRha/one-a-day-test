@@ -35,7 +35,7 @@
      "lit": "sparrow_top_lit.png",
      "normal": "sparrow_top_n.png",
      "json": "sparrow_top.json",
-     "ppu": 143.48,
+     "ppu": 84.78,
      "dirs": [
       "S"
      ],
@@ -43,17 +43,48 @@
       "charBlender": "통과",
       "facingBad": [],
       "beakSeen": "17/17",
-      "wingPx": 32,
-      "wingWant": 33.0,
-      "wingErr": 0.03,
-      "chroma": 0.276
+      "wingPx": 18,
+      "wingWant": 19.5,
+      "wingErr": 0.077,
+      "chroma": 0.293,
+      "shape": {
+       "flapWidths": [
+        72,
+        78,
+        66,
+        44,
+        34,
+        32,
+        34,
+        44
+       ],
+       "folded": 5,
+       "bends": [
+        [
+         31.4,
+         15
+        ],
+        [
+         32.7,
+         14
+        ],
+        [
+         33.1,
+         14
+        ],
+        [
+         35.5,
+         14
+        ]
+       ]
+      }
      },
      "shadow": "sparrow_top_shadow.png",
-     "cssAt390": 11.0,
+     "cssAt390": 6.5,
      "drawScale": 0.3333,
      "pivot": [
       0,
-      -2.24
+      -1.32
      ]
     },
     "side": {
@@ -89,7 +120,7 @@
      "lit": "crow_top_lit.png",
      "normal": "crow_top_n.png",
      "json": "crow_top.json",
-     "ppu": 45.65,
+     "ppu": 30.98,
      "dirs": [
       "S"
      ],
@@ -97,17 +128,48 @@
       "charBlender": "통과",
       "facingBad": [],
       "beakSeen": "17/17",
-      "wingPx": 40,
-      "wingWant": 42.0,
-      "wingErr": 0.048,
-      "chroma": 0.171
+      "wingPx": 27,
+      "wingWant": 28.5,
+      "wingErr": 0.053,
+      "chroma": 0.165,
+      "shape": {
+       "flapWidths": [
+        98,
+        112,
+        112,
+        100,
+        60,
+        54,
+        54,
+        66
+       ],
+       "folded": 4,
+       "bends": [
+        [
+         40.2,
+         20
+        ],
+        [
+         42.0,
+         20
+        ],
+        [
+         38.4,
+         19
+        ],
+        [
+         38.8,
+         19
+        ]
+       ]
+      }
      },
      "shadow": "crow_top_shadow.png",
-     "cssAt390": 14.0,
+     "cssAt390": 9.5,
      "drawScale": 0.3333,
      "pivot": [
       0,
-      -1.61
+      -1.09
      ]
     },
     "side": {

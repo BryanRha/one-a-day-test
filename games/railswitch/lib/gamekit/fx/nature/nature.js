@@ -14,6 +14,7 @@
    새 그림(0.9.2): setBirds({ kinds: { sparrow: { img, shadow, json, drawScale, pivot }, crow: {…} }, crow: 0.25 }) — gk-birds 시트(위에서 본 그림 · 머리 = 아래)
      앉음 = 쪼기(가끔 멈춤) · 날아오름(한 번) → 날갯짓 ⇄ 활공 · 진행 방향 θ 로 rotate(θ − 90°) · 높이 h 만큼 그림자는 해 쪽 반대로 1.11 h · 새는 화면 위로 0.208 h(12° 기울기)
      크기는 화면 기준: setBirdScale(세상 단위 / CSS px) · 화면 위 방향 setLift([x, y]) (가로로 돌린 판은 [1, 0]) · 그림 없으면 예전 V 선
+     0.9.3: 참새 6~12마리 무리 · 물결 비행(날갯짓 → 접힘 장 kinds.<종류>.folded(flap 안 번호) 로 살짝 떨어짐) · 날아다니는 시간 4초 · 1.5~4.5초 뒤 다시 내려앉음
      옆 띠 새: drawSideBirds(g, w, h, horizon, kp) — 가끔 한 무리가 하늘을 가로지름(옆 시트 E · W 는 뒤집기) · kp = 띠 CSS px / 옆 그림 1 px(ppm 48 기준) · 참새 0.25 · 까마귀 0.5 배 = 실제 크기
    그림자 방향: opt.shadow = [x, y](세상 좌표 단위 벡터 · 판 그림의 해와 맞춤) · 판을 돌리면 setShadow([x, y])
    성능: quality 2(전부) · 1(풀 물결 끔 · 입자 절반) · 0(구름 그림자만) — 'auto' 면 프레임 시간을 보고 스스로 내림 */
@@ -111,8 +112,9 @@ export function createNature(opt = {}) {
     if (f.x === undefined || (opt.perch && !opt.perch(f.x, f.y)) || inKeep(f.x, f.y, 40 * unit / 5.5)) { f.state = 'gone'; f.t0 = t; return; }   /* 앉을 자리를 못 찾으면 이번엔 없음(판정 자리 위에 앉지 않게) */
     f.state = 'sit'; f.t0 = t;
     f.kind = birdArt && r() < (birdArt.crow ?? 0.25) && birdArt.kinds.crow ? 'crow' : 'sparrow';
-    if (f.kind === 'crow') f.n = Math.min(f.n, 1 + Math.floor(r() * 2));
-    const sp = birdArt ? (f.kind === 'crow' ? 40 : 30) * birdPx / 22 : 1;   /* 그림 새는 화면 30~40px 안에 흩어 앉음(겹쳐 한 덩이 X) */
+    /* 그림 새(0.9.3): 참새 6~12마리 무리 · 까마귀 1~2 — 무리 크기만큼 넓게(화면 px) 흩어 앉음 */
+    if (birdArt) f.n = f.kind === 'crow' ? 1 + Math.floor(r() * 2) : 6 + Math.floor(r() * 7);
+    const sp = birdArt ? (f.kind === 'crow' ? 40 : 22 + f.n * 2.2) * birdPx / 22 : 1;
     f.birds = Array.from({ length: f.n }, () => ({ dx: (r() - 0.5) * 22 * sp, dy: (r() - 0.5) * 15 * sp, ph: r() * TAU, vx: 0, vy: 0, z: 0, peck: r() * 3, hd: r() * TAU }));
     if (opt.perch) f.birds = f.birds.filter((b) => opt.perch(f.x + b.dx, f.y + b.dy) && !inKeep(f.x + b.dx, f.y + b.dy, 4 * unit));
     if (!f.birds.length) { f.state = 'gone'; f.t0 = t; }
@@ -176,8 +178,8 @@ export function createNature(opt = {}) {
           const x = f.x + b.dx, y = f.y + b.dy;
           if (x > bounds.x0 - 80 && x < bounds.x1 + 80 && y > bounds.y0 - 80 && y < bounds.y1 + 80) out = false;
         }
-        if (out || t - f.t0 > 9) { f.state = 'gone'; f.t0 = t; }
-      } else if (t - f.t0 > 6 + r() * 6) seatFlock(f);
+        if (out || t - f.t0 > (birdArt ? 4 : 9)) { f.state = 'gone'; f.t0 = t; }
+      } else if (t - f.t0 > (birdArt ? 1.5 + r() * 3 : 6 + r() * 6)) seatFlock(f);   /* 그림 새: 날아다니는 시간 짧게 · 금방 다시 내려앉음(앉아 쪼는 시간이 대부분) */
     }
     /* 옆 띠 새: 가끔 한 무리(바람 쪽으로 조금 빠르게) */
     sideNext -= dt;
@@ -366,6 +368,12 @@ export function createNature(opt = {}) {
         } else {
           const age = t - f.t0; th = Math.atan2(b.vy, b.vx); hgt = b.z * 6;
           if (age < 0.4) { clip = 'takeoff'; fi = Math.min(K.clips.takeoff.frames[0].length - 1, Math.floor(age * K.clips.takeoff.fps)); }
+          else if (f.kind !== 'crow' && K.folded !== undefined) {
+            /* 물결 비행(참새): 날갯짓 0.5초(두 번 남짓 · 오르며) → 날개 접고 0.3초(살짝 떨어짐) 되풀이 */
+            const c = ((age - 0.4) / 0.8 + b.ph / TAU) % 1;
+            if (c < 0.62) { clip = 'flap'; fi = Math.floor((age + b.ph) * K.clips.flap.fps * 1.3); hgt += 0.7 * (c / 0.62); }
+            else { clip = 'flap'; fi = K.folded; hgt += 0.7 * (1 - (c - 0.62) / 0.38); }
+          }
           else if (((t * 0.45 + b.ph) % 2) < (f.kind === 'crow' ? 1.1 : 1.5)) { clip = 'flap'; fi = Math.floor(t * K.clips.flap.fps * (f.kind === 'crow' ? 0.7 : 1) + b.ph * 3); }
           else { clip = 'glide'; fi = 0; }
         }
@@ -432,7 +440,7 @@ export function createNature(opt = {}) {
     setShadow(v) { shd = v; },
     /* 새 시트: kinds.<종류> = { img(위 _lit), shadow, json(gkasset), drawScale } · side.<종류> = { img(옆 _lit), json } · crow = 까마귀 무리 비율 */
     setBirds(o) {
-      const mk = (q) => { if (!q || !q.img || !q.json) return null; const sp = Object.values(q.json.sprites)[0]; return { img: q.img, shadow: q.shadow || null, frames: q.json.frames, clips: sp.clips, drawScale: q.drawScale ?? 1 / 3 }; };
+      const mk = (q) => { if (!q || !q.img || !q.json) return null; const sp = Object.values(q.json.sprites)[0]; return { img: q.img, shadow: q.shadow || null, frames: q.json.frames, clips: sp.clips, drawScale: q.drawScale ?? 1 / 3, folded: q.folded }; };
       if (!o) { birdArt = null; return; }
       const kinds = {}, side = {};
       for (const [k, q] of Object.entries(o.kinds || {})) { const m = mk(q); if (m) kinds[k] = m; }

@@ -264,7 +264,8 @@ export async function loadBirds(base = 'assets/track/birds/') {
   await Promise.all(Object.entries(J.kinds).map(async ([k, kd]) => {
     const t = kd.views.top, s = kd.views.side;
     const [tj, ti, ts, sj, si] = await Promise.all([json(base + t.json), img(base + t.lit), t.shadow ? img(base + t.shadow) : null, json(base + s.json), img(base + s.lit)]);
-    if (tj && ti) B.kinds[k] = { json: tj, img: ti, shadow: ts, drawScale: t.drawScale };
+    const fold = t.check && t.check.shape ? t.check.shape.folded : undefined;   /* 접힘 장(flap 안 번호) — 물결 비행 */
+    if (tj && ti) B.kinds[k] = { json: tj, img: ti, shadow: ts, drawScale: t.drawScale, folded: fold };
     if (sj && si) B.side[k] = { json: sj, img: si };
   }));
   BK.birds = B;
