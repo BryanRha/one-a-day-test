@@ -159,7 +159,8 @@ export function createWindow() {
   const PL = 24, ARR_D = 56, ARR_MS = 1700, OUT2_MS = 1100, HOLD2_MS = 1700, JOLT_MS = 380, OUT_FOLLOW = 0.55;
   let pax = [];             /* { kind, ph: wait|alight|walk|toDoor|board, x, y, vx, t0, tPh, a } */
   let skyC = null, skyKey = '', PX = null;
-  let skyFx = null;              /* 하늘 구름(자연 효과 바람) — main 이 넣음 · 아트 층이 없을 때만 */
+  let skyFx = null;
+  let birdsFx = null;            /* 옆 띠 하늘 새(자연 효과 · 가끔 한 무리) — main 이 넣음 */              /* 하늘 구름(자연 효과 바람) — main 이 넣음 · 아트 층이 없을 때만 */
   let windFn = null, cloudX = 0, lastT = 0;   /* 아트 구름 층을 같은 바람으로 흘림 */
   const tinted = new Map();
   let rngS = 1;
@@ -255,6 +256,7 @@ export function createWindow() {
     if (skyFx && !(PX && PX.art)) skyFx(g, w, h, PX ? PX.horizon : off);
     const pd = (gr) => { if (PX && PX.G[gr][1] > PX.G[gr][0]) PX.draw(g, camPx, w, h, now / 1000, { from: PX.G[gr][0], to: PX.G[gr][1] }); };
     pd('far');
+    if (birdsFx) birdsFx(g, w, h, PX ? PX.horizon : off, kp);   /* 먼 층 바로 앞 · 세워 둔 차량 · 열차 뒤 */
     /* 층: 타일(12 m) 단위로 이음 */
     const tile = J.tile, tw = tile * mpp;
     const n0 = Math.floor((camX - sx / mpp) / tile) - 1, n1 = Math.ceil((camX + (w - sx) / mpp) / tile) + 1;
@@ -339,6 +341,7 @@ export function createWindow() {
     get paxCount() { return pax.length; },
     get roofY() { return roofY; },
     set skyFx(f) { skyFx = f; },
+    set birdsFx(f) { birdsFx = f; },
     set wind(f) { windFn = f; },
     seams() { return PX ? { order: PX.names, seams: checkSeams(PX) } : null; },
     get paxPer() { return paxPer; },

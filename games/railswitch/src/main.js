@@ -17,7 +17,7 @@ import { createBoardArt, DEST } from './art/board_art.js?v=0.99.163';
 import { loadTrains, drawTop } from './art/sprites.js?v=0.99.163';
 import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=0.99.163';
 import { natureMode, initNature, drawNature, feedTrains, nature } from './art/nature_fx.js?v=0.99.163';
-import { BK, loadBaked, loadSide, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=0.99.163';
+import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=0.99.163';
 import { createWindow } from './art/window.js?v=0.99.163';
 import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=0.99.163';
 import { plan, autoRoute } from './predict.js?v=0.99.163';
@@ -240,9 +240,11 @@ function startNature() {
   if (!GEOM || !ARTB) return;
   const panOf = (x, y) => { const [sx] = toScreen(x, y); return Math.max(-0.8, Math.min(0.8, (sx / Math.max(1, view.w)) * 2 - 1)); };
   const trackPts = [...GEOM.curves.values()].flatMap((c) => c.pts.filter((_, i) => i % 3 === 0).map((q) => [q[0], q[1]]));
-  initNature({ mode: natureMode(qs), keepRects: ARTB.keepRects(), trackPts, leafFall: STA.leafFall, sound: { birds: (e) => natureSfx.birds(panOf(e.x, e.y)), gust: (w) => natureSfx.gust(Math.max(-0.7, Math.min(0.7, (view.rot ? w.y : w.x) * 0.7))) } });
+  /* 새가 앉지 않을 판정 자리: 분기기 누름 고리 · 신호기 등 · 기둥 밑 · 차단기 — 화면 34px(누름 44px 반지름 + 여유) */
+  const AR = 34 / view.s, avoid = [...PRESS.map((S) => [...P(S), AR]), ...[...SIGINFO.values()].flatMap((o) => [[o.hx, o.hy, AR], ...(o.foot ? [[o.foot[0], o.foot[1], AR]] : [])]), ...BARS.map(([x, y]) => [x, y, AR])];
+  initNature({ mode: natureMode(qs), keepRects: ARTB.keepRects(), trackPts, avoid, px: 1 / view.s, leafFall: STA.leafFall, sound: { birds: (e) => natureSfx.birds(panOf(e.x, e.y)), gust: (w) => natureSfx.gust(Math.max(-0.7, Math.min(0.7, (view.rot ? w.y : w.x) * 0.7))) } });
   /* 옆 띠 하늘 구름도 같은 바람으로 */
-  const nn = nature(); if (nn && WIN) { WIN.skyFx = (g, w, h, hz) => nn.drawSky(g, w, h, hz); WIN.wind = () => nn.wind; }
+  const nn = nature(); if (nn && WIN) { WIN.skyFx = (g, w, h, hz) => nn.drawSky(g, w, h, hz); WIN.wind = () => nn.wind; WIN.birdsFx = (g, w, h, hz, kp) => nn.drawSideBirds(g, w, h, hz, kp); }
 }
 
 /* 신호기 자리: 분기기 · 다른 신호기와 화면에서 50px 넘게(누름 44px + 여유) 떨어진 곳 중 선로 위쪽(들어오는 쪽)을 고름.
@@ -1277,6 +1279,7 @@ function renderArt(now) {
   const VT = () => worldMatrix(g, view, sx, sy);
   VT();
   /* 자연 효과(바람 · 구름 그림자 · 풀 · 새 · 먼지 · 연기): 판 바닥 바로 위 · 판정 그림(진로 띠 · 분기기 · 열차 · 신호기 · 누름 고리)보다 아래 */
+  { const nn = nature(); if (nn && nn.setBirdScale) nn.setBirdScale(1 / view.s); }   /* 새 크기는 화면 기준(시트 drawScale × CSS px) */
   drawNature(g, now);
   if (sim) {
     const alpha = Math.min(acc / tickMs, 1);
@@ -1777,6 +1780,16 @@ window.__rs = {
   get paxPer() { return WIN ? WIN.paxPer : []; },
   get sideSeams() { return WIN ? WIN.seams() : null; },
   get nature() { const n = nature(); return n ? n.stats() : null; },
+  /* 앉은 새마다 판정 자리까지 화면 거리(px): 분기기 · 신호기 등 · 기둥 밑 · 선로(게임 곡선) */
+  birdCheck(reseat = 0) {
+    const n = nature(); if (!n || !n.birdSpots || !GEOM) return null;
+    const all = [];
+    for (let i = 0; i <= reseat; i++) { if (i && BK.birds) n.setBirds({ kinds: BK.birds.kinds, side: BK.birds.side, crow: 0.25 }); all.push(...n.birdSpots()); }   /* reseat 번 다시 앉혀 모아 봄 */
+    const scr = (x, y) => toScreen(x, y), d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const judge = [...PRESS.map((S) => scr(...P(S))), ...[...SIGINFO.values()].flatMap((o) => [scr(o.hx, o.hy), ...(o.foot ? [scr(o.foot[0], o.foot[1])] : [])])];
+    const track = [...GEOM.curves.values()].flatMap((c) => c.pts.map((q) => scr(q[0], q[1])));
+    return all.map((b) => { const p = scr(b.x, b.y); return { kind: b.kind, x: Math.round(p[0]), y: Math.round(p[1]), judge: Math.round(Math.min(...judge.map((q) => d2(p, q)))), track: Math.round(Math.min(...track.map((q) => d2(p, q)))) }; });
+  },
   /* 구운 판 좌표 검사: 게임 곡선(열차가 달리는 선)의 점이 판 그림의 선로(자갈 · 레일) 위에 떨어지나 · 분기기 조각 상자가 분기기를 품나 · 신호기 발이 판 안인가 */
   bakedCheck() {
     if (!BK.ready || !GEOM) return null;
@@ -1896,6 +1909,7 @@ if (board.real && ART) {
   if (qs.get('baked') !== '0' && !ARTPREV) loadBaked(DEST, `assets/track/${BOARD_KEY}/`).then(() => {
     useSet(view && view.rot === 1); staticLayer = null; placeSignals();
     startNature();
+    loadBirds().then(() => startNature(), (e) => console.warn('새 시트 읽기 실패', e));
     /* 가로판은 뒤이어 받음 — 지금 가로 화면이면 받자마자 바꿔 끼움 */
     BK.landP.then(() => { if (view && view.rot === 1) swapSet(); });
     return loadSide('assets/track/', BOARD_KEY);

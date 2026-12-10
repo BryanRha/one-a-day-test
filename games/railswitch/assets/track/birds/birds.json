@@ -1,0 +1,137 @@
+{
+ "format": "gk-birds",
+ "v": 1,
+ "clips": "flap:8:12:air,glide:1:1:air,peck:4:6,takeoff:4:10:once:air",
+ "clipsNote": "flap 8(0 = 날개 맨 위 → 4 맨 아래 → 위 · 12fps 기준 · 날갯짓 빠르기는 fps 로) · glide 1 · peck 4(땅 · 반복) · takeoff 4(한 번 · 마지막 장 뒤 flap 으로)",
+ "frames": "gkasset frames[i] = [x, y, w, h, ax, ay] — 모든 장이 같은 크기 칸 · ax, ay = 기준점(새 발 자리 = 월드 원점). 장 이름 = 번호(gkasset · Aseprite 와 같음)",
+ "top": {
+  "view": "판 위 — 판 카메라와 같은 각(내려다보는 78° = 기울기 12°) · 판 해(el 42 · az 135) 빛",
+  "heading": "머리 = 화면 아래(S) — 진행 방향 θ(화면 각 · 오른쪽 0 · 아래 +90°)로 그릴 때 rotate(θ − 90°) · 기준점 대신 pivot(몸 가운데) 둘레로 돌림",
+  "size": "그림은 3배 — drawScale(1/3) × 화면 배율로 그리면 390 에서 날개 폭 cssAt390 px",
+  "shadow": {
+   "image": "<종류>_top_shadow.png(같은 칸)",
+   "perMeter": [
+    3.301,
+    3.301
+   ],
+   "lift": -0.874,
+   "note": "새 높이 h(m)일 때: 그림자 = 땅 자리 + h × perMeter(판 그림 px · ppm 4.204 — 화면 배율 곱함) · 새 그림 = 땅 자리 + (0, h × lift)(위로 뜸) · 높이는 판 크기 기준이 아니어도 됨(보이는 거리만)"
+  }
+ },
+ "side": {
+  "view": "옆 띠 — side.pitch 12° · 옆모습 해",
+  "size": "ppu 종류마다(kinds.<종류>.views.side.ppu) — 옆 띠 ppm 48 에 실제 크기로 넣으려면 48 / ppu 배(작게 보이면 키워도 됨)",
+  "dirs": "S(카메라 쪽) · E(오른쪽으로 날아감) · N · W = E 좌우 반전(dirMap)"
+ },
+ "light": "<이름>_lit.png = 해로 빛 입힘(캔버스 2D) · 엔진 빛을 쓰면 .png + _n.png",
+ "kinds": {
+  "sparrow": {
+   "note": "참새 크기 작은 새(무리) — 갈색 등 · 밝은 배 · 짙은 머리 덮개 · 흰 뺨 · 짧은 부리",
+   "span": 0.23,
+   "length": 0.15,
+   "views": {
+    "top": {
+     "image": "sparrow_top.png",
+     "lit": "sparrow_top_lit.png",
+     "normal": "sparrow_top_n.png",
+     "json": "sparrow_top.json",
+     "ppu": 143.48,
+     "dirs": [
+      "S"
+     ],
+     "check": {
+      "charBlender": "통과",
+      "facingBad": [],
+      "beakSeen": "17/17",
+      "wingPx": 32,
+      "wingWant": 33.0,
+      "wingErr": 0.03,
+      "chroma": 0.276
+     },
+     "shadow": "sparrow_top_shadow.png",
+     "cssAt390": 11.0,
+     "drawScale": 0.3333,
+     "pivot": [
+      0,
+      -2.24
+     ]
+    },
+    "side": {
+     "image": "sparrow_side.png",
+     "lit": "sparrow_side_lit.png",
+     "normal": "sparrow_side_n.png",
+     "json": "sparrow_side.json",
+     "ppu": 192,
+     "dirs": [
+      "S",
+      "E",
+      "N"
+     ],
+     "check": {
+      "charBlender": "통과",
+      "facingBad": [],
+      "beakSeen": "17/17",
+      "wingPx": 44,
+      "wingWant": 44.2,
+      "wingErr": 0.004,
+      "chroma": 0.272
+     }
+    }
+   }
+  },
+  "crow": {
+   "note": "까마귀 — 검정(푸른 기 아주 조금) · 굵은 부리 · 쐐기 꼬리 · 날개 끝 갈라진 깃",
+   "span": 0.92,
+   "length": 0.42,
+   "views": {
+    "top": {
+     "image": "crow_top.png",
+     "lit": "crow_top_lit.png",
+     "normal": "crow_top_n.png",
+     "json": "crow_top.json",
+     "ppu": 45.65,
+     "dirs": [
+      "S"
+     ],
+     "check": {
+      "charBlender": "통과",
+      "facingBad": [],
+      "beakSeen": "17/17",
+      "wingPx": 40,
+      "wingWant": 42.0,
+      "wingErr": 0.048,
+      "chroma": 0.171
+     },
+     "shadow": "crow_top_shadow.png",
+     "cssAt390": 14.0,
+     "drawScale": 0.3333,
+     "pivot": [
+      0,
+      -1.61
+     ]
+    },
+    "side": {
+     "image": "crow_side.png",
+     "lit": "crow_side_lit.png",
+     "normal": "crow_side_n.png",
+     "json": "crow_side.json",
+     "ppu": 96,
+     "dirs": [
+      "S",
+      "E",
+      "N"
+     ],
+     "check": {
+      "charBlender": "통과",
+      "facingBad": [],
+      "beakSeen": "17/17",
+      "wingPx": 86,
+      "wingWant": 88.3,
+      "wingErr": 0.026,
+      "chroma": 0.165
+     }
+    }
+   }
+  }
+ }
+}

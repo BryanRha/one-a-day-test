@@ -43,16 +43,18 @@ export function natureMode(qs) {
 }
 
 /* 판이 읽힌 뒤 한 번: 경계 · 지킬 자리 · 식생 · 새 앉을 자리 */
-export function initNature({ mode, keepRects, trackPts, sound, leafFall = 0 }) {
+export function initNature({ mode, keepRects, trackPts, sound, leafFall = 0, avoid = [], px = 1 }) {
   if (mode === 'off' || !BK.ready) { N = null; return null; }
   const [bx, by, bw, bh] = BK.board.rect;
   const veg = BK.veg ? vegFromChannel(BK.veg) : vegFromBoard(BK.board.img);
   const vg = veg.getContext('2d').getImageData(0, 0, veg.width, veg.height).data;
-  const isGrass = (x, y) => { const px = Math.floor((x - bx) / bw * veg.width), py = Math.floor((y - by) / bh * veg.height); if (px < 0 || py < 0 || px >= veg.width || py >= veg.height) return false; return vg[(py * veg.width + px) * 4 + 3] > 240; };   /* 풀(1)에만 앉음 — 작물 · 나무 꼭대기 X */
+  const isGrass = (x, y) => { const qx = Math.floor((x - bx) / bw * veg.width), qy = Math.floor((y - by) / bh * veg.height); if (qx < 0 || qy < 0 || qx >= veg.width || qy >= veg.height) return false; return vg[(qy * veg.width + qx) * 4 + 3] > 170; };   /* 풀(1) · 밭(0.7)에만 앉음 — 나무 꼭대기(0.5) · 길 · 자갈 X */
+  /* 판정 자리(분기기 · 신호기 등 · 기둥 · 차단기 누름 자리) 둘레 비움 — avoid = [[x, y, 반지름]] */
+  const offJudge = (x, y) => avoid.every(([ax, ay, ar]) => (x - ax) ** 2 + (y - ay) ** 2 > ar * ar);
   const nearTrack = (x, y) => { let m = 1e9; for (const [tx, ty] of trackPts) { const d = (tx - x) ** 2 + (ty - y) ** 2; if (d < m) m = d; } return Math.sqrt(m) / K; };
   N = createNature({
     bounds: { x0: bx, y0: by, x1: bx + bw, y1: by + bh }, unit: K, windDir: -0.35, quality: mode, seed: 11, flocks: 4, leafFall,   /* 가을 역: 나무 꼭대기 잎 날림(gamekit 0.9.1) */
-    perch: (x, y) => { if (!isGrass(x, y)) return false; const d = nearTrack(x, y); return d > 8 && d < 30; },
+    perch: (x, y) => { if (!isGrass(x, y) || !offJudge(x, y)) return false; const d = nearTrack(x, y); return d > 6 && d < 30; },
   });
   N.keepOut(keepRects);
   N.setVegMask(veg, [bx, by, bw, bh], 1);
@@ -68,6 +70,9 @@ export function initNature({ mode, keepRects, trackPts, sound, leafFall = 0 }) {
       return { x: q.v[0], y: q.v[1], r, sh: [SD[0] * L, SD[1] * L], sw: r * 0.75 };
     }), { sway: 0.7 * K });   /* 잔잔할 때 약 0.2 m · 돌풍 때 0.7 m(판 위 화면 1~2 px) */
   }
+  /* 새 시트(gk-birds) — 크기는 화면 기준 · 가로로 돌린 판은 화면 위 = 세상 +x */
+  N.setBirdScale(px); N.setLift(land ? [1, 0] : [0, -1]);
+  if (BK.birds) N.setBirds({ kinds: BK.birds.kinds, side: BK.birds.side, crow: 0.25 });
   if (sound) { N.on('birds', sound.birds); N.on('gust', sound.gust); }
   return N;
 }

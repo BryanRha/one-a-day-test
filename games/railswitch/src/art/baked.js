@@ -257,6 +257,20 @@ export function drawStopBar(g, at, u) {
   g.restore();
 }
 
+/* ---------- 새 시트(gk-birds · 위 · 옆) — 자연 효과 새 떼 · 옆 띠 새 ---------- */
+export async function loadBirds(base = 'assets/track/birds/') {
+  const B = { kinds: {}, side: {} };
+  const J = await json(base + 'birds.json');
+  await Promise.all(Object.entries(J.kinds).map(async ([k, kd]) => {
+    const t = kd.views.top, s = kd.views.side;
+    const [tj, ti, ts, sj, si] = await Promise.all([json(base + t.json), img(base + t.lit), t.shadow ? img(base + t.shadow) : null, json(base + s.json), img(base + s.lit)]);
+    if (tj && ti) B.kinds[k] = { json: tj, img: ti, shadow: ts, drawScale: t.drawScale };
+    if (sj && si) B.side[k] = { json: sj, img: si };
+  }));
+  BK.birds = B;
+  return B;
+}
+
 /* ---------- 옆모습 역 띠 4층 + 승객(window.js 가 그림) ---------- */
 export { tint };
 /* 시골역 성격: 등산객 · 할머니 · 통학생이 많이 · '아이와 엄마'(12-10 아트 수정 끝)는 가끔 */
