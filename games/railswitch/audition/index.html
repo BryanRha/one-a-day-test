@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ko">
+<head><!--oad:test--><script>/* 테스트 환경: localStorage 키 앞에 test: 를 붙여 서비스와 분리 */(function(){var P='test:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k=S.key;if(S.__t)return;S.__t=1;
+S.getItem=function(x){return g.call(this,P+x)};S.setItem=function(x,v){return s.call(this,P+x,v)};S.removeItem=function(x){return r.call(this,P+x)};
+S.key=function(i){var a=[];for(var j=0;j<this.length;j++){var y=k.call(this,j);if(y&&y.indexOf(P)===0)a.push(y.slice(P.length))}return a[i]===undefined?null:a[i]};
+S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&y.indexOf(P)===0)r.call(this,y)}};})();</script><!--/oad:test--><!--oad:env--><script>window.OAD_ENV='test'</script><script>/* 원스토어 안 게임 화면 손잡이 (2026-11-24 운영) — 빌드(tools/build.mjs)가 게임 html <head> 맨 앞에 그대로 심음 · 게임 코드는 고치지 않음
+   켜지는 때: 이 화면을 감싼 같은 주소 페이지가 원스토어 SDK 를 초기화했을 때만(window.parent.OAD_HOST === 'onestore') — 원어데이 앱 · 단독 링크 · 개발 서버에서는 아무것도 안 함
+   하는 일 (부모 onestore.js 가 __oadOS 로 부름)
+   · pause(): 게임 루프(requestAnimationFrame) 멈춤 · 소리(AudioContext · audio/video) 멈춤 · 화면이 숨은 것처럼 알림(visibilitychange — Phaser 등 게임의 자체 정지 · 저장도 같이 돎)
+   · resume(): 되돌림 · mute(on): 무음 모드 · save(): 0.5초 안 동기 저장 기회 — 'oad:save' 이벤트 + 숨김 · pagehide 알림 (게임은 대부분 바뀔 때마다 localStorage 에 바로 씀)
+   · 저장 공간은 손대지 않음 (원스토어 WebView 의 이 기기 저장 · 계정 기준 저장은 서버: 원스토어 playerId → 골드 · 소장 · 소장 게임 클라우드 저장) */
+(function () {
+  var P = null; try { if (window.parent !== window && window.parent.OAD_HOST === 'onestore') P = window.parent; } catch (e) { P = null; }
+  if (!P || window.__oadOS) return;
+  var paused = false, muted = false, held = [], ctxs = [], media = [];
+  var raf = window.requestAnimationFrame && window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame && window.cancelAnimationFrame.bind(window);
+  if (raf) {
+    window.requestAnimationFrame = function (cb) { if (!paused) return raf(cb); held.push(cb); return -held.length; };
+    window.cancelAnimationFrame = function (id) { if (id < 0) { held[-id - 1] = null; return; } return caf(id); };
+  }
+  ['AudioContext', 'webkitAudioContext'].forEach(function (n) {
+    var A = window[n]; if (!A || A.__os) return;
+    var W = class extends A {
+      constructor(o) { super(o); ctxs.push(this); }
+      resume() { if (paused || muted) return Promise.resolve(); return super.resume(); }
+    };
+    W.__os = 1; window[n] = W;
+  });
+  var play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () { if (media.indexOf(this) < 0) media.push(this); if (paused || muted) { this.__osWant = true; return Promise.resolve(); } return play.apply(this, arguments); };
+  var hid = false;
+  function vis(h) {
+    hid = h;
+    try { Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return hid; } }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: function () { return hid ? 'hidden' : 'visible'; } }); } catch (e) { /* */ }
+    try { document.dispatchEvent(new Event('visibilitychange')); } catch (e) { /* */ }
+    try { window.dispatchEvent(new Event(h ? 'blur' : 'focus')); } catch (e) { /* */ }
+  }
+  function hush() {
+    ctxs.forEach(function (c) { try { if (c.state === 'running') c.suspend(); } catch (e) { /* */ } });
+    media.forEach(function (m) { try { if (!m.paused) { m.__osWant = true; m.pause(); } } catch (e) { /* */ } });
+  }
+  function wake() {
+    if (paused || muted) return;
+    ctxs.forEach(function (c) { try { if (c.state === 'suspended') Object.getPrototypeOf(Object.getPrototypeOf(c)).resume.call(c); } catch (e) { /* */ } });
+    media.forEach(function (m) { try { if (m.__osWant) { m.__osWant = false; play.call(m).catch(function () {}); } } catch (e) { /* */ } });
+  }
+  window.__oadOS = {
+    pause: function () { if (paused) return; paused = true; hush(); vis(true); },
+    resume: function () { if (!paused) return; paused = false; vis(false); var h = held; held = []; h.forEach(function (cb) { if (cb) raf(cb); }); wake(); },
+    mute: function (on) { muted = !!on; if (muted) hush(); else wake(); },
+    /* 광고 뒤 소리 되살리기 (대표 11-28 룬다이스 「보상광고 보고 오면 소리가 안 나요」): 원스토어 광고가 소리를 가져갔다 돌려주면 안드로이드 웹뷰는
+       소리 엔진이 '켜짐'인데도 무음으로 남음 → 켜진 엔진을 직접 끊었다 다시 켜야 소리를 되찾음 · 게임 안 방식(Phaser · 직접 만든 소리)과 상관없이 */
+    kick: function () {
+      if (paused || muted) return;
+      ctxs.forEach(function (c) { try { var R = Object.getPrototypeOf(Object.getPrototypeOf(c)).resume; if (c.state === 'running') c.suspend().then(function () { setTimeout(function () { if (!paused && !muted) R.call(c); }, 150); }); else if (c.state !== 'closed') R.call(c); } catch (e) { /* */ } });
+      media.forEach(function (m) { try { if (!m.paused) { m.pause(); setTimeout(function () { if (!paused && !muted) play.call(m).catch(function () {}); }, 150); } } catch (e) { /* */ } });
+    },
+    save: function () {
+      try { window.dispatchEvent(new Event('oad:save')); } catch (e) { /* */ }
+      if (!hid) { vis(true); vis(false); }
+      try { window.dispatchEvent(new Event('pagehide')); } catch (e) { /* */ }
+    },
+    state: function () { return { paused: paused, muted: muted, ctx: ctxs.map(function (c) { return c.state; }), media: media.filter(function (m) { return !m.paused; }).length, held: held.length }; },
+  };
+  try { if (P.OAD_OS_MUTE) window.__oadOS.mute(true); } catch (e) { /* */ }
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스위치맨 소리 시안</title>
+<style>
+  :root { --bg: #0f1418; --card: #182027; --line: #26313a; --ink: #e8edf1; --dim: #93a1ad; --acc: #7cc4a4; --a: #d9a35b; --b: #7fb0e6; --c: #b79be6; --now: #8a8f95; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; word-break: keep-all; }
+  main { max-width: 760px; margin: 0 auto; padding: 18px 14px 60px; }
+  h1 { font-size: 21px; margin: 4px 0 2px; }
+  h2 { font-size: 17px; margin: 28px 0 8px; }
+  p { margin: 6px 0; }
+  .dim { color: var(--dim); font-size: 13px; }
+  .ask { background: #20302a; border: 1px solid #2f4a3e; border-radius: 12px; padding: 10px 12px; margin: 12px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  .take { display: grid; grid-template-columns: 44% 1fr; gap: 12px; align-items: start; }
+  video { width: 100%; border-radius: 10px; background: #000; display: block; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .lab { font-size: 13px; color: var(--dim); margin-top: 4px; }
+  button { font: inherit; color: var(--ink); background: #222c34; border: 1px solid #33414c; border-radius: 10px; min-height: 44px; min-width: 44px; padding: 6px 10px; cursor: pointer; touch-action: manipulation; }
+  button.on { border-color: var(--acc); background: #22362e; }
+  button:disabled { opacity: 0.35; }
+  button.big { width: 100%; font-weight: 600; background: #2a4a3c; border-color: #3d6b56; }
+  .k-now { border-left: 4px solid var(--now); } .k-A { border-left: 4px solid var(--a); } .k-B { border-left: 4px solid var(--b); } .k-C { border-left: 4px solid var(--c); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: middle; }
+  th { font-size: 12px; color: var(--dim); font-weight: 500; }
+  td.ev { font-size: 14px; } td.ev small { display: block; color: var(--dim); font-size: 12px; }
+  td button { width: 100%; padding: 4px; font-size: 13px; }
+  .none { color: #5b6670; font-size: 12px; text-align: center; }
+  .bgm { display: grid; grid-template-columns: 1fr 64px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .bgm b { font-size: 14px; } .bgm span { display: block; color: var(--dim); font-size: 12px; }
+  .dir { padding: 10px 12px; margin: 8px 0; border-radius: 10px; background: var(--card); }
+  .dir b { font-size: 15px; }
+  .tbl td, .tbl th { font-size: 12.5px; }
+  .bar { height: 6px; border-radius: 3px; background: #2a343c; position: relative; margin-top: 6px; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acc); border-radius: 3px; width: 0; }
+  .opts { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--dim); }
+  .opts label { display: flex; gap: 6px; align-items: center; min-height: 44px; }
+  .opts input[type=range] { width: 120px; }
+  #load { font-size: 12px; color: var(--dim); }
+  @media (max-width: 420px) { .take { grid-template-columns: 42% 1fr; gap: 10px; } button { padding: 6px 7px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>스위치맨 소리 시안</h1>
+  <p class="dim">12-11 · 대표 말씀 '궤도 소리 · 효과음이 거슬려 · 휘파람 같은 소리가 계속' 에 대한 시안. 게임에는 아직 안 넣었어요.</p>
+  <div class="ask"><b>이것만 봐 주세요</b> — ① 30초 판을 효과음 A · B · C 로 바꿔 들어 보고 하나 ② 배경음 하나를 골라 주세요. 폰 스피커로 한 번, 이어폰으로 한 번 들어 보시면 좋아요.</div>
+
+  <div class="opts">
+    <label>전체 크기 <input id="vol" type="range" min="0" max="1.6" step="0.05" value="1"></label>
+    <label><input id="phone" type="checkbox"> PC 에서 폰 스피커처럼 듣기(낮은 소리 깎음)</label>
+    <span id="load"></span>
+  </div>
+
+  <h2>1. 30초 실제 판</h2>
+  <div class="card take">
+    <video id="vid" src="snd/take.mp4" muted playsinline preload="auto"></video>
+    <div>
+      <div class="lab">효과음</div>
+      <div class="row" id="sfxRow">
+        <button data-s="now" class="k-now">지금</button>
+        <button data-s="A" class="k-A">A 녹음</button>
+        <button data-s="B" class="k-B">B 음악</button>
+        <button data-s="C" class="k-C on">C 섞음</button>
+        <button data-s="off">끔</button>
+      </div>
+      <div class="lab">배경음</div>
+      <div class="row" id="bgmRow">
+        <button data-b="now">지금 곡</button>
+        <button data-b="m1">M1</button>
+        <button data-b="m2" class="on">M2</button>
+        <button data-b="m3">M3</button>
+        <button data-b="off">끔</button>
+      </div>
+      <p class="dim" id="nowNote" style="display:none">'지금' 효과음은 지금 게임을 그대로 녹음한 것이라 지금 배경음이 들어 있어요.</p>
+      <button class="big" id="playBtn">처음부터 듣기</button>
+      <div class="bar"><i id="prog"></i></div>
+      <p class="dim">들으면서 위 단추를 바꾸면 같은 자리에서 바로 바뀌어요. 이 판: 웨이브 4번 · 무사 도착 5 · 잘못 도착 1(일부러 틀린 톡) · 분기기 누름 29번(미리 만져 보기 포함).</p>
+    </div>
+  </div>
+
+  <h2>2. 사건별로 듣기</h2>
+  <div class="card">
+    <table id="evTable">
+      <thead><tr><th style="width:34%">사건</th><th>지금</th><th>A 녹음</th><th>B 음악</th><th>C 섞음</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="dim">지금 게임에만 있는 소리: <button data-ev="now_squeal" style="min-width:auto">곡선 바퀴 끽(휘파람 원인)</button> <button data-ev="now_horn" style="min-width:auto">급행 기적(합성)</button></p>
+  </div>
+
+  <h2>3. 배경음 후보</h2>
+  <div class="card" id="bgmList"></div>
+
+  <h2>4. 왜 거슬렸나 — 원인 표</h2>
+  <div class="card tbl">
+    <table>
+      <thead><tr><th>원인</th><th>어디서</th><th>잰 값(지금)</th></tr></thead>
+      <tbody>
+        <tr><td><b>휘파람 같은 순음</b> — 소리 힘이 거의 음 하나(기음)에 몰린 맑은 음이 길게 남</td><td>배경음 플루트(뒤 12마디 · 떨림 없는 긴 음) · 부드러운 말렛 비브라폰 · 판 시작 발차 멜로디 오카리나 · <b>곡선 바퀴 끽(3kHz 사인 + 떨림 = 말 그대로 휘파람)</b> · 도착 멜로디(합성 사인 층)</td><td>음 하나 몫: 오카리나 99% · 비브라폰 97% · 끽 96% · 도착 멜로디 92% · 플루트 69%(피아노 · 하프는 40~57%) · 배경음에서 '휘파람 같은 순간' 26% · 결과 곡 46% · 발차 멜로디 76%</td></tr>
+        <tr><td><b>날카로운 2~5kHz</b> — 귀가 가장 예민한 대역</td><td>분기기 누름 '톡'(2.25kHz 쇠 울림 · 판당 수십 번) · 아슬아슬(5kHz 위 70% + 반짝이) · 별 · 공기 브레이크 '칙'(5kHz 위 75% 쉬익 · 도착마다)</td><td>톡: 2~5kHz 43% · 순음 41dB 돌출 · 가장 큰 효과음(A가중 -23) / 아슬아슬: 5kHz 위 70%</td></tr>
+        <tr><td><b>폰 스피커에선 '틱틱'만 남음</b></td><td>바퀴 · 분기기 합성음은 힘의 95%가 300Hz 아래(92→58Hz 쿵) — 폰 스피커는 이 대역을 거의 못 냄</td><td>남는 건 1.2~1.9kHz 짧은 딸깍(2ms 안에 최고) → 초당 약 8.6번</td></tr>
+        <tr><td><b>너무 잦은 반복</b></td><td>열차가 간선 하나 지날 때마다 4번 × 가까운 2대 · 녹음 몸통 4종을 돌려씀</td><td>30초 판에 간선 출발 62번 · 바퀴 소리 초당 약 8.6번</td></tr>
+        <tr><td><b>크기 균형</b></td><td>도착 멜로디 · 모두 도착 화음 · 결과 멜로디가 배경음보다 약 24dB 큼(리미터에 닿음) · 바퀴는 배경음보다 작음</td><td>도착 A가중 -16 · 결과 -15 · 배경음 RMS -40 · 바퀴 -42</td></tr>
+        <tr><td><b>합성 티</b></td><td>급행 기적(톱니파 두 음) · 건널목 '깡' · 충돌 · 반짝이(plinkfx) — 실제 소리가 아님</td><td>기적: 순음 66dB 돌출</td></tr>
+      </tbody>
+    </table>
+    <p class="dim">잰 방법: 지금 게임 소리를 하나씩 녹음(?sound=all)해 주파수 · 음 하나 몫 · 시작 딸깍을 재고, 30초 판 전체 녹음으로 횟수 · 크기를 셈(railswitch/tools/sound/audition/).</p>
+  </div>
+
+  <h2>5. 세 방향</h2>
+  <div class="dir k-A"><b>A 실제 녹음 철도</b><p>CC0 실제 녹음(레일 이음매 · 분기기 · 레버 · 계전기 · 공기 브레이크 · 먼 기적)을 저역 중심으로 손질 — 2~2.5kHz 위를 깎고, 시작을 4ms 부드럽게(딸깍 없앰), 짧은 방 울림으로 '조금 떨어져서 듣는' 거리감. 가까운 열차 한 대만 · 간선마다 한 번 · 낮게 깔리는 달림 소리. 실제 철도 시뮬 쪽.</p><p class="dim">걱정: 잘했다/틀렸다 알림이 녹음이라 덜 또렷함 · 녹음 고르기를 귀로 다시 봐야 함.</p></div>
+  <div class="dir k-B"><b>B 음악적 소리</b><p>사건마다 배경음 조성(F장조 5음 음계)에 맞는 실제 악기 한 음 — 분기기 누름은 마림바(방향마다 다른 음), 도착은 하프가 한 칸씩 올라가고, 모두 도착은 하프 분산화음, 잘못 도착은 낮은 피아노 두 음(벌보다 부드럽게), 선로는 아주 작은 나무 북 소리만. 미니 메트로 · 미니 모터웨이즈의 원리(사건 = 음악의 한 음 · 박자에 맞춤).</p><p class="dim">걱정: '기차 소리'가 거의 없어 기차 게임다움이 약함.</p></div>
+  <div class="dir k-C"><b>C 섞음 (추천)</b><p>몸으로 느끼는 것 — 선로 · 분기기 · 레버 · 신호 계전기 · 충돌 — 은 A 의 녹음(더 작게 · 더 멀리), 잘했다/아쉽다 알림 — 도착 · 모두 도착 · 잘못 도착 · 아슬아슬 · 결과 — 은 B 의 음. 기차다움은 녹음이, 유능감(잘하고 있다는 느낌)은 음악이 맡음.</p></div>
+  <p class="dim">공통: 휘파람처럼 들리는 악기(플루트 · 오카리나 · 부드러운 말렛 비브라폰)와 합성 사인 음을 모두 뺌 · 2kHz 위는 살짝 깎음 · 효과음 크기는 배경음과 비슷하게(지금은 도착 멜로디가 24dB 큼) · AI 로 만든 소리 0 · 실제 역 발차 멜로디 · 방송 0.</p>
+
+  <h2>6. 출처</h2>
+  <p class="dim">모든 녹음 · 악기 샘플은 CC0(공공 영역). 목록: <a href="THIRD_PARTY.md" style="color:var(--acc)">THIRD_PARTY.md</a> · 배경음 M1 은 시나노노쿠니(1900 · 공공 영역) 선율 + 우리 편곡, M2 · M3 는 우리 작곡.</p>
+</main>
+<script>
+const EV = [
+  ['joint', '선로 이음매', '간선 지날 때(4번 이어서)'],
+  ['pass', '열차 한 대 지나감', '6초 · 반복 피로 듣기'],
+  ['frog', '분기기 넘음', '철커덕(2번)'],
+  ['tap', '분기기 누름', '톡 — 두 방향'],
+  ['sig_stop', '신호 누름 · 빨강', '세움'],
+  ['sig_go', '신호 누름 · 파랑', '출발'],
+  ['arrive', '도착', '웨이브 안 1~4번째'],
+  ['allclear', '모두 도착', '웨이브 전부 무사'],
+  ['mis', '잘못 도착', '다른 색 승강장'],
+  ['near', '아슬아슬', '한 칸 차'],
+  ['crash', '충돌', ''],
+  ['wave', '웨이브 시작', ''],
+  ['result', '결과', '별 3개'],
+];
+const NOW_NONE = new Set(['mis', 'wave']);
+const BGM = [
+  ['now', '지금 곡', '시나노노쿠니 편곡 · 하프 + 비브라폰 + 플루트 + 현 · ♩=88 — 휘파람 같은 순간 26%'],
+  ['m1', 'M1 지금 곡 손질', '같은 선율 · 같은 편곡에서 비브라폰 → 업라이트 피아노, 플루트 → 첼로 합주, 맞선율 → 하프 · 휘파람 같은 순간 14%'],
+  ['m2', 'M2 새 곡 · 잔잔한 아침', '우리 작곡 · ♩=72 · 피아노가 드문드문 + 하프 분산화음 + 첼로 긴 음 + 베이스 피치카토 · 판 위 소리를 덮지 않게 비워 둠 · 휘파람 같은 순간 0%'],
+  ['m3', 'M3 새 곡 · 가볍게 굴러가는', '우리 작곡 · ♩=104 · 낮은 피아노 8분음 반복(바퀴 박자 같은 몸 리듬) + 베이스 + 첼로 → 피아노 · 하프 선율 · 휘파람 같은 순간 8%'],
+];
+const $ = (id) => document.getElementById(id);
+let ctx = null, master = null, phoneHP = null, phoneLP = null, DATA = null;
+const bufs = new Map(), loading = new Map();
+function audio() {
+  if (ctx) return ctx;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  master = ctx.createGain(); master.gain.value = +$('vol').value;
+  phoneHP = ctx.createBiquadFilter(); phoneHP.type = 'highpass'; phoneHP.frequency.value = 20;
+  phoneLP = ctx.createBiquadFilter(); phoneLP.type = 'lowpass'; phoneLP.frequency.value = 20000;
+  master.connect(phoneHP); phoneHP.connect(phoneLP); phoneLP.connect(ctx.destination);
+  return ctx;
+}
+function setPhone() { if (!ctx) return; const on = $('phone').checked; phoneHP.frequency.value = on ? 380 : 20; phoneLP.frequency.value = on ? 9000 : 20000; }
+$('phone').onchange = setPhone;
+$('vol').oninput = () => { if (master) master.gain.value = +$('vol').value; };
+async function load(name) {
+  if (bufs.has(name)) return bufs.get(name);
+  if (!loading.has(name)) loading.set(name, fetch('snd/' + name + '.m4a').then((r) => r.arrayBuffer()).then((a) => new Promise((ok, no) => audio().decodeAudioData(a, ok, no))).then((b) => { bufs.set(name, b); return b; }));
+  return loading.get(name);
+}
+fetch('snd/data.json').then((r) => r.json()).then((d) => { DATA = d; });
+
+/* ---- 사건별 ---- */
+let evSrc = null;
+async function playEv(name) {
+  audio(); await ctx.resume();
+  const b = await load(name);
+  if (evSrc) try { evSrc.stop(); } catch (e) { /* 이미 끝남 */ }
+  const s = ctx.createBufferSource(); s.buffer = b; s.connect(master); s.start(); evSrc = s;
+}
+const tb = document.querySelector('#evTable tbody');
+for (const [k, nm, sub] of EV) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="ev">${nm}<small>${sub}</small></td>` + ['now', 'A', 'B', 'C'].map((d) => (d === 'now' && NOW_NONE.has(k) ? '<td class="none">없음</td>' : `<td><button class="k-${d}" data-ev="${k === 'pass' ? 'pass_' + d : 'ev_' + d + '_' + k}">${d === 'now' ? '지금' : d}</button></td>`)).join('');
+  tb.appendChild(tr);
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-ev]'); if (!b) return; const n = b.dataset.ev; playEv(n.startsWith('now_') ? 'ev_' + n : n); });
+
+/* ---- 배경음 목록 ---- */
+let bgmSolo = null, bgmSoloKey = null;
+for (const [k, nm, sub] of BGM) {
+  const d = document.createElement('div'); d.className = 'bgm';
+  d.innerHTML = `<div><b>${nm}</b><span>${sub}</span></div><button data-solo="${k}">듣기</button>`;
+  $('bgmList').appendChild(d);
+}
+$('bgmList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-solo]'); if (!b) return;
+  audio(); await ctx.resume();
+  const k = b.dataset.solo;
+  stopTake();
+  if (bgmSolo) { try { bgmSolo.stop(); } catch (x) { /* */ } bgmSolo = null; document.querySelectorAll('[data-solo]').forEach((x) => { x.textContent = '듣기'; x.classList.remove('on'); }); if (bgmSoloKey === k) { bgmSoloKey = null; return; } }
+  b.textContent = '…';
+  const buf = await load('bgm_' + k);
+  const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true;
+  const lp = DATA && DATA.bgm[k] && DATA.bgm[k].loop; if (lp) { s.loopStart = lp[0]; s.loopEnd = lp[1]; }
+  s.connect(master); s.start(); bgmSolo = s; bgmSoloKey = k; b.textContent = '멈춤'; b.classList.add('on');
+});
+
+/* ---- 30초 판 ---- */
+const vid = $('vid');
+let sfx = 'C', bgm = 'm2', srcs = [], playing = false, raf = 0;
+function sel(row, attr, v) { row.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset[attr] === v)); }
+function stopSrcs() { for (const s of srcs) try { s.stop(); } catch (e) { /* */ } srcs = []; }
+async function startSrcs() {
+  stopSrcs();
+  const off = vid.currentTime, tasks = [];
+  if (sfx !== 'off') tasks.push(load('take_' + sfx).then((b) => ({ b, loop: false })));
+  if (bgm !== 'off' && sfx !== 'now') tasks.push(load('bgm_' + bgm).then((b) => ({ b, loop: true, lp: DATA && DATA.bgm[bgm].loop })));
+  const got = await Promise.all(tasks);
+  if (!playing) return;
+  const when = ctx.currentTime + 0.03, o = vid.currentTime + 0.03;
+  for (const g of got) {
+    const s = ctx.createBufferSource(); s.buffer = g.b;
+    if (g.loop) { s.loop = true; if (g.lp) { s.loopStart = g.lp[0]; s.loopEnd = g.lp[1]; } }
+    s.connect(master);
+    let at = o; if (g.loop && g.lp && at > g.lp[1]) at = g.lp[0] + ((at - g.lp[0]) % (g.lp[1] - g.lp[0]));
+    if (!g.loop && at >= g.b.duration) continue;
+    s.start(when, at); srcs.push(s);
+  }
+}
+function stopTake() { playing = false; vid.pause(); stopSrcs(); cancelAnimationFrame(raf); $('playBtn').textContent = '처음부터 듣기'; }
+function tick() { $('prog').style.width = (100 * vid.currentTime / (vid.duration || 33)) + '%'; if (playing) raf = requestAnimationFrame(tick); }
+$('playBtn').onclick = async () => {
+  audio(); await ctx.resume();
+  if (bgmSolo) { try { bgmSolo.stop(); } catch (e) { /* */ } bgmSolo = null; bgmSoloKey = null; document.querySelectorAll('[data-solo]').forEach((x) => { x.textContent = '듣기'; x.classList.remove('on'); }); }
+  if (playing) { stopTake(); return; }
+  $('load').textContent = '소리 받는 중…';
+  await Promise.all([sfx !== 'off' && load('take_' + sfx), bgm !== 'off' && sfx !== 'now' && load('bgm_' + bgm)].filter(Boolean));
+  $('load').textContent = '';
+  vid.currentTime = 0; playing = true; $('playBtn').textContent = '멈춤';
+  await vid.play(); await startSrcs(); tick();
+};
+vid.addEventListener('ended', () => { stopTake(); });
+$('sfxRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; sfx = b.dataset.s; sel($('sfxRow'), 's', sfx); $('nowNote').style.display = sfx === 'now' ? '' : 'none'; $('bgmRow').querySelectorAll('button').forEach((x) => (x.disabled = sfx === 'now')); if (playing) startSrcs(); };
+$('bgmRow').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; bgm = b.dataset.b; sel($('bgmRow'), 'b', bgm); if (playing) startSrcs(); };
+/* 처음 누를 때 30초 판 소리를 미리 받아 둠 */
+document.addEventListener('pointerdown', () => { audio(); ['take_C', 'bgm_m2', 'take_A', 'take_B'].forEach((n) => load(n).catch(() => {})); }, { once: true });
+window.__aud = { load, bufs, get srcs() { return srcs.length; }, get playing() { return playing; } };
+</script>
+</body>
+</html>

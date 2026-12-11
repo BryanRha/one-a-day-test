@@ -99,10 +99,10 @@
    "image": "side_stabled.png",
    "normal": "side_stabled_n.png",
    "size": [
-    1008,
+    2136,
     432
    ],
-   "x0": -1.5,
+   "x0": -49.0,
    "v": [
     -1.0,
     8.0
