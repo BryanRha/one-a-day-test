@@ -3,9 +3,9 @@
    그림은 새로 만들지 않음: 게임의 구운 판(board_static) · 열차(train_top12 · 목적지 색 곱함) · 분기기 조각 · 신호기 그림을 잘라 씀
    장면 자료(경로 · 자리) = assets/howto/howto.json (tools/howto/make_howto.mjs 가 게임 곡선에서 뽑음 — 그림 = 판정과 같은 길)
    한 번 본 사람은 1장 요약만(+ '설명 다시 보기') — 본 기록은 main 이 localStorage 에 둠 */
-import { DEST, SHAPE, shapePath } from './board_art.js?v=6461d4859c';
-import { tint } from './baked.js?v=6461d4859c';
-import { drawTop, trainsReady } from './sprites.js?v=6461d4859c';
+import { DEST, SHAPE, shapePath } from './board_art.js?v=21ddf79a37';
+import { tint } from './baked.js?v=21ddf79a37';
+import { drawTop, trainsReady } from './sprites.js?v=21ddf79a37';
 
 const SIGV = 'D';
 let DATA = null, dataP = null;

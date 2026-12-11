@@ -1,10 +1,13 @@
 /* 궤도 스위치 — 완성품 판 소리 (plinkfx 위에 직접 합성한 소리 · 직접 작곡한 도착 멜로디)
    모든 소리는 plinkfx 의 소리 자료 형식(층 · 파형 · 감쇠)으로 여기서 만들어 SFX.play 로 낸다 → 같은 음량 · 잠금 풀기 · 리미터를 탐.
    실제 역 발차 멜로디는 쓰지 않는다. 도착 멜로디는 이 파일의 MELODY 가 원곡(F장조 · 5마디 · 약 7초). */
-import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=6461d4859c';
+import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=21ddf79a37';
 
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-const play = (s, o) => { try { return SFX.play(s, o); } catch (e) { return null; } };
+/* 12-11 대표 '휘파람 같은 소리가 계속 — 배경음이랑 선로 소리만 남기고 다 빼' → 배경음(music) + 선로(이음매 · 바퀴 · 분기기 철커덕)만. ?sound=all 이면 예전처럼 전부 */
+export const RAIL_ONLY = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('sound') === 'all');
+const railOk = (s) => s === JOINT || s === CLACK || s === V2.wheel || s === V2.frog;
+const play = (s, o) => { if (RAIL_ONLY && !railOk(s)) return null; try { return SFX.play(s, o); } catch (e) { return null; } };
 
 /* 선로 이음매 '타탄'(열차가 마디를 지날 때) */
 const JOINT = { vary: 0.5, gain: 0.55, layers: [
@@ -274,6 +277,7 @@ export function loadV3() {
 export const v3Ready = () => V3.ready;
 /* 묶음(스프라이트) 한 칸 */
 function recPart(file, part, vol, o = {}) {
+  if (RAIL_ONLY && file !== 'rec_rail') return null;
   if (!V3.on || !V3.ready || vol <= 0) return null;
   const p = V3.info[file] && V3.info[file].sprite[part];
   if (!p) return null;
@@ -282,6 +286,7 @@ function recPart(file, part, vol, o = {}) {
 /* 반복 소리 켜기 · 끄기(이름마다 하나) */
 const loops = new Map();
 function loopOn(file, vol, fade = 0.8) {
+  if (RAIL_ONLY) return;
   if (!V3.on || !V3.ready || loops.has(file)) return;
   const I = V3.info[file];
   const h = playBuffer(SND + file + '.m4a', { loop: true, loopStart: I.loopStart, loopEnd: I.loopEnd, offset: I.loopStart, volume: vol, fadeIn: fade });
@@ -309,7 +314,7 @@ export function v3Start() {
   if (!V3.on) return;
   if (!V3.ready) { loadV3(); return; }
   stopMusic(0.3);
-  playBuffer(SND + 'depart_nobeyama.m4a', { volume: MIX3.depart });
+  if (!RAIL_ONLY) playBuffer(SND + 'depart_nobeyama.m4a', { volume: MIX3.depart });
   bgmHoldUntil = performance.now() + 5200;
   birdAt3 = performance.now() + 3000; paAt = performance.now() + 30000 + Math.random() * 15000;
 }
@@ -374,7 +379,7 @@ function ambience3(on, now) {
     birdAt3 = now + 7000 + Math.random() * 9000;
   }
   if (now > paAt && now - lastTouchAt > 2500 && now - lastPhraseAt > 2500) {
-    playBuffer(SND + 'pa_murmur.m4a', { volume: MIX3.pa, pan: 0.25 });
+    if (!RAIL_ONLY) playBuffer(SND + 'pa_murmur.m4a', { volume: MIX3.pa, pan: 0.25 });
     paAt = now + 30000 + Math.random() * 15000;
   }
 }
