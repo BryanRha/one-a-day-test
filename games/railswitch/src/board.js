@@ -1,7 +1,7 @@
 /* 궤도 스위치 — 핵심 판 지도(map-core: 분기기 7 + 합류 7)
    sim/rs_board.py build_core() 와 노드 번호 · 간선 순서 · 최단 거리표가 같다(봇이 대조함). */
 
-import { REAL } from './realboards.js?v=7e72cbb349';
+import { REAL } from './realboards.js?v=9e2a8adc64';
 
 export const W = 9;
 export const nid = (c, r) => r * W + c;
@@ -47,6 +47,7 @@ export class Board {
     this.reverse = null;        /* { dwell } — 있으면 승강장에서 사라지지 않고 되돌아 나감 */
     this.sigNodes = new Set();  /* 분기기가 아닌 신호기 자리(목 앞) */
     this.twinSet = new Set();   /* 나가는 길 쌍둥이(그림에서 안 그림) */
+    this.stable = new Set();    /* 유치선 끝(회송 K 가 닿으면 끝 · 되돌아 나가지 않음 · 12-11 가와구치코) */
   }
   colorsOf(g) { return this.gateColors ? this.gateColors[g] : COLORS; }
   add(n, k) { this.kind.set(n, k); this.inn.set(n, []); this.out.set(n, []); }
@@ -74,6 +75,8 @@ export class Board {
       }
       const [dv, v, cv] = pq.splice(bi, 1)[0];
       if ((d.get(v + cv) ?? Infinity) < dv) continue;
+      /* 승강장 · 유치선은 지나가는 곳이 아님(12-11 가와구치코 — 회송이 승강장을 거쳐 돌아 나가는 길과 비기지 않게 · sim rs_board 와 같음) */
+      if (this.docks.has(v) && this.docks.get(v) !== cv) continue;
       for (const u of this.inn.get(v)) {
         const nd = dv + this.cost(u, v, tk);
         if (nd < (d.get(u + cv) ?? Infinity)) { d.set(u + cv, nd); pq.push([nd, u, cv]); }
@@ -149,6 +152,7 @@ export function buildRealFrom(R) {
     for (const n of R.sigNodes || []) b.sigNodes.add(n);
     for (const [n, m] of Object.entries(R.twins)) if (+n > m) b.twinSet.add(+n);
     b.reverse = R.reverse;
+    for (const n of R.stable || []) b.stable.add(n);
   }
   /* 평면 교차(대표 12-10 '평면으로 바꿔') — 다리(flyover)는 판정 없음 · 자리는 pos 에 같이 넣어 P() 로 그림(사고 자리 · 예고) */
   for (const X of R.crossings || []) {

@@ -1,0 +1,205 @@
+{
+ "format": "gk-trackbake-side",
+ "ver": 1,
+ "ppm": 48,
+ "pitch": 12.000000000000002,
+ "tile": 24.0,
+ "rule": "v = y sin p + z cos p · 화면 py = (v1 - v) * ppm · 레일 윗면(먼 선로) py = railRow",
+ "v": [
+  -3.7,
+  4.5
+ ],
+ "railRow": 216.0,
+ "platformTop": 1.03,
+ "platformEdgeRow": 182.96,
+ "platformFrontRow": 242.84,
+ "faceBottomRow": 309.32,
+ "walk": {
+  "note": "승객 발 자리: 승강장 윗면 y(m) → 화면 py = (v1 - (y sin p + PH cos p)) * ppm · 문 앞 = 먼 가장자리 쪽",
+  "yFar": -2.04,
+  "yNear": -6.94,
+  "rowFar": 187.95,
+  "rowNear": 236.85
+ },
+ "layers": {
+  "order": "side_back → side_train → (승강장 구간) side_front | (없는 구간) side_front_open → 승객",
+  "tileable": [
+   "side_back",
+   "side_front",
+   "side_front_open"
+  ],
+  "back": {
+   "image": "side_back.webp",
+   "normal": "side_back_n.png",
+   "size": [
+    1152,
+    393
+   ]
+  },
+  "front": {
+   "image": "side_front.webp",
+   "normal": "side_front_n.png"
+  },
+  "front_open": {
+   "image": "side_front_open.webp",
+   "normal": "side_front_open_n.png"
+  },
+  "train": {
+   "image": "side_train.webp",
+   "normal": "side_train_n.png",
+   "size": [
+    1056,
+    393
+   ],
+   "centerX": 528.0,
+   "front": "+x(오른쪽)",
+   "doors": [
+    {
+     "x": -8.42,
+     "px": 123.84,
+     "w": 1.06,
+     "sillZ": 1.03,
+     "topZ": 3.03
+    },
+    {
+     "x": 8.42,
+     "px": 932.16,
+     "w": 1.06,
+     "sillZ": 1.03,
+     "topZ": 3.03
+    }
+   ],
+   "tint": "지붕 · 창 아래 띠 회색(#C8C8C8) — 게임이 목적지 색을 곱함"
+  }
+ },
+ "extra": {
+  "far": {
+   "image": "side_far.png",
+   "normal": "side_far_n.png",
+   "size": [
+    5040,
+    480
+   ],
+   "ppm": 48,
+   "noRepeat": true,
+   "x0": -45.0,
+   "periodic": true,
+   "note": "봄 후지(정상 쪽 절반 가까이 눈 · 아래 짙은 숲) + 건너편 기슭 숲 띠 · 물가 작은 지붕 + 물 · 거꾸로 비친 산(짧게 눌러 물결로 흔듦) — 반복 안 하는 한 장 · 하늘 투명"
+  },
+  "fields": {
+   "image": "side_fields.png",
+   "normal": "side_fields_n.png",
+   "size": [
+    3840,
+    480
+   ],
+   "ppm": 48,
+   "periodic": true,
+   "note": "이쪽 호숫가 둑 · 돌 축대 · 갈대 · 벚나무 무더기 · 낮은 온천 여관 — 가로 80 m 주기(반복)"
+  },
+  "stabled": {
+   "image": "side_stabled.png",
+   "normal": "side_stabled_n.png",
+   "size": [
+    2136,
+    432
+   ],
+   "x0": -49.0,
+   "v": [
+    -1.0,
+    8.0
+   ],
+   "railRow": 384.0,
+   "note": "유치선 토막 + 세워 둔 전동차 2량(불 꺼짐 · 접은 집전 장치) + 유치선 가선 — 뒤 선로 뒤"
+  },
+  "near": {
+   "image": "side_near.png",
+   "normal": "side_near_n.png",
+   "size": [
+    1152,
+    393
+   ],
+   "v": [
+    -3.7,
+    4.5
+   ],
+   "railRow": 216.0,
+   "note": "가까운 앞층(전봇대 · 울타리 · 풀 포기) — 가로 이음 없음 · 띠와 같은 줄"
+  },
+  "station": {
+   "image": "side_station.png",
+   "normal": "side_station_n.png",
+   "size": [
+    4992,
+    500
+   ],
+   "x0": -46,
+   "v": [
+    -0.5,
+    9.924940289813112
+   ],
+   "railRow": 476.4,
+   "note": "역사 정면(뒤 선로 너머 y 12 m) — side_back 위 · 열차 아래(뒤층과 같은 줄: 그림의 railRow = 띠의 railRow 에 맞춤)"
+  },
+  "bridge": {
+   "image": "side_bridge.png",
+   "normal": "side_bridge_n.png",
+   "size": [
+    668,
+    684
+   ],
+   "x0": -1.0,
+   "v": [
+    -1.0,
+    13.25
+   ],
+   "railRow": 636.0,
+   "layer": "열차 위(side_train 다음 · side_front 전)",
+   "note": "육교 옆모습: 승강장 위 계단 탑 + 뒤 선로 위 통로 · 그림 x0 m 가 띠의 x 자리"
+  },
+  "wires": {
+   "image": "side_wires.png",
+   "normal": "side_wires_n.png",
+   "size": [
+    1152,
+    542
+   ],
+   "v": [
+    -3.7,
+    7.6
+   ],
+   "railRow": 364.8,
+   "layer": "열차 위 · 육교 아래",
+   "note": "뒤 선로 가선(조가선 · 행어 · 전차선) — 가로 TILE 이음"
+  },
+  "catenary": {
+   "image": "side_catenary.png",
+   "normal": "side_catenary_n.png",
+   "size": [
+    1152,
+    542
+   ],
+   "v": [
+    -3.7,
+    7.6
+   ],
+   "railRow": 364.8,
+   "layer": "승강장 앞층 위 · 가까운 앞층 아래",
+   "note": "섬식 승강장 가운데 철 기둥 · 두 팔 · 앞 선로 가선 — 가로 TILE 이음 · 기둥 아랫도리는 side_front_open 에"
+  }
+ },
+ "sky": {
+  "top": "#5A94D4",
+  "bottom": "#D3E5F2",
+  "clouds": 4
+ },
+ "farHaze": 0.08,
+ "sun": {
+  "el": 38,
+  "az": -115,
+  "strength": 4.6,
+  "angle": 1.5,
+  "color": "#FFF4E2"
+ },
+ "note": "같은 해(side.sun)로 승객도 빛 입힘(passengers_bake.py)"
+}

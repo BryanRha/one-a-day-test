@@ -1,0 +1,151 @@
+{
+ "format": "gk-trackbake",
+ "v": 1,
+ "name": "kawaguchiko",
+ "ppm": 4.204,
+ "tilt": 12.000000000000002,
+ "view": {
+  "x0": -98.1818,
+  "x1": 98.1818,
+  "y0": -270.9091,
+  "y1": 87.2727
+ },
+ "sun": {
+  "el": 42,
+  "az": 135,
+  "strength": 4.6,
+  "angle": 1.0,
+  "color": "#FFF0DA"
+ },
+ "toPx": "px = (x - view.x0) * ppm · py = (view.y1 - y) * ppm   (x, y = 판 json 미터)",
+ "lit": true,
+ "bridges": [],
+ "crossings": [],
+ "roadCrossings": [],
+ "size": [
+  826,
+  1506
+ ],
+ "moving": {
+  "sw6": {
+   "kind": "switch",
+   "node": 6,
+   "routes": {
+    "A": 7,
+    "B": 5
+   },
+   "states": {
+    "A": {
+     "image": "sw6_A.png",
+     "normal": "sw6_A_n.png",
+     "box": [
+      333,
+      714,
+      29,
+      23
+     ]
+    },
+    "M": {
+     "image": "sw6_M.png",
+     "normal": "sw6_M_n.png",
+     "box": [
+      333,
+      714,
+      29,
+      23
+     ]
+    },
+    "B": {
+     "image": "sw6_B.png",
+     "normal": "sw6_B_n.png",
+     "box": [
+      333,
+      714,
+      29,
+      23
+     ]
+    }
+   }
+  },
+  "sw7": {
+   "kind": "switch",
+   "node": 7,
+   "routes": {
+    "A": 100007,
+    "B": 100005
+   },
+   "states": {
+    "A": {
+     "image": "sw7_A.png",
+     "normal": "sw7_A_n.png",
+     "box": [
+      229,
+      859,
+      30,
+      31
+     ]
+    },
+    "M": {
+     "image": "sw7_M.png",
+     "normal": "sw7_M_n.png",
+     "box": [
+      229,
+      859,
+      30,
+      31
+     ]
+    },
+    "B": {
+     "image": "sw7_B.png",
+     "normal": "sw7_B_n.png",
+     "box": [
+      229,
+      859,
+      30,
+      31
+     ]
+    }
+   }
+  },
+  "sw5": {
+   "kind": "switch",
+   "node": 5,
+   "routes": {
+    "A": 100003,
+    "B": 100020
+   },
+   "states": {
+    "A": {
+     "image": "sw5_A.png",
+     "normal": "sw5_A_n.png",
+     "box": [
+      454,
+      849,
+      38,
+      35
+     ]
+    },
+    "M": {
+     "image": "sw5_M.png",
+     "normal": "sw5_M_n.png",
+     "box": [
+      454,
+      849,
+      38,
+      35
+     ]
+    },
+    "B": {
+     "image": "sw5_B.png",
+     "normal": "sw5_B_n.png",
+     "box": [
+      454,
+      849,
+      38,
+      35
+     ]
+    }
+   }
+  }
+ }
+}

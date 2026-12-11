@@ -2,13 +2,13 @@
    위계(아트 방향 2장): 1 열차(목적지 색 · 그림자 · 등) → 2 진로 표시등 · 승강장 목적지 띠 → 3 선로(자갈 · 침목 · 레일) → 4 땅 · 소품
    땅 · 소품은 채도 · 명도를 눌러 둔다(열차가 흑백에서도 갈리게). 캔버스에 글자는 그리지 않는다(번선 숫자는 DOM).
    정적인 것은 한 번 굽고(bakeStatic) · 움직이는 것(텅레일 · 진로등 · 건널목 · 열차)은 매 프레임 */
-import { along } from './geom.js?v=7e72cbb349';
-import { drawTop, topSize } from './sprites.js?v=7e72cbb349';
-import { formation, carSpots, drawEmu } from './emu.js?v=7e72cbb349';
-import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=7e72cbb349';
+import { along } from './geom.js?v=9e2a8adc64';
+import { drawTop, topSize } from './sprites.js?v=9e2a8adc64';
+import { formation, carSpots, drawEmu } from './emu.js?v=9e2a8adc64';
+import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=9e2a8adc64';
 
-export const DEST = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C' };
-export const SHAPE = { B: 'circle', Y: 'tri', R: 'square', G: 'diamond' };
+export const DEST = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C', K: '#9BA3AD' };   /* K = 회송(불 꺼진 회색) */
+export const SHAPE = { B: 'circle', Y: 'tri', R: 'square', G: 'diamond', K: 'bar' };
 const GAUGE = 8.5;            /* 레일 반 간격(가상) */
 const RING = 50;              /* 분기기 누름 고리 반지름(가상) */
 
@@ -20,6 +20,7 @@ export function shapePath(g, kind, x, y, r) {
   if (kind === 'circle') g.arc(x, y, r, 0, Math.PI * 2);
   else if (kind === 'square') g.rect(x - r * 0.88, y - r * 0.88, r * 1.76, r * 1.76);
   else if (kind === 'tri') { g.moveTo(x, y - r * 1.05); g.lineTo(x + r * 1.05, y + r * 0.8); g.lineTo(x - r * 1.05, y + r * 0.8); g.closePath(); }
+  else if (kind === 'bar') g.rect(x - r * 1.2, y - r * 0.42, r * 2.4, r * 0.84);   /* 회송: 가로 막대 */
   else { g.moveTo(x, y - r * 1.15); g.lineTo(x + r * 1.15, y); g.lineTo(x, y + r * 1.15); g.lineTo(x - r * 1.15, y); g.closePath(); }
 }
 

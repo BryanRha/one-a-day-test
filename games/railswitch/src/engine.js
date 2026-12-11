@@ -2,7 +2,7 @@
    틱 처리 순서(고정): ① 이동 ② 도착(움직이던 2대 동시 = 충돌 · 서 있던 열차가 먼저) ③ (루프 없음) ④ 출발(잡힌 분기기면 서기) ⑤ 게이트 투입
    화면 · 소리를 모른다. 같은 스크립트 + 같은 입력이면 파이썬 sim 과 결과가 같아야 한다(tools/bot/sim_compare.mjs). */
 
-import { EXPRESS } from './board.js?v=7e72cbb349';
+import { EXPRESS } from './board.js?v=9e2a8adc64';
 
 export const RUN_TICKS = 750;   /* 90초 */
 /* 평면 교차(다이아몬드): 열차 앞머리가 교차 자리 ± XWIN(간선 길이 비율) 안이면 '교차 위' — 두 선로에서 동시에 교차 위 = 사고 (sim rs_engine XWIN) */
@@ -148,19 +148,36 @@ export class Sim {
       const d = { tick: this.tick, id: t.id, color: t.color, kind: t.kind, ok, dock: this.b.docks.get(n) };
       this.deliveries.push(d);
       this._ev({ type: ok ? 'deliver' : 'mis', node: n, id: t.id, color: t.color, dock: d.dock });
-      if (this.b.reverse) {
-        /* 막다른 선: 서 있는 동안 선이 잡힘 → dwell 뒤 같은 목으로 거꾸로(머리 · 꼬리 바뀜) */
+      if (this.b.reverse && !this.b.stable.has(n)) {
+        /* 막다른 선: 서 있는 동안 선이 잡힘 → dwell 뒤 같은 목으로 거꾸로(머리 · 꼬리 바뀜) · 유치선(stable)은 거기서 끝 */
         t.rev = true; t.dest = 'O'; t.dwellUntil = this.tick + this.b.reverse.dwell;
       } else {
         this._free(t);
         t.state = 'gone';
       }
+    } else if (this.b.kind.get(n) === 'shunt') {
+      /* 인상선 끝(12-11 가와구치코): 회송(K)은 잠깐 서 있다가 머리 · 꼬리 바꿔 유치선으로 · 손님 열차가 오면 잘못 도착 */
+      if (t.color === 'K' && !t.rev) {
+        t.rev = true; t.dwellUntil = this.tick + this.b.reverse.shunt;
+        this._ev({ type: 'shunt', node: n, id: t.id });
+      } else this._misEnd(t, n, 'S');
     } else if (this.b.kind.get(n) === 'exit') {
+      /* 회송이 나가는 곳으로 나감 = 잘못 도착(유치선에 못 넣음) · 승강장에 잘못 들어갔다 나가는 회송(dest 'O')은 이미 셈 */
+      if (t.color === 'K' && t.dest !== 'O') { this._misEnd(t, n, 'O'); return; }
       this.exits.push([this.tick, t.id]);
       this._ev({ type: 'exit', node: n, id: t.id });
       this._free(t);
       t.state = 'gone';
     }
+  }
+
+  /* 승강장이 아닌 곳에서 끝난 잘못 도착(인상선 끝 'S' · 나가는 곳 'O') — 판을 떠남 */
+  _misEnd(t, n, at) {
+    const d = { tick: this.tick, id: t.id, color: t.color, kind: t.kind, ok: false, dock: at };
+    this.deliveries.push(d);
+    this._ev({ type: 'mis', node: n, id: t.id, color: t.color, dock: at });
+    this._free(t);
+    t.state = 'gone';
   }
 
   _depart(t) {

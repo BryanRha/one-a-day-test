@@ -1,9 +1,9 @@
 /* 궤도 스위치 — 정리 모드(무리 · 웨이브) 생성기 + 진행기 (대표 12-10 방향 전환)
    tools/sim/rs_waves.py 와 한 줄씩 같다(같은 씨앗 + 같은 입력 → 같은 결과 · tools/bot/sim_compare.mjs).
    엔진 규칙(틱 · 합류 · 블록)은 engine.js 그대로 · 사고는 crashMode 'continue'(두 열차 빠짐) + 그 무리 치움 · 3번이면 판 끝 */
-import { Mulberry32 } from './rng.js?v=7e72cbb349';
-import { COLORS, routeOffsets } from './board.js?v=7e72cbb349';
-import { plan } from './predict.js?v=7e72cbb349';
+import { Mulberry32 } from './rng.js?v=9e2a8adc64';
+import { COLORS, routeOffsets } from './board.js?v=9e2a8adc64';
+import { plan } from './predict.js?v=9e2a8adc64';
 
 export const REST = 20;          /* 무리 사이 쉼 2.4초 */
 export const FIRST = 24;         /* 첫 무리 전 미리 보기 */
@@ -65,6 +65,9 @@ export function genWaves(seed, n = N_WAVES, board = null) {
   /* 되돌아 무리(12-11 후지산역): 판 자료 waves.rpair[i] 가 1 인 무리는 둘째 열차부터 '앞 열차가 거꾸로 나가는 때 목에 닿게' 간격을 맞춤
      간격 = 앞 열차 승강장 도착 + 서 있는 시간 − 이 열차가 목(첫 쌍둥이 자리)에 닿는 때 + rgap 난수 · 긴 열차 둘이 잇달아 오면 둘째는 다른 색
      따로 쓰는 난수(씨앗 + 15485863) — rs_waves.py 와 같음 */
+  /* 회송 열차(12-11 가와구치코): 판 자료 waves.kidx[i] = 그 무리에서 회송(K · 유치선행)으로 바꿀 열차 순번 — 난수 안 씀(다른 역 순서 그대로) */
+  const ki = R ? R.waves.kidx : null;
+  if (ki) waves.forEach((w, i) => { for (const j of ki[i] || []) if (j < w.trains.length) w.trains[j].color = 'K'; });
   const rp = R ? R.waves.rpair : null;
   if (rp) {
     const [lo, hi] = R.waves.rgap, dwell = R.reverse.dwell, longC = R.longColor, rr = new Mulberry32(seed + 15485863);
@@ -74,8 +77,10 @@ export function genWaves(seed, n = N_WAVES, board = null) {
         const a = w.trains[j - 1], t = w.trains[j];
         if (longC && a.color === longC && t.color === longC) t.color = [...board.colorsOf(t.gate)].sort().find((c) => c !== longC);
         const ra = routeOffsets(board, board.gates.get(a.gate), a.color), rb = routeOffsets(board, board.gates.get(t.gate), t.color);
-        const into = rb.find(([n]) => board.twin.has(n))[1];
-        t.gap = ra[ra.length - 1][1] + dwell - into + rr.randint(lo, hi);
+        const [neck, into] = rb.find(([n]) => board.twin.has(n));
+        /* 앞이 회송: 인상선 끝에서 거꾸로 나와 목(쌍둥이)에 다시 닿는 때 · 손님: 승강장 도착 + 서 있는 시간 */
+        const back = a.color === 'K' ? ra.find(([n]) => n === board.twin.get(neck))[1] + R.reverse.shunt : ra[ra.length - 1][1] + dwell;
+        t.gap = back - into + rr.randint(lo, hi);
         t.rpair = true;
       }
     });

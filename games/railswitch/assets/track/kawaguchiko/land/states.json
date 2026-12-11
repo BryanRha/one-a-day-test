@@ -1,0 +1,152 @@
+{
+ "format": "gk-trackbake",
+ "v": 1,
+ "name": "kawaguchiko",
+ "ppm": 4.204,
+ "tilt": 12.000000000000002,
+ "view": {
+  "x0": -98.1818,
+  "x1": 98.1818,
+  "y0": -270.9091,
+  "y1": 87.2727
+ },
+ "sun": {
+  "el": 42,
+  "az": 135,
+  "strength": 4.6,
+  "angle": 1.0,
+  "color": "#FFF0DA"
+ },
+ "toPx": "가로판(rot 90 — 카메라를 돌려 구움 · 그림을 돌리지 않음): px = (view.y1 - y) * ppm · py = (view.x1 - x) * ppm   (x, y = 판 json 미터 · 화면 오른쪽 = 남 · 위 = 동)",
+ "lit": true,
+ "rot": 90,
+ "bridges": [],
+ "crossings": [],
+ "roadCrossings": [],
+ "size": [
+  1506,
+  826
+ ],
+ "moving": {
+  "sw6": {
+   "kind": "switch",
+   "node": 6,
+   "routes": {
+    "A": 7,
+    "B": 5
+   },
+   "states": {
+    "A": {
+     "image": "sw6_A.png",
+     "normal": "sw6_A_n.png",
+     "box": [
+      716,
+      463,
+      23,
+      26
+     ]
+    },
+    "M": {
+     "image": "sw6_M.png",
+     "normal": "sw6_M_n.png",
+     "box": [
+      716,
+      463,
+      23,
+      26
+     ]
+    },
+    "B": {
+     "image": "sw6_B.png",
+     "normal": "sw6_B_n.png",
+     "box": [
+      716,
+      463,
+      23,
+      26
+     ]
+    }
+   }
+  },
+  "sw7": {
+   "kind": "switch",
+   "node": 7,
+   "routes": {
+    "A": 100007,
+    "B": 100005
+   },
+   "states": {
+    "A": {
+     "image": "sw7_A.png",
+     "normal": "sw7_A_n.png",
+     "box": [
+      862,
+      565,
+      33,
+      31
+     ]
+    },
+    "M": {
+     "image": "sw7_M.png",
+     "normal": "sw7_M_n.png",
+     "box": [
+      862,
+      565,
+      33,
+      31
+     ]
+    },
+    "B": {
+     "image": "sw7_B.png",
+     "normal": "sw7_B_n.png",
+     "box": [
+      862,
+      565,
+      33,
+      31
+     ]
+    }
+   }
+  },
+  "sw5": {
+   "kind": "switch",
+   "node": 5,
+   "routes": {
+    "A": 100003,
+    "B": 100020
+   },
+   "states": {
+    "A": {
+     "image": "sw5_A.png",
+     "normal": "sw5_A_n.png",
+     "box": [
+      851,
+      332,
+      36,
+      38
+     ]
+    },
+    "M": {
+     "image": "sw5_M.png",
+     "normal": "sw5_M_n.png",
+     "box": [
+      851,
+      332,
+      36,
+      38
+     ]
+    },
+    "B": {
+     "image": "sw5_B.png",
+     "normal": "sw5_B_n.png",
+     "box": [
+      851,
+      332,
+      36,
+      38
+     ]
+    }
+   }
+  }
+ }
+}

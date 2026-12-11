@@ -25,6 +25,8 @@ export function plan(sim, t) {
     eta = depart + b.cost(n, nxt, t.kind);
     n = nxt;
     depart = eta;
+    /* 인상선 끝: 회송은 서 있다가 거꾸로 (sim rs_plan 과 같음) */
+    if (b.kind.get(n) === 'shunt') depart = eta + b.reverse.shunt;
   }
   return steps;
 }
