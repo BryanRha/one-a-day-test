@@ -1,7 +1,7 @@
 /* 궤도 스위치 — 핵심 판 지도(map-core: 분기기 7 + 합류 7)
    sim/rs_board.py build_core() 와 노드 번호 · 간선 순서 · 최단 거리표가 같다(봇이 대조함). */
 
-import { REAL } from './realboards.js?v=9e2a8adc64';
+import { REAL } from './realboards.js?v=bfeeaab17b';
 
 export const W = 9;
 export const nid = (c, r) => r * W + c;
@@ -48,7 +48,10 @@ export class Board {
     this.sigNodes = new Set();  /* 분기기가 아닌 신호기 자리(목 앞) */
     this.twinSet = new Set();   /* 나가는 길 쌍둥이(그림에서 안 그림) */
     this.stable = new Set();    /* 유치선 끝(회송 K 가 닿으면 끝 · 되돌아 나가지 않음 · 12-11 가와구치코) */
+    this.through = null;        /* { dwell, pass } — 지나가는 역(12-11 다카오): 승강장에 서 있다가 앞으로 나가는 곳까지 · pass 색은 서지 않음 */
   }
+  /* 지나가는 역: 승강장 n 에 color 열차가 서 있는 틱 — 통과 열차 · 통과선은 0 (sim rs_board stop_ticks 와 같음) */
+  stopTicks(n, color) { const th = this.through; return color === th.pass || this.docks.get(n) === th.pass ? 0 : th.dwell; }
   colorsOf(g) { return this.gateColors ? this.gateColors[g] : COLORS; }
   add(n, k) { this.kind.set(n, k); this.inn.set(n, []); this.out.set(n, []); }
   link(a, b, t = EDGE) { this.edges.set(a + '>' + b, t); this.out.get(a).push(b); this.inn.get(b).push(a); }
@@ -154,6 +157,12 @@ export function buildRealFrom(R) {
     b.reverse = R.reverse;
     for (const n of R.stable || []) b.stable.add(n);
   }
+  /* 지나가는 역(12-11 다카오): 나가는 곳 · 출발 신호기(승강장) · 서 있는 시간 */
+  if (R.through) {
+    for (const n of R.exits) b.exits.add(n);
+    for (const n of R.sigNodes || []) b.sigNodes.add(n);
+    b.through = R.through;
+  }
   /* 평면 교차(대표 12-10 '평면으로 바꿔') — 다리(flyover)는 판정 없음 · 자리는 pos 에 같이 넣어 P() 로 그림(사고 자리 · 예고) */
   for (const X of R.crossings || []) {
     if (X.type !== 'flat_diamond') continue;
@@ -163,6 +172,22 @@ export function buildRealFrom(R) {
     b.pos.set(X.id, [X.x, X.y]);
   }
   return b;
+}
+
+/* 지나가는 역: 승강장 뒤로 나가는 곳까지 이어 붙인 길(서 있는 시간 포함) — 통과 무리 간격 맞추기용 (rs_waves thru_offsets 와 같음) */
+export function thruOffsets(b, gateNode, color, kind = 'F') {
+  const out = routeOffsets(b, gateNode, color, kind);
+  if (!out || !b.through) return out;
+  let [n, off] = out[out.length - 1];
+  off += b.stopTicks(n, color);
+  while (b.kind.get(n) !== 'exit') {
+    const nxt = b.nextHop(n, 'O', kind);
+    if (nxt === null) return null;
+    off += b.cost(n, nxt, kind);
+    out.push([nxt, off, n]);
+    n = nxt;
+  }
+  return out;
 }
 
 /* 게이트에서 색 승강장까지 홀로 달릴 때 각 마디 도착 = 스폰 틱 + offset. [[노드, offset, 이전 노드]] */

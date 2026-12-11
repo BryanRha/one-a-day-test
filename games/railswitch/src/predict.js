@@ -13,12 +13,18 @@ export function plan(sim, t) {
   else return null;
   let depart = atNode ? eta + 1 : eta;
   /* 되돌아 나가는 열차: 나가는 곳('O')으로 · 서 있는 시간 뒤 출발 (sim rs_plan plan) */
-  const color = t.dest || t.color, rev = !!t.rev;
-  if (rev && atNode) depart = Math.max(depart, t.dwellUntil);
+  let color = t.dest || t.color;
+  const rev = !!t.rev;
+  if (atNode) depart = Math.max(depart, t.dwellUntil);
   const steps = [];
   for (let guard = 0; guard < 64; guard++) {
     const k = b.kind.get(n);
-    if (k === 'exit' || (k === 'dock' && !(rev && guard === 0))) { steps.push([n, eta, null]); break; }
+    if (k === 'exit') { steps.push([n, eta, null]); break; }
+    if (k === 'dock' && !((rev || t.dest) && guard === 0)) {
+      if (!b.through) { steps.push([n, eta, null]); break; }
+      /* 지나가는 역: 승강장에 서 있다가 나가는 곳으로 (sim rs_plan 과 같음) */
+      depart = eta + b.stopTicks(n, color); color = 'O';
+    }
     const nxt = b.nextHop(n, color, t.kind);
     if (nxt === null) { steps.push([n, eta, null]); break; }
     steps.push([n, eta, nxt]);

@@ -2,7 +2,7 @@
    틱 처리 순서(고정): ① 이동 ② 도착(움직이던 2대 동시 = 충돌 · 서 있던 열차가 먼저) ③ (루프 없음) ④ 출발(잡힌 분기기면 서기) ⑤ 게이트 투입
    화면 · 소리를 모른다. 같은 스크립트 + 같은 입력이면 파이썬 sim 과 결과가 같아야 한다(tools/bot/sim_compare.mjs). */
 
-import { EXPRESS } from './board.js?v=9e2a8adc64';
+import { EXPRESS } from './board.js?v=bfeeaab17b';
 
 export const RUN_TICKS = 750;   /* 90초 */
 /* 평면 교차(다이아몬드): 열차 앞머리가 교차 자리 ± XWIN(간선 길이 비율) 안이면 '교차 위' — 두 선로에서 동시에 교차 위 = 사고 (sim rs_engine XWIN) */
@@ -151,6 +151,9 @@ export class Sim {
       if (this.b.reverse && !this.b.stable.has(n)) {
         /* 막다른 선: 서 있는 동안 선이 잡힘 → dwell 뒤 같은 목으로 거꾸로(머리 · 꼬리 바뀜) · 유치선(stable)은 거기서 끝 */
         t.rev = true; t.dest = 'O'; t.dwellUntil = this.tick + this.b.reverse.dwell;
+      } else if (this.b.through) {
+        /* 지나가는 역(12-11 다카오): 승강장에서 서 있다가(그동안 선 잡힘) 앞으로 나가는 곳까지 · 통과 열차 · 통과선은 서지 않음 */
+        t.dest = 'O'; t.dwellUntil = this.tick + this.b.stopTicks(n, t.color);
       } else {
         this._free(t);
         t.state = 'gone';
@@ -182,8 +185,9 @@ export class Sim {
 
   _depart(t) {
     const n = t.node;
+    if (this.tick < t.dwellUntil) return;   /* 서 있는 시간(되돌아 · 인상선 · 지나가는 역 승강장) — 신호 빨강 기다림은 그 뒤부터 셈 */
     if (this.holds.has(n) && t.kind !== 'X') { t.held++; return; }   /* 급행은 꾹에 안 잡힘(sim express_hold) */
-    if (this.b.kind.get(n) === 'dock' && !t.rev) return;
+    if (this.b.kind.get(n) === 'dock' && !t.rev && !t.dest) return;
     if (t.rev && this.tick < t.dwellUntil) return;
     const outs = this.b.out.get(n);
     const nxt = this.b.isSwitch(n) ? outs[this.sw.get(n)] : outs[0];

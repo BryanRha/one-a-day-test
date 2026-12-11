@@ -239,6 +239,7 @@ button.big:disabled{opacity:.55;cursor:wait}
 #travel.arrive .tsign { transform: translateX(-50%); }
 #travel .tlabel { position: absolute; top: calc(env(safe-area-inset-top) + 20px); left: 0; right: 0; text-align: center; color: #fff; font-weight: 800; text-shadow: 0 1px 3px #000; }
 #travel .tskip { position: absolute; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 20px); background: rgba(0,0,0,0.5); color: #fff; border: 1px solid #fff6; border-radius: 10px; padding: 8px 14px; }
+.ov:not(.hidden) ~ .graysign.tight { visibility: hidden; }   /* 가로 폰: 시작 카드가 역명판 밑에 다 안 들어가면 카드 동안만 숨김 */
 .graysign { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 96px); width: min(70%, 260px); z-index: 5; pointer-events: none; }
 
 /* 접힌 폴드(344) 기준: 머리줄이 좁으면 변형 꼬리표는 숨김(소개 화면에 이미 있음) */

@@ -2,13 +2,13 @@
    위계(아트 방향 2장): 1 열차(목적지 색 · 그림자 · 등) → 2 진로 표시등 · 승강장 목적지 띠 → 3 선로(자갈 · 침목 · 레일) → 4 땅 · 소품
    땅 · 소품은 채도 · 명도를 눌러 둔다(열차가 흑백에서도 갈리게). 캔버스에 글자는 그리지 않는다(번선 숫자는 DOM).
    정적인 것은 한 번 굽고(bakeStatic) · 움직이는 것(텅레일 · 진로등 · 건널목 · 열차)은 매 프레임 */
-import { along } from './geom.js?v=9e2a8adc64';
-import { drawTop, topSize } from './sprites.js?v=9e2a8adc64';
-import { formation, carSpots, drawEmu } from './emu.js?v=9e2a8adc64';
-import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=9e2a8adc64';
+import { along } from './geom.js?v=bfeeaab17b';
+import { drawTop, topSize } from './sprites.js?v=bfeeaab17b';
+import { formation, carSpots, drawEmu } from './emu.js?v=bfeeaab17b';
+import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=bfeeaab17b';
 
-export const DEST = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C', K: '#9BA3AD' };   /* K = 회송(불 꺼진 회색) */
-export const SHAPE = { B: 'circle', Y: 'tri', R: 'square', G: 'diamond', K: 'bar' };
+export const DEST = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C', K: '#9BA3AD', W: '#EEF1F5' };   /* K = 회송(불 꺼진 회색) · W = 통과 열차(다카오) */
+export const SHAPE = { B: 'circle', Y: 'tri', R: 'square', G: 'diamond', K: 'bar', W: 'chev' };
 const GAUGE = 8.5;            /* 레일 반 간격(가상) */
 const RING = 50;              /* 분기기 누름 고리 반지름(가상) */
 
@@ -21,6 +21,10 @@ export function shapePath(g, kind, x, y, r) {
   else if (kind === 'square') g.rect(x - r * 0.88, y - r * 0.88, r * 1.76, r * 1.76);
   else if (kind === 'tri') { g.moveTo(x, y - r * 1.05); g.lineTo(x + r * 1.05, y + r * 0.8); g.lineTo(x - r * 1.05, y + r * 0.8); g.closePath(); }
   else if (kind === 'bar') g.rect(x - r * 1.2, y - r * 0.42, r * 2.4, r * 0.84);   /* 회송: 가로 막대 */
+  else if (kind === 'chev') for (const dx of [-0.55, 0.45]) {   /* 통과: 겹 갈매기(») — main.js chevPath 와 같은 꼴 */
+    const cx = x + dx * r;
+    g.moveTo(cx - r * 0.55, y - r); g.lineTo(cx - r * 0.05, y - r); g.lineTo(cx + r * 0.6, y); g.lineTo(cx - r * 0.05, y + r); g.lineTo(cx - r * 0.55, y + r); g.lineTo(cx + r * 0.1, y); g.closePath();
+  }
   else { g.moveTo(x, y - r * 1.15); g.lineTo(x + r * 1.15, y); g.lineTo(x, y + r * 1.15); g.lineTo(x - r * 1.15, y); g.closePath(); }
 }
 
@@ -56,7 +60,8 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true, e
     const [x] = P(n);
     const side = x <= mid ? -1 : 1;
     const x0 = side < 0 ? x - 22 - 48 : x + 22, x1 = x0 + 48;
-    return { n, col, x, side, x0, x1, track: i + 1 };
+    /* yard = 유치선(가와구치코 · 회송): 승강장 없음 — 표지 · 목적지 판은 그 선 끝(판 위쪽) 옆에 */
+    return { n, col, x, side, x0, x1, track: i + 1, yard: !!(board.stable && board.stable.has(n)), y: P(n)[1] };
   }).sort((a, b) => a.x - b.x).map((p, i) => ({ ...p, track: i + 1, label: String((R && R.tracks && R.tracks[p.n]) || i + 1) }));   /* label = 실제 역 번선 이름(오쓰키 '후지 쪽' · 3 · 4 · 5) · 없으면 왼쪽부터 순번 */
   /* 건널목이 걸치는 선로(길 높이에서 선로 위 점) */
   const roadCross = [];
@@ -243,6 +248,7 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true, e
 
   function platformsArt(g) {
     for (const p of platforms) {
+      if (p.yard) { yardMarks(g, p); continue; }
       const { x0, x1, side } = p;
       const edge = side < 0 ? x1 : x0;        /* 선로 쪽 가장자리 */
       g.fillStyle = 'rgba(20,20,20,0.35)'; g.fillRect(x0 + 5, PLAT_TOP + 6, x1 - x0, PLAT_BOT - PLAT_TOP);
@@ -282,7 +288,7 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true, e
       g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 2; g.stroke();
     }
     /* 구내 건널길: 승강장 끝 아래로 돌아 두 승강장을 잇는 길 */
-    const pl = platforms[0], pr = platforms[platforms.length - 1];
+    const pp = platforms.filter((q) => !q.yard), pl = pp[0], pr = pp[pp.length - 1];
     g.fillStyle = '#cbc4b2'; g.fillRect(pl.x0 - 120, PLAT_BOT + 28, pr.x1 - pl.x0 + 120, 16);
     g.fillRect(pl.x0 + 10, PLAT_BOT - 2, 18, 32); g.fillRect(pr.x1 - 28, PLAT_BOT - 2, 18, 32);
   }
@@ -338,8 +344,23 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true, e
   }
 
   /* 구운 판(gamekit/tools/track · 12-10 '입혀'): 바닥 그림 위에 실행 중 정보만 — 목적지 색 띠 · 목적지 판(도형) · 번선 표지 자리 */
+  /* 유치선 끝(선이 위에서 끝남): 표지는 선 끝 오른쪽 · 목적지 판은 선 끝 너머(위) — 승강장 줄이 아니라 실제 유치선 자리 */
+  const yardSign = (p) => [p.x + 30, p.y + 34];
+  const yardBoard = (p) => [p.x, p.y - 46];
+  function yardMarks(g, p) {
+    const [sx, sy] = yardSign(p), [tx, my] = yardBoard(p);
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.roundRect(sx - 13 + 2, sy - 13 + 3, 26, 26, 5); g.fill();
+    g.fillStyle = '#1f2f55'; g.beginPath(); g.roundRect(sx - 13, sy - 13, 26, 26, 5); g.fill();
+    p.signAt = [sx, sy];
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.roundRect(tx - 22 + 3, my - 22 + 4, 44, 44, 8); g.fill();
+    g.fillStyle = DEST[p.col]; g.beginPath(); g.roundRect(tx - 22, my - 22, 44, 44, 8); g.fill();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = '#ffffff'; shapePath(g, SHAPE[p.col], tx, my, 12); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 2; g.stroke();
+  }
   function destOverlay(g) {
     for (const p of platforms) {
+      if (p.yard) { yardMarks(g, p); continue; }
       const { x0, x1, side } = p;
       const edge = side < 0 ? x1 : x0;
       g.fillStyle = DEST[p.col]; g.fillRect(side < 0 ? edge + 1 : edge - 5, PLAT_TOP - 4, 4, PLAT_BOT - PLAT_TOP + 8);
@@ -360,6 +381,7 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true, e
   function keepRects() {
     const out = [];
     for (const p of platforms) {
+      if (p.yard) { const [sx, sy] = yardSign(p), [tx, my] = yardBoard(p); out.push([sx - 16, sy - 16, 32, 32], [tx - 26, my - 26, 52, 52]); continue; }
       const { x0, x1, side } = p;
       const edge = side < 0 ? x1 : x0;
       out.push([(side < 0 ? edge + 1 : edge - 5) - 3, PLAT_TOP - 7, 10, PLAT_BOT - PLAT_TOP + 14]);

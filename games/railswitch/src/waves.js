@@ -1,9 +1,9 @@
 /* 궤도 스위치 — 정리 모드(무리 · 웨이브) 생성기 + 진행기 (대표 12-10 방향 전환)
    tools/sim/rs_waves.py 와 한 줄씩 같다(같은 씨앗 + 같은 입력 → 같은 결과 · tools/bot/sim_compare.mjs).
    엔진 규칙(틱 · 합류 · 블록)은 engine.js 그대로 · 사고는 crashMode 'continue'(두 열차 빠짐) + 그 무리 치움 · 3번이면 판 끝 */
-import { Mulberry32 } from './rng.js?v=9e2a8adc64';
-import { COLORS, routeOffsets } from './board.js?v=9e2a8adc64';
-import { plan } from './predict.js?v=9e2a8adc64';
+import { Mulberry32 } from './rng.js?v=bfeeaab17b';
+import { COLORS, routeOffsets, thruOffsets } from './board.js?v=bfeeaab17b';
+import { plan } from './predict.js?v=bfeeaab17b';
 
 export const REST = 20;          /* 무리 사이 쉼 2.4초 */
 export const FIRST = 24;         /* 첫 무리 전 미리 보기 */
@@ -82,6 +82,27 @@ export function genWaves(seed, n = N_WAVES, board = null) {
         const back = a.color === 'K' ? ra.find(([n]) => n === board.twin.get(neck))[1] + R.reverse.shunt : ra[ra.length - 1][1] + dwell;
         t.gap = back - into + rr.randint(lo, hi);
         t.rpair = true;
+      }
+    });
+  }
+  /* 통과 열차(12-11 다카오): 판 자료 waves.widx[i] = 그 무리에서 통과 열차(through.pass 색 · 급행 X)로 바꿀 순번 — 난수 안 씀 */
+  const wi = R ? R.waves.widx : null;
+  if (wi) waves.forEach((w, i) => { for (const j of wi[i] || []) if (j < w.trains.length) { w.trains[j].color = R.through.pass; w.trains[j].kind = 'X'; } });
+  /* 통과 무리(12-11 다카오): 판 자료 waves.tpair[i] 가 1 인 무리는 '바로 앞이 서는 열차인 통과 열차'의 간격을
+     그 둘이 처음 만나는 합류 지점에 같은 때 닿게 맞춤(앞 열차 = 승강장 도착 + 서 있는 시간 + 합류까지 · 통과 열차 = 서지 않고 빠르게) + tgap 난수
+     따로 쓰는 난수(씨앗 + 32452843) — rs_waves.py 와 같음 */
+  const tp = R ? R.waves.tpair : null;
+  if (tp) {
+    const [lo, hi] = R.waves.tgap, pc = R.through.pass, tr = new Mulberry32(seed + 32452843);
+    waves.forEach((w, i) => {
+      if (!tp[i]) return;
+      for (let j = 1; j < w.trains.length; j++) {
+        const a = w.trains[j - 1], t = w.trains[j];
+        if (t.color !== pc || a.color === pc) continue;
+        const ra = new Map(thruOffsets(board, board.gates.get(a.gate), a.color, a.kind).map(([n, off]) => [n, off]));
+        const [m, off] = thruOffsets(board, board.gates.get(t.gate), t.color, t.kind).find(([n]) => board.isMerge(n) && ra.has(n));
+        t.gap = ra.get(m) - off + tr.randint(lo, hi);
+        t.tpair = true;
       }
     });
   }

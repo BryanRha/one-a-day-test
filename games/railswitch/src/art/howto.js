@@ -3,9 +3,9 @@
    그림은 새로 만들지 않음: 게임의 구운 판(board_static) · 열차(train_top12 · 목적지 색 곱함) · 분기기 조각 · 신호기 그림을 잘라 씀
    장면 자료(경로 · 자리) = assets/howto/howto.json (tools/howto/make_howto.mjs 가 게임 곡선에서 뽑음 — 그림 = 판정과 같은 길)
    한 번 본 사람은 1장 요약만(+ '설명 다시 보기') — 본 기록은 main 이 localStorage 에 둠 */
-import { DEST, SHAPE, shapePath } from './board_art.js?v=9e2a8adc64';
-import { tint } from './baked.js?v=9e2a8adc64';
-import { drawTop, trainsReady } from './sprites.js?v=9e2a8adc64';
+import { DEST, SHAPE, shapePath } from './board_art.js?v=bfeeaab17b';
+import { tint } from './baked.js?v=bfeeaab17b';
+import { drawTop, trainsReady } from './sprites.js?v=bfeeaab17b';
 
 const SIGV = 'D';
 let DATA = null, dataP = null;
@@ -40,6 +40,9 @@ function kit(st, scenes) {
   if (kits.has(st)) return kits.get(st);
   const base = `assets/track/${st}/`;
   const K = { ready: false, sw: {}, sig: {}, trains: {} };
+  /* 굽기 전 역(회색 판 · 12-11 다카오): 그림을 받지 않고 회색 판처럼 선 · 승강장만 그림(make_howto 가 판 선을 같이 적음) */
+  const GR = DATA && DATA.stations[st] && DATA.stations[st].gray;
+  if (GR) { K.gray = GR; K.ready = true; K.p = Promise.resolve(); kits.set(st, K); return K; }
   const jobs = [img(base + 'board_static.jpg').then((im) => { K.board = im; }), img(base + 'train_top12.png').then((im) => { K.train = im; })];
   for (const c of ['red', 'green']) jobs.push(img(base + `sig_${SIGV}_${c}.png`).then((im) => { K.sig[c] = im; }));
   jobs.push(fetch(base + 'signals.json').then((r) => r.json()).then((j) => { K.sigJ = j; }).catch(() => {}));
@@ -61,6 +64,10 @@ function train(g, K, k, col, q, o = {}) {
     g.save(); g.rotate(-(q.ang - Math.PI / 2)); g.translate(3 * k, 4 * k); g.rotate(q.ang - Math.PI / 2);
     g.fillStyle = 'rgba(20,24,18,0.3)'; g.beginPath(); g.roundRect(-W / 2, -L / 2, W, L, 5 * k); g.fill(); g.restore();
     g.drawImage(im, -W / 2, -L / 2, W, L);
+  } else if (K.gray) {
+    /* 회색 판: 게임 회색 판 열차와 같은 꼴(색 몸 · 앞등) */
+    g.fillStyle = DEST[col]; g.beginPath(); g.roundRect(-W * 0.8, -L / 2, W * 1.6, L, 12 * k); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(-12 * k, L / 2 - 10 * k, 24 * k, 6 * k);
   }
   g.rotate(-(q.ang - Math.PI / 2));
   shapePath(g, SHAPE[col], 0, 0, 9 * k); g.fillStyle = '#101214'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2 * k; g.stroke();
@@ -107,8 +114,68 @@ function badge(g, x, y, col, k, glow) {
   g.restore();
 }
 
+/* 회색 판 바탕(굽기 전 역): 게임 회색 판(main.js buildStatic)과 같은 색 · 선 굵기 */
+function grayBoard(g, K, crop) {
+  const G = K.gray, [cx, cy, cw, ch] = crop;
+  g.fillStyle = '#16181c'; g.fillRect(cx, cy, cw, ch);
+  g.lineCap = 'round'; g.strokeStyle = '#3b4048'; g.lineWidth = 7;
+  for (const pts of G.rails) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
+  for (const [x, y, col, pass] of G.docks) {
+    if (pass) { g.strokeStyle = DEST[col] + '88'; g.lineWidth = 3; g.setLineDash([10, 8]); g.strokeRect(x - 20, y - 46, 40, 92); g.setLineDash([]); }
+    else { g.fillStyle = DEST[col] + '33'; g.fillRect(x - 30, y - 46, 60, 92); g.fillStyle = DEST[col]; g.fillRect(x - 30, y + 42, 60, 7); }
+    shapePath(g, SHAPE[col], x, y - 66, 13); g.fillStyle = DEST[col]; g.fill();
+  }
+}
+/* 출발 신호기(회색 판 카드): 등 하나 — 빨강/파랑 */
+function lamp(g, x, y, red, k) {
+  g.save(); g.fillStyle = '#20242b'; g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 2.5 * k;
+  g.beginPath(); g.roundRect(x - 15 * k, y - 15 * k, 30 * k, 30 * k, 7 * k); g.fill(); g.stroke();
+  g.fillStyle = red ? '#ff4b3a' : '#3d8bff'; g.beginPath(); g.arc(x, y, 9 * k, 0, 7); g.fill(); g.restore();
+}
+
 /* 장면마다 한 프레임: t = 이 카드를 본 지 초 · 반환 = 화면에 띄울 글(판 px 자리 · 글 · 색) */
 const SCRIPTS = {
+  /* 지나가는 역(다카오): 서는 열차는 승강장에 서 있고(흰 고리) · 통과 열차는 가운데 통과선을 서지 않고 빠르게 → 출발 신호기 빨강으로 통과 열차를 먼저 보낸 뒤 출발 */
+  pass(g, s, K, k, t) {
+    const T = 6.8; t %= T;
+    const A = s._p.local, B = s._p.thru, L = 72 * k, u = k / 0.76;
+    const stopD = A.near(s.dock), tIn = 1.3;
+    /* 통과 열차: 서는 열차가 승강장에 선 동안(약 2.5~3.8초) 카드 가운데를 지나가게 */
+    const vB = 220 * u, t0B = 0.6, dB = (tt) => B.near(s.dockP) - 260 * u + vB * (tt - t0B - 1.6);
+    const tPass = t0B + (B.near(s.merge) + L + 60 * u) / vB;   /* 통과 열차 꼬리가 합류 지점을 지난 때 */
+    const tGo = Math.max(tIn + 1.6, tPass + 0.25);
+    let dA;
+    if (t < tIn) dA = stopD - 190 * u * (1 - easeOut(t / tIn));
+    else if (t < tGo) dA = stopD;
+    else dA = stopD + 190 * u * easeIn((t - tGo) / 1.6) * 1.3;
+    const aA = clamp(Math.min(t / 0.2, (T - t) / 0.3));
+    const out = [];
+    const qA = A.at(dA);
+    train(g, K, k, s.color, qA, { alpha: aA });
+    if (t >= tIn && t < tGo) {
+      const w = clamp((t - tIn) / (tGo - tIn));
+      g.save(); g.lineWidth = 4 * k; g.strokeStyle = 'rgba(240,241,244,0.95)'; g.beginPath(); g.arc(qA.x, qA.y, 34 * k, -Math.PI / 2, -Math.PI / 2 + w * Math.PI * 2); g.stroke(); g.restore();
+      out.push({ x: qA.x, y: qA.y - 58 * k, txt: '정차', col: '#e8e9ec' });
+    }
+    if (s.sig) {
+      const red = t > tIn + 0.2 && t < tGo;
+      lamp(g, s.sig[0], s.sig[1], red, k);
+      tap(g, s.sig[0], s.sig[1], (t - tIn - 0.05) / 0.6, 30 * k); tap(g, s.sig[0], s.sig[1], (t - tGo + 0.35) / 0.6, 30 * k);
+    }
+    if (t > t0B - 0.1) {
+      const qB = B.at(dB(t));
+      const aB = clamp(Math.min((t - t0B + 0.1) / 0.2, (T - t) / 0.3));
+      if (K.gray) {
+        /* 회색 판: 게임처럼 흰 몸 + 앞쪽 갈매기 두 줄 */
+        train(g, K, k, s.thruColor, qB, { alpha: aB });
+        g.save(); g.globalAlpha = aB; g.translate(qB.x, qB.y); g.rotate(qB.ang - Math.PI / 2); g.strokeStyle = '#5d6470'; g.lineWidth = 4 * k;
+        for (const y of [16, 6]) { g.beginPath(); g.moveTo(-14 * k, (y - 8) * k); g.lineTo(0, (y + 2) * k); g.lineTo(14 * k, (y - 8) * k); g.stroke(); }
+        g.restore();
+      } else express(g, K, k, s.thruColor, qB, aB);
+      if (qB.y > B.at(B.near(s.dockP) - 200 * u).y && qB.y < B.at(B.near(s.dockP) + 140 * u).y) out.push({ x: qB.x + 70 * k, y: qB.y, txt: '통과 — 서지 않음', col: '#ffd257' });
+    }
+    return out;
+  },
   switch(g, s, K, k, t, o) {
     const T = 3.4; t %= T;
     const tr = s._p.train, A = s._p.bandA, B = s._p.bandB;
@@ -268,7 +335,7 @@ export function mountHowto(el, opt = {}) {
     if (!K.ready || !c.w) return;
     const [cx, cy, cw] = s.crop, sc = c.w / cw, k = DATA.stations[s.station].k;
     g.setTransform(c.dpr * sc, 0, 0, c.dpr * sc, -cx * c.dpr * sc, -cy * c.dpr * sc);
-    g.drawImage(K.board, 0, 0);
+    if (K.gray) grayBoard(g, K, s.crop); else g.drawImage(K.board, 0, 0);
     const pops = SCRIPTS[s.id](g, s, K, k, t, opt) || [];
     /* 글(화면 px) */
     g.setTransform(c.dpr, 0, 0, c.dpr, 0, 0);
