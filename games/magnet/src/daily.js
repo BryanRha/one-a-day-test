@@ -2,9 +2,9 @@
    날짜(서울) 시드 → 9화물 큐 → 참조 컨트롤러로 실제 돌려 '풀리는 판'인지 확인(배치 9 · 붕괴 0 · 파손 0 · 정밀 ≥ 5)
    실패하면 시드+1 (최대 8번) → 그래도 안 되면 훈련 8단계 큐. 검증을 끄는 스위치는 만들지 않음(명세 10.6)
    게임과 봇이 같은 함수(sim.js · controller.js)를 씀 → 같은 날 누구에게나 같은 판 */
-import { newState, step, summary } from './sim.js?v=147da908d0';
-import { TRAINING } from './levels.js?v=147da908d0';
-import { createPilot, createThumb } from './controller.js?v=147da908d0';
+import { newState, step, summary } from './sim.js?v=2fd1a3c10f';
+import { TRAINING } from './levels.js?v=2fd1a3c10f';
+import { createPilot, createThumb } from './controller.js?v=2fd1a3c10f';
 
 /* 서울 날짜 'YYYY-MM-DD' — 자정(서울)에 바뀜 */
 export const seoulDay = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
@@ -39,18 +39,26 @@ function genQueue(rnd) {
   return out;
 }
 
-function makeDef(day, cargos, wind) {
+function makeDef(day, cargos, wind, weather) {
   return {
     key: 'daily', mode: 'daily', base: 'pad', day, name: '오늘의 하역',
-    teach: '날마다 다른 9화물 — 하루 한 번의 진짜 도전', cargos, wind, limitSec: DAILY_SEC,
+    teach: '날마다 다른 9화물 — 하루 한 번의 진짜 도전', cargos, wind: weather === 'gale' ? null : wind, weather: weather || undefined, galeDir: 1,
+    limitSec: weather === 'snow' ? Math.round(DAILY_SEC * 1.6) : DAILY_SEC + (weather === 'gale' ? 15 : 0),   /* 눈은 흔들림이 오래가 기다림이 길어짐 */
   };
+}
+/* 오늘 날씨(variation.md 2절) — 날짜마다 하나: 맑음 50% · 비 25% · 강풍 25%
+   눈은 빼 둠: 부두에 9개를 쌓는 판에선 참조 봇도 무너짐(60일 중 눈 6일 → 5일 대체 큐) · 눈은 일감(2단 화차 · 컨테이너선)에서만
+   안개는 움직이는 차가 있는 일감에만 */
+export function weatherOf(day) {
+  const k = mulberry32(fnv1a('MC-wx-' + day))();
+  return k < 0.5 ? null : k < 0.75 ? 'rain' : 'gale';
 }
 
 /* 참조 컨트롤러로 끝까지 돌려 봄 — 통과 조건(명세 10.6 4) */
 const run = (def, pilot) => {
   const s = newState(def, {});
   let guard = 0;
-  while (!s.over && guard++ < 120 * (DAILY_SEC + 20)) { step(s, pilot(s)); s.events.length = 0; }
+  while (!s.over && guard++ < 120 * ((def.limitSec || DAILY_SEC) + 20)) { step(s, pilot(s)); s.events.length = 0; }
   return summary(s);
 };
 /* + 사람 손 흉내(반응 늦음 · 고정 시드) 한 번도 8개 이상 — '참조 봇만 풀 수 있는 판'을 거름(완주율 목표 89%) */
@@ -74,10 +82,10 @@ export function dailyDef(day = seoulDay()) {
     /* 바람: 날마다 없음 · 약함 · 보통 중 하나(세기는 훈련 4단계 이하) */
     const k = rnd();
     const wind = k < 0.35 ? null : { a: Math.round(30 + rnd() * (k < 0.7 ? 20 : 45)), ta: 6.5 + rnd(), b: Math.round(15 + rnd() * 15), tb: 1.1 + rnd() * 0.3 };
-    const d = makeDef(day, cargos, wind);
+    const d = makeDef(day, cargos, wind, weatherOf(day));
     if (verify(d).ok) def = d;
   }
-  if (!def) def = { ...makeDef(day, TRAINING[TRAINING.length - 1].cargos.slice(0, DAILY_N), TRAINING[TRAINING.length - 1].wind), pre: TRAINING[TRAINING.length - 1].pre, fallback: true };
+  if (!def) def = { ...makeDef(day, TRAINING[TRAINING.length - 1].cargos.slice(0, DAILY_N), TRAINING[TRAINING.length - 1].wind, weatherOf(day)), pre: TRAINING[TRAINING.length - 1].pre, fallback: true };
   def.tries = tries;
   memo.set(day, def);
   return def;

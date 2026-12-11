@@ -2,16 +2,16 @@
    kit 설명: lib/gamekit/starter/kit/game.js 머리말 · gamekit/starter/README.md
    이 파일은 어디(원어데이 · 구글/애플 · 스팀)에 나가는지 모른다 — 플랫폼은 kit 이 고르고, 플랫폼마다 다른 표만 아래 platforms 에 적음
    원어데이 BM 파일(src/oad_bm.js)은 kit 이 찾아 씀(import 하지 않음) */
-import { createGame } from '../lib/gamekit/starter/kit/game.js?v=147da908d0';
-import { createPlay } from './play.js?v=147da908d0';
-import { createHarborMusic } from './music.js?v=147da908d0';
+import { createGame } from '../lib/gamekit/starter/kit/game.js?v=2fd1a3c10f';
+import { createPlay } from './play.js?v=2fd1a3c10f';
+import { createHarborMusic } from './music.js?v=2fd1a3c10f';
 
 createGame({
   id: 'magnet',                       /* 원어데이 catalog 의 게임 id · 저장 키 'magnet.v1' 과 같아야 함 */
   name: '자석 크레인',
   eyebrow: '',                        /* 제목 위 작은 글(영문 이름 등 · 비우면 안 보임) */
   tagline: '흔들림이 멎는 순간, 놓는다.',
-  version: '0.5.0',
+  version: '0.8.0',
   /* 낮 항만(승인 시안): 흰 알약 HUD · 짙은 남색 글 · 바다 파랑 강조 */
   theme: {
     base: 'paper', name: 'harbor', scheme: 'light',
@@ -46,7 +46,7 @@ createGame({
   /* 이어하기(bm-policy 5장): 처음 3판 X · '아깝다' 순간만 */
   cont: {
     skus: ['continue', 'continue2'], max: 2, minPlays: 3, seconds: 8,
-    eligible: (s) => s.collapsed && s.delivered >= 2,   /* 붕괴했을 때만 — 3초 전으로 되감기(명세 11.2) · 훈련 1~3 X · 절반 넘었을 때만 · 광고 하루 2번은 play.js hookAds 가 덧붙임 */
+    eligible: (s) => s.collapsed && s.delivered >= 2 && !s.shift,   /* 교대 근무는 '한 번 무너지면 끝'이 규칙이라 이어하기 없음 */   /* 붕괴했을 때만 — 3초 전으로 되감기(명세 11.2) · 훈련 1~3 X · 절반 넘었을 때만 · 광고 하루 2번은 play.js hookAds 가 덧붙임 */
     praise: (s) => `${s.delivered}단까지 쌓았어요.`,
     hope: () => '무너지기 3초 전으로 되감아 다시 놓아 볼까요?',
   },

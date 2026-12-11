@@ -152,5 +152,103 @@
   "h": 104,
   "cx": 540,
   "cy": 1640
+ },
+ "chassis": {
+  "file": "chassis.png",
+  "w": 520,
+  "h": 120,
+  "cx": 470,
+  "cy": 1600
+ },
+ "gondola_back": {
+  "file": "gondola_back.png",
+  "w": 250,
+  "h": 120,
+  "cx": 540,
+  "cy": 1590
+ },
+ "gondola_front": {
+  "file": "gondola_front.png",
+  "w": 250,
+  "h": 120,
+  "cx": 540,
+  "cy": 1590
+ },
+ "coaster": {
+  "file": "coaster.png",
+  "w": 560,
+  "h": 280,
+  "cx": 540,
+  "cy": 1560
+ },
+ "flatbed": {
+  "file": "flatbed.png",
+  "w": 600,
+  "h": 120,
+  "cx": 450,
+  "cy": 1600
+ },
+ "wellcar_back": {
+  "file": "wellcar_back.png",
+  "w": 290,
+  "h": 100,
+  "cx": 540,
+  "cy": 1600
+ },
+ "wellcar_front": {
+  "file": "wellcar_front.png",
+  "w": 290,
+  "h": 100,
+  "cx": 540,
+  "cy": 1600
+ },
+ "tankcar": {
+  "file": "tankcar.png",
+  "w": 290,
+  "h": 140,
+  "cx": 540,
+  "cy": 1580
+ },
+ "barge": {
+  "file": "barge.png",
+  "w": 640,
+  "h": 200,
+  "cx": 540,
+  "cy": 1590
+ },
+ "boxship": {
+  "file": "boxship.png",
+  "w": 640,
+  "h": 320,
+  "cx": 540,
+  "cy": 1550
+ },
+ "towbarge": {
+  "file": "towbarge.png",
+  "w": 780,
+  "h": 200,
+  "cx": 690,
+  "cy": 1590
+ },
+ "crane_gantry": {
+  "file": "crane_gantry.png",
+  "w": 1120,
+  "h": 1760,
+  "cx": 540,
+  "cy": 830
+ },
+ "crane_tower": {
+  "file": "crane_tower.png",
+  "w": 1120,
+  "h": 1760,
+  "cx": 540,
+  "cy": 830
+ },
+ "crane_ship": {
+  "file": "crane_ship.png",
+  "w": 1120,
+  "h": 1760,
+  "cx": 540,
+  "cy": 830
  }
 }
