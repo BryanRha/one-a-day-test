@@ -15,6 +15,10 @@ export class Train {
     this.state = 'node'; this.occ = [node];
     this.blockedSince = null; this.spawnTick = tick; this.enterTick = tick; this.held = 0;
     this.departTick = null;
+    this.rev = false;           /* 되돌아 나가는 중(승강장에 닿은 뒤 — 머리 · 꼬리 바뀜) */
+    this.dest = null;           /* 되돌아 나갈 때 'O'(나가는 곳) — 길 찾기는 dest 또는 color */
+    this.dwellUntil = 0;        /* 이 틱부터 거꾸로 출발 가능 */
+    this.alignWait = 0;         /* 나가는 길 분기기가 안 맞아 기다린 틱(합) */
   }
   copy() {
     const u = Object.create(Train.prototype);
@@ -50,6 +54,7 @@ export class Sim {
     this.twoTick = [];
     this.mergeEvents = [];      /* [tick, node, id] */
     this.switchPasses = [];     /* [tick, 분기기, 출구, id] */
+    this.exits = [];            /* [tick, id] — 되돌아 나가 판을 떠남 */
     this.spawned = 0;
     this.events = [];           /* 화면용: 이번 틱에 생긴 일(렌더가 비움) */
   }
@@ -70,7 +75,7 @@ export class Sim {
     c.crashes = []; c.deliveries = []; c.flips = 0;
     c.lastArr = new Map(this.lastArr);
     c.lastMergeTid = new Map(this.lastMergeTid);
-    c.oneTick = []; c.twoTick = []; c.mergeEvents = []; c.switchPasses = [];
+    c.oneTick = []; c.twoTick = []; c.mergeEvents = []; c.switchPasses = []; c.exits = [];
     c.spawned = 0;
     c.events = null;            /* 사본은 화면 기록을 안 남김 */
     return c;
@@ -83,7 +88,26 @@ export class Sim {
   release(n) { this.holds.delete(n); }
 
   get active() { return this.trains.filter((t) => t.state !== 'gone'); }
-  occupiedByOther(n, t) { const o = this.nodeOwner.get(n); return o !== undefined && o !== t.id; }
+  occupiedByOther(n, t) {
+    const o = this.nodeOwner.get(n);
+    if (o !== undefined && o !== t.id) return true;
+    const m = this.b.twin.get(n);
+    if (m === undefined) return false;
+    const o2 = this.nodeOwner.get(m);
+    return o2 !== undefined && o2 !== t.id;
+  }
+  /* ---------- 되돌아 나가기 도우미 (sim rs_engine _tw · _train · _facing) ---------- */
+  _tw(n) { const m = this.b.twin.get(n); return m === undefined ? n : m; }
+  _train(id) { return this.trains.find((u) => u.id === id && u.state !== 'gone') || null; }
+  /* n 자리(쌍둥이 포함)에 서 있는 반대 방향 열차 — 마주 봄 = 사고 */
+  _facing(n, t) {
+    for (const m of [n, this.b.twin.get(n)]) {
+      if (m === undefined) continue;
+      const o = this.nodeOwner.get(m);
+      if (o !== undefined && o !== t.id) { const u = this._train(o); if (u && u.rev !== t.rev) return u; }
+    }
+    return null;
+  }
   _ev(e) { if (this.events) this.events.push(e); }
 
   _free(t) {
@@ -124,6 +148,16 @@ export class Sim {
       const d = { tick: this.tick, id: t.id, color: t.color, kind: t.kind, ok, dock: this.b.docks.get(n) };
       this.deliveries.push(d);
       this._ev({ type: ok ? 'deliver' : 'mis', node: n, id: t.id, color: t.color, dock: d.dock });
+      if (this.b.reverse) {
+        /* 막다른 선: 서 있는 동안 선이 잡힘 → dwell 뒤 같은 목으로 거꾸로(머리 · 꼬리 바뀜) */
+        t.rev = true; t.dest = 'O'; t.dwellUntil = this.tick + this.b.reverse.dwell;
+      } else {
+        this._free(t);
+        t.state = 'gone';
+      }
+    } else if (this.b.kind.get(n) === 'exit') {
+      this.exits.push([this.tick, t.id]);
+      this._ev({ type: 'exit', node: n, id: t.id });
       this._free(t);
       t.state = 'gone';
     }
@@ -132,11 +166,24 @@ export class Sim {
   _depart(t) {
     const n = t.node;
     if (this.holds.has(n) && t.kind !== 'X') { t.held++; return; }   /* 급행은 꾹에 안 잡힘(sim express_hold) */
-    if (this.b.kind.get(n) === 'dock') return;
+    if (this.b.kind.get(n) === 'dock' && !t.rev) return;
+    if (t.rev && this.tick < t.dwellUntil) return;
     const outs = this.b.out.get(n);
     const nxt = this.b.isSwitch(n) ? outs[this.sw.get(n)] : outs[0];
+    if (t.rev) {
+      /* 거꾸로 지나는 분기기(뒤에서 들어감): 분기기가 내가 오는 선 쪽으로 놓여 있어야 출발(진로) — 아니면 기다림 */
+      const m = this.b.twin.get(nxt);
+      if (m !== undefined && this.b.isSwitch(m) && this.b.out.get(m)[this.sw.get(m)] !== this._tw(n)) { t.alignWait++; return; }
+    }
     const key = n + '>' + nxt;
     if (this.edgeOwner.has(key)) return;
+    if (this.b.twin.size) {
+      /* 한 선로를 마주 보고 달림(쌍둥이 간선에 열차) · 바로 앞 자리에 반대 방향 열차 = 정면 사고 */
+      const tid = this.edgeOwner.get(this._tw(nxt) + '>' + this._tw(n));
+      let u = tid !== undefined && tid >= 0 ? this._train(tid) : null;
+      if (!u) u = this._facing(nxt, t);
+      if (u) { this._crash(nxt, [t, u].sort((p, q) => p.id - q.id)); return; }
+    }
     if (this.occupiedByOther(nxt, t)) return;
     this.edgeOwner.set(key, t.id);
     if (this.b.isSwitch(n)) this.switchPasses.push([this.tick, n, this.sw.get(n), t.id]);
@@ -200,6 +247,11 @@ export class Sim {
       }
       const waiting = lst.filter((t) => t.state === 'blocked').sort((p, q) => p.blockedSince - q.blockedSince || p.id - q.id);
       for (const t of [...waiting, ...movers]) {
+        if (this.b.twin.size && t.state !== 'gone') {
+          const u = this._facing(n, t);
+          if (u) { this._crash(n, [t, u].sort((p, q) => p.id - q.id)); if (this.over) return; continue; }
+        }
+        if (t.state === 'gone') continue;
         if (this.occupiedByOther(n, t)) {
           if (t.state === 'moving') { t.state = 'blocked'; t.blockedSince = T; }
           continue;
@@ -213,7 +265,10 @@ export class Sim {
       if (this.over) return;
     }
     /* ④ 출발 */
-    for (const t of this.active.sort((p, q) => p.id - q.id)) if (t.state === 'node') this._depart(t);
+    for (const t of this.active.sort((p, q) => p.id - q.id)) {
+      if (t.state === 'node') this._depart(t);
+      if (this.over) return;
+    }
     /* ⑤ 게이트 투입 */
     while (this.si < this.script.length && this.script[this.si].tick <= T) {
       const s = this.script[this.si];

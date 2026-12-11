@@ -11,6 +11,8 @@
    나무 끝 흔들림(0.8.1): setTrees(판 그림, 세상 사각형, [{ x, y, r, sh }]) — 판 그림에서 잎 덩어리(원)와 그 그림자(긴 타원)를 잘라
      바람 쪽으로 살짝 밀어 다시 그림(꼭대기만 움직이는 느낌 · 그림자도 같이) · 돌풍이 숲 위를 물결처럼 지나감 · 판정 사각형에 걸리는 나무는 뺌
    잎 날림(0.9.1): opt.leafFall(0~1 · 기본 0) — setTrees 한 나무 꼭대기에서 잎이 떨어져 바람 따라 흩날림(돌풍 때 더) · 색 opt.leafColors · setLeafFall(v) 로 바꿈 · 판정 사각형 안에서는 안 생기고 안 그림
+   눈발(0.9.4): opt.snowFall(0~1 · 기본 0) — 가벼운 눈송이가 판 위 높이에서 바람 따라 비스듬히 내려와 땅에 닿으면 사라짐(잎 날림과 같은 꼴 · 판정 사각형 안에서는 안 생기고 안 그림)
+     setSnowFall(v) 로 바꿈 · 옆 띠는 drawSideSnow(g, w, h, keep) — 화면 px 에 가까운/먼 눈송이 두 겹(keep = [[x, y, w, h]] 화면 사각형은 비움)
    새 그림(0.9.2): setBirds({ kinds: { sparrow: { img, shadow, json, drawScale, pivot }, crow: {…} }, crow: 0.25 }) — gk-birds 시트(위에서 본 그림 · 머리 = 아래)
      앉음 = 쪼기(가끔 멈춤) · 날아오름(한 번) → 날갯짓 ⇄ 활공 · 진행 방향 θ 로 rotate(θ − 90°) · 높이 h 만큼 그림자는 해 쪽 반대로 1.11 h · 새는 화면 위로 0.208 h(12° 기울기)
      크기는 화면 기준: setBirdScale(세상 단위 / CSS px) · 화면 위 방향 setLift([x, y]) (가로로 돌린 판은 [1, 0]) · 그림 없으면 예전 V 선
@@ -77,6 +79,8 @@ export function createNature(opt = {}) {
   const sideBirds = []; let sideNext = 4;
   let leafFall = opt.leafFall ?? 0, fallAcc = 0;
   const leafCols = opt.leafColors || ['#c9502c', '#d9822b', '#e0b03a', '#a8402a', '#b8733a'];
+  let snowFall = opt.snowFall ?? 0, snowAcc = 0, sideAcc = 0;
+  const flakes = [], sideFlakes = [];
   let t = 0;
   const cloud = cloudTile(512, seed + 3), wave = waveTile(256, seed + 9);
   let cloudPat = null, wavePat = null, patCtx = null;
@@ -155,6 +159,38 @@ export function createNature(opt = {}) {
       }
     }
     step(dust, 0.92); step(leaves, 0.97); step(smoke, 0.96);
+    /* 눈발: 판 위 6~12 m 에서 생겨 초속 0.9~1.4 m 로 내려옴 · 바람에 0.35 배로 밀림 · 땅(z 0)에 닿으면 녹듯 사라짐 */
+    if (snowFall > 0 && quality >= 1) {
+      const cap = quality === 2 ? 150 : 60;
+      snowAcc += dt * snowFall * cap / 7;
+      while (snowAcc >= 1) {
+        snowAcc -= 1;
+        if (flakes.length >= cap) continue;
+        const x = bounds.x0 + r() * (bounds.x1 - bounds.x0), y = bounds.y0 + r() * (bounds.y1 - bounds.y0);
+        if (inKeep(x, y, unit)) continue;
+        flakes.push({ x, y, z: 6 + r() * 6, vz: 0.9 + r() * 0.5, w: 0.25 + r() * 0.2, ph: r() * TAU, s: (0.16 + r() * 0.14) * unit, life: 0 });
+      }
+    }
+    for (let i = flakes.length - 1; i >= 0; i--) {
+      const p = flakes[i]; p.life += dt; p.z -= p.vz * dt;
+      p.x += (W.x * wv * p.w + Math.sin(t * 1.7 + p.ph) * 0.6 * unit) * dt; p.y += W.y * wv * p.w * dt;
+      if (p.z <= 0) flakes.splice(i, 1);
+    }
+    /* 옆 띠 눈발(화면 비율 좌표 0~1): 먼 겹(작고 느림) · 가까운 겹(크고 빠름) */
+    if (snowFall > 0 && quality >= 1) {
+      const cap = quality === 2 ? 90 : 36;
+      sideAcc += dt * snowFall * cap / 5;
+      while (sideAcc >= 1) {
+        sideAcc -= 1;
+        if (sideFlakes.length >= cap) continue;
+        const near = r() < 0.3;
+        sideFlakes.push({ x: r() * 1.2 - 0.1, y: -0.05, vy: near ? 0.22 + r() * 0.1 : 0.09 + r() * 0.06, vx: near ? 0.05 : 0.02, s: near ? 1.6 + r() * 0.9 : 0.7 + r() * 0.6, ph: r() * TAU, a: near ? 0.9 : 0.65 });
+      }
+    }
+    for (let i = sideFlakes.length - 1; i >= 0; i--) {
+      const p = sideFlakes[i]; p.y += p.vy * dt; p.x += (p.vx * (W.x >= 0 ? 1 : -1) * (0.5 + W.strength) + Math.sin(t * 1.3 + p.ph) * 0.012) * dt;
+      if (p.y > 1.05) sideFlakes.splice(i, 1);
+    }
     for (let i = marks.length - 1; i >= 0; i--) { marks[i].life += dt; if (marks[i].life > marks[i].max) marks.splice(i, 1); }
     /* 새 */
     for (const f of flocks) {
@@ -355,6 +391,17 @@ export function createNature(opt = {}) {
       g.restore();
     }
     g.globalAlpha = 1;
+    /* 눈송이: 높이만큼 화면 위로(새와 같은 0.208) · 땅에 가까우면 옅어짐 · 아주 옅은 그림자 */
+    if (flakes.length) {
+      for (const p of flakes) {
+        const fade = Math.min(1, p.z / 1.2, p.life / 0.4), sh = p.z * unit * 1.11;
+        g.fillStyle = `rgba(60,70,90,${0.1 * fade})`; g.beginPath(); g.arc(p.x + shd[0] * sh, p.y + shd[1] * sh, p.s * 0.9, 0, TAU); g.fill();
+      }
+      for (const p of flakes) {
+        const fade = Math.min(1, p.z / 1.2, p.life / 0.4), lf = p.z * unit * 0.208;
+        g.fillStyle = `rgba(250,252,255,${0.88 * fade})`; g.beginPath(); g.arc(p.x + liftDir[0] * lf, p.y + liftDir[1] * lf, p.s, 0, TAU); g.fill();
+      }
+    }
     /* 새: 시트가 있으면 그림(쪼기 · 날아오름 · 날갯짓 ⇄ 활공 · 그림자 높이) · 없으면 점 · V 선 */
     if (birdArt) for (const f of flocks) {
       if (f.state === 'gone') continue;
@@ -422,6 +469,18 @@ export function createNature(opt = {}) {
     }
   }
 
+  /* 옆 띠 눈발(화면 px) · keep = 비울 화면 사각형 */
+  function drawSideSnow(g, w, h, kp = []) {
+    if (!sideFlakes.length) return;
+    g.save();
+    if (kp.length) { const p = new Path2D(); p.rect(-w, -h, w * 3, h * 3); for (const [x, y, ww, hh] of kp) p.rect(x, y, ww, hh); g.clip(p, 'evenodd'); }
+    for (const p of sideFlakes) {
+      const fade = Math.min(1, (1.05 - p.y) / 0.15, (p.y + 0.05) / 0.1);
+      g.fillStyle = `rgba(252,253,255,${p.a * fade})`; g.beginPath(); g.arc(p.x * w, p.y * h, p.s, 0, TAU); g.fill();
+    }
+    g.restore();
+  }
+
   /* 옆 띠 하늘: 먼 산 위 구름 흐름(화면 px · 바람의 좌우 성분으로) */
   const sky = Array.from({ length: 6 }, (_, i) => ({ x: r(), y: 0.08 + r() * 0.3, s: 0.6 + r() * 0.8, k: 0.4 + r() * 0.6, i }));
   function drawSky(g, w, h, horizon) {
@@ -450,12 +509,13 @@ export function createNature(opt = {}) {
     },
     setBirdScale(k) { birdPx = k; },
     setLift(v) { liftDir = v; },
-    drawSideBirds,
+    drawSideBirds, drawSideSnow,
+    setSnowFall(v) { snowFall = Math.max(0, Math.min(1, +v || 0)); if (!snowFall) { flakes.length = 0; sideFlakes.length = 0; } },
     birdSpots() { return flocks.filter((f) => f.state === 'sit').flatMap((f) => f.birds.map((b) => ({ x: f.x + b.dx, y: f.y + b.dy, kind: f.kind }))); },
     setLeafFall(v) { leafFall = Math.max(0, Math.min(1, +v || 0)); },
     keepOut(list) { keep = list || []; for (const f of flocks) if (f.state === 'sit' && inKeep(f.x, f.y, 6 * unit)) seatFlock(f); },
     on(ev, fn) { on[ev] = fn; },
     get quality() { return quality; }, set quality(v) { quality = v; },
-    stats() { return { quality, dust: dust.length, leaves: leaves.length, smoke: smoke.length, lines: lines.length, marks: marks.length, flying: flocks.filter((f) => f.state === 'fly').length, sitting: flocks.filter((f) => f.state === 'sit').length, gust: +W.gust.toFixed(2), dir: +W.dir.toFixed(2), birdArt: !!birdArt, sideBirds: sideBirds.length, trees: trees ? trees.items.length : 0, treeSway: trees ? +(trees.maxD / unit).toFixed(2) : 0 }; },
+    stats() { return { quality, dust: dust.length, leaves: leaves.length, snow: flakes.length, sideSnow: sideFlakes.length, smoke: smoke.length, lines: lines.length, marks: marks.length, flying: flocks.filter((f) => f.state === 'fly').length, sitting: flocks.filter((f) => f.state === 'sit').length, gust: +W.gust.toFixed(2), dir: +W.dir.toFixed(2), birdArt: !!birdArt, sideBirds: sideBirds.length, trees: trees ? trees.items.length : 0, treeSway: trees ? +(trees.maxD / unit).toFixed(2) : 0 }; },
   };
 }

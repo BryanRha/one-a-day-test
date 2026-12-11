@@ -62,6 +62,24 @@ export function genWaves(seed, n = N_WAVES, board = null) {
       w.trains[1] = { gate: gb, color: cb, gap: Math.floor(ta - tb + 0.5), kind: 'F', xpair: true };
     });
   }
+  /* 되돌아 무리(12-11 후지산역): 판 자료 waves.rpair[i] 가 1 인 무리는 둘째 열차부터 '앞 열차가 거꾸로 나가는 때 목에 닿게' 간격을 맞춤
+     간격 = 앞 열차 승강장 도착 + 서 있는 시간 − 이 열차가 목(첫 쌍둥이 자리)에 닿는 때 + rgap 난수 · 긴 열차 둘이 잇달아 오면 둘째는 다른 색
+     따로 쓰는 난수(씨앗 + 15485863) — rs_waves.py 와 같음 */
+  const rp = R ? R.waves.rpair : null;
+  if (rp) {
+    const [lo, hi] = R.waves.rgap, dwell = R.reverse.dwell, longC = R.longColor, rr = new Mulberry32(seed + 15485863);
+    waves.forEach((w, i) => {
+      if (!rp[i]) return;
+      for (let j = 1; j < w.trains.length; j++) {
+        const a = w.trains[j - 1], t = w.trains[j];
+        if (longC && a.color === longC && t.color === longC) t.color = [...board.colorsOf(t.gate)].sort().find((c) => c !== longC);
+        const ra = routeOffsets(board, board.gates.get(a.gate), a.color), rb = routeOffsets(board, board.gates.get(t.gate), t.color);
+        const into = rb.find(([n]) => board.twin.has(n))[1];
+        t.gap = ra[ra.length - 1][1] + dwell - into + rr.randint(lo, hi);
+        t.rpair = true;
+      }
+    });
+  }
   return waves;
 }
 
@@ -135,6 +153,8 @@ export class WaveCtl {
     /* 건널목 판: 경보 중인 것 · 꾹으로 세운 열차 · 비상 정지 · 보너스 */
     /* 건널목 판: 딱 맞춰 내림 · 비상 정지 · 오래 기다린 차 */
     this.xJust = 0; this.xStops = 0; this.xWaits = 0;
+    /* 되돌아 나가기 판: 나가는 길(분기기)을 오래 안 맞춰 준 열차 — 지연(한 대 한 번) · 저절로 맞춤(막힘 0) */
+    this.depLate = 0; this.depLateIds = new Set(); this.depAuto = 0;
   }
   /* 차단기 톡: 내림(down) · 올림 */
   setBarrier(down, T) {
@@ -249,6 +269,21 @@ export class WaveCtl {
         }
       }
     }
+    /* 되돌아 나가기: 서 있는 시간이 끝났는데 나가는 길 분기기가 안 맞아 기다린 열차 — SIG_LATE 지연 · SIG_AUTO 저절로 맞춤 (rs_waves 와 같음) */
+    if (sim.b.reverse) {
+      for (const t of sim.trains) {
+        if (t.state !== 'node' || !t.rev) continue;
+        if (t.alignWait >= SIG_LATE && !this.depLateIds.has(t.id)) {
+          this.depLateIds.add(t.id); this.depLate++;
+          this.events.push({ type: 'dep-late', id: t.id, node: t.node });
+        }
+        if (t.alignWait >= SIG_AUTO) {
+          const n = t.node, m = sim.b.twin.get(sim.b.out.get(n)[0]);
+          if (m !== undefined && sim.b.isSwitch(m)) { sim.sw.set(m, sim.b.out.get(m).indexOf(sim.b._twOr(n))); this.events.push({ type: 'dep-auto', id: t.id, node: n, sw: m }); }
+          t.alignWait = 0; this.depAuto++;
+        }
+      }
+    }
     if (this.phase === 'run') {
       const w = this.waves[this.i];
       const left = sim.trains.some((t) => t.state !== 'gone' && this.waveOf.get(t.id) === this.i);
@@ -289,5 +324,5 @@ export function waveScore(sim, ctl) {
   let s = 0;
   for (const d of sim.deliveries) s += d.ok ? 100 : -50;
   for (const r of ctl.results) if (!r.failed && r.mis === 0) s += 100 * r.size;
-  return s + 300 * sim.oneTick.length + 50 * sim.twoTick.length + 100 * (ctl.xJust || 0) - 100 * (ctl.xStops || 0) - 20 * (ctl.xWaits || 0) - 50 * (ctl.sigLate || 0);
+  return s + 300 * sim.oneTick.length + 50 * sim.twoTick.length + 100 * (ctl.xJust || 0) - 100 * (ctl.xStops || 0) - 20 * (ctl.xWaits || 0) - 50 * (ctl.sigLate || 0) - 50 * (ctl.depLate || 0);
 }

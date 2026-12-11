@@ -502,6 +502,8 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true })
   function trainPose(t, p, motionP) {
     if (t.state === 'node') {
       const [x, y] = P(t.node);
+      /* 되돌아 나가는 열차: 닿는 순간 머리 · 꼬리가 바뀜 → 서 있을 때도 나갈 길(같은 곡선 거꾸로)의 첫 방향을 봄 */
+      if (t.rev) { const nx = board.out.get(t.node)[0], c = nx !== undefined && geom.curves.get(t.node + '>' + nx); if (c) return { x, y, ang: c.pts[0][2] }; }
       const tg = geom.tan.get(t.node);
       return { x, y, ang: Math.atan2(tg[1], tg[0]) };
     }

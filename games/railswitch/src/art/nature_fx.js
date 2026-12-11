@@ -43,7 +43,11 @@ export function natureMode(qs) {
 }
 
 /* 판이 읽힌 뒤 한 번: 경계 · 지킬 자리 · 식생 · 새 앉을 자리 */
-export function initNature({ mode, keepRects, trackPts, sound, leafFall = 0, avoid = [], px = 1 }) {
+/* 전 구간 전화된 역(후지산): 디젤 배기 없음 */
+let ELECTRIC = false;
+export const setElectric = (v) => { ELECTRIC = !!v; };
+
+export function initNature({ mode, keepRects, trackPts, sound, leafFall = 0, snowFall = 0, avoid = [], px = 1 }) {
   if (mode === 'off' || !BK.ready) { N = null; return null; }
   const [bx, by, bw, bh] = BK.board.rect;
   const veg = BK.veg ? vegFromChannel(BK.veg) : vegFromBoard(BK.board.img);
@@ -53,7 +57,7 @@ export function initNature({ mode, keepRects, trackPts, sound, leafFall = 0, avo
   const offJudge = (x, y) => avoid.every(([ax, ay, ar]) => (x - ax) ** 2 + (y - ay) ** 2 > ar * ar);
   const nearTrack = (x, y) => { let m = 1e9; for (const [tx, ty] of trackPts) { const d = (tx - x) ** 2 + (ty - y) ** 2; if (d < m) m = d; } return Math.sqrt(m) / K; };
   N = createNature({
-    bounds: { x0: bx, y0: by, x1: bx + bw, y1: by + bh }, unit: K, windDir: -0.35, quality: mode, seed: 11, flocks: 4, leafFall,   /* 가을 역: 나무 꼭대기 잎 날림(gamekit 0.9.1) */
+    bounds: { x0: bx, y0: by, x1: bx + bw, y1: by + bh }, unit: K, windDir: -0.35, quality: mode, seed: 11, flocks: 4, leafFall, snowFall,   /* 가을 역: 나무 꼭대기 잎 날림(gamekit 0.9.1) · 초겨울 역: 가벼운 눈발(0.9.4) */
     perch: (x, y) => { if (!isGrass(x, y) || !offJudge(x, y)) return false; const d = nearTrack(x, y); return d > 6 && d < 30; },
   });
   N.keepOut(keepRects);
@@ -100,6 +104,6 @@ export function feedTrains(trains, poses, now) {
     if (!q) continue;
     const moving = t.state === 'moving';
     N.trainAt(t.id, q.x, q.y, q.ang, moving ? 1 : 0, { halfWidth: hw, halfLength: hl });
-    if (moving && now - (smokeAt.get(t.id) || 0) > 300) { smokeAt.set(t.id, now); N.exhaust(q.x - Math.cos(q.ang) * hl * K * 0.35, q.y - Math.sin(q.ang) * hl * K * 0.35, t.kind === 'X' ? 1.2 : 1); }
+    if (moving && !ELECTRIC && now - (smokeAt.get(t.id) || 0) > 300) { smokeAt.set(t.id, now); N.exhaust(q.x - Math.cos(q.ang) * hl * K * 0.35, q.y - Math.sin(q.ang) * hl * K * 0.35, t.kind === 'X' ? 1.2 : 1); }
   }
 }

@@ -1,0 +1,112 @@
+{
+ "format": "gk-trackbake",
+ "v": 1,
+ "name": "fujisan",
+ "ppm": 4.204,
+ "tilt": 12.000000000000002,
+ "view": {
+  "x0": -101.8182,
+  "x1": 101.8182,
+  "y0": -229.0909,
+  "y1": 45.4545
+ },
+ "sun": {
+  "el": 42,
+  "az": 135,
+  "strength": 4.6,
+  "angle": 1.0,
+  "color": "#FFF0DA"
+ },
+ "toPx": "가로판(rot 90 — 카메라를 돌려 구움 · 그림을 돌리지 않음): px = (view.y1 - y) * ppm · py = (view.x1 - x) * ppm   (x, y = 판 json 미터 · 화면 오른쪽 = 남 · 위 = 동)",
+ "lit": true,
+ "rot": 90,
+ "bridges": [],
+ "crossings": [],
+ "roadCrossings": [],
+ "size": [
+  1154,
+  856
+ ],
+ "moving": {
+  "sw6": {
+   "kind": "switch",
+   "node": 6,
+   "routes": {
+    "A": 7,
+    "B": 100002
+   },
+   "states": {
+    "A": {
+     "image": "sw6_A.png",
+     "normal": "sw6_A_n.png",
+     "box": [
+      540,
+      416,
+      23,
+      27
+     ]
+    },
+    "M": {
+     "image": "sw6_M.png",
+     "normal": "sw6_M_n.png",
+     "box": [
+      540,
+      416,
+      23,
+      27
+     ]
+    },
+    "B": {
+     "image": "sw6_B.png",
+     "normal": "sw6_B_n.png",
+     "box": [
+      540,
+      416,
+      23,
+      27
+     ]
+    }
+   }
+  },
+  "sw7": {
+   "kind": "switch",
+   "node": 7,
+   "routes": {
+    "A": 100007,
+    "B": 100005
+   },
+   "states": {
+    "A": {
+     "image": "sw7_A.png",
+     "normal": "sw7_A_n.png",
+     "box": [
+      675,
+      489,
+      32,
+      30
+     ]
+    },
+    "M": {
+     "image": "sw7_M.png",
+     "normal": "sw7_M_n.png",
+     "box": [
+      675,
+      489,
+      32,
+      30
+     ]
+    },
+    "B": {
+     "image": "sw7_B.png",
+     "normal": "sw7_B_n.png",
+     "box": [
+      675,
+      489,
+      32,
+      30
+     ]
+    }
+   }
+  }
+ }
+}

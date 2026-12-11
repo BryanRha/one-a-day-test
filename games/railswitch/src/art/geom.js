@@ -31,6 +31,18 @@ export function buildGeom(board, P) {
     c.len = c.pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - c.pts[i - 1][0], p[1] - c.pts[i - 1][1]) : 0), 0);
     curves.set(key, c);
   }
+  /* 되돌아 나가는 길(쌍둥이 마디 · 후지산역): 따로 휘게 두면 들어오는 곡선과 가운데서 최대 4.9 m 벌어짐(12-11 아트 지적)
+     → 같은 선로의 들어오는 곡선을 거꾸로 그대로(그림 = 판정 · 구운 판에는 곡선 하나) */
+  if (board.twinSet && board.twinSet.size) {
+    for (const key of board.edges.keys()) {
+      const [a, b] = key.split('>').map(Number);
+      if (!board.twinSet.has(a) && !board.twinSet.has(b)) continue;
+      const o = curves.get(board._twOr(b) + '>' + board._twOr(a));
+      if (!o || o === curves.get(key)) continue;
+      const pts = o.pts.slice().reverse().map(([x, y, g]) => [x, y, g + Math.PI]);
+      curves.set(key, { a, b, p0: o.p3, p1: o.p2, p2: o.p1, p3: o.p0, pts, len: o.len, rev: true });
+    }
+  }
   return { tan, curves, crossings: findCrossings(curves) };
 }
 

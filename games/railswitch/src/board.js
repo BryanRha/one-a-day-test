@@ -41,11 +41,18 @@ export class Board {
     this.gateColors = null;     /* 입구 -> 갈 수 있는 색 (null = 모든 색) */
     this.xings = [];            /* 평면 교차(다이아몬드): { id, keys:['a>b','c>d'], f:[비율, 비율], x, y } — 한 번에 한 대 (sim rs_board xings) */
     this.xingEdge = new Map();  /* 'a>b' -> 교차 id */
+    /* 되돌아 나가기(막다른 역 · 12-11 후지산역 · sim rs_board twin · exits · reverse · sig_nodes) */
+    this.twin = new Map();      /* 노드 <-> 쌍둥이 노드(같은 자리 · 반대 방향 · 한 선로) */
+    this.exits = new Set();     /* 나가는 곳(색 'O' 의 끝) */
+    this.reverse = null;        /* { dwell } — 있으면 승강장에서 사라지지 않고 되돌아 나감 */
+    this.sigNodes = new Set();  /* 분기기가 아닌 신호기 자리(목 앞) */
+    this.twinSet = new Set();   /* 나가는 길 쌍둥이(그림에서 안 그림) */
   }
   colorsOf(g) { return this.gateColors ? this.gateColors[g] : COLORS; }
   add(n, k) { this.kind.set(n, k); this.inn.set(n, []); this.out.set(n, []); }
   link(a, b, t = EDGE) { this.edges.set(a + '>' + b, t); this.out.get(a).push(b); this.inn.get(b).push(a); }
   isSwitch(n) { return this.kind.get(n) === 'diverge'; }
+  _twOr(n) { const m = this.twin.get(n); return m === undefined ? n : m; }
   isMerge(n) { return this.kind.get(n) === 'merge'; }
   cost(a, b, kind = 'F') { return kind === 'X' ? EXPRESS : this.edges.get(a + '>' + b); }
   get switches() { return [...this.kind.keys()].filter((n) => this.isSwitch(n)).sort((a, b) => a - b); }
@@ -58,6 +65,7 @@ export class Board {
     const d = new Map();
     const pq = [];
     for (const [n, col] of this.docks) { d.set(n + col, 0); pq.push([0, n, col]); }
+    for (const e of [...this.exits].sort((x, y) => x - y)) { d.set(e + 'O', 0); pq.push([0, e, 'O']); }
     while (pq.length) {
       let bi = 0;
       for (let i = 1; i < pq.length; i++) {
@@ -134,6 +142,14 @@ export function buildRealFrom(R) {
   b.gateIds = Object.keys(R.gates).map(Number).sort((x, y) => x - y);
   b.gateColors = Object.fromEntries(Object.entries(R.gateColors).map(([g, cs]) => [+g, cs]));
   b.real = R;
+  /* 되돌아 나가기(막다른 역): 쌍둥이 · 나가는 곳 · 서 있는 시간 · 목 앞 신호기 */
+  if (R.reverse) {
+    for (const [n, m] of Object.entries(R.twins)) b.twin.set(+n, m);
+    for (const n of R.exits) b.exits.add(n);
+    for (const n of R.sigNodes || []) b.sigNodes.add(n);
+    for (const [n, m] of Object.entries(R.twins)) if (+n > m) b.twinSet.add(+n);
+    b.reverse = R.reverse;
+  }
   /* 평면 교차(대표 12-10 '평면으로 바꿔') — 다리(flyover)는 판정 없음 · 자리는 pos 에 같이 넣어 P() 로 그림(사고 자리 · 예고) */
   for (const X of R.crossings || []) {
     if (X.type !== 'flat_diamond') continue;
@@ -182,7 +198,7 @@ export function integrity(b) {
   const sw = b.switches, mg = b.merges;
   let deadEnds = 0, orphans = 0;
   for (const [n, k] of b.kind) {
-    if (k !== 'dock' && !b.out.get(n).length) deadEnds++;
+    if (k !== 'dock' && k !== 'exit' && !b.out.get(n).length) deadEnds++;
     if (k !== 'gate' && !b.inn.get(n).length) orphans++;
   }
   let reach = 0;

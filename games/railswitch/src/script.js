@@ -30,7 +30,7 @@ export function genV11(seed, board, cfg = DAILY_CFG) {
     const ph = cfg.phases.find((p) => p[0] <= t && t < p[1]);
     let g;
     if (rng.next() < cfg.sameGate) g = prev;
-    else g = rng.choice(gates.filter((x) => x !== prev));
+    else { const others = gates.filter((x) => x !== prev); g = others.length ? rng.choice(others) : prev; }   /* 입구 하나(후지산역) */
     const col = rng.choice(board.colorsOf(g));   /* 실제 역 판: 그 입구에서 갈 수 있는 색만 */
     spawns.push({ tick: t, gate: g, color: col, kind: 'F', tag: 'base' });
     prev = g;
@@ -40,7 +40,7 @@ export function genV11(seed, board, cfg = DAILY_CFG) {
   /* 2) 만남 심기 */
   const mr = mergeRoutes(board);
   const merges = [...mr.keys()].sort((a, b) => a - b);
-  for (const [a, b, typ, cnt] of cfg.plant) {
+  for (const [a, b, typ, cnt] of merges.length ? cfg.plant : []) {   /* 합류가 없는 판(후지산역 — 들어오는 길은 나무 모양)은 심지 않음 */
     for (let i = 0; i < cnt; i++) {
       for (let attempt = 0; attempt < 40; attempt++) {
         const M = rng.choice(merges);

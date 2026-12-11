@@ -160,6 +160,7 @@ export function createWindow() {
   let pax = [];             /* { kind, ph: wait|alight|walk|toDoor|board, x, y, vx, t0, tPh, a } */
   let skyC = null, skyKey = '', PX = null;
   let skyFx = null;
+  let snowFx = null;             /* 옆 띠 눈발(자연 효과 drawSideSnow) — main 이 눈 오는 역에만 넣음 */
   let birdsFx = null;            /* 옆 띠 하늘 새(자연 효과 · 가끔 한 무리) — main 이 넣음 */              /* 하늘 구름(자연 효과 바람) — main 이 넣음 · 아트 층이 없을 때만 */
   let windFn = null, cloudX = 0, lastT = 0;   /* 아트 구름 층을 같은 바람으로 흘림 */
   const tinted = new Map();
@@ -332,6 +333,7 @@ export function createWindow() {
     }
     /* 가까운 앞층(전봇대 · 풀 포기) — 승객보다 앞 · 빠르게 지나감 */
     pd('near');
+    if (snowFx) snowFx(g, w, h);   /* 눈 오는 역(후지산 초겨울): 맨 앞 두 겹 눈송이 */
     g.restore();
     return pos;
   }
@@ -342,6 +344,7 @@ export function createWindow() {
     get roofY() { return roofY; },
     set skyFx(f) { skyFx = f; },
     set birdsFx(f) { birdsFx = f; },
+    set snowFx(f) { snowFx = f; },
     set wind(f) { windFn = f; },
     seams() { return PX ? { order: PX.names, seams: checkSeams(PX) } : null; },
     get paxPer() { return paxPer; },

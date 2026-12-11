@@ -12,10 +12,14 @@ export function plan(sim, t) {
   else if (t.state === 'node') { n = t.node; eta = T; atNode = true; }
   else return null;
   let depart = atNode ? eta + 1 : eta;
+  /* 되돌아 나가는 열차: 나가는 곳('O')으로 · 서 있는 시간 뒤 출발 (sim rs_plan plan) */
+  const color = t.dest || t.color, rev = !!t.rev;
+  if (rev && atNode) depart = Math.max(depart, t.dwellUntil);
   const steps = [];
   for (let guard = 0; guard < 64; guard++) {
-    if (b.kind.get(n) === 'dock') { steps.push([n, eta, null]); break; }
-    const nxt = b.nextHop(n, t.color, t.kind);
+    const k = b.kind.get(n);
+    if (k === 'exit' || (k === 'dock' && !(rev && guard === 0))) { steps.push([n, eta, null]); break; }
+    const nxt = b.nextHop(n, color, t.kind);
     if (nxt === null) { steps.push([n, eta, null]); break; }
     steps.push([n, eta, nxt]);
     eta = depart + b.cost(n, nxt, t.kind);
@@ -31,12 +35,20 @@ export function desiredSwitches(sim) {
   for (const t of sim.active) {
     const steps = plan(sim, t);
     if (!steps) continue;
-    for (const [n, eta, nxt] of steps) {
+    steps.forEach(([n, eta, nxt], i) => {
       if (nxt !== null && sim.b.isSwitch(n)) {
         const cur = best.get(n);
         if (!cur || eta < cur[0] || (eta === cur[0] && t.id < cur[1])) best.set(n, [eta, t.id, nxt]);
+      } else if (nxt !== null && sim.b.twin.size) {
+        /* 되돌아 나가는 열차가 뒤에서 지날 분기기: 내가 오는 선 쪽으로 — n 을 떠나는 때(서 있는 시간 뒤)가 순서 */
+        const m = sim.b.twin.get(nxt);
+        if (m !== undefined && sim.b.isSwitch(m)) {
+          const dep = i + 1 < steps.length ? steps[i + 1][1] - sim.b.edges.get(n + '>' + nxt) : eta;
+          const cur = best.get(m);
+          if (!cur || dep < cur[0] || (dep === cur[0] && t.id < cur[1])) best.set(m, [dep, t.id, sim.b._twOr(n)]);
+        }
       }
-    }
+    });
   }
   return best;
 }
