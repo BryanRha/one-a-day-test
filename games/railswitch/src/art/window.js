@@ -2,10 +2,10 @@
    무사 도착하면 같은 열차가 옆모습으로 미끄러져 들어와 → 승차 위치에 맞춰 서고 → 문이 열림(약 0.9초).
    여러 대가 연달아 오면 줄 세워 하나씩(밀리면 빨리 감기). 사고 · 한 칸 차 같은 판단 정보는 창이 아니라 판에서만.
    글(역명판 · 발차 LED · 번선 숫자)은 DOM, 여기는 그림만. 배경: 노베야마 — 야쓰가타케 산줄기 · 낙엽송 · 전파 망원경 접시(먼 곳) */
-import { drawSide, DOORS, DOOR_W, KIND_ART } from './sprites.js?v=7556b44d9d';
-import { drawPerson } from './placeholders.js?v=7556b44d9d';
-import { BK, tint, PAX_MIX } from './baked.js?v=7556b44d9d';   /* PAX_MIX = 역 구성이 없을 때 */
-import { buildSideParallax, buildArtParallax, checkSeams } from './side_layers.js?v=7556b44d9d';
+import { drawSide, DOORS, DOOR_W, KIND_ART } from './sprites.js?v=51016b66c1';
+import { drawPerson } from './placeholders.js?v=51016b66c1';
+import { BK, tint, PAX_MIX } from './baked.js?v=51016b66c1';   /* PAX_MIX = 역 구성이 없을 때 */
+import { buildSideParallax, buildArtParallax, checkSeams } from './side_layers.js?v=51016b66c1';
 
 /* 목적지 색(옆모습 열차 회색 띠에 곱함) — board_art DEST 와 같은 값 */
 const COLHEX = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C' };

@@ -7,9 +7,20 @@
  "nature": false,
  "engine": [],
  "fx": [
+  "explosions/_lib",
+  "explosions/barrel-explosion",
+  "ice/_lib",
+  "ice/ice-shatter",
+  "impacts/_lib",
+  "impacts/heavy-landing",
+  "impacts/hit-spark",
+  "lightning/_lib",
+  "lightning/zap-hit",
   "pickups/_lib",
   "pickups/collect-burst",
   "pickups/power-star",
+  "ui/_lib",
+  "ui/combo-counter",
   "ui/confetti"
  ]
 }

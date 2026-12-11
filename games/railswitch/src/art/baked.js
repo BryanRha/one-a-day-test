@@ -211,9 +211,11 @@ export function drawSignalBoost(g, S, V, red, footAt, upright, o) {
   const ax = lamps.reduce((s, q) => s + q.at[0], 0) / lamps.length, ay = lamps.reduce((s, q) => s + q.at[1], 0) / lamps.length;
   const hx = (ax - vr.red.foot[0]) * f, hy = (ay - vr.red.foot[1]) * f;      /* 발 → 머리 가운데(발 기준 · 돌리기 전) */
   /* 머리 폭 = 그림 폭 × 1.6 · 단 화면 14px 아래로는 안 줄임(큰 판 · 작은 배율 — 오쓰키 390 에서 구운 그림 폭이 7px 라 1.6배로도 11px) · 등 사이 간격도 같은 비로 */
-  const W = Math.max(vr.red.size[0] * f * K2, 14 * u), sc = W / vr.red.size[0], lr = W * 0.2;
+  const W = Math.max(vr.red.size[0] * f * K2, 18 * u), sc = W / vr.red.size[0], lr = W * 0.2;   /* 12-11 퀄리티: 최소 14 → 18px */
   const ex = Math.max(...lamps.map((l) => Math.abs(l.at[0] - ax))) * sc + lr * 1.9, ey = Math.max(...lamps.map((l) => Math.abs(l.at[1] - ay))) * sc + lr * 1.9;
   g.save(); g.translate(foot[0], foot[1]); if (upright) g.rotate(Math.PI / 2);
+  /* 누름 바닥 원(퀄리티 12-11 A-1): 머리 둘레 화면 지름 44px — 그림은 작아도 누르는 곳이 보이게 */
+  { const R = Math.max(ex, ey, 22 * u); g.beginPath(); g.arc(hx, hy, R, 0, Math.PI * 2); g.fillStyle = red ? 'rgba(120,20,14,0.22)' : 'rgba(16,20,24,0.2)'; g.fill(); g.lineWidth = 1.6 * u; g.strokeStyle = 'rgba(255,255,255,0.55)'; g.stroke(); }
   /* 머리 판: 어두운 판 + 바깥 검은 테 + 안쪽 밝은 가는 테(어떤 바닥에서도 떨어져 보이게) */
   g.beginPath(); g.roundRect(hx - ex, hy - ey, ex * 2, ey * 2, Math.min(ex, ey));
   g.fillStyle = '#16191e'; g.fill();

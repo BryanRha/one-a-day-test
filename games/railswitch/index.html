@@ -76,10 +76,10 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
 
 <div id="hud">
   <div class="row">
-    <div id="time">90</div>
-    <div id="score">0</div>
+    <div id="time"></div>
+    <div id="score"></div>
   </div>
-  <div id="stats">입고 0 · 오입고 0 · 한 칸 차 0 · 아슬 0</div>
+  <div id="stats"></div>
   <div id="station" class="hidden"></div>
 </div>
 <div id="credit" class="hidden">지도 자료 © OpenStreetMap contributors · 실제 배선을 게임용으로 단순화</div>
@@ -96,6 +96,9 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
   <div id="wtrk" class="wtrk"></div>
   <div id="wpops"></div>
 </div>
+
+<!-- 아래 장면 시안 B: 다음 열차 얇은 한 줄(발차 안내판을 여기로 옮김) -->
+<div id="nextline" class="art-only"></div>
 
 <!-- 가로 화면 정보판 빈 칸: 노선도 띠(누르면 노선도) -->
 <button id="minimap" class="art-only hidden" type="button"></button>
@@ -199,6 +202,6 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
   </div>
 </div>
 
-<script type="module" src="src/main.js?v=7556b44d9d"></script>
+<script type="module" src="src/main.js?v=51016b66c1"></script>
 </body>
 </html>

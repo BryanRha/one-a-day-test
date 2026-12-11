@@ -1,31 +1,31 @@
 /* 궤도 스위치 — ① 회색 시제품 (화면 · 입력 · 시계 · 소리)
    판정은 engine.js 가 120ms 틱으로만 한다. 여기는 그 결과를 그리고, 손을 엔진 입력(분기기 방향 · 잡은 분기기)으로 바꾼다.
    질문은 하나: "꾹 → 놓기 → 한 칸 차" 가 손에서 재미있나 (spec v1.1 §15 ①). */
-import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=7556b44d9d';
-import { REAL } from './realboards.js?v=7556b44d9d';
-import { genV11, FIXED } from './script.js?v=7556b44d9d';
-import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=7556b44d9d';
-import { releaseOutcome, crashAhead } from './predict.js?v=7556b44d9d';
-import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=7556b44d9d';
-import './art/rec.js?v=7556b44d9d';
-import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=7556b44d9d';
-import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=7556b44d9d';
-import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=7556b44d9d';
-import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=7556b44d9d';
-import { buildGeom, along } from './art/geom.js?v=7556b44d9d';
-import { createBoardArt, DEST } from './art/board_art.js?v=7556b44d9d';
-import { loadTrains, drawTop } from './art/sprites.js?v=7556b44d9d';
-import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=7556b44d9d';
-import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=7556b44d9d';
-import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=7556b44d9d';
-import { createWindow } from './art/window.js?v=7556b44d9d';
-import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=7556b44d9d';
-import { plan, autoRoute } from './predict.js?v=7556b44d9d';
-import { routeOffsets } from './board.js?v=7556b44d9d';
-import * as store from './art/store.js?v=7556b44d9d';
-import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=7556b44d9d';
-import { mountHowto } from './art/howto.js?v=7556b44d9d';
-import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=7556b44d9d';
+import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=51016b66c1';
+import { REAL } from './realboards.js?v=51016b66c1';
+import { genV11, FIXED } from './script.js?v=51016b66c1';
+import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=51016b66c1';
+import { releaseOutcome, crashAhead } from './predict.js?v=51016b66c1';
+import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=51016b66c1';
+import './art/rec.js?v=51016b66c1';
+import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=51016b66c1';
+import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=51016b66c1';
+import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=51016b66c1';
+import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=51016b66c1';
+import { buildGeom, along } from './art/geom.js?v=51016b66c1';
+import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=51016b66c1';
+import { loadTrains, drawTop } from './art/sprites.js?v=51016b66c1';
+import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=51016b66c1';
+import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=51016b66c1';
+import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=51016b66c1';
+import { createWindow } from './art/window.js?v=51016b66c1';
+import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=51016b66c1';
+import { plan, autoRoute } from './predict.js?v=51016b66c1';
+import { routeOffsets } from './board.js?v=51016b66c1';
+import * as store from './art/store.js?v=51016b66c1';
+import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=51016b66c1';
+import { mountHowto } from './art/howto.js?v=51016b66c1';
+import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=51016b66c1';
 
 /* ---------------- 상수 ---------------- */
 const TICK_MS = 120;
@@ -82,6 +82,22 @@ if (ART) {
   Object.assign(COL, DEST);
   Object.assign(NAME, { R: '주홍', B: '하늘', Y: '노랑', G: '청록' });
   document.body.classList.add('art');
+}
+/* 아래 장면 자리 시안(12-11 대표 '기차 들어오는 아래 장면 위치가 맞나' — 폰에서 눌러 보고 결정 · 세로 화면만)
+   ?layout=A 지금 그대로(기본) / B 판이 화면 전체 · 다음 열차는 얇은 한 줄 · 장면은 순간에만(역 들어설 때 2초 · 전 열차 도착 · 결과 배경) / C 아래 띠 얇게(열차 · 산만) */
+const LAYOUT = ART && /^[ABC]$/i.test(qs.get('layout') || '') ? qs.get('layout').toUpperCase() : 'A';
+if (ART) document.body.classList.add('lo-' + LAYOUT);
+let scene = null, sceneK = -1;          /* B: 지금 떠 있는 장면 { t0, hold, full } · sceneK = 마지막으로 그린 올라온 정도 */
+function sceneShow(hold, full) { if (LAYOUT !== 'B') return; const now = performance.now(); scene = full ? { t0: scene && scene.full ? scene.t0 : now, hold: 1e9, full: true } : { t0: scene && !scene.full && now - scene.t0 < 300 ? scene.t0 : now, hold, full: false }; }
+function sceneHide() { scene = null; }
+/* 올라온 정도 0..1: 0.28초 올라옴 → hold 동안 → 0.32초 내려감 */
+function sceneAmt(now) {
+  if (!scene) return 0;
+  const t = now - scene.t0, up = Math.min(1, t / 280), e = (u) => 1 - Math.pow(1 - u, 3);
+  if (t < 280 + scene.hold) return e(up);
+  const d = (t - 280 - scene.hold) / 320;
+  if (d >= 1) { scene = null; return 0; }
+  return 1 - d * d;
 }
 /* 같은 역 다른 판(?var=crossing · 완성품 판만): 건널목 — 정지점도 꾹 할 수 있는 자리 */
 if (ART && qs.get('var') === 'crossing' && board.real.variants && board.real.variants.crossing) board.variant = 'crossing';
@@ -151,6 +167,28 @@ if (!ART && REV) {
   const xs = [...board.pos.values()].map((p) => p[0]), ys = [...board.pos.values()].map((p) => p[1]);
   BX0 = 540 + (Math.min(...xs) - RL.cx) * RL.tx - 250; BX1 = 540 + (Math.max(...xs) - RL.cx) * RL.tx + 250;
   BY0 = 125; BY1 = 330 + Math.max(...ys) * RL.ty + 125;
+}
+/* 판 맞춤 범위(완성품 판 · 퀄리티 12-11 A-1): 굽기 범위(BX · BY — 좌우 풍경 여백 250u)가 아니라 선로 · 누름 자리(분기기 고리 · 신호기 머리 · 차단기)만
+   — 바깥 풍경은 화면 밖으로 잘려도 됨(구운 그림은 그대로 다 깔림) · 위아래(입구 예고 · 승강장 표지)는 그대로 · 신호기 자리가 배율에 따라 바뀌므로 resize 에서 두세 번 맞춰 봄 */
+const RING_U = 50;                  /* 분기기 누름 고리 반지름(가상 · board_art RING 과 같음) */
+function fitRange(v) {
+  if (!ART || !GEOM || qs.get('fit') === 'wide') return { x0: BX0, x1: BX1, y0: BY0, y1: BY1 };
+  /* 여유는 가상 단위가 아니라 화면 px 로(fitArea 가 화면 사각형을 줄임) — 배율이 작을수록 여유가 커져 범위가 커지는 되먹임을 없앰 */
+  const xs = [...GEOM.curves.values()].flatMap((c) => c.pts.map((q) => q[0]));
+  let x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const add = (x) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); };
+  for (const S of PRESS) { add(P(S)[0] - RING_U); add(P(S)[0] + RING_U); }
+  if (v) { for (const o of SIGINFO.values()) { add(o.hx); if (o.foot) add(o.foot[0]); } for (const [x] of BARS) add(x); }
+  else x0 -= 110, x1 += 110;                         /* 신호기 자리 모를 때(첫 맞춤): 선로 옆 여유 */
+  /* 위: 선로 · 입구 신호 머리까지(입구 위 빈 풍경은 자름) · 아래: 승강장 표지 · 번선 단추까지 그대로(BY1) */
+  let y0 = Math.min(...[...GEOM.curves.values()].flatMap((c) => c.pts.map((q) => q[1])));
+  if (v) for (const o of SIGINFO.values()) y0 = Math.min(y0, o.hy);
+  return { x0: Math.max(BX0, x0), x1: Math.min(BX1, x1), y0: Math.max(BY0, y0), y1: BY1 };
+}
+/* 맞춤 사각형: 누름 자리 바깥 여유(옆 34px · 위 28px — 고리 반지름 22px + 화면 끝 막기) · 아래(승강장 표지 쪽)는 BY1 이 이미 품음 · 돌린 판은 세상 x = 화면 세로 */
+function fitArea(area, rot) {
+  if (!ART || !GEOM || qs.get('fit') === 'wide') return area;
+  return rot ? { x: area.x + 28, y: area.y + 34, w: area.w - 28, h: area.h - 68 } : { x: area.x + 34, y: area.y + 28, w: area.w - 68, h: area.h - 28 };
 }
 const MID_NODE = MERGES[Math.min(3, MERGES.length - 1)] ?? [...board.docks.keys()][0];   /* '전 열차 도착' 글자 자리 */
 
@@ -222,14 +260,25 @@ function resize() {
       mm.classList.toggle('hidden', !on);
     }
   } else if ($('minimap')) $('minimap').classList.add('hidden');
-  const winH = ART && !side ? $('win').getBoundingClientRect().height : 0;
+  if (ART && LAYOUT === 'B') { const led = $('led'), to = side ? $('win') : $('nextline'); if (led.parentNode !== to) to.appendChild(led); if (side) { $('win').style.transform = ''; $('win').style.visibility = ''; } sceneK = -1; }   /* B 세로: 발차 안내판 = 얇은 한 줄 */
+  const winH = ART && !side ? (LAYOUT === 'B' ? $('nextline').getBoundingClientRect().height : $('win').getBoundingClientRect().height) : 0;
   const credH = $('credit').classList.contains('hidden') ? 0 : $('credit').getBoundingClientRect().height;
   if (ART) $('credit').style.bottom = side ? (ins.b + 2) + 'px' : (barH + winH) + 'px';
   const area = side
     ? { x: ins.l + 6, y: hudH, w: w - pw - ins.r - ins.l - 18, h: h - hudH - ins.b - credH - 6 }
     : { x: 0, y: hudH, w, h: Math.max(200, h - hudH - barH - winH - credH - 4) };
   const rot = layout === 'land' ? 1 : 0;
-  view = { ...fitBoard(area, { x0: BX0, x1: BX1, y0: BY0, y1: BY1 }, rot), dpr, w, h, area, layout };
+  let fr = fitRange(null);
+  view = { ...fitBoard(fitArea(area, rot), fr, rot), dpr, w, h, area, layout };
+  /* 선로 기준 맞춤: 신호기 자리(배율에 따라 바뀜)를 넣어 다시 → 범위가 거의 안 바뀌면 멈춤 */
+  if (ART && GEOM && BK.ready) for (let it = 0; it < 3; it++) {
+    placeSignals();
+    const nf = fitRange(view);
+    if (Math.abs(nf.x0 - fr.x0) < 3 && Math.abs(nf.x1 - fr.x1) < 3 && Math.abs(nf.y0 - fr.y0) < 3) break;
+    fr = nf; view = { ...fitBoard(fitArea(area, rot), fr, rot), dpr, w, h, area, layout };
+  }
+  view.fit = fr;
+  BADGE_AT.clear();
   staticLayer = null;
   if (BK.ready) swapSet();
   if (fxl) fxl.resize(w, h, 2);
@@ -354,6 +403,7 @@ function newRun() {
   updateHud();
   phase = 'play';
   last = performance.now();
+  if (ART) { sceneHide(); sceneShow(2000); }   /* B: 역 들어설 때 아래 절반에 2초 */
   show('start', false); show('result', false); show('pause', false);
 }
 
@@ -500,6 +550,7 @@ function onWaveEvent(e) {
       if (ART) cadence(); else for (const r of [1, 1.26, 1.5]) snd('sparkle', { volume: 0.55, rate: r });
       buzz([20, 40, 20, 40, 50]);
       popAt(mid, `전 열차 도착! +${e.size * 100}`, 'one', -140);
+      sceneShow(2200);
     } else if (!e.failed) popAt(mid, `무리 도착 · 오입고 ${e.mis}`, 'two', -140);
   }
 }
@@ -614,6 +665,72 @@ function nearestTarget(vx, vy) {
   return best;
 }
 
+/* 붙은 누름 자리 오조작 막기(퀄리티 12-11 A-1 · 분기기와 그 신호기가 화면 50px 남짓): 손가락에서 가장 가까운 둘의 거리 차가 화면 14px 안이면
+   바로 하지 않고 손가락 밑에 '무엇이 눌릴지'(밝은 원 + 길/신호) 보여 주고 떼는 순간 실행 — 누른 채 밀면 다른 쪽으로 바뀜 */
+const PEND = new Map();              /* pointerId → { h } */
+function targetsAt(vx, vy) {
+  const out = [];
+  for (const S of PRESS) { const [x, y] = P(S); out.push({ S, kind: 'sw', x, y, d: Math.hypot(x - vx, y - vy) }); }
+  for (const [S, [x, y]] of SIGXY) out.push({ S, kind: 'sig', x, y, d: Math.hypot(x - vx, y - vy) });
+  if (ctl && ctl.road) for (const [x, y] of BARS) out.push({ S: -1, kind: 'bar', x, y, d: Math.hypot(x - vx, y - vy) });
+  return out.filter((q) => q.d < SNAP).sort((a, b) => a.d - b.d);
+}
+function doTarget(h) { if (h.kind === 'sig') toggleSig(h.S); else if (h.kind === 'bar') toggleBar(); else toggle(h.S); }
+function drawPend(g) {
+  for (const { h } of PEND.values()) {
+    const R = 27 / view.s;
+    g.fillStyle = 'rgba(255,240,170,0.32)'; g.strokeStyle = '#fff3c4'; g.lineWidth = 3 / view.s;
+    g.beginPath(); g.arc(h.x, h.y, R, 0, 7); g.fill(); g.stroke();
+  }
+}
+
+/* 다음 열차 예고(퀄리티 12-11 B-1): 들어오는 입구 바로 옆에 목적지 색 · 모양 큰 표(화면 지름 32px) + 남은 시간 고리 · 두 번째는 작게
+   — 판단은 색 · 모양으로 하므로 번선 글자 대신 승강장 표지와 같은 모양 · 자리는 입구 둘레에서 누름 자리와 가장 먼 곳(화면 안) */
+const BADGE_AT = new Map();          /* 입구 → 고른 자리(화면이 바뀌면 다시) */
+function badgeSpot(gid, gn) {
+  const key = gid + '@' + view.s.toFixed(3) + view.rot;
+  if (BADGE_AT.has(key)) return BADGE_AT.get(key);
+  const [x, y] = P(gn), u = 1 / view.s, F = view.fit || { x0: BX0, x1: BX1, y0: BY0, y1: BY1 };
+  const others = [...board.gates.values()].filter((n) => n !== gn).map((n) => P(n));
+  const press = [...PRESS.map((S) => P(S)), ...SIGXY.values(), ...BARS];
+  let best = null;
+  for (const [dx, dy] of [[1, 0.2], [-1, 0.2], [1, 1], [-1, 1], [1.4, 0.6], [-1.4, 0.6], [1, 1.8], [-1, 1.8]]) {
+    const bx = x + dx * 34 * u, by = y + dy * 34 * u;
+    const [sx, sy] = toScreen(bx, by);
+    if (sx < 24 || sx > view.w - 24 || sy < (view.area ? view.area.y : 0) + 20) continue;
+    const d = Math.min(...press.map((q) => Math.hypot(q[0] - bx, q[1] - by)), ...others.map((q) => Math.hypot(q[0] - bx, q[1] - by) * 1.6), 1e9);
+    if (!best || d > best.d) best = { d, x: bx, y: by };
+  }
+  const r = best || { x: x + 34 * u, y };
+  BADGE_AT.set(key, r);
+  return r;
+}
+function drawNextBadges(g, ups) {
+  if (!ups || !ups.length || phase !== 'play') return;
+  const u = 1 / view.s, per = new Map();
+  for (const q of ups) { if (!per.has(q.gate)) per.set(q.gate, []); per.get(q.gate).push(q); }
+  for (const [gid, list] of per) {
+    const gn = board.gates.get(gid);
+    if (gn === undefined) continue;
+    const at = badgeSpot(gid, gn);
+    list.slice(0, 2).forEach((q, i) => {
+      const R = (i ? 10 : 16) * u, x = at.x + (i ? (at.x > P(gn)[0] ? 1 : -1) * 26 * u : 0), y = at.y + (i ? -12 * u : 0);
+      const a = q.next ? 0.45 : 1;
+      g.save(); g.globalAlpha = a;
+      g.fillStyle = 'rgba(12,14,18,0.82)'; g.beginPath(); g.arc(x, y, R + 3 * u, 0, 7); g.fill();
+      g.fillStyle = COL[q.color]; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+      if (q.kind === 'X') { g.strokeStyle = '#ff5d4a'; g.lineWidth = 3 * u; g.beginPath(); g.arc(x, y, R + 1.5 * u, 0, 7); g.stroke(); }   /* 급행 = 빨간 테 */
+      g.translate(x, y); if (view.rot) g.rotate(Math.PI / 2);
+      shapePath(g, SHAPE[q.color], 0, 0, R * 0.48); g.fillStyle = '#101214'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 1.4 * u; g.stroke();
+      g.restore();
+      if (!i && !q.next && q.eta < 60) {
+        g.strokeStyle = '#ffffff'; g.lineWidth = 3 * u; g.lineCap = 'round';
+        g.beginPath(); g.arc(x, y, R + 6 * u, -Math.PI / 2, -Math.PI / 2 + (1 - q.eta / 60) * Math.PI * 2); g.stroke();
+      }
+    });
+  }
+}
+
 /* 차단기 톡: 내림 ↔ 올림 */
 function toggleBar() {
   if (!ctl || !ctl.road) return;
@@ -686,7 +803,7 @@ function release(p, why) {
   if (slowOn) { slowOn = false; tickMs = TICK_MS; }
 }
 
-function releaseAll() { for (const p of ptrs.values()) release(p, 'cancel'); ptrs.clear(); holdPtr = null; }
+function releaseAll() { for (const p of ptrs.values()) release(p, 'cancel'); ptrs.clear(); PEND.clear(); holdPtr = null; }
 
 function checkEngage(now) {
   if (dev.gesture !== '1') return;
@@ -696,15 +813,16 @@ function checkEngage(now) {
 cv.addEventListener('pointerdown', (ev) => {
   ev.preventDefault();
   if (phase !== 'play') return;
-  if (ART) { const wr = $('win').getBoundingClientRect(); if (ev.clientX >= wr.left && ev.clientX <= wr.right && ev.clientY >= wr.top && ev.clientY <= wr.bottom) return; }   /* 승강장 창(역 띠)은 누름 없음 — 레이아웃마다 자리가 다름 */
+  if (ART && !(LAYOUT === 'B' && layout === 'port')) { const wr = $('win').getBoundingClientRect(); if (ev.clientX >= wr.left && ev.clientX <= wr.right && ev.clientY >= wr.top && ev.clientY <= wr.bottom) return; }   /* 승강장 창(역 띠)은 누름 없음 — 레이아웃마다 자리가 다름 */
   const [vx, vy] = toVirt(ev.clientX, ev.clientY);
   runLog.taps++;
   if (coach) endCoach();
   if (SIGMODE) {
     /* 신호기 방식: 모든 누름은 톡 — 분기기 = 길 바꿈 · 신호기 = 빨강/파랑 */
-    const h = nearestTarget(vx, vy);
-    if (!h) return;
-    if (h.kind === 'sig') toggleSig(h.S); else if (h.kind === 'bar') toggleBar(); else toggle(h.S);
+    const L = targetsAt(vx, vy);
+    if (!L.length) return;
+    if (L.length > 1 && (L[1].d - L[0].d) * view.s < 14) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* 일부 브라우저 */ } PEND.set(ev.pointerId, { h: L[0] }); return; }
+    doTarget(L[0]);
     return;
   }
   { const h = nearestTarget(vx, vy); if (h && h.kind === 'bar') { toggleBar(); return; } }
@@ -719,6 +837,7 @@ cv.addEventListener('pointerdown', (ev) => {
 });
 
 cv.addEventListener('pointermove', (ev) => {
+  if (PEND.has(ev.pointerId)) { const [vx, vy] = toVirt(ev.clientX, ev.clientY); const L = targetsAt(vx, vy); if (L.length) PEND.get(ev.pointerId).h = L[0]; return; }
   const p = ptrs.get(ev.pointerId);
   if (!p || phase !== 'play' || dev.gesture !== '2' || !p.first || p.engaged || p.done) return;
   if (ev.clientY - p.y0 >= 18) {
@@ -729,6 +848,7 @@ cv.addEventListener('pointermove', (ev) => {
 });
 
 function up(ev) {
+  if (PEND.has(ev.pointerId)) { const q = PEND.get(ev.pointerId); PEND.delete(ev.pointerId); if (phase === 'play' && ev.type !== 'pointercancel') doTarget(q.h); return; }
   const p = ptrs.get(ev.pointerId);
   if (!p) return;
   ptrs.delete(ev.pointerId);
@@ -761,7 +881,12 @@ function updateHud() {
     $('score').textContent = waveScore(sim, ctl).toLocaleString('ko-KR');
     const ok = sim.deliveries.filter((d) => d.ok).length;
     const restS = ctl.phase === 'rest' && !ctl.done ? ` · 다음 무리 ${Math.max(0, Math.ceil((ctl.until - sim.tick) * 0.12))}초` : '';
-    $('stats').textContent = `입고 ${ok} · 오입고 ${sim.deliveries.length - ok} · 사고 ${ctl.fails}/${MAX_FAILS} · 한 칸 차 ${sim.oneTick.length}${restS}`;
+    if (ART) {
+      /* 사고 남은 수(퀄리티 12-11 A-2): 판을 지는 조건이 가장 크게 — 남은 기회 칸(쓴 칸은 ✕) */
+      const lv = `<span class="lives" aria-label="사고 여유 ${MAX_FAILS - ctl.fails}">${Array.from({ length: MAX_FAILS }, (_, i) => `<i class="${i < MAX_FAILS - ctl.fails ? 'on' : 'x'}"></i>`).join('')}</span>`;
+      const h = `${lv}<span class="st">입고 ${ok} · 오입고 ${sim.deliveries.length - ok} · 한 칸 차 ${sim.oneTick.length}${restS}</span>`;
+      if ($('stats').dataset.h !== h) { $('stats').innerHTML = h; $('stats').dataset.h = h; }
+    } else $('stats').textContent = `입고 ${ok} · 오입고 ${sim.deliveries.length - ok} · 사고 ${ctl.fails}/${MAX_FAILS} · 한 칸 차 ${sim.oneTick.length}${restS}`;
     return;
   }
   const left = Math.max(0, Math.ceil((RUN_TICKS - sim.tick) * 0.12));
@@ -779,12 +904,25 @@ function popAt(node, text, cls, dy = -54) {
 let lastWaitPop = 0;
 const nowMs = () => performance.now();
 function popVirt(x, y, text, cls) {
-  const [sx, sy] = toScreen(x, y);
+  let [sx, sy] = toScreen(x, y);
   const d = document.createElement('div');
   d.className = 'pop ' + cls;
   d.textContent = text;
+  /* 큰 글(전 열차 도착 · 사고)은 사고 = 판 아래 띠 · 칭찬 = 그 자리에서 시작(퀄리티 12-11 B-2) */
+  if (ART && cls === 'crash' && view.area) { sx = view.area.x + view.area.w / 2; sy = view.area.y + view.area.h - 64; }
   d.style.left = sx + 'px'; d.style.top = sy + 'px';
   $('pops').appendChild(d);
+  /* 누름 자리(분기기 고리 · 신호기 머리 · 차단기) 위에 글이 덮이지 않게 위아래로 비킴 — 글 상자 + 떠오르는 길(위로 24px) + 손가락 여유 26px */
+  if (ART && view) {
+    const r = d.getBoundingClientRect(), hw = r.width / 2 + 26, top = r.height + 24 + 26;
+    const pts = [...PRESS.map((S) => toScreen(...P(S))), ...[...SIGXY.values()].map(([vx, vy]) => toScreen(vx, vy)), ...BARS.map(([vx, vy]) => toScreen(vx, vy))];
+    const A = view.area || { y: 0, h: innerHeight };
+    const cx = Math.min(Math.max(sx, r.width / 2 + 8), innerWidth - r.width / 2 - 8);
+    const hit = (cy) => pts.some(([px, py]) => Math.abs(px - cx) < hw && py > cy - top && py < cy + 26);
+    let best = sy;
+    for (const dy of [0, -36, 36, -72, 72, -108, 108, -150, 150, -200, 200, -260, 260]) { const cy = sy + dy; if (cy - r.height < A.y + 4 || cy > A.y + A.h - 4) continue; if (!hit(cy)) { best = cy; break; } }
+    d.style.left = cx + 'px'; d.style.top = best + 'px';
+  }
   setTimeout(() => d.remove(), 1700);
 }
 
@@ -794,6 +932,10 @@ $('btnNext').onclick = () => { stageIdx = (stageIdx + 1) % FIXED.length; dev.sta
 $('btnPause').onclick = () => pauseGame();
 $('btnResume').onclick = () => { show('pause', false); phase = 'play'; last = performance.now(); };
 $('btnQuit').onclick = () => newRun();
+/* 발차 안내 열차 종류: 급행 · 긴 열차(후지산 6량 = 그 색) · 보통 — 그림 카드의 '6량은 3번선'과 같은 낱말(퀄리티 12-11 · 전엔 6량도 '보통 ▲') */
+const tyHTML = (kind, color) => (kind === 'X' ? '<span class="ty x">급행</span>' : board.real && board.real.longColor && board.real.longColor === color ? '<span class="ty">6량</span>' : '<span class="ty">보통</span>');
+/* '개발' 단추: 회색 시험판 · ?dev=1 · 내 컴퓨터에서만(완성품 판 · 테스트 주소 · 실서버에선 숨김 — 퀄리티 12-11) */
+if (ART && qs.get('dev') !== '1' && !/^(localhost|127\.|192\.168\.)/.test(location.hostname)) $('btnDev').classList.add('hidden');
 $('btnDev').onclick = () => { if (phase === 'play') pauseGame(); show('pause', false); show('dev', true); syncDev(); };
 $('btnDevClose').onclick = () => { show('dev', false); if (phase === 'pause') show('pause', true); };
 $('btnLog').onclick = async () => {
@@ -1330,7 +1472,7 @@ function updateLed() {
   list.sort((a, b) => a.eta - b.eta);
   for (const x of list) { if (rows.length >= 2) break; rows.push(x); }
   const html = rows.map((r) => {
-    const ty = r.kind === 'X' ? '<span class="ty x">급행</span>' : '<span class="ty">보통</span>';
+    const ty = tyHTML(r.kind, r.color);
     const sh = `<span class="sh" style="color:${COL[r.color]}">${SYMC[r.color]}</span>`;
     const tm = r.arr ? (FUN.ontime && r.late !== undefined ? (r.late === 0 ? '<span class="tm ok">정시</span>' : `<span class="tm">${(r.late * 0.12).toFixed(1)}초 늦음</span>`) : '<span class="tm ok">도착</span>') : `<span class="tm">${r.eta * 0.12 < 1.5 ? '곧' : '0:' + String(Math.round(r.eta * 0.12)).padStart(2, '0')}</span>`;
     return `<div class="lr">${ty}${sh}<span class="tn">${trkTxt(trackOf(r.color))}</span>${tm}</div>`;
@@ -1338,7 +1480,7 @@ function updateLed() {
   while (html.length < 2) html.push(`<div class="lr dim"><span class="ty">—</span></div>`);
   if (FUN.ticker && ctl && ctl.phase === 'rest' && !ctl.done && ctl.waves[ctl.i]) {
     const w = ctl.waves[ctl.i];
-    const items = w.trains.map((tr) => `${tr.kind === 'X' ? '<span class="ty x">급행</span>' : '<span class="ty">보통</span>'}<span class="sh" style="color:${COL[tr.color]}">${SYMC[tr.color]}</span>${trkTxt(trackOf(tr.color))}`).join(' · ');
+    const items = w.trains.map((tr) => `${tyHTML(tr.kind, tr.color)}<span class="sh" style="color:${COL[tr.color]}">${SYMC[tr.color]}</span>${trkTxt(trackOf(tr.color))}`).join(' · ');
     html[0] = `<div class="lr tick"><span class="tk">다음 무리 ${ctl.i + 1}/${ctl.waves.length} — ${items}${w.cross ? ' · <span class="ty x">건널목 경보 예정</span>' : ''}</span></div>`;
   }
   const s = html.join('');
@@ -1372,7 +1514,8 @@ function renderArt(now) {
       g.fillRect(ex - 14, ARTB.dockY - 112, 28, 136);
     }
     for (const p of ptrs.values()) if (p.first && !p.engaged && !p.done && dev.gesture === '1') p.charge = Math.min(1, (now - p.down) / ENGAGE_MS); else p.charge = undefined;
-    ARTB.drawSwitches(g, sim, now, ptrs, holdPtr && holdPtr.S);
+    ARTB.drawSwitches(g, sim, now, ptrs, holdPtr && holdPtr.S, 1 / view.s);
+    drawPend(g);
     const poses = new Map();
     for (const t of sim.trains) if (t.state !== 'gone') poses.set(t.id, ARTB.trainPose(t, null, t.state === 'moving' ? motionP(t, alpha) : 0));
     const posXY = new Map([...poses].map(([id, q]) => [id, [q.x, q.y]]));
@@ -1407,6 +1550,7 @@ function renderArt(now) {
       g.lineWidth = near ? 7 : 4; g.beginPath(); g.arc(x, y, near ? 40 + 14 * pulse : 40, 0, 7); g.stroke();
     }
     ARTB.drawUpcoming(g, ups, now);
+    drawNextBadges(g, ups);
     const ghostAt = new Map();
     for (const u of ups) { const gn = board.gates.get(u.gate); if (gn === undefined || ghostAt.has(u.gate + ':' + u.color)) continue; const [x, y] = P(gn); ghostAt.set(u.gate + ':' + u.color, [x, y - 92]); }
     /* 막 닿은 열차: 승강장에 잠깐 서 있다가 사라짐 */
@@ -1520,8 +1664,24 @@ function renderArt(now) {
   }
   /* 가로 레이아웃: 오른쪽 정보판 바탕(판 풀색이 비치지 않게) — 역 띠보다 먼저 */
   if (view.layout && view.layout !== 'port') { g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); g.fillStyle = '#14181c'; const px = view.area.x + view.area.w + 6; g.fillRect(px, 0, view.w - px, view.h); }
-  const wr = $('win').getBoundingClientRect();
-  const wp = WIN.draw(g, { x: wr.left, y: wr.top, w: wr.width, h: wr.height }, now, view.dpr);
+  let wp;
+  /* 판과 창이 한 장면(대표 참고 의견 12-11): 사고로 판이 흔들리면 아래 창도 같이 흔들림(조금 작게) */
+  const wsx = sx / view.dpr * 0.7, wsy = sy / view.dpr * 0.7;
+  if (LAYOUT === 'B' && view.layout === 'port') {
+    /* B: 장면 창은 아래에 숨어 있다 순간에만 올라옴(CSS 이동) · 숨어 있어도 그리기는 계속(승객 · 열차 시간이 흘러야 함) — 보이는 곳 0 으로 잘라 그림 · 크게(z) */
+    const k = sceneAmt(now), W = $('win');
+    W.classList.toggle('full', !!(scene && scene.full));
+    if (Math.abs(k - sceneK) > 0.001) { W.style.transform = `translateY(${((1 - k) * 100).toFixed(2)}%)`; W.style.visibility = k > 0.001 ? 'visible' : 'hidden'; sceneK = k; }
+    const wr = W.getBoundingClientRect(), z = scene && scene.full ? 1.25 : 1.5;
+    g.save();
+    if (k <= 0.001) { g.beginPath(); g.rect(0, 0, 0, 0); g.clip(); }
+    wp = WIN.draw(g, { x: (wr.left + wsx) / z, y: (wr.top + wsy) / z, w: wr.width / z, h: wr.height / z }, now, view.dpr * z);
+    g.restore();
+  } else {
+    /* C: 얇은 띠에 열차 · 산이 다 들어오게 조금 멀리서(z < 1) */
+    const wr = $('win').getBoundingClientRect(), z = LAYOUT === 'C' && view.layout === 'port' ? 0.72 : 1;
+    wp = WIN.draw(g, { x: (wr.left + wsx) / z, y: (wr.top + wsy) / z, w: wr.width / z, h: wr.height / z }, now, view.dpr * z);
+  }
   if (wp && window.__rs && window.__rs.dirOn) dirLog.push({ id: 'win', seq: wp.seq, x: wp.xc, y: 0, ang: 0, t: now, vx: wp.vx });
 }
 
@@ -1755,7 +1915,8 @@ function endArtRun() {
 
 function showArtResult() {
   const r = lastResult;
-  $('arTitle').textContent = r.lost ? `사고 ${MAX_FAILS}번 — 판 끝` : r.stars === 3 ? '모든 무리 무사 도착' : '노베야마 정리 완료';
+  $('arTitle').textContent = r.lost ? `사고 ${MAX_FAILS}번 — 판 끝` : r.stars === 3 ? '모든 무리 무사 도착' : `${(stopOf(BOARD_KEY) || { name: '역' }).name} 정리 완료`;
+  { const so = stopOf(BOARD_KEY), el = document.querySelector('#artres .res-sta'); if (so && el) el.textContent = `I${so.no} ${so.name}`; }   /* 결과 머리 역 이름(전엔 노베야마 고정이었음) */
   $('arScore').textContent = r.total.toLocaleString('ko-KR');
   $('arLine').textContent = `무사 무리 ${r.perfect}/${r.n} · 무사 도착 ${r.ok}대 · 오입고 ${r.mis} · 한 칸 차 ${r.one}` + (XING ? ` · 딱 맞춤 ${r.xb} · 비상 정지 ${r.xs} · 기다린 차 ${r.xw}` : '') + (SIGMODE ? ` · 지연 ${r.late}` : '');
   const why = [['끝까지 정리', r.stars >= 1], ['무사 무리 6개 이상', r.stars >= 2], [(XING ? '모든 무리 무사 · 비상 정지 0' : '모든 무리 무사') + (SIGMODE ? ' · 지연 0' : ''), r.stars >= 3]];
@@ -1763,7 +1924,12 @@ function showArtResult() {
   $('btnCard').classList.toggle('hidden', r.stars < 1);
   const nx = nextOf(BOARD_KEY);
   for (const id of ['btnNextSta', 'btnCardNext']) $(id).classList.toggle('hidden', !(r.stars >= 1 && nx && nx.ready !== false));
+  /* 강조 단추는 하나(퀄리티 12-11 B-4): 별 셋이면 '다음 역으로' · 아니면 '다시 하기' — 나머지는 테두리 단추 · 강조 단추를 맨 위로 */
+  { const goNext = r.stars === 3 && !$('btnNextSta').classList.contains('hidden'), prim = goNext ? $('btnNextSta') : $('btnAgain2');
+    for (const b of [$('btnCard'), $('btnNextSta'), $('btnAgain2')]) { b.classList.toggle('big', b === prim); b.classList.toggle('ghost', b !== prim); }
+    const first = prim.parentNode.querySelector('button'); if (first !== prim) prim.parentNode.insertBefore(prim, first); }
   show('artres', true);
+  sceneShow(0, true);   /* B: 결과 화면 뒤 배경 = 승강장 장면 */
   why.forEach(([, got], i) => setTimeout(() => { const el = $('arStars').children[i]; if (got) { el.classList.add('on'); asfx.star(i); } else el.classList.add('off'); }, 500 + i * 380));
   drawLines(r);
   setTimeout(() => playMelody(r.stars), 500 + 3 * 380 + 200);
@@ -2032,6 +2198,7 @@ if (board.real && ART) {
   /* 구운 판(gamekit/tools/track 결과 · assets/track) — ?baked=0 이면 예전 코드 그림(비교용) */
   if (qs.get('baked') !== '0' && !ARTPREV) loadBaked(DEST, `assets/track/${BOARD_KEY}/`).then(() => {
     useSet(view && view.rot === 1); staticLayer = null; placeSignals();
+    resize();   /* 선로 기준 맞춤은 구운 신호기 자리가 있어야 끝남 */
     startNature();
     loadBirds().then(() => startNature(), (e) => console.warn('새 시트 읽기 실패', e));
     /* 가로판은 뒤이어 받음 — 지금 가로 화면이면 받자마자 바꿔 끼움 */

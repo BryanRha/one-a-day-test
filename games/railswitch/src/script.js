@@ -1,7 +1,7 @@
 /* 궤도 스위치 — 스폰 스크립트 (sim/rs_script.py gen_v11 + measure_v11.py DAILY_CFG 를 그대로)
    바탕 무작위 + '만남' 심기. 같은 씨앗이면 파이썬과 같은 스크립트가 나온다(봇이 대조함). */
-import { Mulberry32 } from './rng.js?v=7556b44d9d';
-import { mergeRoutes } from './board.js?v=7556b44d9d';
+import { Mulberry32 } from './rng.js?v=51016b66c1';
+import { mergeRoutes } from './board.js?v=51016b66c1';
 
 export const DAILY_CFG = {
   end: 660,

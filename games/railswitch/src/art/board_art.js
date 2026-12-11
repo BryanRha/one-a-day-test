@@ -2,9 +2,9 @@
    위계(아트 방향 2장): 1 열차(목적지 색 · 그림자 · 등) → 2 진로 표시등 · 승강장 목적지 띠 → 3 선로(자갈 · 침목 · 레일) → 4 땅 · 소품
    땅 · 소품은 채도 · 명도를 눌러 둔다(열차가 흑백에서도 갈리게). 캔버스에 글자는 그리지 않는다(번선 숫자는 DOM).
    정적인 것은 한 번 굽고(bakeStatic) · 움직이는 것(텅레일 · 진로등 · 건널목 · 열차)은 매 프레임 */
-import { along } from './geom.js?v=7556b44d9d';
-import { drawTop, topSize } from './sprites.js?v=7556b44d9d';
-import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=7556b44d9d';
+import { along } from './geom.js?v=51016b66c1';
+import { drawTop, topSize } from './sprites.js?v=51016b66c1';
+import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=51016b66c1';
 
 export const DEST = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C' };
 export const SHAPE = { B: 'circle', Y: 'tri', R: 'square', G: 'diamond' };
@@ -391,7 +391,7 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true })
   const prevSw = new Map();
   function noteSwitch(S, v, now) { if (prevSw.has(S) && prevSw.get(S) !== v) flip.set(S, now); prevSw.set(S, v); }
 
-  function drawSwitches(g, sim, now, ptrs, holdS) {
+  function drawSwitches(g, sim, now, ptrs, holdS, u = 1) {
     for (const S of board.switches) {
       const [x, y] = P(S);
       const outs = board.out.get(S);
@@ -436,10 +436,11 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true })
       /* 누름 고리 + 열린 쪽 화살 */
       const p = [...ptrs.values()].find((q) => q.S === S && q.first);
       const press = p && !p.engaged ? 0.9 : 1;
-      const Rr = RING * press;
+      const Rr = Math.max(RING, 22 * u) * press;   /* 보이는 고리 지름 최소 화면 44px(퀄리티 12-11 A-1) */
       if (held) { g.fillStyle = 'rgba(220,60,48,0.28)'; g.beginPath(); g.arc(x, y, Rr, 0, 7); g.fill(); }
-      g.strokeStyle = 'rgba(20,24,20,0.45)'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, Rr, 0, 7); g.stroke();
-      g.strokeStyle = held ? '#ff8a7a' : 'rgba(255,255,255,0.92)'; g.lineWidth = 3.2; g.beginPath(); g.arc(x, y, Rr, 0, 7); g.stroke();
+      if (!held) { g.fillStyle = 'rgba(16,20,24,0.16)'; g.beginPath(); g.arc(x, y, Rr, 0, 7); g.fill(); }   /* 반투명 바닥 — 누르는 곳이 '판' 으로 보이게 */
+      g.strokeStyle = 'rgba(20,24,20,0.45)'; g.lineWidth = Math.max(6, 4.5 * u); g.beginPath(); g.arc(x, y, Rr, 0, 7); g.stroke();
+      g.strokeStyle = held ? '#ff8a7a' : 'rgba(255,255,255,0.92)'; g.lineWidth = Math.max(3.2, 2.4 * u); g.beginPath(); g.arc(x, y, Rr, 0, 7); g.stroke();
       const qa = along(cs, Math.min(0.95, (Rr + 2) / cs.len));
       g.save(); g.translate(qa.x, qa.y); g.rotate(qa.ang);
       g.fillStyle = held ? '#ff8a7a' : '#ffffff'; g.strokeStyle = 'rgba(20,24,20,0.6)'; g.lineWidth = 2;

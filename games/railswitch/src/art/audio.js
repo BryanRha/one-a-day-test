@@ -1,7 +1,7 @@
 /* 궤도 스위치 — 완성품 판 소리 (plinkfx 위에 직접 합성한 소리 · 직접 작곡한 도착 멜로디)
    모든 소리는 plinkfx 의 소리 자료 형식(층 · 파형 · 감쇠)으로 여기서 만들어 SFX.play 로 낸다 → 같은 음량 · 잠금 풀기 · 리미터를 탐.
    실제 역 발차 멜로디는 쓰지 않는다. 도착 멜로디는 이 파일의 MELODY 가 원곡(F장조 · 5마디 · 약 7초). */
-import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=7556b44d9d';
+import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=51016b66c1';
 
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const play = (s, o) => { try { return SFX.play(s, o); } catch (e) { return null; } };
@@ -226,7 +226,7 @@ export function ambience(on, now) {
     if (V3.on && V3.ready) return ambience3(on, now);
     if (!on) { if (wind) { wind.stop(0.8); wind = null; } return; }
     if (!wind) { wind = play('wind-loop', { volume: MIX.wind, loop: true }); birdAt = now + 4000; }
-    if (now > birdAt) { play('bird-chirp', { volume: MIX.bird * (0.6 + Math.random() * 0.4), pan: Math.random() * 1.4 - 0.7, rate: 0.9 + Math.random() * 0.25 }); birdAt = now + 7000 + Math.random() * 9000; }
+    if (false && now > birdAt) { /* 12-11 대표 '새 소리 거슬려' → 끔 */ play('bird-chirp', { volume: MIX.bird * (0.6 + Math.random() * 0.4), pan: Math.random() * 1.4 - 0.7, rate: 0.9 + Math.random() * 0.25 }); birdAt = now + 7000 + Math.random() * 9000; }
   } catch (e) { /* 무시 */ }
 }
 export function stopAll2() { idleHum(false); ambience(false, 0); if (wind) { wind.stop(0.8); wind = null; } }
@@ -368,7 +368,7 @@ function ambience3(on, now) {
   loopOn('amb_crowd', MIX3.crowd, 2.5);
   if (loops.has('rec_xing') && now > xingUntil) loopOff('rec_xing', 0.15);
   if (V3.bgm && !musicNow() && now > bgmHoldUntil) bgmStart(true);
-  if (now > birdAt3) {
+  if (false && now > birdAt3) {   /* 12-11 대표 '새 소리 거슬려' → 끔 */
     const ks = Object.keys(V3.info.rec_birds.sprite);
     recPart('rec_birds', ks[(Math.random() * ks.length) | 0], MIX3.birds * (0.6 + Math.random() * 0.4), { pan: Math.random() * 1.4 - 0.7 });
     birdAt3 = now + 7000 + Math.random() * 9000;
@@ -402,6 +402,6 @@ const GUST = { vary: 0.3, gain: 0.4, layers: [
   { wave: 'noise', bp: 2400, bpTo: 1600, q: 1.5, a: 0.6, h: 0.2, d: 0.8, shape: -2, gain: 0.25 },
 ] };
 export const natureSfx = {
-  birds: (pan) => { play(FLUTTER, { volume: 0.16, pan, cooldown: 0.4 }); play('bird-chirp', { volume: MIX.bird * 1.2, pan, delay: 0.08, rate: 1.05 + Math.random() * 0.2, cooldown: 0.4 }); },
+  birds: (pan) => { return; /* 12-11 대표 '새 소리 거슬려' → 끔 */ play(FLUTTER, { volume: 0.16, pan, cooldown: 0.4 }); play('bird-chirp', { volume: MIX.bird * 1.2, pan, delay: 0.08, rate: 1.05 + Math.random() * 0.2, cooldown: 0.4 }); },
   gust: (pan) => play(GUST, { volume: 0.09, pan, cooldown: 4 }),
 };

@@ -1,0 +1,156 @@
+{
+ "bg": {
+  "file": "bg.jpg",
+  "w": 1080,
+  "h": 2480,
+  "cx": 540,
+  "cy": 680
+ },
+ "cargo_S": {
+  "file": "cargo_S.png",
+  "w": 152,
+  "h": 116,
+  "cx": 540,
+  "cy": 1640
+ },
+ "cargo_MN": {
+  "file": "cargo_MN.png",
+  "w": 120,
+  "h": 106,
+  "cx": 540,
+  "cy": 1640
+ },
+ "cargo_MS": {
+  "file": "cargo_MS.png",
+  "w": 120,
+  "h": 106,
+  "cx": 540,
+  "cy": 1640
+ },
+ "cargo_G": {
+  "file": "cargo_G.png",
+  "w": 128,
+  "h": 126,
+  "cx": 540,
+  "cy": 1640
+ },
+ "cargo_D": {
+  "file": "cargo_D.png",
+  "w": 112,
+  "h": 136,
+  "cx": 540,
+  "cy": 1640
+ },
+ "cargo_L": {
+  "file": "cargo_L.png",
+  "w": 136,
+  "h": 110,
+  "cx": 540,
+  "cy": 1640
+ },
+ "trolley": {
+  "file": "trolley.png",
+  "w": 130,
+  "h": 80,
+  "cx": 540,
+  "cy": 350
+ },
+ "mag_on": {
+  "file": "mag_on.png",
+  "w": 110,
+  "h": 70,
+  "cx": 540,
+  "cy": 1663
+ },
+ "mag_off": {
+  "file": "mag_off.png",
+  "w": 110,
+  "h": 70,
+  "cx": 540,
+  "cy": 1663
+ },
+ "base_pad": {
+  "file": "base_pad.png",
+  "w": 250,
+  "h": 76,
+  "cx": 540,
+  "cy": 1620
+ },
+ "truck": {
+  "file": "truck.png",
+  "w": 520,
+  "h": 120,
+  "cx": 470,
+  "cy": 1600
+ },
+ "flatcar": {
+  "file": "flatcar.png",
+  "w": 240,
+  "h": 70,
+  "cx": 540,
+  "cy": 1615
+ },
+ "ship_deck": {
+  "file": "ship_deck.png",
+  "w": 470,
+  "h": 240,
+  "cx": 540,
+  "cy": 1560
+ },
+ "port_yard": {
+  "file": "port_yard.png",
+  "w": 400,
+  "h": 300,
+  "cx": 880,
+  "cy": 960
+ },
+ "port_shed": {
+  "file": "port_shed.png",
+  "w": 380,
+  "h": 260,
+  "cx": 300,
+  "cy": 960
+ },
+ "port_ship": {
+  "file": "port_ship.png",
+  "w": 500,
+  "h": 300,
+  "cx": 860,
+  "cy": 1450
+ },
+ "port_light": {
+  "file": "port_light.png",
+  "w": 140,
+  "h": 400,
+  "cx": 1010,
+  "cy": 900
+ },
+ "trolley_red": {
+  "file": "trolley_red.png",
+  "w": 130,
+  "h": 80,
+  "cx": 540,
+  "cy": 350
+ },
+ "trolley_teal": {
+  "file": "trolley_teal.png",
+  "w": 130,
+  "h": 80,
+  "cx": 540,
+  "cy": 350
+ },
+ "trolley_white": {
+  "file": "trolley_white.png",
+  "w": 130,
+  "h": 80,
+  "cx": 540,
+  "cy": 350
+ },
+ "cargo_X": {
+  "file": "cargo_X.png",
+  "w": 200,
+  "h": 104,
+  "cx": 540,
+  "cy": 1640
+ }
+}
