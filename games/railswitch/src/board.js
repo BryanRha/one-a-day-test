@@ -1,7 +1,7 @@
 /* 궤도 스위치 — 핵심 판 지도(map-core: 분기기 7 + 합류 7)
    sim/rs_board.py build_core() 와 노드 번호 · 간선 순서 · 최단 거리표가 같다(봇이 대조함). */
 
-import { REAL } from './realboards.js?v=51016b66c1';
+import { REAL } from './realboards.js?v=4a001fa316';
 
 export const W = 9;
 export const nid = (c, r) => r * W + c;

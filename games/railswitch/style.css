@@ -301,19 +301,11 @@ body.lay-land #stats { width: fit-content; margin-left: 0; }
   .ov { padding: 10px 20px; }
 }
 
-/* 아래 장면 자리 시안(?layout= · 12-11 대표 · 세로만) — B 판 전체 + 장면은 순간에만 / C 아래 띠 얇게 */
-#nextline { display: none; }
-body.lo-B.lay-port #nextline { display: block; position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 56px); height: 30px; background: #0b0c0c; border-top: 1px solid #2d3033; }
-body.lo-B.lay-port #nextline .led { position: static; width: auto; height: 100%; box-sizing: border-box; border: 0; border-radius: 0; padding: 5px 12px; display: flex; gap: 14px; box-shadow: none; }
-body.lo-B.lay-port #nextline .led .lr { flex: 1; min-width: 0; }
-body.lo-B.lay-port #win { bottom: calc(env(safe-area-inset-bottom) + 86px); height: 46vh; transform: translateY(100%); visibility: hidden; }
-body.lo-B.lay-port #win.full { top: 0; bottom: 0; height: auto; }
-body.lo-B.lay-port #win.full #wsign, body.lo-B.lay-port #win.full .wtrk { display: none; }
-body.lo-C.lay-port #win { height: clamp(84px, 11vh, 104px); }
-body.lo-C.lay-port #wsign { display: none; }
-body.lo-C.lay-port #win .led { top: 6px; right: 8px; width: auto; min-width: 150px; padding: 2px 6px; }
-body.lo-C.lay-port #win .led .lr + .lr { display: none; }
-body.lo-B.lay-port #artres { background: rgba(10, 11, 13, 0.38); }   /* B: 결과 뒤 승강장 장면이 비치게 */
+/* 아래 장면 = 얇은 띠(12-11 대표 결정 C · 세로만): 열차 · 산만 · 역명판 숨김 · 발차 안내 1줄 */
+body.art.lay-port #win { height: clamp(84px, 11vh, 104px); }
+body.art.lay-port #wsign { display: none; }
+body.art.lay-port #win .led { top: 6px; right: 8px; width: auto; min-width: 150px; padding: 2px 6px; }
+body.art.lay-port #win .led .lr + .lr { display: none; }
 
 /* 사고 남은 수(퀄리티 12-11): 둘째 줄 맨 앞 큰 칸 */
 body.art #stats { display: flex; align-items: center; gap: 10px; }
@@ -323,7 +315,7 @@ body.art #stats .st { overflow: hidden; text-overflow: ellipsis; }
 #stats .lives i { width: 14px; height: 14px; border-radius: 50%; background: #3fe08a; box-shadow: 0 0 6px rgba(63,224,138,0.6); }
 #stats .lives i.x { background: transparent; box-shadow: none; border: 2px solid #ff5d4a; width: 10px; height: 10px; position: relative; }
 /* 결과 · 카드 글은 낱말 단위 줄바꿈('지연 / 0' 처럼 끊기지 않게 · 퀄리티 12-11) */
-#artres, #cardov, #intro, #start { word-break: keep-all; overflow-wrap: break-word; }
+#artres, #cardov { word-break: keep-all; overflow-wrap: break-word; }
 /* HUD 높이 고정(판 맞춤이 글 내용에 따라 흔들리지 않게 · 첫 화면 빈 HUD 도 같은 높이) */
 body.art.lay-port #hud .row { min-height: 30px; }
 body.art.lay-port #stats { min-height: 22px; }

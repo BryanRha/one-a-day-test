@@ -1,7 +1,7 @@
 /* 궤도 스위치 — 완성품 판 소리 (plinkfx 위에 직접 합성한 소리 · 직접 작곡한 도착 멜로디)
    모든 소리는 plinkfx 의 소리 자료 형식(층 · 파형 · 감쇠)으로 여기서 만들어 SFX.play 로 낸다 → 같은 음량 · 잠금 풀기 · 리미터를 탐.
    실제 역 발차 멜로디는 쓰지 않는다. 도착 멜로디는 이 파일의 MELODY 가 원곡(F장조 · 5마디 · 약 7초). */
-import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=51016b66c1';
+import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=4a001fa316';
 
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const play = (s, o) => { try { return SFX.play(s, o); } catch (e) { return null; } };
@@ -325,7 +325,7 @@ function v3Result(after) {
   clearTimeout(resultTimer);
   if (!V3.bgm || !V3.ready) return;
   const I = V3.info.bgm_nobeyama_result;
-  resultTimer = setTimeout(() => { music(SND + 'bgm_nobeyama_result.m4a', { volume: MIX3.bgmResult, loopStart: I.loop[0], loopEnd: I.loop[1], fade: 1.5 }); loopOn('amb_morning', MIX3.morning * 1.4, 1.5); }, after * 1000);
+  resultTimer = setTimeout(() => { music(SND + 'bgm_nobeyama_result.m4a', { volume: MIX3.bgmResult, loopStart: I.loop[0], loopEnd: I.loop[1], fade: 1.5 }); /* 12-11 대표 '새소리 · 휘파람 같은 소리 빼' → 아침 녹음(새 섞임) 끔 */ }, after * 1000);
 }
 export function v3Leave() { clearTimeout(resultTimer); stopMusic(0.8); for (const k of [...loops.keys()]) loopOff(k, 0.5); }
 /* 건널목: 녹음 경보 반복을 합성 '깡' 아래에 — 0.6초 안에 다시 안 부르면 꺼짐 */
@@ -364,7 +364,7 @@ function ambience3(on, now) {
     return;
   }
   if (wind) { wind.stop(0.8); wind = null; }   /* 준비 전에 켠 2판 바람은 넘겨줌 */
-  loopOn('amb_morning', MIX3.morning, 1.5);
+  /* 12-11 대표 '새소리 · 휘파람 같은 소리 빼' → 아침 녹음(새 섞임) 끔 */
   loopOn('amb_crowd', MIX3.crowd, 2.5);
   if (loops.has('rec_xing') && now > xingUntil) loopOff('rec_xing', 0.15);
   if (V3.bgm && !musicNow() && now > bgmHoldUntil) bgmStart(true);
@@ -403,5 +403,5 @@ const GUST = { vary: 0.3, gain: 0.4, layers: [
 ] };
 export const natureSfx = {
   birds: (pan) => { return; /* 12-11 대표 '새 소리 거슬려' → 끔 */ play(FLUTTER, { volume: 0.16, pan, cooldown: 0.4 }); play('bird-chirp', { volume: MIX.bird * 1.2, pan, delay: 0.08, rate: 1.05 + Math.random() * 0.2, cooldown: 0.4 }); },
-  gust: (pan) => play(GUST, { volume: 0.09, pan, cooldown: 4 }),
+  gust: (pan) => { return; /* 12-11 대표 '휘파람 같은 소리' → 돌풍 휘익 끔 */ }, _gustOld: (pan) => play(GUST, { volume: 0.09, pan, cooldown: 4 }),
 };

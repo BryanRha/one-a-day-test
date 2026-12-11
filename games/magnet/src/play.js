@@ -5,16 +5,17 @@
          키보드 ← → · 스페이스(누르고 떼기) · N/S 키
    성장(upgrade.md): 누적 하역 실적(kit xp) → 항만 Lv(배경에 층이 늘어남 · 실는 곳 · 부품이 열림) · 의뢰 · 꾸미기(트롤리 도색)
    판 안 지름길(bm_review.md A안): 안정화(잡기 전) · 균형 잡기 — 원어데이 안에서만 보임 · 훈련 1~3 은 안 팖 · 광고 자리별 하루 상한 */
-import { WY, SIM, PHYS, PREC, CARGO, TOWER, MAG, BASES, PARTS, newState, step, summary, predict, towerMetrics, targetX, btnAcc, leanOf, itemAvail, useItem } from './sim.js?v=712d975704';
-import { TRAINING, JOBS, PORT, portOf, nextPort, baseOpen, partOpen, orderMet, xpOf, byKey } from './levels.js?v=712d975704';
-import { createPilot } from './controller.js?v=712d975704';
-import * as heavyLanding from '../lib/gamekit/fx/pixelfx/src/fx/impacts/heavy-landing.js?v=712d975704';
-import * as iceShatter from '../lib/gamekit/fx/pixelfx/src/fx/ice/ice-shatter.js?v=712d975704';
-import * as barrelBoom from '../lib/gamekit/fx/pixelfx/src/fx/explosions/barrel-explosion.js?v=712d975704';
-import * as zapHit from '../lib/gamekit/fx/pixelfx/src/fx/lightning/zap-hit.js?v=712d975704';
-import * as collectBurst from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=712d975704';
-import * as powerStar from '../lib/gamekit/fx/pixelfx/src/fx/pickups/power-star.js?v=712d975704';
-import { PAL } from '../lib/gamekit/fx/pixelfx/src/core/index.js?v=712d975704';
+import { WY, SIM, PHYS, PREC, CARGO, TOWER, MAG, BASES, PARTS, newState, step, summary, predict, towerMetrics, targetX, btnAcc, leanOf, itemAvail, useItem } from './sim.js?v=21538e0cb1';
+import { TRAINING, JOBS, PORT, portOf, nextPort, baseOpen, partOpen, orderMet, xpOf, byKey } from './levels.js?v=21538e0cb1';
+import { createPilot } from './controller.js?v=21538e0cb1';
+import { dailyDef, seoulDay, markAttempt, DAILY_N } from './daily.js?v=21538e0cb1';
+import * as heavyLanding from '../lib/gamekit/fx/pixelfx/src/fx/impacts/heavy-landing.js?v=21538e0cb1';
+import * as iceShatter from '../lib/gamekit/fx/pixelfx/src/fx/ice/ice-shatter.js?v=21538e0cb1';
+import * as barrelBoom from '../lib/gamekit/fx/pixelfx/src/fx/explosions/barrel-explosion.js?v=21538e0cb1';
+import * as zapHit from '../lib/gamekit/fx/pixelfx/src/fx/lightning/zap-hit.js?v=21538e0cb1';
+import * as collectBurst from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=21538e0cb1';
+import * as powerStar from '../lib/gamekit/fx/pixelfx/src/fx/pickups/power-star.js?v=21538e0cb1';
+import { PAL } from '../lib/gamekit/fx/pixelfx/src/core/index.js?v=21538e0cb1';
 
 /* 화물 색(다음 화물 줄 · 그림이 없을 때) — 구운 그림의 몸통 색 */
 const QCOL = { S: '#7088A6', M: '#D9473F', G: '#7FE0EE', D: '#EE8E2B', L: '#767D88', X: '#8FA3B8' };
@@ -157,7 +158,9 @@ export function createPlay() {
     const qs = parseInt(Q.get('stage') || '', 10);
     if (qs >= 1 && qs <= TRAINING.length) return TRAINING[qs - 1];
     if (Q.get('job')) return byKey(Q.get('job'));
+    if (Q.get('daily')) return dailyDef(Q.get('daily') === '1' ? seoulDay() : Q.get('daily'));
     const g = gsave();
+    if (g.sel === 'daily') return dailyDef();
     let d = byKey(typeof g.sel === 'string' ? g.sel : 't' + ((g.sel ?? g.next ?? 0) + 1));
     if (!baseOpen(d.base, xpNow())) d = TRAINING[0];
     return d;
@@ -167,12 +170,14 @@ export function createPlay() {
     for (const slot of Object.keys(PARTS)) { const id = p[slot] || 'std'; out[slot] = partOpen(slot, id, xpNow()) ? id : 'std'; }
     return out;
   }
+  const prevSeoul = (day) => seoulDay(Date.parse(day + 'T00:00:00+09:00') - 3600e3);
+  const defTitle = (d) => d.mode === 'job' ? `${BASE_NAME[d.base]} · ${d.name}` : d.mode === 'daily' ? `오늘의 하역 · ${+d.day.slice(5, 7)}월 ${+d.day.slice(8)}일` : `${d.id}. ${d.name}`;
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   function picker() {
     const cta = document.querySelector('.gk-title .gk-cta');
     if (!cta || cta.querySelector('.mc-stages')) return;
     const g = gsave(), d = curDef(), stars = g.stars || {}, stamps = g.stamps || {}, xp = xpNow();
-    const tab = g.tab || (d.mode === 'job' ? 'job' : 'train');
+    const tab = g.tab || (d.mode === 'job' ? 'job' : d.mode === 'daily' || stars.t3 ? 'today' : 'train');
     const box = el('div', 'mc-stages');
     const redraw = () => { box.remove(); picker(); };
     /* 항만 Lv + 다음까지 */
@@ -184,18 +189,30 @@ export function createPlay() {
       el('span', null, nx ? `하역 실적 ${xp} / ${nx.xp} — 다음: ${nx.opens.map((b) => BASE_NAME[b]).join(' · ')}` : `하역 실적 ${xp} · 항만 완성`));
     /* 탭 */
     const tabs = el('div', 'mc-tabs');
-    for (const [k, label] of [['train', '훈련'], ['job', '일감']]) {
+    for (const [k, label] of [['today', '오늘의 하역'], ['train', '훈련'], ['job', '일감']]) {
       const b = el('button', 'mc-tab' + (tab === k ? ' on' : ''), label); b.type = 'button'; b.dataset.a = 'tab_' + k;
-      b.addEventListener('click', () => { g.tab = k; saveNow(); K.feel.sfx('tap'); redraw(); });
+      b.addEventListener('click', () => { g.tab = k; if (k === 'today') g.sel = 'daily'; else if (g.sel === 'daily') g.sel = k === 'job' ? (JOBS.find((j) => baseOpen(j.base, xp)) || TRAINING[0]).key : TRAINING[0].key; saveNow(); K.feel.sfx('tap'); redraw(); });
       tabs.append(b);
     }
     /* 고른 판 */
     const head = el('div', 'mc-st-head');
-    head.append(el('b', null, d.mode === 'job' ? `${BASE_NAME[d.base]} · ${d.name}` : `${d.id}. ${d.name}`), el('span', null, d.teach));
+    head.append(el('b', null, defTitle(d)), el('span', null, d.teach));
     if (d.order) head.append(el('em', stamps[d.key] ? 'done' : '', `의뢰 · ${d.order.text}${stamps[d.key] ? ' ✓' : ' (실적 +15)'}`));
     const row = el('div', 'mc-st-row' + (tab === 'job' ? ' jobs' : ''));
     const pick = (def) => { g.sel = def.key; saveNow(); K.feel.sfx('tap'); redraw(); };
-    if (tab === 'train') {
+    if (tab === 'today') {
+      /* 오늘의 하역 — 날짜 · 출근 일수 · 오늘 최고 · 화물 9개 미리보기 */
+      const dr = g.dr || {}, today = seoulDay(), tb = dr.todayDay === today ? dr.todayBest : 0;
+      const card = el('div', 'mc-daily');
+      const qs = el('div', 'mc-dq');
+      for (const c of d.cargos || []) { const t = typeof c === 'string' ? c : c.t; const i = el('i'); i.style.background = QCOL[t]; if (t === 'X') i.style.width = '20px'; qs.append(i); }
+      const streak = dr.last === today || dr.last === prevSeoul(today) ? dr.streak || 0 : 0;
+      card.append(
+        el('b', null, `${+today.slice(5, 7)}월 ${+today.slice(8)}일 · 화물 ${DAILY_N}개${d.wind ? ' · 바람' : ''}`),
+        qs,
+        el('span', null, `연속 출근 ${streak}일 · 오늘 최고 ${tb ? tb.toLocaleString() : '—'}${dr.cleared === today ? ' · 완주 ✓' : ''}`));
+      row.className = 'mc-st-row daily'; row.append(card);
+    } else if (tab === 'train') {
       TRAINING.forEach((s2) => {
         const b = el('button', 'mc-st' + (s2.key === d.key ? ' on' : '')); b.type = 'button'; b.dataset.a = 'stage' + s2.id;
         b.setAttribute('aria-label', `${s2.id}단계 ${s2.name}`);
@@ -206,12 +223,13 @@ export function createPlay() {
     } else {
       for (const base of ['truck', 'train', 'deck', 'mover']) {
         const open = baseOpen(base, xp), lv = PORT.find((q) => q.opens.includes(base)).lv;
-        row.append(el('div', 'mc-jlab' + (open ? '' : ' lock'), open ? BASE_NAME[base] : `${BASE_NAME[base]} · Lv${lv}`));
+        row.append(el('div', 'mc-jlab' + (open ? '' : ' lock'), BASE_NAME[base]));
+        if (!open) { row.append(el('div', 'mc-jlock', `🔒 항만 Lv${lv}에 열림 · 실적 ${PORT.find((q) => q.lv === lv).xp}`)); continue; }
         JOBS.filter((j) => j.base === base).forEach((j, i) => {
-          const b = el('button', 'mc-st' + (j.key === d.key ? ' on' : '') + (open ? '' : ' lock')); b.type = 'button'; b.dataset.a = 'job_' + j.key; b.disabled = !open;
+          const b = el('button', 'mc-st' + (j.key === d.key ? ' on' : '')); b.type = 'button'; b.dataset.a = 'job_' + j.key;
           b.setAttribute('aria-label', `${BASE_NAME[base]} ${i + 1} ${j.name}`);
           const n = stars[j.key] || 0;
-          b.append(el('i', null, open ? i + 1 : '·'), el('s', null, (stamps[j.key] ? '✓' : '') + '★'.repeat(n) + '☆'.repeat(3 - n)));
+          b.append(el('i', null, i + 1), el('s', null, (stamps[j.key] ? '✓' : '') + '★'.repeat(n) + '☆'.repeat(3 - n)));
           b.addEventListener('click', () => pick(j)); row.append(b);
         });
       }
@@ -242,7 +260,7 @@ export function createPlay() {
 .mc-port{background:var(--gk-surface);border-radius:14px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:center;box-shadow:0 4px 12px rgba(20,40,70,.12)}
 .mc-port b{font-size:13px}.mc-port span{grid-column:1/3;font-size:11px;color:var(--gk-dim)}
 .mc-meter{height:7px;border-radius:4px;background:rgba(20,40,70,.10);overflow:hidden}.mc-meter i{display:block;height:100%;background:#2FBF6E;border-radius:4px}
-.mc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mc-tabs{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
 .mc-tab{appearance:none;border:0;border-radius:11px;background:var(--gk-surface);color:var(--gk-text);font:inherit;font-weight:800;font-size:14px;min-height:44px;cursor:pointer}
 .mc-tab.on{background:#1B2430;color:#fff}
 .mc-st-head{background:var(--gk-surface);border-radius:14px;padding:9px 13px;display:flex;flex-direction:column;gap:2px;box-shadow:0 4px 12px rgba(20,40,70,.12)}
@@ -253,7 +271,12 @@ export function createPlay() {
 .mc-jlab{font-size:11px;font-weight:800;color:var(--gk-text);line-height:1.15}.mc-jlab.lock{color:var(--gk-dim);font-weight:600}
 .mc-st{appearance:none;border:0;border-radius:11px;background:var(--gk-surface);color:var(--gk-text);padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;min-height:44px;cursor:pointer;box-shadow:0 2px 8px rgba(20,40,70,.10)}
 .mc-st i{font-style:normal;font-weight:800;font-size:15px}.mc-st s{text-decoration:none;font-size:8px;color:#E0A21B;letter-spacing:-1px}
-.mc-st.on{background:#1C6FA8;color:#fff}.mc-st.on s{color:#FFD76A}.mc-st.lock{color:var(--gk-dim);cursor:default;box-shadow:none}.mc-st.lock i,.mc-st.lock s{opacity:.45}
+.mc-st.on{background:#1C6FA8;color:#fff}.mc-st.on s{color:#FFD76A}
+.mc-jlock{grid-column:2/6;min-height:40px;border-radius:11px;background:rgba(255,255,255,.62);border:1.5px dashed rgba(20,40,70,.22);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#3A4656}
+.mc-st-row.daily{grid-template-columns:1fr}
+.mc-daily{background:var(--gk-surface);border-radius:14px;padding:10px 13px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 12px rgba(20,40,70,.12)}
+.mc-daily b{font-size:14px}.mc-daily span{font-size:12px;color:#1D6B4C;font-weight:700}
+.mc-dq{display:flex;gap:5px}.mc-dq i{display:block;width:16px;height:12px;border-radius:3px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
 .mc-parts{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:5px;align-items:center}.mc-parts>b{font-size:12px;padding:0 4px}
 .mc-part{appearance:none;border:0;border-radius:10px;background:var(--gk-surface);color:var(--gk-text);font:inherit;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer}
 .mc-part small{font-size:10px;color:var(--gk-dim)}.mc-part span{font-size:12px;font-weight:800}.mc-part.on{box-shadow:inset 0 0 0 2px #1C6FA8}`;
@@ -289,7 +312,8 @@ export function createPlay() {
     squash = 0; debris = []; ring = null; itemOpen = false;
     ptr.clear(); keys.left = keys.right = keys.mag = false; botAuto = false; pilot = createPilot('ref');
     hud();
-    banner = { t: 0, title: DEF.mode === 'job' ? `${BASE_NAME[DEF.base]} · ${DEF.name}` : `${DEF.id}. ${DEF.name}`, text: DEF.order ? `의뢰: ${DEF.order.text} · ${DEF.teach}` : DEF.teach };
+    if (DEF.mode === 'daily') { const g = gsave(); g.dr = markAttempt(g.dr, DEF.day); saveNow(); }
+    banner = { t: 0, title: defTitle(DEF), text: DEF.order ? `의뢰: ${DEF.order.text} · ${DEF.teach}` : DEF.teach };
     if (run.gift) K.ui.toast('응원 선물 · 첫 화물은 흔들림 잡는 장치가 3초 켜져요', { kind: 'good', ms: 2400 });
   }
   function hud() {
@@ -544,6 +568,7 @@ export function createPlay() {
     g.save();
     const sx = !CALM && shake > 0 ? (Math.random() - 0.5) * 10 * shake : 0;
     g.translate(sx, oy); g.scale(sc, sc);
+    if (!s && 'filter' in g) g.filter = 'blur(3px)';   /* 타이틀: 메뉴 뒤 판은 흐리게(제목 · 일감 표가 크레인과 겹치지 않게) */
     sky(g, xpNow());
     if (!s) {
       /* 타이틀: 시안 장면(탑 4단 + 매달린 자석 블록이 천천히 흔들림) */
@@ -554,7 +579,11 @@ export function createPlay() {
       drawGround(g, demo);
       drawStack(g, demo, st, towerMetrics(st.tower));
       drawCrane(g, { phase: 'CARRY', x: 330, L: 640, th: 0.1 * Math.sin(t * 1.9), t, grabbed: true, demo: true, cargo: CARGO.M, polarity: 1 }, paint);
-      g.restore(); return;
+      g.restore();
+      if ('filter' in g) g.filter = 'none';
+      const vg = g.createLinearGradient(0, 0, 0, H); vg.addColorStop(0, 'rgba(236,244,250,0.78)'); vg.addColorStop(0.55, 'rgba(236,244,250,0.62)'); vg.addColorStop(1, 'rgba(236,244,250,0.30)');
+      g.fillStyle = vg; g.fillRect(0, 0, W, H);
+      return;
     }
     if (s.def.wind) {
       g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 3;
@@ -850,13 +879,21 @@ export function createPlay() {
     },
     stats,
     result(st) {
-      const g = gsave(), def = byKey(st.key);
+      const g = gsave(), def = st.key === 'daily' ? DEF : byKey(st.key);
       const met = orderMet(def, st), xp = xpOf(def, st, met);
       if (st.clear) {
         g.stars = g.stars || {}; g.stars[def.key] = Math.max(g.stars[def.key] || 0, st.stars);
         if (def.mode === 'train') g.sel = TRAINING[Math.min(def.id, TRAINING.length - 1)].key;
       }
       if (met) { g.stamps = g.stamps || {}; g.stamps[def.key] = 1; }
+      let dLine = '';
+      if (def.mode === 'daily') {
+        const dr = g.dr = g.dr || markAttempt(null, def.day);
+        if (dr.todayDay !== def.day) { dr.todayDay = def.day; dr.todayBest = 0; }
+        const newBest = st.score > dr.todayBest; dr.todayBest = Math.max(dr.todayBest, st.score); dr.best = Math.max(dr.best || 0, st.score);
+        if (st.clear) dr.cleared = def.day;
+        dLine = ` · 연속 출근 ${dr.streak}일${newBest && st.score > 0 ? ' · 오늘 최고' : ''}`;
+      }
       saveNow();
       const before = portOf(xp0), after = portOf(xp0 + xp);
       const pct = st.delivered ? Math.round(st.rate * 100) : 0;
@@ -866,7 +903,7 @@ export function createPlay() {
       return {
         score: st.score, stars: st.stars, xp,
         praise: lvUp ? `항만이 넓어졌어요 — Lv${after.lv}` : st.collapsed ? '탑이 넘어갔어요 — 아래층이 어긋나면 위가 무너져요' : ['다시 해 봐요', '통과!', '좋은 손이에요', '완벽한 손'][st.stars],
-        sub: lvUp ? `${after.name} · 새로 열림: ${opens}` : `배치 ${st.delivered}/${st.total} · 정밀 ${st.precision}(${pct}%)${orderLine}`,
+        sub: lvUp ? `${after.name} · 새로 열림: ${opens}` : `배치 ${st.delivered}/${st.total} · 정밀 ${st.precision}(${pct}%)${orderLine}${dLine}`,
       };
     },
     perf: () => ({ sprites: S ? S.stacks.reduce((a, st) => a + st.tower.length, 0) + 8 + debris.length : 0 }),

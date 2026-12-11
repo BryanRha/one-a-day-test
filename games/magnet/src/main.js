@@ -2,15 +2,16 @@
    kit 설명: lib/gamekit/starter/kit/game.js 머리말 · gamekit/starter/README.md
    이 파일은 어디(원어데이 · 구글/애플 · 스팀)에 나가는지 모른다 — 플랫폼은 kit 이 고르고, 플랫폼마다 다른 표만 아래 platforms 에 적음
    원어데이 BM 파일(src/oad_bm.js)은 kit 이 찾아 씀(import 하지 않음) */
-import { createGame } from '../lib/gamekit/starter/kit/game.js?v=712d975704';
-import { createPlay } from './play.js?v=712d975704';
+import { createGame } from '../lib/gamekit/starter/kit/game.js?v=21538e0cb1';
+import { createPlay } from './play.js?v=21538e0cb1';
+import { createHarborMusic } from './music.js?v=21538e0cb1';
 
 createGame({
   id: 'magnet',                       /* 원어데이 catalog 의 게임 id · 저장 키 'magnet.v1' 과 같아야 함 */
   name: '자석 크레인',
   eyebrow: '',                        /* 제목 위 작은 글(영문 이름 등 · 비우면 안 보임) */
   tagline: '흔들림이 멎는 순간, 놓는다.',
-  version: '0.3.0',
+  version: '0.4.0',
   /* 낮 항만(승인 시안): 흰 알약 HUD · 짙은 남색 글 · 바다 파랑 강조 */
   theme: {
     base: 'paper', name: 'harbor', scheme: 'light',
@@ -21,6 +22,8 @@ createGame({
     fxPalette: 'leaf', sfx: { tap: 'clickSoft', start: 'roundStart' },
   },
   save: { key: 'magnet.v1', game: {} },
+  /* 배경음: 게임 고유 곡(src/music.js · 낮 항만 그루브) — 소리 문맥은 kit 의 것을 빌림 */
+  music: createHarborMusic(() => window.__gk.feel.SFX.context()),
   /* ?oadtest=1 가짜 지갑에 없는 이 게임 상품 시험값(실제 가격은 원어데이 서버 gold.js SHOP.magnet — 운영에 요청) */
   testPrices: { continue: 20, continue2: 40, stabilize: 20, balance: 10, paint_red: 30, paint_teal: 30, paint_white: 30 },
   progress: { label: '하역 실적', icon: 'spark' },   /* 판마다 쌓이는 누적 실적 — 항만 Lv · 부품 · 실는 곳 · 꾸미기가 열리는 기준(줄지 않음 · levels.js PORT) */

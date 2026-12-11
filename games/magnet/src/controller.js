@@ -1,7 +1,7 @@
 /* 참조 컨트롤러 — 명세 10.4 (안티스웨이 + 위치 서보 + 적분 · 게임과 같은 스텝)
    검증 봇 · (나중에) '자력 안정화' 아이템이 같은 코드를 씀. 일부러 완벽하지 않음
    정책 셋(명세 19.4 대조): ref · sloppy(화물은 보지만 대충) · naive(진자를 안 보고 트롤리만) */
-import { PHYS, SIM, clamp, predict, targetX, btnAcc, aimStack } from './sim.js?v=712d975704';
+import { PHYS, SIM, clamp, predict, targetX, btnAcc, aimStack } from './sim.js?v=21538e0cb1';
 
 /* 지금 놓으면 안 되는 때(바닥이 움직이는 중 · 갑판이 많이 기욺) — 봇과 화면 안내가 같은 기준 */
 export function baseBusy(s, deckTol = 1.3) {
