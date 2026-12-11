@@ -1,18 +1,18 @@
 // 월드맵: 월드(10레벨씩)를 세로로 이어 붙이고, 레벨 노드를 구불구불한 길로 연결한다. 화면 근처 월드만 그린다.
-import { W, H, TXT, INK, WORLD_COUNT, MAP_THEME } from '../config.js?v=9b901b9619';
-import { t } from '../i18n.js?v=9b901b9619';
-import { audio } from '../audio.js?v=9b901b9619';
-import { load, save, availableStars } from '../save.js?v=9b901b9619';
-import { RESTORE_TASKS, taskCost } from '../restore.js?v=9b901b9619';
-import { dailyPopup, missionPopup } from '../ui/meta.js?v=9b901b9619';
-import { dailyState, claimableCount } from '../missions.js?v=9b901b9619';
-import { dexPopup, achPopup } from '../ui/collection.js?v=9b901b9619';
-import { dexClaimable, achClaimable } from '../progress.js?v=9b901b9619';
-import { LEVELS } from '../core/levels.js?v=9b901b9619';
-import { popup, button, iconButton, toast, enableGlow, toggleButton, toggleShake } from '../ui/widgets.js?v=9b901b9619';
-import { inOAD, toOAD } from '../oad.js?v=9b901b9619';
-import { UNLOCK as WK_UNLOCK, weekOf } from '../core/weekly.js?v=9b901b9619';
-import { wt, wkPlayed } from '../weeklyflow.js?v=9b901b9619';
+import { W, H, TXT, INK, WORLD_COUNT, MAP_THEME } from '../config.js?v=1b8ebcf42b';
+import { t } from '../i18n.js?v=1b8ebcf42b';
+import { audio } from '../audio.js?v=1b8ebcf42b';
+import { load, save, availableStars } from '../save.js?v=1b8ebcf42b';
+import { RESTORE_TASKS, taskCost } from '../restore.js?v=1b8ebcf42b';
+import { dailyPopup, missionPopup } from '../ui/meta.js?v=1b8ebcf42b';
+import { dailyState, claimableCount } from '../missions.js?v=1b8ebcf42b';
+import { dexPopup, achPopup } from '../ui/collection.js?v=1b8ebcf42b';
+import { dexClaimable, achClaimable } from '../progress.js?v=1b8ebcf42b';
+import { LEVELS } from '../core/levels.js?v=1b8ebcf42b';
+import { popup, button, iconButton, toast, enableGlow, toggleButton, toggleShake } from '../ui/widgets.js?v=1b8ebcf42b';
+import { inOAD, toOAD } from '../oad.js?v=1b8ebcf42b';
+import { UNLOCK as WK_UNLOCK, weekOf } from '../core/weekly.js?v=1b8ebcf42b';
+import { wt, wkPlayed } from '../weeklyflow.js?v=1b8ebcf42b';
 
 const WORLD_H = 3840;
 const WORLDS = WORLD_COUNT;

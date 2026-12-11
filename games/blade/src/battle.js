@@ -1,17 +1,17 @@
 // 전투: 주인공(조작·자동) · 몬스터 AI · 타격 판정 · 웨이브 · 보스 · 보상 줍기 · 카메라
 import * as THREE from 'three';
-import { E, shake, hitstop, slowmo, pulse, setVignette } from './engine.js?v=2615cdf239';
-import { RIM } from './assets.js?v=2615cdf239';
-import { load } from './assets.js?v=2615cdf239';
-import { loadProp } from './props.js?v=2615cdf239';
-import { Actor } from './actor.js?v=2615cdf239';
-import { FX, initFX, clearFX, updateFX, burst, slashMark, dust, ring, flashLight, decal, Trail } from './fx.js?v=2615cdf239';
-import { buildWorld, ambient, HALF } from './world.js?v=2615cdf239';
-import { COMBO, SKILLS, SKILL_SLOTS, EVADE, MOBS, stageScale } from './data.js?v=2615cdf239';
-import { IN, keyAxis, resetInput } from './input.js?v=2615cdf239';
-import { buildHud, hideHud, hudPlayer, hudInfo, hudBoss, hudCombo, hudMsg, hudGo, hudAuto, dmgNum, updateNums } from './hud.js?v=2615cdf239';
-import { sfx, music } from './audio.js?v=2615cdf239';
-import { applySkin } from './bmx.js?v=2615cdf239';
+import { E, shake, hitstop, slowmo, pulse, setVignette } from './engine.js?v=e8b1019b1f';
+import { RIM } from './assets.js?v=e8b1019b1f';
+import { load } from './assets.js?v=e8b1019b1f';
+import { loadProp } from './props.js?v=e8b1019b1f';
+import { Actor } from './actor.js?v=e8b1019b1f';
+import { FX, initFX, clearFX, updateFX, burst, slashMark, dust, ring, flashLight, decal, Trail } from './fx.js?v=e8b1019b1f';
+import { buildWorld, ambient, HALF } from './world.js?v=e8b1019b1f';
+import { COMBO, SKILLS, SKILL_SLOTS, EVADE, MOBS, stageScale } from './data.js?v=e8b1019b1f';
+import { IN, keyAxis, resetInput } from './input.js?v=e8b1019b1f';
+import { buildHud, hideHud, hudPlayer, hudInfo, hudBoss, hudCombo, hudMsg, hudGo, hudAuto, dmgNum, updateNums } from './hud.js?v=e8b1019b1f';
+import { sfx, music } from './audio.js?v=e8b1019b1f';
+import { applySkin } from './bmx.js?v=e8b1019b1f';
 
 /* 달리기: 발 속도(317/초) × 재생 1.5배 = 이동 480 → 발이 미끄러지지 않음 */
 const RUN = 480, RUN_ANIM = RUN / 317;

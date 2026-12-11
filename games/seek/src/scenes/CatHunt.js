@@ -1,13 +1,13 @@
 // 오늘의 숨은 고양이: 내가 꾸민 카페 그대로가 맵 · 가구 뒤 · 위에 고양이 6마리가 숨음 · 하루 한 번 별
-import { W, H } from '../config.js?v=674de61f99';
-import { T, C, btn, iconBtn, popup, toast } from '../ui.js?v=674de61f99';
-import { audio } from '../audio.js?v=674de61f99';
-import { goPrev } from '../nav.js?v=674de61f99';
-import { save } from '../save.js?v=674de61f99';
-import { Viewer } from '../viewer.js?v=674de61f99';
-import { CATS, HIDE, ROOM } from '../cafe/data.js?v=674de61f99';
-import { cafeData, today } from '../cafe/state.js?v=674de61f99';
-import { loadCafe, furnitureList, composeTexture } from '../cafe/room.js?v=674de61f99';
+import { W, H } from '../config.js?v=43084f34e1';
+import { T, C, btn, iconBtn, popup, toast } from '../ui.js?v=43084f34e1';
+import { audio } from '../audio.js?v=43084f34e1';
+import { goPrev } from '../nav.js?v=43084f34e1';
+import { save } from '../save.js?v=43084f34e1';
+import { Viewer } from '../viewer.js?v=43084f34e1';
+import { CATS, HIDE, ROOM } from '../cafe/data.js?v=43084f34e1';
+import { cafeData, today } from '../cafe/state.js?v=43084f34e1';
+import { loadCafe, furnitureList, composeTexture } from '../cafe/room.js?v=43084f34e1';
 
 const HINT_COST = 10;
 export class CatHuntScene extends Phaser.Scene {

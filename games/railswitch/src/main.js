@@ -1,34 +1,34 @@
 /* 궤도 스위치 — ① 회색 시제품 (화면 · 입력 · 시계 · 소리)
    판정은 engine.js 가 120ms 틱으로만 한다. 여기는 그 결과를 그리고, 손을 엔진 입력(분기기 방향 · 잡은 분기기)으로 바꾼다.
    질문은 하나: "꾹 → 놓기 → 한 칸 차" 가 손에서 재미있나 (spec v1.1 §15 ①). */
-import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=bfeeaab17b';
-import { REAL } from './realboards.js?v=bfeeaab17b';
-import { STATIONS } from './stations.js?v=bfeeaab17b';
-import { CONDS, parseConds } from './conditions.js?v=bfeeaab17b';
-import { genV11, FIXED } from './script.js?v=bfeeaab17b';
-import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=bfeeaab17b';
-import { releaseOutcome, crashAhead } from './predict.js?v=bfeeaab17b';
-import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=bfeeaab17b';
-import './art/rec.js?v=bfeeaab17b';
-import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=bfeeaab17b';
-import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=bfeeaab17b';
-import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=bfeeaab17b';
-import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=bfeeaab17b';
-import { buildGeom, along } from './art/geom.js?v=bfeeaab17b';
-import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=bfeeaab17b';
-import { EMU, loadEmu } from './art/emu.js?v=bfeeaab17b';
-import { loadTrains, drawTop } from './art/sprites.js?v=bfeeaab17b';
-import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=bfeeaab17b';
-import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=bfeeaab17b';
-import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=bfeeaab17b';
-import { createWindow } from './art/window.js?v=bfeeaab17b';
-import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=bfeeaab17b';
-import { plan, autoRoute } from './predict.js?v=bfeeaab17b';
-import { routeOffsets } from './board.js?v=bfeeaab17b';
-import * as store from './art/store.js?v=bfeeaab17b';
-import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=bfeeaab17b';
-import { mountHowto } from './art/howto.js?v=bfeeaab17b';
-import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=bfeeaab17b';
+import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=6461d4859c';
+import { REAL } from './realboards.js?v=6461d4859c';
+import { STATIONS } from './stations.js?v=6461d4859c';
+import { CONDS, parseConds } from './conditions.js?v=6461d4859c';
+import { genV11, FIXED } from './script.js?v=6461d4859c';
+import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=6461d4859c';
+import { releaseOutcome, crashAhead } from './predict.js?v=6461d4859c';
+import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=6461d4859c';
+import './art/rec.js?v=6461d4859c';
+import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=6461d4859c';
+import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=6461d4859c';
+import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=6461d4859c';
+import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=6461d4859c';
+import { buildGeom, along } from './art/geom.js?v=6461d4859c';
+import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=6461d4859c';
+import { EMU, loadEmu } from './art/emu.js?v=6461d4859c';
+import { loadTrains, drawTop } from './art/sprites.js?v=6461d4859c';
+import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=6461d4859c';
+import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=6461d4859c';
+import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=6461d4859c';
+import { createWindow } from './art/window.js?v=6461d4859c';
+import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=6461d4859c';
+import { plan, autoRoute } from './predict.js?v=6461d4859c';
+import { routeOffsets } from './board.js?v=6461d4859c';
+import * as store from './art/store.js?v=6461d4859c';
+import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=6461d4859c';
+import { mountHowto } from './art/howto.js?v=6461d4859c';
+import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=6461d4859c';
 
 /* ---------------- 상수 ---------------- */
 const TICK_MS = 120;
@@ -67,7 +67,9 @@ const buzz = (p) => { try { if (navigator.vibrate && (!navigator.userActivation 
 
 /* ---------------- 상태 ---------------- */
 /* 판: 기본 = 핵심 판 map-core · ?board=nobeyama|shinjuku = 실제 역 배선(OSM)을 단순화한 판 */
-const BOARD_KEY = REAL_KEYS.includes(qs.get('board')) ? qs.get('board') : null;
+/* 준비 중인 역(노선도 ready: false — 대표 12-11 '노출되게 하지는 마'): 주소 ?board= 로도 안 열림 · 개발 표시 ?dev=1 이 있을 때만(봇 · 검사 · 굽기 측정) */
+const BOARD_ASK = qs.get('board'), BOARD_LOCKED = !!(stopOf(BOARD_ASK) && stopOf(BOARD_ASK).ready === false) && qs.get('dev') !== '1';
+const BOARD_KEY = REAL_KEYS.includes(BOARD_ASK) && !BOARD_LOCKED ? BOARD_ASK : null;
 /* ?cross=flat (시험 판 · 출시 판 아님): 시골역을 펴기 전 배선 그대로 두고 엇갈림을 평면 교차로 — 규칙 · 그림 확인용 */
 const XTEST = !!(BOARD_KEY && qs.get('cross') === 'flat' && REAL[BOARD_KEY].alt && REAL[BOARD_KEY].alt.diamond);
 const board = BOARD_KEY ? (XTEST ? buildRealFrom(REAL[BOARD_KEY].alt.diamond) : buildReal(BOARD_KEY)) : buildCore();
@@ -1969,7 +1971,7 @@ function drawXing(g, now, alpha) {
 }
 
 /* ---------- 여정: 노선도 · 다음 역 이동(2.7초 · 건너뛰기) ---------- */
-function goStation(key) { location.search = `?board=${key}&mode=wave`; }
+function goStation(key) { location.search = `?board=${key}&mode=wave` + (qs.get('dev') === '1' ? '&dev=1' : ''); }
 function openMap() { renderJourney($('journey'), BOARD_KEY, (k) => (k === BOARD_KEY ? ($('journey').classList.add('hidden'), ['intro', 'artres', 'cardov', 'start', 'result'].forEach((o) => $(o) && show(o, false)), newRun()) : goStation(k))); }
 function travelTo(S) {
   const el = $('travel'), cv2 = el.querySelector('canvas');

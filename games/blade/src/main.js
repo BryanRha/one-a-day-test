@@ -1,14 +1,14 @@
 // 시작: 엔진 · 아이콘 · 저장 불러오기 → 타이틀 (시험: ?test=1-1 바로 전투, &auto=1 자동)
-import { initEngine, E } from './engine.js?v=2615cdf239';
-import { bindKeys } from './input.js?v=2615cdf239';
-import { makeIcons } from './icons.js?v=2615cdf239';
-import { load } from './assets.js?v=2615cdf239';
-import { STAGES, CHAPTERS } from './data.js?v=2615cdf239';
-import { Battle } from './battle.js?v=2615cdf239';
-import { preloadSfx, hold } from './audio.js?v=2615cdf239';
-import { bm } from './oad_bm.js?v=2615cdf239';
-import { G, heroStats } from './state.js?v=2615cdf239';
-import { startUI } from './ui.js?v=2615cdf239';
+import { initEngine, E } from './engine.js?v=e8b1019b1f';
+import { bindKeys } from './input.js?v=e8b1019b1f';
+import { makeIcons } from './icons.js?v=e8b1019b1f';
+import { load } from './assets.js?v=e8b1019b1f';
+import { STAGES, CHAPTERS } from './data.js?v=e8b1019b1f';
+import { Battle } from './battle.js?v=e8b1019b1f';
+import { preloadSfx, hold } from './audio.js?v=e8b1019b1f';
+import { bm } from './oad_bm.js?v=e8b1019b1f';
+import { G, heroStats } from './state.js?v=e8b1019b1f';
+import { startUI } from './ui.js?v=e8b1019b1f';
 
 const q = new URLSearchParams(location.search);
 /* 원어데이 광고 · 확인 창 동안 게임 루프 · 소리 멈춤 (창이 닫히면 원래 멈춤 상태로) */
