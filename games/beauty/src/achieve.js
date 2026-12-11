@@ -1,7 +1,7 @@
 // 업적 (오래 하는 목표 · 단계마다 보석 · 칭호)
-import { load, save } from './save.js?v=0.99.163';
-import { ALL_CARDS } from './album.js?v=0.99.163';
-import { CHAPTERS } from './data.js?v=0.99.163';
+import { load, save } from './save.js?v=cbd7cdff3e';
+import { ALL_CARDS } from './album.js?v=cbd7cdff3e';
+import { CHAPTERS } from './data.js?v=cbd7cdff3e';
 
 const cards = d => d.album ? ALL_CARDS.filter(c => (d.album.have[c.key] || 0) > 0).length : 0;
 const topItems = d => Object.keys(d.seen || {}).filter(k => /10$/.test(k)).length;

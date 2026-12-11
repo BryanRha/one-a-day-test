@@ -1,12 +1,12 @@
-import { W, BASE_H, setH } from './config.js?v=0.99.163';
-import { audio } from './audio.js?v=0.99.163';
-import { BootScene } from './scenes/Boot.js?v=0.99.163';
-import { HomeScene } from './scenes/Home.js?v=0.99.163';
-import { PlayScene } from './scenes/Play.js?v=0.99.163';
-import { ResultScene } from './scenes/Result.js?v=0.99.163';
-import { BookScene } from './scenes/Book.js?v=0.99.163';
-import { installBack } from './oad.js?v=0.99.163';
-import { initBM } from './bmflow.js?v=0.99.163';
+import { W, BASE_H, setH } from './config.js?v=473c6b7c1f';
+import { audio } from './audio.js?v=473c6b7c1f';
+import { BootScene } from './scenes/Boot.js?v=473c6b7c1f';
+import { HomeScene } from './scenes/Home.js?v=473c6b7c1f';
+import { PlayScene } from './scenes/Play.js?v=473c6b7c1f';
+import { ResultScene } from './scenes/Result.js?v=473c6b7c1f';
+import { BookScene } from './scenes/Book.js?v=473c6b7c1f';
+import { installBack } from './oad.js?v=473c6b7c1f';
+import { initBM } from './bmflow.js?v=473c6b7c1f';
 
 async function start() {
   try { await Promise.all(['700', '800', '900'].map(w => document.fonts.load(`${w} 48px Pretendard`))); } catch { /* 기본 폰트 */ }

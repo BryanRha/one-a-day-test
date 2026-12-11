@@ -1,7 +1,7 @@
 /* 궤도 스위치 — 여정(다음 역으로) · 노선도 화면 · 역명판 글(DOM)
    첫 노선 '고원에서 도쿄로': 노베야마 → 고부치자와(갈아탐 · 판 없음) → 오쓰키 → 후지산(후지큐선 들렀다 감 · 막다른 역) → 신주쿠(준비 중)
    실제 노선 순서(고우미선 → 고부치자와 → 주오선 → 신주쿠)를 따름. 진행은 store.js(railswitch_v1) */
-import { load } from './store.js?v=0.99.163';
+import { load } from './store.js?v=38ce9555ce';
 
 export const LINE = { name: '고원에서 도쿄로', code: 'I', color: '#1DB48C' };
 export const STOPS = [

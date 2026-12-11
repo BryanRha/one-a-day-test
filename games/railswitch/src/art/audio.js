@@ -1,7 +1,7 @@
 /* 궤도 스위치 — 완성품 판 소리 (plinkfx 위에 직접 합성한 소리 · 직접 작곡한 도착 멜로디)
    모든 소리는 plinkfx 의 소리 자료 형식(층 · 파형 · 감쇠)으로 여기서 만들어 SFX.play 로 낸다 → 같은 음량 · 잠금 풀기 · 리미터를 탐.
    실제 역 발차 멜로디는 쓰지 않는다. 도착 멜로디는 이 파일의 MELODY 가 원곡(F장조 · 5마디 · 약 7초). */
-import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=0.99.163';
+import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=38ce9555ce';
 
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const play = (s, o) => { try { return SFX.play(s, o); } catch (e) { return null; } };

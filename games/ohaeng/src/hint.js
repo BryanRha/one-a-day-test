@@ -4,7 +4,7 @@
    · 닿는 순간 다가오는 속도 = 떨어진 높이로 낸 속도 × 맞닿는 방향(정통일수록 1) — sim 의 쪼개기 문턱과 같은 식으로 비교
    · 결과 kind: merge(같은 원석 → 세공) · break(지금 원석이 그 원석을 쪼갬) · cracked(그 원석이 지금 원석을 쪼갬) · none(아무 일 없음) · floor(벽/바닥)
      strong = 실제로 쪼개질 만큼 세게 닿음(또렷한 금) · edge = 반반(옅은 금) · 둘 다 아니면 옅은 점선만 */
-import { RAD, BREAK_V, el, beats, dropY } from './sim.js?v=0.99.163';
+import { RAD, BREAK_V, el, beats, dropY } from './sim.js?v=7542b25ec3';
 
 const GRAV = 1500, V0 = 60, VMAX = 1000;
 

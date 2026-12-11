@@ -4,7 +4,7 @@
    - 그리는 순서: 발 y 가 작은(위쪽) 것부터. 야식 · 유인 물건은 맨 위 층(가구 뒤에 숨지 않게) · 캐릭터는 가구에 가려도 옅은 몸이 보임(ghost)
    - 빛: GL 이면 stage.js 가 맵 엔진 extra 로 노멀맵 빛을 받게 그림 · ?gl=0 이면 같은 목록을 캔버스 2D 로(빛 없이)
    좌표는 세계 u(1m = 100u). 리소스가 없거나 아직 안 왔으면 ART.ready = false → 예전 코드 그림(sprites.js · art.js)이 그대로 그림 */
-import { loadAsset, frameOf, dirFromScreen } from '../lib/gkasset/gkasset.js?v=0.99.163';
+import { loadAsset, frameOf, dirFromScreen } from '../lib/gkasset/gkasset.js?v=28aad55267';
 
 export const ART = { ready: false, err: '', A: {}, floor: {}, look: null };
 const NAMES = ['furn', 'items', 'chars1', 'owner_stand', 'owner_sit', 'cat', 'raccoon', 'rac_side'];

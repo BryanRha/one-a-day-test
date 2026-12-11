@@ -1,8 +1,8 @@
 // 입력 기록 — 도둑 판 한 판의 입력(60Hz)을 줄여 담고, 서버가 같은 sim 으로 다시 돌려 결과를 확인한다(클라이언트 결과를 믿지 않음).
 // 한 칸: [같은 입력이 이어진 걸음 수, mx×100, my×100, 단추 비트(1 act · 2 sec · 4 boost · 8 rewind · 16 tool · 32 drop 내려놓기), tapX, tapY]
 // 머리: { v: 1, tool: 고른 도둑 도구(없으면 null), start: 시작 자리 번호(파리 S1~S3 · 0 이면 없음), runs: [...] }
-import { createSim, step, rewind, score } from './sim.js?v=0.99.163';
-import { LOOT } from './map.js?v=0.99.163';
+import { createSim, step, rewind, score } from './sim.js?v=777828d376';
+import { LOOT } from './map.js?v=777828d376';
 
 const q = v => Math.max(-100, Math.min(100, Math.round((v || 0) * 100)));
 /* 걸음에 넣기 전에 입력을 기록과 같은 꼴로 맞춘다(소수 둘째 자리 · 탭은 정수) — 화면 · 서버가 같은 값을 쓰게 */

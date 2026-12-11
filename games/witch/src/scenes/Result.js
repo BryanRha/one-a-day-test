@@ -1,14 +1,14 @@
 // 결과: 거리·점수(최고 기록) · 주운 재화 · 입양 진행 · 미션 진행 → 다시 날기 / 로비
-import { W, H } from '../config.js?v=0.99.163';
-import { txt, fmt, fit, button, iconButton, toast } from '../ui.js?v=0.99.163';
-import { audio } from '../audio.js?v=0.99.163';
-import { load } from '../save.js?v=0.99.163';
-import { wind } from '../fx.js?v=0.99.163';
-import { applyRun, CAT_INFO, missions, grant, adLeft, adUse, nextGoal } from '../meta.js?v=0.99.163';
-import { GRADES } from '../core/run.js?v=0.99.163';
-import { bm } from '../oad_bm.js?v=0.99.163';
-import { outfitKey } from '../outfit.js?v=0.99.163';
-import { hofShown, hofPopup, submitRun } from '../hof.js?v=0.99.163';
+import { W, H } from '../config.js?v=14ab9b486e';
+import { txt, fmt, fit, button, iconButton, toast } from '../ui.js?v=14ab9b486e';
+import { audio } from '../audio.js?v=14ab9b486e';
+import { load } from '../save.js?v=14ab9b486e';
+import { wind } from '../fx.js?v=14ab9b486e';
+import { applyRun, CAT_INFO, missions, grant, adLeft, adUse, nextGoal } from '../meta.js?v=14ab9b486e';
+import { GRADES } from '../core/run.js?v=14ab9b486e';
+import { bm } from '../oad_bm.js?v=14ab9b486e';
+import { outfitKey } from '../outfit.js?v=14ab9b486e';
+import { hofShown, hofPopup, submitRun } from '../hof.js?v=14ab9b486e';
 
 export class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }

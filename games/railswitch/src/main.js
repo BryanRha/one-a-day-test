@@ -1,30 +1,31 @@
 /* 궤도 스위치 — ① 회색 시제품 (화면 · 입력 · 시계 · 소리)
    판정은 engine.js 가 120ms 틱으로만 한다. 여기는 그 결과를 그리고, 손을 엔진 입력(분기기 방향 · 잡은 분기기)으로 바꾼다.
    질문은 하나: "꾹 → 놓기 → 한 칸 차" 가 손에서 재미있나 (spec v1.1 §15 ①). */
-import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=0.99.163';
-import { REAL } from './realboards.js?v=0.99.163';
-import { genV11, FIXED } from './script.js?v=0.99.163';
-import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=0.99.163';
-import { releaseOutcome, crashAhead } from './predict.js?v=0.99.163';
-import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=0.99.163';
-import './art/rec.js?v=0.99.163';
-import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=0.99.163';
-import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=0.99.163';
-import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=0.99.163';
-import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=0.99.163';
-import { buildGeom, along } from './art/geom.js?v=0.99.163';
-import { createBoardArt, DEST } from './art/board_art.js?v=0.99.163';
-import { loadTrains, drawTop } from './art/sprites.js?v=0.99.163';
-import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=0.99.163';
-import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=0.99.163';
-import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=0.99.163';
-import { createWindow } from './art/window.js?v=0.99.163';
-import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=0.99.163';
-import { plan, autoRoute } from './predict.js?v=0.99.163';
-import { routeOffsets } from './board.js?v=0.99.163';
-import * as store from './art/store.js?v=0.99.163';
-import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=0.99.163';
-import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=0.99.163';
+import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=38ce9555ce';
+import { REAL } from './realboards.js?v=38ce9555ce';
+import { genV11, FIXED } from './script.js?v=38ce9555ce';
+import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=38ce9555ce';
+import { releaseOutcome, crashAhead } from './predict.js?v=38ce9555ce';
+import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=38ce9555ce';
+import './art/rec.js?v=38ce9555ce';
+import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=38ce9555ce';
+import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=38ce9555ce';
+import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=38ce9555ce';
+import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=38ce9555ce';
+import { buildGeom, along } from './art/geom.js?v=38ce9555ce';
+import { createBoardArt, DEST } from './art/board_art.js?v=38ce9555ce';
+import { loadTrains, drawTop } from './art/sprites.js?v=38ce9555ce';
+import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=38ce9555ce';
+import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=38ce9555ce';
+import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=38ce9555ce';
+import { createWindow } from './art/window.js?v=38ce9555ce';
+import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=38ce9555ce';
+import { plan, autoRoute } from './predict.js?v=38ce9555ce';
+import { routeOffsets } from './board.js?v=38ce9555ce';
+import * as store from './art/store.js?v=38ce9555ce';
+import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=38ce9555ce';
+import { mountHowto } from './art/howto.js?v=38ce9555ce';
+import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=38ce9555ce';
 
 /* ---------------- 상수 ---------------- */
 const TICK_MS = 120;
@@ -329,6 +330,7 @@ const toVirt = (x, y) => toVirtV(view, x, y);
 
 /* ---------------- 판 시작 · 끝 ---------------- */
 function newRun() {
+  markHowtoSeen();
   if (ART) dev.mode = 'wave';                  /* 완성품 판은 정리 모드만(한 칸 모드는 이번 범위 밖) */
   const st = FIXED[stageIdx % FIXED.length];
   if (dev.mode === 'wave') {
@@ -1874,6 +1876,18 @@ window.__rs = {
     return all.map((b) => { const p = scr(b.x, b.y); return { kind: b.kind, x: Math.round(p[0]), y: Math.round(p[1]), judge: Math.round(Math.min(...judge.map((q) => d2(p, q)))), track: Math.round(Math.min(...track.map((q) => d2(p, q)))) }; });
   },
   /* 구운 판 좌표 검사: 게임 곡선(열차가 달리는 선)의 점이 판 그림의 선로(자갈 · 레일) 위에 떨어지나 · 분기기 조각 상자가 분기기를 품나 · 신호기 발이 판 안인가 */
+  /* 첫 화면 그림 카드 자료 뽑기(tools/howto/make_howto.mjs) — 곡선 점 · 마디 자리 · 판 그림 사각형(가상 좌표) */
+  howtoDump() {
+    if (!GEOM || !BK.sets || !BK.sets.port) return null;
+    const r2 = (v) => Math.round(v * 10) / 10;
+    return {
+      rect: BK.sets.port.board.rect, size: BK.sets.port.board.json.size,
+      curves: Object.fromEntries([...GEOM.curves].map(([k, c]) => [k, c.pts.map((q) => [r2(q[0]), r2(q[1])])])),
+      nodes: Object.fromEntries([...board.kind].map(([n, k]) => [n, [k, ...P(n).map(r2)]])),
+      out: Object.fromEntries([...board.out].map(([k, v]) => [k, v])),
+      docks: Object.fromEntries([...board.docks]), swDefault: board.real ? board.real.switchDefault : {},
+    };
+  },
   /* 되돌아 나가기: 나가는 길(쌍둥이) 곡선이 들어오는 곡선과 얼마나 벌어지나(m · 구운 판엔 들어오는 곡선 하나뿐 → 0 이어야 그림 = 판정) */
   twinGap() {
     if (!GEOM || !board.twinSet) return { n: 0, max: 0 };
@@ -1979,22 +1993,13 @@ if (board.real && ART) {
   $('credit').classList.remove('hidden');
   $('wsign').innerHTML = signHTML(false);
   $('introSign').innerHTML = signHTML(true);
-  /* 역마다 소개(노베야마 글은 index.html 그대로) — 사실 한 줄 · 할 일(색 → 번선은 판에서 셈) · 차종 · 출처 */
+  /* 역마다 소개 한 줄(노베야마 글은 index.html 그대로) · 출처 — 할 일 · 규칙은 그림 카드(art/howto.js) */
   const INTRO = {
-    otsuki: { facts: '일본 야마나시현 · 주오선에서 후지큐선이 갈라지는 역<br>산 사이 골짜기 · 가을', car: '보통 · 전동차' },
-    fujisan: { facts: '일본 야마나시현 · 후지산 기슭의 막다른 종착역(해발 809m)<br>들어온 열차가 방향을 바꿔 같은 목으로 다시 나감', car: '보통 · 전동차',
-      long: ['긴 열차 · 6량', '3번선에만 들어갑니다'],
-      rule: '<b>막다른 역</b> — 승강장에 든 열차는 잠깐 섰다가(흰 고리) <b>같은 목으로 거꾸로</b> 나갑니다. 나가는 길도 분기기로 열어 주세요(노란 고리). 한 선로에서 마주 보면 사고 — <b>목 앞 신호기</b>로 들어오는 열차를 세우세요.' },
+    otsuki: { facts: '일본 야마나시현 · 주오선에서 후지큐선이 갈라지는 역<br>산 사이 골짜기 · 가을' },
+    fujisan: { facts: '일본 야마나시현 · 후지산 기슭의 막다른 종착역(해발 809m)<br>들어온 열차가 방향을 바꿔 같은 목으로 다시 나감' },
   }[BOARD_KEY];
   if (INTRO) {
     document.querySelector('#intro .facts').innerHTML = INTRO.facts;
-    const byCol = new Map();
-    for (const p of ARTB.platforms) { if (!byCol.has(p.col)) byCol.set(p.col, []); byCol.get(p.col).push(p.label); }
-    document.querySelector('#intro .todo').innerHTML = `열차 <b>8무리</b>를 제 번선으로 — ` + [...byCol].map(([c, ls]) => `<span class="c-${c}">${SYMC[c]} ${NAME[c]} → ${trkTxt(ls.join('·'))}</span>`).join(' · ');
-    const tcs = document.querySelectorAll('#intro .tc');
-    if (tcs[0]) tcs[0].querySelector('b').textContent = INTRO.car;
-    if (INTRO.long && tcs[1]) { tcs[1].classList.remove('x'); tcs[1].querySelector('img').style.display = 'none'; tcs[1].querySelector('b').textContent = INTRO.long[0]; tcs[1].querySelector('small').textContent = INTRO.long[1]; }
-    if (INTRO.rule) { const d = document.createElement('div'); d.className = 'varnote'; d.innerHTML = INTRO.rule; document.querySelector('#intro .today').prepend(d); }
   }
   if (!/OpenStreetMap/.test(board.real.source)) {
     $('credit').textContent = '배선: 공개 자료를 보고 게임용으로 단순화';
@@ -2046,11 +2051,16 @@ if (board.real && ART) {
   $('startSub').textContent = `회색 시제품 ① · 실제 역 — ${R.name}(${R.local})`;
   /* 손으로 그린 판(후지산역 — 공개 자료의 배선 설명): 지도 출처 대신 그 출처 · 되돌아 나가기 규칙 한 줄 */
   if (!/OpenStreetMap/.test(R.source)) $('credit').textContent = '배선: 공개 자료를 보고 게임용으로 단순화';
-  if (REV) {
-    const li = document.createElement('li');
-    li.innerHTML = '<b>막다른 역</b> — 승강장에 든 열차는 잠깐 섰다가 <b>같은 목으로 거꾸로</b> 나갑니다. 나가는 길도 분기기로 열어 주세요. 한 선로에서 마주 보면 사고 — 목 앞 신호기로 들어오는 열차를 세우세요. <b>긴 열차(6량)</b>는 3번선만.';
-    document.querySelector('#start ul').insertBefore(li, document.querySelector('#start ul li:nth-child(4)'));
-  }
+}
+/* 첫 화면 그림 카드(대표 12-11 '글 위주 → 그림 위주'): 기본 4장 + 이 역 새 규칙 1장 · 한 번 본 사람은 1장 요약(새 규칙을 아직 안 봤으면 그 카드) */
+const HT_KEY = 'railswitch_howto_v1';
+const htSeen = (() => { try { return JSON.parse(localStorage.getItem(HT_KEY) || '{}'); } catch (e) { return {}; } })();
+const HT_RULE = ['nobeyama', 'otsuki', 'fujisan'].includes(BOARD_KEY) && !XTEST ? BOARD_KEY : null;
+const htSummary = !htSeen.base ? null : HT_RULE && !(htSeen.rules || {})[HT_RULE] ? 'rule' : 'base';
+const HOWTO = qs.get('howto') === '0' ? null : mountHowto($(ART ? 'htIntro' : 'htStart'), { rule: HT_RULE, summary: qs.get('howto') === 'full' ? null : htSummary, hold: !SIGMODE });
+function markHowtoSeen() {
+  htSeen.base = true; if (HT_RULE) htSeen.rules = { ...(htSeen.rules || {}), [HT_RULE]: true };
+  try { localStorage.setItem(HT_KEY, JSON.stringify(htSeen)); } catch (e) { /* 저장 못 해도 진행 */ }
 }
 document.querySelectorAll('.btnMap').forEach((b) => (b.onclick = () => openMap()));
 /* 노선도 띠: 판 중에는 보기만(실수로 눌러 판이 멈추지 않게) · 끝난 뒤 · 처음 화면에선 노선도 열기 */

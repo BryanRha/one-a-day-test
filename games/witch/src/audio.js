@@ -1,8 +1,8 @@
 // 효과음 / 배경음. 배경음은 처음 틀 때 받아 온다 (첫 로딩을 가볍게).
-import { load, save } from './save.js?v=0.99.163';
+import { load, save } from './save.js?v=14ab9b486e';
 /* gamekit 0.5.0 효과음(plinkfx · 코드로 만드는 소리) — 2026-12-08 고도화의 새 순간(새 적 · 전멸 · 가까이 배율 · 보스 등급 · 충격파 · 소나기)에만 씀
    게임 폴더 사본 lib/gamekit (node ~/dev/gamekit/tools/copy_to.mjs … --no-fx) · 켜고 끄기는 게임 설정(save.sfx)을 따름 */
-import { startSfx, SFX as KIT } from '../lib/gamekit/sfx/plinkfx/kit.js?v=0.99.163';
+import { startSfx, SFX as KIT } from '../lib/gamekit/sfx/plinkfx/kit.js?v=14ab9b486e';
 export const KIT_SOUNDS = ['quest-new', 'unlock', 'combo-chain', 'coin-bag', 'achievement', 'victory', 'shockwave', 'warning', 'gem', 'level-up', 'boss-intro', 'highscore', 'sparkle', 'power-down', 'coin-double', 'pop'];
 
 export const SFX = [

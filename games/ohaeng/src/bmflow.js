@@ -3,7 +3,7 @@
    · 이어하기 = '기운 섞기' : SKU continue(20) → continue2(40) · 판당 2번 · 같은 효과를 광고 1회로도
    · 전면 광고: 판을 깼을 때 roundOver(), '다음 판'으로 넘어갈 때 afterRound() (실패 직후 X)
    · 광고 · 확인 창 동안 소리 · 물리 멈춤(onPause) · 기록 oad:track */
-import { bm } from './oad_bm.js?v=0.99.163';
+import { bm } from './oad_bm.js?v=7542b25ec3';
 
 let hp = null;
 const frameOn = () => { try { return window.parent !== window; } catch { return true; } };

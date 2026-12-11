@@ -1,11 +1,11 @@
-import { PW, BASE_H, setH, setW } from './config.js?v=0.99.163';
-import { audio } from './audio.js?v=0.99.163';
-import { BootScene } from './scenes/Boot.js?v=0.99.163';
-import { TitleScene } from './scenes/Title.js?v=0.99.163';
-import { PlayScene } from './scenes/Play.js?v=0.99.163';
-import { HomeScene } from './scenes/Home.js?v=0.99.163';
-import { installBack } from './oad.js?v=0.99.163';
-import { initBM } from './bmflow.js?v=0.99.163';
+import { PW, BASE_H, setH, setW } from './config.js?v=aeeae442fe';
+import { audio } from './audio.js?v=aeeae442fe';
+import { BootScene } from './scenes/Boot.js?v=aeeae442fe';
+import { TitleScene } from './scenes/Title.js?v=aeeae442fe';
+import { PlayScene } from './scenes/Play.js?v=aeeae442fe';
+import { HomeScene } from './scenes/Home.js?v=aeeae442fe';
+import { installBack } from './oad.js?v=aeeae442fe';
+import { initBM } from './bmflow.js?v=aeeae442fe';
 
 async function start() {
   try { await Promise.all(['700', '800'].map(w => document.fonts.load(`${w} 48px Pretendard`))); } catch { /* 기본 폰트 */ }

@@ -1,9 +1,9 @@
 /* 봇 두뇌 — 노드 봇(tools/sim_bot.mjs) · kit 안내 봇(hint) 공용. 화면에 보이는 것만 씀:
    적 자리 · 바라보는 쪽 · 다음 시선 그림자(WARN) · 소리 원 · 센서 · 삐걱 칸 · 엄폐 칸 · 야식 자리(그림 그대로)
    스타일: shallow(입구 근처만) · careful(들키지 않기 — 중간까지 + 안전하면 황금) · greedy(전부) · random(무작위 · 가끔 창문으로) */
-import { NOISE, HEAR, OWNER, CAT, ROBOT } from './constants.js?v=0.99.163';
-import { rad, seeDist, inRect, inAnyRect, clearLine } from './geom.js?v=0.99.163';
-import { findPath } from './nav.js?v=0.99.163';
+import { NOISE, HEAR, OWNER, CAT, ROBOT } from './constants.js?v=28aad55267';
+import { rad, seeDist, inRect, inAnyRect, clearLine } from './geom.js?v=28aad55267';
+import { findPath } from './nav.js?v=28aad55267';
 
 const CELL = 60;
 

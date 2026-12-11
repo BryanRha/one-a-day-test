@@ -1,16 +1,16 @@
 // 로비: 마녀 선택·강화 · 고양이(입양/성장/장착/산책) · 부스터 · 미션 · 출석 · 업적 · 랭킹(명예의 전당) · 상점 · 설정 → 출발
-import { W, H, SENS_NAME, SENS_ORDER } from '../config.js?v=0.99.163';
-import { txt, fmt, fit, button, iconButton, currencyBar, popup, toast, rewardText, scrollArea } from '../ui.js?v=0.99.163';
-import { audio } from '../audio.js?v=0.99.163';
-import { load, save, reset } from '../save.js?v=0.99.163';
-import { CATS } from '../core/run.js?v=0.99.163';
-import * as M from '../meta.js?v=0.99.163';
-import { wind, ELEMENT } from '../fx.js?v=0.99.163';
-import { WITCHES, witchPower } from '../core/run.js?v=0.99.163';
-import { bm } from '../oad_bm.js?v=0.99.163';
-import { inOAD, exitToOAD } from '../oad.js?v=0.99.163';
-import { hofPopup } from '../hof.js?v=0.99.163';
-import { OUTFITS, OUTFIT_ORDER, AURORA_NEED, outfitShown, outfitUnlocked, activeOutfit, wear, buyGold, addAuroraAd, outfitKey, outfitFx } from '../outfit.js?v=0.99.163';
+import { W, H, SENS_NAME, SENS_ORDER } from '../config.js?v=14ab9b486e';
+import { txt, fmt, fit, button, iconButton, currencyBar, popup, toast, rewardText, scrollArea } from '../ui.js?v=14ab9b486e';
+import { audio } from '../audio.js?v=14ab9b486e';
+import { load, save, reset } from '../save.js?v=14ab9b486e';
+import { CATS } from '../core/run.js?v=14ab9b486e';
+import * as M from '../meta.js?v=14ab9b486e';
+import { wind, ELEMENT } from '../fx.js?v=14ab9b486e';
+import { WITCHES, witchPower } from '../core/run.js?v=14ab9b486e';
+import { bm } from '../oad_bm.js?v=14ab9b486e';
+import { inOAD, exitToOAD } from '../oad.js?v=14ab9b486e';
+import { hofPopup } from '../hof.js?v=14ab9b486e';
+import { OUTFITS, OUTFIT_ORDER, AURORA_NEED, outfitShown, outfitUnlocked, activeOutfit, wear, buyGold, addAuroraAd, outfitKey, outfitFx } from '../outfit.js?v=14ab9b486e';
 
 export class LobbyScene extends Phaser.Scene {
   constructor() { super('Lobby'); }

@@ -4,14 +4,14 @@
    빛: 창문 달빛(스포트 · 그림자) · 냉장고 문틈 빛 · TV 깜빡임(그림자) · 집주인 손전등(시선 방향 스포트 · 그림자 · 움직임) · 로봇 불빛 · 센서등(켜지면 · 그림자)
    엄폐 칸은 '그림자만 드리우는' 얇은 판으로 세워 그 칸이 실제로 어두워짐 → 너구리가 그 안에서 어둡게 보임(lum)
    WebGL2 가 없거나 ?gl=0 이면 만들지 않음(play.js 가 예전 2D 바닥으로 그림) */
-import { createMapRenderer } from '../lib/gkengine/engine/2d/map/map_gl.js?v=0.99.163';
-import { createCamera, applyView } from '../lib/gkengine/engine/2d/map/map_camera.js?v=0.99.163';
-import { boxMap } from '../lib/gkengine/engine/2d/map/map_prims.js?v=0.99.163';
-import { lightAt } from '../lib/gkengine/engine/2d/sense/sense.js?v=0.99.163';
-import { ROOM, OWNER } from './constants.js?v=0.99.163';
-import { bakeRoom } from './art.js?v=0.99.163';
-import { createLitRenderer } from '../lib/gkasset/lit_gl.js?v=0.99.163';
-import { ART, roomProps, sortItems, toLitItems } from './art_assets.js?v=0.99.163';
+import { createMapRenderer } from '../lib/gkengine/engine/2d/map/map_gl.js?v=28aad55267';
+import { createCamera, applyView } from '../lib/gkengine/engine/2d/map/map_camera.js?v=28aad55267';
+import { boxMap } from '../lib/gkengine/engine/2d/map/map_prims.js?v=28aad55267';
+import { lightAt } from '../lib/gkengine/engine/2d/sense/sense.js?v=28aad55267';
+import { ROOM, OWNER } from './constants.js?v=28aad55267';
+import { bakeRoom } from './art.js?v=28aad55267';
+import { createLitRenderer } from '../lib/gkasset/lit_gl.js?v=28aad55267';
+import { ART, roomProps, sortItems, toLitItems } from './art_assets.js?v=28aad55267';
 
 const U = 100, WM = ROOM.W / U, DM = ROOM.H / U;
 export const toMap = (x, y) => [x / U, (ROOM.H - y) / U];

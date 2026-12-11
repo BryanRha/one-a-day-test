@@ -1,8 +1,8 @@
 /* 코드 벡터 그림 — 방 배경 굽기(바닥 결 · 가구 · 부드러운 그림자 · 구석 어둠 · 창문 달빛 · 엄폐 · 삐걱 · 센서 자리) + 야식 아이콘
    생성형 이미지 없음. 방에 들어갈 때 오프스크린 캔버스에 한 번 굽고, 프레임마다는 그 그림 한 장 + 움직이는 것만 그림
    좌표는 세계 u(960 × 1600). bakeRoom(room, pxPerU) → 캔버스(가로 960 × pxPerU) */
-import { ROOM } from './constants.js?v=0.99.163';
-import { ART } from './art_assets.js?v=0.99.163';
+import { ROOM } from './constants.js?v=28aad55267';
+import { ART } from './art_assets.js?v=28aad55267';
 
 export const PAL = {
   night: '#0b0e15', wall: '#141824', wallTop: '#1d2333', amber: '#f2b24c', danger: '#ff6b6b', cover: '#6ee7b7',

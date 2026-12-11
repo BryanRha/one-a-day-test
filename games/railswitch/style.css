@@ -148,6 +148,25 @@ body.art #bar > * { max-width: 560px; }
 .howto { display: flex; gap: 8px; font-size: 13px; color: #c9ccd2; }
 .howto span { flex: 1; background: #2b3138; border-radius: 8px; padding: 6px 8px; text-align: center; }
 .mini.center { text-align: center; font-size: 10.5px; }
+/* 첫 화면 그림 카드(art/howto.js) — 한 장면 + 글 한 줄 · 넘기기 · 점 */
+.ht { margin: 10px 0 2px; }
+.ht-view { overflow: hidden; border-radius: 12px; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.ht-track { display: flex; will-change: transform; }
+.ht-card { flex: 0 0 100%; min-width: 0; background: #23282e; }
+.ht-card canvas { display: block; width: 100%; background: #2b3138; }
+.ht-cap { padding: 9px 12px 11px; text-align: center; min-height: 62px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.ht-cap b { font-size: 17px; color: #f2f3f5; letter-spacing: -0.3px; line-height: 1.3; }
+.ht-cap small { font-size: 12.5px; color: #9aa0aa; }
+.ht-card { position: relative; }
+.ht-tag { position: absolute; left: 8px; top: 8px; font-style: normal; font-size: 12px; font-weight: 800; color: #1b1f24; background: #ffd257; border-radius: 7px; padding: 3px 8px; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.ht-dots { display: flex; justify-content: center; align-items: center; gap: 4px; margin-top: 8px; min-height: 22px; }
+.ht-dots button { width: 22px; height: 22px; padding: 0; background: none; border: 0; position: relative; }
+.ht-dots button::after { content: ''; position: absolute; left: 7px; top: 7px; width: 8px; height: 8px; border-radius: 4px; background: #4a515b; transition: all .2s; }
+.ht-dots button.on::after { left: 3px; width: 16px; background: #e8e9ec; }
+.ht-dots .ht-more { width: auto; height: 32px; font-size: 13px; color: #9fc6ff; text-decoration: underline; }
+.ht-dots .ht-more::after { display: none; }
+#btnStart.big, #introGo.big { height: 60px; font-size: 21px; }
+#intro .today { padding: 0; background: none; }
 
 /* 결과 */
 .card.res { text-align: center; background: #1b1f24; }
@@ -263,3 +282,21 @@ body.lay-land #stats { width: fit-content; margin-left: 0; }
 #minimap li b { font-weight: 600; white-space: nowrap; }
 #minimap li.pass b { font-weight: 400; color: #9fb0bb; }
 #minimap li em { font-style: normal; color: #ffd257; font-size: 11px; letter-spacing: 1px; }
+/* 가로 폰(높이 낮음): 첫 화면 카드를 두 칸으로 — 왼쪽 역명판 · 시작 단추 / 오른쪽 그림 카드 (세로로 넘치지 않게) */
+.ov { overflow-y: auto; align-items: safe center; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .card.intro, #start > .card { max-width: 720px; display: grid; grid-template-columns: 1.12fr 1fr; column-gap: 18px; align-items: start; padding: 14px 16px; }
+  .card.intro > *, #start > .card > * { grid-column: 1; }
+  .card.intro > .today, #start > .card > #htStart { grid-column: 2; grid-row: 1 / span 8; margin: 0; }
+  .card.intro .ek.big .ek-name b { font-size: 30px; }
+  .card.intro .facts { margin: 8px 2px 4px; }
+  .ht-cap { min-height: 44px; padding: 7px 10px 8px; }
+  .ht-cap b { font-size: 15.5px; }
+  #btnStart.big, #introGo.big { height: 54px; margin-top: 10px; }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  .card.intro .facts { display: none; }
+  .card.intro .ek.big .ek-top { padding: 8px 12px 6px; }
+  #btnStart.big, #introGo.big { height: 50px; }
+  .ov { padding: 10px 20px; }
+}

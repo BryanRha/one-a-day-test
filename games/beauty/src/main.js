@@ -1,17 +1,17 @@
-import { W, BASE_H, setH } from './config.js?v=0.99.163';
-import { audio } from './audio.js?v=0.99.163';
-import { BootScene } from './scenes/Boot.js?v=0.99.163';
-import { HomeScene } from './scenes/Home.js?v=0.99.163';
-import { BoardScene } from './scenes/Board.js?v=0.99.163';
-import { StoryScene } from './scenes/Story.js?v=0.99.163';
-import { SeasonScene } from './scenes/Season.js?v=0.99.163';
-import { ShopScene } from './scenes/Shop.js?v=0.99.163';
-import { AlbumScene } from './scenes/Album.js?v=0.99.163';
-import { MiniScene } from './scenes/Mini.js?v=0.99.163';
-import { installBack } from './oad.js?v=0.99.163';
-import { installNav } from './nav.js?v=0.99.163';
-import { initBM, syncReceipts } from './store.js?v=0.99.163';
-import { bm } from './oad_bm.js?v=0.99.163';
+import { W, BASE_H, setH } from './config.js?v=cbd7cdff3e';
+import { audio } from './audio.js?v=cbd7cdff3e';
+import { BootScene } from './scenes/Boot.js?v=cbd7cdff3e';
+import { HomeScene } from './scenes/Home.js?v=cbd7cdff3e';
+import { BoardScene } from './scenes/Board.js?v=cbd7cdff3e';
+import { StoryScene } from './scenes/Story.js?v=cbd7cdff3e';
+import { SeasonScene } from './scenes/Season.js?v=cbd7cdff3e';
+import { ShopScene } from './scenes/Shop.js?v=cbd7cdff3e';
+import { AlbumScene } from './scenes/Album.js?v=cbd7cdff3e';
+import { MiniScene } from './scenes/Mini.js?v=cbd7cdff3e';
+import { installBack } from './oad.js?v=cbd7cdff3e';
+import { installNav } from './nav.js?v=cbd7cdff3e';
+import { initBM, syncReceipts } from './store.js?v=cbd7cdff3e';
+import { bm } from './oad_bm.js?v=cbd7cdff3e';
 
 async function start() {
   installNav(); syncReceipts(); initBM();   /* 원어데이 연결 확인(최대 0.8초, 기다리지 않음) — 결과는 화면이 그려질 때 캐시로 봄 */

@@ -1,9 +1,9 @@
 /* 궤도 스위치 — 정리 모드(무리 · 웨이브) 생성기 + 진행기 (대표 12-10 방향 전환)
    tools/sim/rs_waves.py 와 한 줄씩 같다(같은 씨앗 + 같은 입력 → 같은 결과 · tools/bot/sim_compare.mjs).
    엔진 규칙(틱 · 합류 · 블록)은 engine.js 그대로 · 사고는 crashMode 'continue'(두 열차 빠짐) + 그 무리 치움 · 3번이면 판 끝 */
-import { Mulberry32 } from './rng.js?v=0.99.163';
-import { COLORS, routeOffsets } from './board.js?v=0.99.163';
-import { plan } from './predict.js?v=0.99.163';
+import { Mulberry32 } from './rng.js?v=38ce9555ce';
+import { COLORS, routeOffsets } from './board.js?v=38ce9555ce';
+import { plan } from './predict.js?v=38ce9555ce';
 
 export const REST = 20;          /* 무리 사이 쉼 2.4초 */
 export const FIRST = 24;         /* 첫 무리 전 미리 보기 */
