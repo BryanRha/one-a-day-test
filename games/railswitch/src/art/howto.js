@@ -3,9 +3,9 @@
    그림은 새로 만들지 않음: 게임의 구운 판(board_static) · 열차(train_top12 · 목적지 색 곱함) · 분기기 조각 · 신호기 그림을 잘라 씀
    장면 자료(경로 · 자리) = assets/howto/howto.json (tools/howto/make_howto.mjs 가 게임 곡선에서 뽑음 — 그림 = 판정과 같은 길)
    한 번 본 사람은 1장 요약만(+ '설명 다시 보기') — 본 기록은 main 이 localStorage 에 둠 */
-import { DEST, SHAPE, shapePath } from './board_art.js?v=38ce9555ce';
-import { tint } from './baked.js?v=38ce9555ce';
-import { drawTop, trainsReady } from './sprites.js?v=38ce9555ce';
+import { DEST, SHAPE, shapePath } from './board_art.js?v=e765309b3e';
+import { tint } from './baked.js?v=e765309b3e';
+import { drawTop, trainsReady } from './sprites.js?v=e765309b3e';
 
 const SIGV = 'D';
 let DATA = null, dataP = null;
@@ -223,7 +223,7 @@ const SCRIPTS = {
 };
 
 /* ---------- 카드 묶음 ---------- */
-/* opt: { rule: 역 키(그 역 규칙 카드) | null, summary: null | 'base' | 'rule', hold: 예전 꾹 방식 } */
+/* opt: { station: 기본 4장을 자를 역, rule: 역 키(그 역 규칙 카드) | null, summary: null | 'base' | 'rule', hold: 예전 꾹 방식 } */
 export function mountHowto(el, opt = {}) {
   el.innerHTML = '<div class="ht-view"><div class="ht-track"></div></div><div class="ht-dots"></div>';
   el.classList.add('ht');
@@ -235,7 +235,9 @@ export function mountHowto(el, opt = {}) {
     await loadData();
     if (!DATA) { el.classList.add('hidden'); return; }
     const all = DATA.scenes.map((s) => ({ ...s, _p: Object.fromEntries(Object.entries(s.paths).map(([k, v]) => [k, path(v)])) }));
-    const base = all.filter((s) => !s.rule);
+    /* 기본 4장은 이 역 구운 판에서(역 장면이 없으면 노베야마) */
+    const st = all.some((s) => !s.rule && s.station === opt.station) ? opt.station : 'nobeyama';
+    const base = all.filter((s) => !s.rule && s.station === st);
     if (opt.hold) { const sc = base.find((s) => s.id === 'signal'); sc.text = '꾹 누르면 그 자리에 서요'; sc.sub = '손을 떼면 출발'; }
     const rule = all.find((s) => s.rule && s.rule === opt.rule);
     let list = [...base, ...(rule ? [rule] : [])];

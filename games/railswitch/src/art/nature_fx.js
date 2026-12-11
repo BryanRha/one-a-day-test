@@ -4,8 +4,8 @@
    바닥에 구운 판정 그림(목적지 색 띠 · 목적지 판 · 번선 표지)은 keepOut 으로 잘라냄
    식생 가림 그림: 아트 채널 board_veg.png(tools/track · 12-10) · 없으면 구운 판 색에서 풀색만 골라 임시로
    끄기 ?nature=0 · 품질 ?nature=1(가볍게) · 기본은 auto(느리면 저절로 줄임) */
-import { createNature } from '../../lib/gamekit/fx/nature/nature.js?v=38ce9555ce';
-import { BK } from './baked.js?v=38ce9555ce';
+import { createNature } from '../../lib/gamekit/fx/nature/nature.js?v=e765309b3e';
+import { BK } from './baked.js?v=e765309b3e';
 
 const K = 5.5;
 let N = null, smokeAt = new Map(), lastNow = 0, frameMs = 16;
