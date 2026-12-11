@@ -1,42 +1,37 @@
 /* 궤도 스위치 — ① 회색 시제품 (화면 · 입력 · 시계 · 소리)
    판정은 engine.js 가 120ms 틱으로만 한다. 여기는 그 결과를 그리고, 손을 엔진 입력(분기기 방향 · 잡은 분기기)으로 바꾼다.
    질문은 하나: "꾹 → 놓기 → 한 칸 차" 가 손에서 재미있나 (spec v1.1 §15 ①). */
-import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=173febd561';
-import { REAL } from './realboards.js?v=173febd561';
-import { STATIONS } from './stations.js?v=173febd561';
-import { CONDS, parseConds } from './conditions.js?v=173febd561';
-import { genV11, FIXED } from './script.js?v=173febd561';
-import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=173febd561';
-import { releaseOutcome, crashAhead } from './predict.js?v=173febd561';
-import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=173febd561';
-import './art/rec.js?v=173febd561';
-import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=173febd561';
-import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=173febd561';
-import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=173febd561';
-import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=173febd561';
-import { buildGeom, along } from './art/geom.js?v=173febd561';
-import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=173febd561';
-import { EMU, loadEmu } from './art/emu.js?v=173febd561';
-import { loadTrains, drawTop } from './art/sprites.js?v=173febd561';
-import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=173febd561';
-import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=173febd561';
-import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=173febd561';
-import { createWindow } from './art/window.js?v=173febd561';
-import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=173febd561';
-import { plan, autoRoute } from './predict.js?v=173febd561';
-import { routeOffsets } from './board.js?v=173febd561';
-import * as store from './art/store.js?v=173febd561';
-import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=173febd561';
-import { mountHowto } from './art/howto.js?v=173febd561';
-import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=173febd561';
+import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=7e72cbb349';
+import { REAL } from './realboards.js?v=7e72cbb349';
+import { STATIONS } from './stations.js?v=7e72cbb349';
+import { CONDS, parseConds } from './conditions.js?v=7e72cbb349';
+import { genV11, FIXED } from './script.js?v=7e72cbb349';
+import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=7e72cbb349';
+import { releaseOutcome, crashAhead } from './predict.js?v=7e72cbb349';
+import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=7e72cbb349';
+import './art/rec.js?v=7e72cbb349';
+import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=7e72cbb349';
+import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=7e72cbb349';
+import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=7e72cbb349';
+import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=7e72cbb349';
+import { buildGeom, along } from './art/geom.js?v=7e72cbb349';
+import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=7e72cbb349';
+import { EMU, loadEmu } from './art/emu.js?v=7e72cbb349';
+import { loadTrains, drawTop } from './art/sprites.js?v=7e72cbb349';
+import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=7e72cbb349';
+import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=7e72cbb349';
+import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=7e72cbb349';
+import { createWindow } from './art/window.js?v=7e72cbb349';
+import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=7e72cbb349';
+import { plan, autoRoute } from './predict.js?v=7e72cbb349';
+import { routeOffsets } from './board.js?v=7e72cbb349';
+import * as store from './art/store.js?v=7e72cbb349';
+import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=7e72cbb349';
+import { mountHowto } from './art/howto.js?v=7e72cbb349';
+import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=7e72cbb349';
 
 /* ---------------- 상수 ---------------- */
 const TICK_MS = 120;
-/* 조건 카드(?cond= · conditions.js) — 없으면 예전 판 그대로 */
-const COND = parseConds(qs);
-const MAXF = COND.maxFails || MAX_FAILS;   /* 남은 기회(조건 '기회 한 번' 이면 1) */
-const TICK = TICK_MS / COND.speed;          /* 운행 빠르기 조건(러시아워 등) */
-let condUse = { sig: 0, sw: 0 };              /* 이번 판에 쓴 횟수 */
 const ENGAGE_MS = 200;               /* 꾹 인정 */
 const SLOW_LOOK = 6;                 /* 짝이 이만큼(틱) 안에 '맞는 순간'이면 슬로 */
 const SCAN_K = 8;                    /* 지금 ~ 8틱 뒤에 놓으면 몇 틱 차인지 미리 셈 */
@@ -51,6 +46,11 @@ const NAME = { R: '빨강', B: '파랑', Y: '노랑', G: '초록' };
 const SYM = { R: '■', B: '●', Y: '▲', G: '◆' };
 
 const qs = new URLSearchParams(location.search);
+/* 조건 카드(?cond= · conditions.js) — 없으면 예전 판 그대로 */
+const COND = parseConds(qs);
+const MAXF = COND.maxFails || MAX_FAILS;   /* 남은 기회(조건 '기회 한 번' 이면 1) */
+const TICK = TICK_MS / COND.speed;          /* 운행 빠르기 조건(러시아워 등) */
+let condUse = { sig: 0, sw: 0 };              /* 이번 판에 쓴 횟수 */
 const SPEED = Math.max(0.1, Math.min(20, +qs.get('speed') || 1));   /* 봇 · 시험용 배속 */
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -378,6 +378,7 @@ function newRun() {
     sim.crashMode = 'continue';                /* 사고 = 그 무리만 실패 */
     const ws = qs.has('wseed') ? +qs.get('wseed') : WAVE_SEEDS[stageIdx % WAVE_SEEDS.length];   /* wseed: 시험용 씨앗 */
     ctl = board.real ? new WaveCtl(genWaves(ws, N_WAVES, board), board.real.waves.rest, SIGMODE, genRoad(ws, board, BARRIER_AUTO)) : new WaveCtl(genWaves(ws), REST, SIGMODE);
+    ctl.maxFails = MAXF;
   } else {
     sim = new Sim(board, genV11(st.seed, board));
     ctl = null;
@@ -665,6 +666,8 @@ function targetsAt(vx, vy) {
   if (ctl && ctl.road) for (const [x, y] of BARS) out.push({ S: -1, kind: 'bar', x, y, d: Math.hypot(x - vx, y - vy) });
   return out.filter((q) => q.d < SNAP).sort((a, b) => a.d - b.d);
 }
+/* 조건 카드 남은 횟수(HUD 둘째 줄 맨 앞) */
+const condLeft = () => (COND.sigMax < Infinity ? `신호기 ${Math.max(0, COND.sigMax - condUse.sig)} · ` : '') + (COND.swMax < Infinity ? `분기기 ${Math.max(0, COND.swMax - condUse.sw)} · ` : '');
 function doTarget(h) {
   /* 조건 카드: 신호기 · 분기기 바꾸기 횟수 제한 — 다 쓰면 안 바뀌고 짧게 알림 */
   if (h.kind === 'sig') { if (condUse.sig >= COND.sigMax) return condNo(h.S, '신호기'); condUse.sig++; toggleSig(h.S); }
@@ -941,7 +944,7 @@ function updateHud() {
     if (ART) {
       /* 사고 남은 수(퀄리티 12-11 A-2): 판을 지는 조건이 가장 크게 — 남은 기회 칸(쓴 칸은 ✕) */
       const lv = `<span class="lives" aria-label="남은 기회 ${MAXF - ctl.fails}">${Array.from({ length: MAXF }, (_, i) => `<i class="${i < MAXF - ctl.fails ? 'on' : 'x'}"></i>`).join('')}</span>`;
-      const h = `${lv}<span class="st">도착 ${ok} · 잘못 도착 ${sim.deliveries.length - ok} · 아슬아슬 ${sim.oneTick.length}</span>`;   /* '다음 웨이브 n초' 는 발차 안내판(LED) 에만 — HUD 둘째 줄이 넘쳐 잘리지 않게(12-11 총괄) */
+      const h = `${lv}<span class="st">${condLeft()}도착 ${ok} · 잘못 도착 ${sim.deliveries.length - ok} · 아슬아슬 ${sim.oneTick.length}</span>`;   /* '다음 웨이브 n초' 는 발차 안내판(LED) 에만 — HUD 둘째 줄이 넘쳐 잘리지 않게(12-11 총괄) */
       if ($('stats').dataset.h !== h) { $('stats').innerHTML = h; $('stats').dataset.h = h; }
     } else $('stats').textContent = `도착 ${ok} · 잘못 도착 ${sim.deliveries.length - ok} · 충돌 ${ctl.fails}/${MAXF} · 아슬아슬 ${sim.oneTick.length}${restS}`;
     return;
@@ -2082,6 +2085,7 @@ window.__rs = {
   get baked() { return { ready: BK.ready, side: BK.sideReady, pax: BK.paxReady, ms: BK.ms, sideMs: BK.sideMs, paxMs: BK.paxMs, sig: SIGV }; },
   get paxLog() { return WIN ? WIN.paxLog : []; },
   get paxNow() { return WIN ? WIN.paxNow : []; },
+  get cond() { return { keys: COND.keys, sigMax: COND.sigMax, swMax: COND.swMax, maxFails: MAXF, speed: COND.speed, use: { ...condUse }, ctlMax: ctl ? ctl.maxFails : null }; },
   get emu() { return { ready: EMU.ready, n: Object.keys(EMU.img).length, on: !!STA.electric }; },
   get gapLog() { return gapLog; },
   get paxPer() { return WIN ? WIN.paxPer : []; },
@@ -2217,6 +2221,12 @@ if (board.real && ART) {
   $('introSign').innerHTML = signHTML(true);
   /* 역마다 소개 한 줄(노베야마 글은 index.html 그대로) · 출처 — 할 일 · 규칙은 그림 카드(art/howto.js) */
   if (STA.facts) document.querySelector('#intro .facts').innerHTML = STA.facts;
+  /* 조건 카드(?cond=): 소개 화면에 카드로 · 판 규칙 설명보다 먼저 */
+  if (COND.keys.length) {
+    const d = document.createElement('div'); d.className = 'condcards';
+    d.innerHTML = '<b>오늘의 조건</b>' + COND.keys.map((k) => `<span class="cc"><i>${CONDS[k].name}</i><small>${CONDS[k].desc}</small></span>`).join('');
+    document.querySelector('#intro .today').prepend(d);
+  }
   if (!/OpenStreetMap/.test(board.real.source)) {
     $('credit').textContent = '선로 배치: 공개 자료를 보고 게임용으로 단순화';
     document.querySelector('#intro .mini.center').textContent = '실제 선로 배치를 공개 자료(위키백과 · 철도 기사)를 보고 게임용으로 단순화';
