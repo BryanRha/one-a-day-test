@@ -4,7 +4,7 @@
      vx = 540 + x · 5.5 · vy = 330 − y · 5.5 · 판 그림 px = (x − view.x0) · ppm · py = (view.y1 − y) · ppm
    여기서 그리는 것: 판 바닥(움직이는 부품 뺀 것) · 분기기 A/M/B 조각 · 건널목 차단기 조각 · 회색 열차 위 그림(목적지 색 곱함) · 신호기 시안 A~D
    실행 중에 얹는 것(그림 = 판정): 목적지 색 · 도형 · 열린 진로 띠 · 누름 고리 — board_art.js · main.js */
-import { STATIONS, PAX_MIX } from '../stations.js?v=1cc6ec477b';
+import { STATIONS, PAX_MIX } from '../stations.js?v=173febd561';
 
 const K = 5.5, CX = 540, Y0 = 330;
 export const TRAIN_LEN = 72, TRAIN_WID = 30;

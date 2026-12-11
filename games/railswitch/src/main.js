@@ -1,36 +1,42 @@
 /* 궤도 스위치 — ① 회색 시제품 (화면 · 입력 · 시계 · 소리)
    판정은 engine.js 가 120ms 틱으로만 한다. 여기는 그 결과를 그리고, 손을 엔진 입력(분기기 방향 · 잡은 분기기)으로 바꾼다.
    질문은 하나: "꾹 → 놓기 → 한 칸 차" 가 손에서 재미있나 (spec v1.1 §15 ①). */
-import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=1cc6ec477b';
-import { REAL } from './realboards.js?v=1cc6ec477b';
-import { STATIONS } from './stations.js?v=1cc6ec477b';
-import { genV11, FIXED } from './script.js?v=1cc6ec477b';
-import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=1cc6ec477b';
-import { releaseOutcome, crashAhead } from './predict.js?v=1cc6ec477b';
-import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=1cc6ec477b';
-import './art/rec.js?v=1cc6ec477b';
-import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=1cc6ec477b';
-import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=1cc6ec477b';
-import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=1cc6ec477b';
-import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=1cc6ec477b';
-import { buildGeom, along } from './art/geom.js?v=1cc6ec477b';
-import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=1cc6ec477b';
-import { EMU, loadEmu } from './art/emu.js?v=1cc6ec477b';
-import { loadTrains, drawTop } from './art/sprites.js?v=1cc6ec477b';
-import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=1cc6ec477b';
-import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=1cc6ec477b';
-import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=1cc6ec477b';
-import { createWindow } from './art/window.js?v=1cc6ec477b';
-import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=1cc6ec477b';
-import { plan, autoRoute } from './predict.js?v=1cc6ec477b';
-import { routeOffsets } from './board.js?v=1cc6ec477b';
-import * as store from './art/store.js?v=1cc6ec477b';
-import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=1cc6ec477b';
-import { mountHowto } from './art/howto.js?v=1cc6ec477b';
-import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=1cc6ec477b';
+import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=173febd561';
+import { REAL } from './realboards.js?v=173febd561';
+import { STATIONS } from './stations.js?v=173febd561';
+import { CONDS, parseConds } from './conditions.js?v=173febd561';
+import { genV11, FIXED } from './script.js?v=173febd561';
+import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=173febd561';
+import { releaseOutcome, crashAhead } from './predict.js?v=173febd561';
+import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=173febd561';
+import './art/rec.js?v=173febd561';
+import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=173febd561';
+import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=173febd561';
+import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=173febd561';
+import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=173febd561';
+import { buildGeom, along } from './art/geom.js?v=173febd561';
+import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=173febd561';
+import { EMU, loadEmu } from './art/emu.js?v=173febd561';
+import { loadTrains, drawTop } from './art/sprites.js?v=173febd561';
+import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=173febd561';
+import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=173febd561';
+import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=173febd561';
+import { createWindow } from './art/window.js?v=173febd561';
+import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=173febd561';
+import { plan, autoRoute } from './predict.js?v=173febd561';
+import { routeOffsets } from './board.js?v=173febd561';
+import * as store from './art/store.js?v=173febd561';
+import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=173febd561';
+import { mountHowto } from './art/howto.js?v=173febd561';
+import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=173febd561';
 
 /* ---------------- 상수 ---------------- */
 const TICK_MS = 120;
+/* 조건 카드(?cond= · conditions.js) — 없으면 예전 판 그대로 */
+const COND = parseConds(qs);
+const MAXF = COND.maxFails || MAX_FAILS;   /* 남은 기회(조건 '기회 한 번' 이면 1) */
+const TICK = TICK_MS / COND.speed;          /* 운행 빠르기 조건(러시아워 등) */
+let condUse = { sig: 0, sw: 0 };              /* 이번 판에 쓴 횟수 */
 const ENGAGE_MS = 200;               /* 꾹 인정 */
 const SLOW_LOOK = 6;                 /* 짝이 이만큼(틱) 안에 '맞는 순간'이면 슬로 */
 const SCAN_K = 8;                    /* 지금 ~ 8틱 뒤에 놓으면 몇 틱 차인지 미리 셈 */
@@ -180,7 +186,7 @@ const MID_NODE = MERGES[Math.min(3, MERGES.length - 1)] ?? [...board.docks.keys(
 
 let sim = null;
 let phase = 'title';                 /* title · play · pause · over */
-let acc = 0, last = performance.now(), tickMs = TICK_MS, freezeUntil = 0;
+let acc = 0, last = performance.now(), tickMs = TICK, freezeUntil = 0;
 let slowOn = false;
 let stageIdx = +dev.stage || 0;
 let pred = null;                     /* 잡고 있을 때: { S, tid, scan:[결과|null ...], cur } */
@@ -377,7 +383,7 @@ function newRun() {
     ctl = null;
   }
   waveNote = 0; sweep = 0; replay = null; ghosts = [];
-  acc = 0; tickMs = TICK_MS; freezeUntil = 0; slowOn = false; pred = null; warn = null; xwarn = null; fx = []; shake = 0;
+  acc = 0; tickMs = TICK; freezeUntil = 0; condUse = { sig: 0, sw: 0 }; slowOn = false; pred = null; warn = null; xwarn = null; fx = []; shake = 0;
   ptrs.clear(); holdPtr = null; TRAIL.clear(); lastToggle = new Map(); deliverFlash = new Map(); redOrder = []; lastSig.clear(); sigRedAt.clear(); endCoach(); coachDone.clear(); resize();
   $('pops').innerHTML = '';
   if (ART) { sparks = []; WIN.reset(); resetMelody(); arrived = []; expressSeen = false; lastArrival = null; dirLog = []; $('wpops').innerHTML = ''; show('artres', false); show('cardov', false); show('intro', false); if (!SV1) v3Start(); }
@@ -415,10 +421,10 @@ function endWaveRun() {
   const ok = sim.deliveries.filter((d) => d.ok).length, mis = sim.deliveries.length - ok;
   const perfect = ctl.results.filter((r) => !r.failed && r.mis === 0).length;
   const total = waveScore(sim, ctl);
-  const lost = ctl.fails >= MAX_FAILS;
-  $('resTitle').textContent = lost ? `충돌 ${MAX_FAILS}번 — 끝` : (perfect === ctl.waves.length ? '모든 웨이브 무사고!' : '운행 완료');
+  const lost = ctl.fails >= MAXF;
+  $('resTitle').textContent = lost ? `충돌 ${MAXF}번 — 끝` : (perfect === ctl.waves.length ? '모든 웨이브 무사고!' : '운행 완료');
   $('resScore').textContent = total.toLocaleString('ko-KR');
-  $('resLine').textContent = `무사고 웨이브 ${perfect}/${ctl.waves.length} · 도착 ${ok} · 잘못 도착 ${mis} · 충돌 ${ctl.fails}/${MAX_FAILS} · 아슬아슬 ${sim.oneTick.length} · 바짝 ${sim.twoTick.length}`;
+  $('resLine').textContent = `무사고 웨이브 ${perfect}/${ctl.waves.length} · 도착 ${ok} · 잘못 도착 ${mis} · 충돌 ${ctl.fails}/${MAXF} · 아슬아슬 ${sim.oneTick.length} · 바짝 ${sim.twoTick.length}`;
   $('resWhy').textContent = `${(sim.tick * 0.12).toFixed(0)}초`;
   Object.assign(runLog, { score: total, delivered: ok, mis, one: sim.oneTick.length, two: sim.twoTick.length, secs: +(sim.tick * 0.12).toFixed(1), perfect, fails: ctl.fails, waves: ctl.results.length });
   saveLog(runLog);
@@ -505,7 +511,7 @@ function doTick() {
   if (want && !slowOn) buzz(4);
   slowOn = want;
   if (ART && !SV1) slowMusic(slowOn);
-  tickMs = TICK_MS * (slowOn ? +dev.slow : 1);
+  tickMs = TICK * (slowOn ? +dev.slow : 1);
   if (slowOn && dev.beat === '1' && pred && pred.cur) {
     const g = Math.abs(pred.cur.gap);
     snd('lever', g === 1 ? { rate: 3.4, volume: 0.32 } : { rate: 2.6, volume: 0.12 });
@@ -534,8 +540,8 @@ function onWaveEvent(e) {
       sweep = now;
       if (ART) cadence(); else for (const r of [1, 1.26, 1.5]) snd('sparkle', { volume: 0.55, rate: r });
       buzz([20, 40, 20, 40, 50]);
-      popAt(mid, `모두 도착! +${e.size * 100}`, 'one', -140);
-    } else if (!e.failed) popAt(mid, `웨이브 통과 · 잘못 도착 ${e.mis}`, 'two', -140);
+      popAt(mid, `모두 도착! +${e.size * 100}`, 'one', -140, 'center');
+    } else if (!e.failed) popAt(mid, `웨이브 통과 · 잘못 도착 ${e.mis}`, 'two', -140, 'center');
   }
 }
 
@@ -562,7 +568,7 @@ function onEvent(e) {
     fx.push({ kind: 'crash', node: e.node, t: now });
     if (ART) { if (SV1) asfx.crash(); else sfx2.crash(); } else snd('car-crash', { volume: 1 });
     buzz([60, 40, 90]);
-    popAt(e.node, ctl ? `충돌 ${ctl.fails}/${MAX_FAILS} — 이 웨이브만 실패` : '충돌', 'crash');
+    popAt(e.node, ctl ? `충돌 ${ctl.fails}/${MAXF} — 이 웨이브만 실패` : '충돌', 'crash');
     runLog.crash = { tick: e.tick, node: e.node };
   } else if (e.type === 'deliver') {
     deliverFlash.set(e.node, { t: now, ok: true });
@@ -659,7 +665,14 @@ function targetsAt(vx, vy) {
   if (ctl && ctl.road) for (const [x, y] of BARS) out.push({ S: -1, kind: 'bar', x, y, d: Math.hypot(x - vx, y - vy) });
   return out.filter((q) => q.d < SNAP).sort((a, b) => a.d - b.d);
 }
-function doTarget(h) { if (h.kind === 'sig') toggleSig(h.S); else if (h.kind === 'bar') toggleBar(); else toggle(h.S); }
+function doTarget(h) {
+  /* 조건 카드: 신호기 · 분기기 바꾸기 횟수 제한 — 다 쓰면 안 바뀌고 짧게 알림 */
+  if (h.kind === 'sig') { if (condUse.sig >= COND.sigMax) return condNo(h.S, '신호기'); condUse.sig++; toggleSig(h.S); }
+  else if (h.kind === 'bar') toggleBar();
+  else { if (condUse.sw >= COND.swMax) return condNo(h.S, '분기기'); condUse.sw++; toggle(h.S); }
+}
+let condNoAt = 0;
+function condNo(S, what) { buzz([20, 30, 20]); if (performance.now() - condNoAt > 900) { condNoAt = performance.now(); popAt(S, `${what} 횟수를 다 썼어요`, 'mis', -60); } }
 function drawPend(g) {
   for (const { h } of PEND.values()) {
     const R = 27 / view.s;
@@ -844,7 +857,7 @@ function release(p, why) {
   if (ART && !SV1 && why !== 'cancel') sfx2.rel();
   if (holdPtr === p) holdPtr = null;
   pred = null;
-  if (slowOn) { slowOn = false; tickMs = TICK_MS; }
+  if (slowOn) { slowOn = false; tickMs = TICK; }
 }
 
 function releaseAll() { for (const p of ptrs.values()) release(p, 'cancel'); ptrs.clear(); PEND.clear(); holdPtr = null; }
@@ -921,16 +934,16 @@ function updateHud() {
   if (ctl) {
     const wi = Math.min(ctl.i + 1, ctl.waves.length);
     { const tw = `<small class="tw">웨이브</small>${wi}/${ctl.waves.length}`; if (tw !== hudTime) { hudTime = tw; $('time').innerHTML = tw; } }   /* 낱말은 작게(가운데 역 이름과 안 겹치게) · 숫자는 크게 */
-    $('time').classList.toggle('low', ctl.fails >= MAX_FAILS - 1);
+    $('time').classList.toggle('low', ctl.fails >= MAXF - 1);
     $('score').textContent = waveScore(sim, ctl).toLocaleString('ko-KR');
     const ok = sim.deliveries.filter((d) => d.ok).length;
     const restS = ctl.phase === 'rest' && !ctl.done ? ` · 다음 웨이브 ${Math.max(0, Math.ceil((ctl.until - sim.tick) * 0.12))}초` : '';
     if (ART) {
       /* 사고 남은 수(퀄리티 12-11 A-2): 판을 지는 조건이 가장 크게 — 남은 기회 칸(쓴 칸은 ✕) */
-      const lv = `<span class="lives" aria-label="남은 기회 ${MAX_FAILS - ctl.fails}">${Array.from({ length: MAX_FAILS }, (_, i) => `<i class="${i < MAX_FAILS - ctl.fails ? 'on' : 'x'}"></i>`).join('')}</span>`;
-      const h = `${lv}<span class="st">도착 ${ok} · 잘못 도착 ${sim.deliveries.length - ok} · 아슬아슬 ${sim.oneTick.length}${restS}</span>`;
+      const lv = `<span class="lives" aria-label="남은 기회 ${MAXF - ctl.fails}">${Array.from({ length: MAXF }, (_, i) => `<i class="${i < MAXF - ctl.fails ? 'on' : 'x'}"></i>`).join('')}</span>`;
+      const h = `${lv}<span class="st">도착 ${ok} · 잘못 도착 ${sim.deliveries.length - ok} · 아슬아슬 ${sim.oneTick.length}</span>`;   /* '다음 웨이브 n초' 는 발차 안내판(LED) 에만 — HUD 둘째 줄이 넘쳐 잘리지 않게(12-11 총괄) */
       if ($('stats').dataset.h !== h) { $('stats').innerHTML = h; $('stats').dataset.h = h; }
-    } else $('stats').textContent = `도착 ${ok} · 잘못 도착 ${sim.deliveries.length - ok} · 충돌 ${ctl.fails}/${MAX_FAILS} · 아슬아슬 ${sim.oneTick.length}${restS}`;
+    } else $('stats').textContent = `도착 ${ok} · 잘못 도착 ${sim.deliveries.length - ok} · 충돌 ${ctl.fails}/${MAXF} · 아슬아슬 ${sim.oneTick.length}${restS}`;
     return;
   }
   const left = Math.max(0, Math.ceil((RUN_TICKS - sim.tick) * 0.12));
@@ -941,25 +954,28 @@ function updateHud() {
   const ok = sim.deliveries.filter((d) => d.ok).length;
   $('stats').textContent = `도착 ${ok}/${sim.script.length} · 잘못 도착 ${sim.deliveries.length - ok} · 아슬아슬 ${sim.oneTick.length} · 바짝 ${sim.twoTick.length}`;
 }
-function popAt(node, text, cls, dy = -54) {
+function popAt(node, text, cls, dy = -54, at) {
   const [x, y] = P(node);
-  popVirt(x, y + dy, text, cls);
+  popVirt(x, y + dy, text, cls, at);
 }
 let lastWaitPop = 0;
 const nowMs = () => performance.now();
-function popVirt(x, y, text, cls) {
+function popVirt(x, y, text, cls, at) {
   let [sx, sy] = toScreen(x, y);
   const d = document.createElement('div');
   d.className = 'pop ' + cls;
   d.textContent = text;
   /* 큰 글(전 열차 도착 · 사고)은 사고 = 판 아래 띠 · 칭찬 = 그 자리에서 시작(퀄리티 12-11 B-2) */
   if (ART && cls === 'crash' && view.area) { sx = view.area.x + view.area.w / 2; sy = view.area.y + view.area.h - 64; }
+  /* 웨이브 끝 글(모두 도착 · 웨이브 통과)은 판 가운데 빈 곳에서 — 아래 승강장 번호 · 목적지 표 위에 겹치지 않게(12-11 총괄) */
+  else if (ART && at === 'center' && view.area) { sx = view.area.x + view.area.w / 2; sy = view.area.y + view.area.h * 0.42; }
   d.style.left = sx + 'px'; d.style.top = sy + 'px';
   $('pops').appendChild(d);
   /* 누름 자리(분기기 고리 · 신호기 머리 · 차단기) 위에 글이 덮이지 않게 위아래로 비킴 — 글 상자 + 떠오르는 길(위로 24px) + 손가락 여유 26px */
   if (ART && view) {
     const r = d.getBoundingClientRect(), hw = r.width / 2 + 26, top = r.height + 24 + 26;
-    const pts = [...PRESS.map((S) => toScreen(...P(S))), ...[...SIGXY.values()].map(([vx, vy]) => toScreen(vx, vy)), ...BARS.map(([vx, vy]) => toScreen(vx, vy))];
+    const pts = [...PRESS.map((S) => toScreen(...P(S))), ...[...SIGXY.values()].map(([vx, vy]) => toScreen(vx, vy)), ...BARS.map(([vx, vy]) => toScreen(vx, vy)),
+      ...[...document.querySelectorAll('#trk .trkno')].map((t) => { const q = t.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; })];   /* 번선 표지도 비킴 */
     const A = view.area || { y: 0, h: innerHeight };
     const cx = Math.min(Math.max(sx, r.width / 2 + 8), innerWidth - r.width / 2 - 8);
     const hit = (cy) => pts.some(([px, py]) => Math.abs(px - cx) < hw && py > cy - top && py < cy + 26);
@@ -1936,7 +1952,7 @@ function endArtRun() {
   const ok = sim.deliveries.filter((d) => d.ok).length, mis = sim.deliveries.length - ok;
   const perfect = ctl.results.filter((r) => !r.failed && r.mis === 0).length;
   const total = waveScore(sim, ctl);
-  const lost = ctl.fails >= MAX_FAILS;
+  const lost = ctl.fails >= MAXF;
   const stars = lost ? 0 : 1 + (perfect >= 6 ? 1 : 0) + (perfect === ctl.waves.length && !(XING && ctl.xStops > 0) && !ctl.sigLate ? 1 : 0);
   Object.assign(runLog, { score: total, delivered: ok, mis, one: sim.oneTick.length, two: sim.twoTick.length, secs: +(sim.tick * 0.12).toFixed(1), perfect, fails: ctl.fails, waves: ctl.results.length, stars });
   saveLog(runLog);
@@ -1953,7 +1969,7 @@ function endArtRun() {
 
 function showArtResult() {
   const r = lastResult;
-  $('arTitle').textContent = r.lost ? `충돌 ${MAX_FAILS}번 — 끝` : r.stars === 3 ? '모든 웨이브 무사고!' : `${(stopOf(BOARD_KEY) || { name: '역' }).name} 운행 완료`;
+  $('arTitle').textContent = r.lost ? `충돌 ${MAXF}번 — 끝` : r.stars === 3 ? '모든 웨이브 무사고!' : `${(stopOf(BOARD_KEY) || { name: '역' }).name} 운행 완료`;
   { const so = stopOf(BOARD_KEY), el = document.querySelector('#artres .res-sta'); if (so && el) el.textContent = `I${so.no} ${so.name}`; }   /* 결과 머리 역 이름(전엔 노베야마 고정이었음) */
   $('arScore').textContent = r.total.toLocaleString('ko-KR');
   $('arLine').textContent = `무사고 웨이브 ${r.perfect}/${r.n} · 도착 ${r.ok}대 · 잘못 도착 ${r.mis} · 아슬아슬 ${r.one}` + (XING ? ` · 딱 맞춤 ${r.xb} · 비상 정지 ${r.xs} · 기다린 자동차 ${r.xw}` : '') + (SIGMODE ? ` · 지연 ${r.late}` : '');
