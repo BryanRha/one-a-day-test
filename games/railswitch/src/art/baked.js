@@ -274,8 +274,34 @@ export async function loadBirds(base = 'assets/track/birds/') {
 
 /* ---------- 옆모습 역 띠 4층 + 승객(window.js 가 그림) ---------- */
 export { tint };
-/* 시골역 성격: 등산객 · 할머니 · 통학생이 많이 · '아이와 엄마'(12-10 아트 수정 끝)는 가끔 */
+/* 역마다 승객 구성(12-11 총괄) — 그림은 공용 8종 그대로 · 색만 바꾼 변형(겨울 외투)
+   노베야마 = 시골역(등산객 · 할머니 · 통학생 많이) / 오쓰키 = 출퇴근 · 등산객(배낭 · 지팡이) · 갈아타는 줄 / 후지산 = 초겨울 관광객(긴 겨울 외투 · 캐리어) · 등산 차림은 적게(비시즌) */
 export const PAX_MIX = { hiker: 3, grandma: 3, student: 3, grandpa: 2, parentchild: 1, tourist: 1, office: 1, youth: 1 };
+export const PAX_ST = {
+  nobeyama: { mix: PAX_MIX },
+  otsuki: { mix: { office: 4, student: 3, hiker: 3, youth: 2, tourist: 1, grandma: 1, grandpa: 1 }, transfer: 0.4 },
+  fujisan: { mix: { tourist: 1, tourist_w0: 2, tourist_w1: 2, tourist_w2: 1.5, tourist_w3: 1.5, parentchild: 2, youth: 2, office: 1, grandma: 1, hiker: 0.5 } },
+};
+/* 겨울 외투(관광객 그림 색 바꿈): 몸통 띠(키의 18~56%)의 밝은 베이지 겉옷 → 짙은 외투색(명암 그대로) · 허벅지까지 내려 긴 외투로(같은 띠 아래 청바지 위쪽) */
+const COATS = { tourist_w0: [46, 58, 85], tourist_w1: [107, 42, 51], tourist_w2: [150, 112, 72], tourist_w3: [52, 54, 60] };
+function winterCoat(im, frames, rgb) {
+  const c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const D = g.getImageData(0, 0, c.width, c.height), a = D.data, W = c.width;
+  for (const [fx, fy, fw, fh] of frames) {
+    for (let y = Math.floor(fy + fh * 0.18); y < fy + fh * 0.68; y++) for (let x = fx; x < fx + fw; x++) {
+      const i = (y * W + x) * 4; if (a[i + 3] < 100) continue;
+      const r = a[i] / 255, gg = a[i + 1] / 255, b = a[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), s = mx ? (mx - mn) / mx : 0;
+      let h = 0; if (mx > mn) h = mx === r ? ((gg - b) / (mx - mn)) / 6 : mx === gg ? (2 + (b - r) / (mx - mn)) / 6 : (4 + (r - gg) / (mx - mn)) / 6; if (h < 0) h += 1;
+      const coat = y < fy + fh * 0.56 ? (h > 0.04 && h < 0.17 && s < 0.32 && mx > 0.55) : (h > 0.52 && h < 0.7 && s > 0.2 && mx > 0.25 && mx < 0.8);   /* 위: 베이지 겉옷 · 아래: 청바지 위쪽 → 긴 외투 */
+      if (!coat) continue;
+      const k = Math.min(1.25, mx / (y < fy + fh * 0.56 ? 0.82 : 0.55));
+      a[i] = Math.min(255, rgb[0] * k); a[i + 1] = Math.min(255, rgb[1] * k); a[i + 2] = Math.min(255, rgb[2] * k);
+    }
+  }
+  g.putImageData(D, 0, 0);
+  return c;
+}
 /* 옆 띠는 역별 폴더(side/<역>/ · track_sync.sh) · 승객은 역 공용 */
 export async function loadSide(base = 'assets/track/', st = 'nobeyama') {
   const t0 = performance.now();
@@ -292,12 +318,18 @@ export async function loadSide(base = 'assets/track/', st = 'nobeyama') {
   BK.side = S;
   BK.sideReady = !!(S.img.back && S.img.train && S.img.front && S.img.front_open);
   BK.sideMs = Math.round(performance.now() - t0);
-  /* 승객은 첫 도착 전에만 있으면 됨 — 판이 뜬 뒤에 이어서 받음 */
-  const P = { kinds: {} };
-  await Promise.all(Object.keys(PAX_MIX).map(async (k) => {
+  /* 승객은 첫 도착 전에만 있으면 됨 — 판이 뜬 뒤에 이어서 받음 · 역마다 구성(PAX_ST) */
+  const cfg = PAX_ST[st] || PAX_ST.nobeyama;
+  const P = { kinds: {}, mix: cfg.mix, transfer: cfg.transfer || 0 };
+  const baseKinds = [...new Set(Object.keys(cfg.mix).map((k) => k.replace(/_w\d$/, '')))];
+  await Promise.all(baseKinds.map(async (k) => {
     const [j, im] = await Promise.all([json(base + 'passengers/' + k + '.json'), img(base + 'passengers/' + k + '_lit.png')]);
     if (im) P.kinds[k] = { json: j, sp: j.sprites[k], img: im };
   }));
+  for (const k of Object.keys(cfg.mix)) {
+    const m = k.match(/^(\w+)_w\d$/);
+    if (m && P.kinds[m[1]] && COATS[k]) { const B = P.kinds[m[1]]; P.kinds[k] = { ...B, img: winterCoat(B.img, B.json.frames, COATS[k]) }; }
+  }
   BK.pax = P;
   BK.paxReady = Object.keys(P.kinds).length > 0;
   BK.paxMs = Math.round(performance.now() - t0);

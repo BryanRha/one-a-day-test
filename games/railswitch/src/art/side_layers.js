@@ -3,7 +3,7 @@
                → [깊이 1 — window.js 가 직접: 뒤 선로 · 열차 · 승강장/들판 앞층 · 승객] → 가까운 앞층(1.4 · 전봇대 · 풀 포기 · 울타리 기둥)
    그림: 아트가 층별로 굽는 중(side_* + 역사 · 육교 · 산 · 망원경) — 오기 전까지 여기서 코드로 그린 임시 층(구조 먼저)
    감싸는 층은 폭 = 정수 주기(sin 의 정수 배)로 그려 이음새가 없음 · checkSeams() 로 확인 */
-import { createParallax } from '../../lib/gamekit/engine/2d/parallax/parallax.js?v=e765309b3e';
+import { createParallax } from '../../lib/gamekit/engine/2d/parallax/parallax.js?v=7556b44d9d';
 
 const TAU = Math.PI * 2;
 function cvs(w, h, dpr) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * dpr)); c.height = Math.max(1, Math.round(h * dpr)); const g = c.getContext('2d'); g.scale(dpr, dpr); return [c, g]; }
@@ -108,10 +108,10 @@ export function buildArtParallax(par, w, h, off, mpp, sx) {
   const far = pick(['sky', 'clouds', 'mountains', 'fields', 'station']), stb = pick(['stabled']), brg = pick(['wires', 'bridge']), nr = pick(['catenary', 'near']);
   const all = [...far, ...stb, ...brg, ...nr];
   const def = (L) => {
-    const im = par.img[L.name];
-    const o = { img: im, depth: L.depth, wrap: L.wrap || 'x', scale: k, haze: L.haze || 0 };
+    const im = par.img[L.name], r = L.res || 1;   /* res: side_pack.py 가 먼 층을 낮은 해상도로 줄인 비율(그림 px/m = ppm × res) */
+    const o = { img: im, depth: L.depth, wrap: L.wrap || 'x', scale: k / r, haze: L.haze || 0 };
     if (L.stretch) o.stretch = true;
-    else o.y = (off + (L.top + im.height) * k) / h;
+    else o.y = (off + (L.top + im.height / r) * k) / h;
     if (L.x0m != null) o.x = sx + L.x0m * mpp;
     if (L.name === 'clouds') o.scroll = null;   /* 구름은 바람으로 따로 흘림(window.js) */
     return o;

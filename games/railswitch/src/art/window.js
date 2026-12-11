@@ -2,10 +2,10 @@
    무사 도착하면 같은 열차가 옆모습으로 미끄러져 들어와 → 승차 위치에 맞춰 서고 → 문이 열림(약 0.9초).
    여러 대가 연달아 오면 줄 세워 하나씩(밀리면 빨리 감기). 사고 · 한 칸 차 같은 판단 정보는 창이 아니라 판에서만.
    글(역명판 · 발차 LED · 번선 숫자)은 DOM, 여기는 그림만. 배경: 노베야마 — 야쓰가타케 산줄기 · 낙엽송 · 전파 망원경 접시(먼 곳) */
-import { drawSide, DOORS, DOOR_W, KIND_ART } from './sprites.js?v=e765309b3e';
-import { drawPerson } from './placeholders.js?v=e765309b3e';
-import { BK, tint, PAX_MIX } from './baked.js?v=e765309b3e';
-import { buildSideParallax, buildArtParallax, checkSeams } from './side_layers.js?v=e765309b3e';
+import { drawSide, DOORS, DOOR_W, KIND_ART } from './sprites.js?v=7556b44d9d';
+import { drawPerson } from './placeholders.js?v=7556b44d9d';
+import { BK, tint, PAX_MIX } from './baked.js?v=7556b44d9d';   /* PAX_MIX = 역 구성이 없을 때 */
+import { buildSideParallax, buildArtParallax, checkSeams } from './side_layers.js?v=7556b44d9d';
 
 /* 목적지 색(옆모습 열차 회색 띠에 곱함) — board_art DEST 와 같은 값 */
 const COLHEX = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C' };
@@ -166,7 +166,10 @@ export function createWindow() {
   const tinted = new Map();
   let rngS = 1;
   const rnd = () => { rngS = (rngS * 16807) % 2147483647; return rngS / 2147483647; };
-  const pickKind = () => { const ks = Object.keys(PAX_MIX).filter((k) => BK.pax && BK.pax.kinds[k]); const tot = ks.reduce((a, k) => a + PAX_MIX[k], 0); let r = rnd() * tot; for (const k of ks) { r -= PAX_MIX[k]; if (r <= 0) return k; } return ks[0]; };
+  const pickKind = () => { const MX = (BK.pax && BK.pax.mix) || PAX_MIX; const ks = Object.keys(MX).filter((k) => BK.pax && BK.pax.kinds[k]); const tot = ks.reduce((a, k) => a + MX[k], 0); let r = rnd() * tot; for (const k of ks) { r -= MX[k]; if (r <= 0) return k; } return ks[0]; };
+  /* 갈아타는 줄(오쓰키 — 승강장 오른쪽 끝 · 창에 보이는 자리): 내린 사람 일부가 줄 끝에 서서 앞(오른쪽)을 봄 · 잠시 뒤 앞사람부터 빠짐(갈아탐) */
+  const QGAP = 0.78, QMAX = 6;
+  let qHead = PL - 4;
   const DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
   const paxLog = [];
   let lastNow = 0;
@@ -294,6 +297,7 @@ export function createWindow() {
     if (fb < h) { g.fillStyle = '#869565'; g.fillRect(0, fb, w, h - fb); }
     /* 승객(먼 것부터) */
     if (BK.paxReady) {
+      qHead = Math.min(PL - 2, camX + (w - sx) / mpp - 1.8);   /* 줄 맨 앞 = 창 오른쪽 끝 조금 안 */
       const dt = Math.min(0.05, Math.max(0, (now - (lastNow || now)) / 1000)); lastNow = now;
       for (const q of pax) {
         if (now < q.tPh) { if (q.ph !== 'alight') continue; }
@@ -301,7 +305,19 @@ export function createWindow() {
           if (now < q.t0) continue;
           const e = (now - q.t0) / 800;
           q.vx = 0; q.vy = -1.1; q.y = J.walk.yFar + 0.15 - 0.9 * Math.min(1, e);
-          if (e >= 1) { q.ph = 'walk'; q.t0 = now; q.vx = 1.25 * q.out; q.vy = -0.25; q.lane = J.walk.yFar - 1.2 - rnd() * 1.4; }
+          if (e >= 1) {
+            q.ph = 'walk'; q.t0 = now; q.vx = 1.25 * q.out; q.vy = -0.25; q.lane = J.walk.yFar - 1.2 - rnd() * 1.4;
+            const inQ = pax.filter((o) => o.ph === 'toQueue' || o.ph === 'queue').length;
+            if (BK.pax.transfer && inQ < QMAX && rnd() < BK.pax.transfer) { q.ph = 'toQueue'; q.qi = inQ; q.lane = J.walk.yFar - 1.6; q.vx = 1.25; q.leave = now + 14000 + rnd() * 9000; }
+          }
+        } else if (q.ph === 'toQueue') {
+          const tx = qHead - q.qi * QGAP, dx = tx - q.x;
+          if (q.y > q.lane) q.y = Math.max(q.lane, q.y - 0.25 * dt);
+          if (Math.abs(dx) < 0.06) { q.ph = 'queue'; q.vx = 0; q.t0 = now; } else { q.vx = Math.sign(dx) * 1.25; q.x += Math.sign(dx) * Math.min(Math.abs(dx), 1.25 * dt); }
+        } else if (q.ph === 'queue') {
+          /* 앞자리가 비면 한 칸 앞으로 · 맨 앞은 때가 되면 왼쪽으로 빠짐(갈아탐) */
+          q.vx = 0;
+          if (q.qi === 0 && now > q.leave) { q.ph = 'walk'; q.vx = 1.25; q.vy = 0; q.t0 = now; for (const o of pax) if ((o.ph === 'queue' || o.ph === 'toQueue') && o.qi > 0) { o.qi--; if (o.qi === 0) o.leave = Math.max(o.leave, now + 2500 + rnd() * 2500); if (o.ph === 'queue') o.ph = 'toQueue'; } }
         } else if (q.ph === 'walk') {
           q.x += q.vx * dt; if (q.y > q.lane) q.y = Math.max(q.lane, q.y + q.vy * dt); else q.vy = 0;
           if (Math.abs(q.x) > PL - 1.5) q.a = Math.max(0, q.a - dt * 2.5);
@@ -316,8 +332,8 @@ export function createWindow() {
       pax = pax.filter((q) => q.a > 0.02 && Math.abs(q.x) < PL + 2);
       const show = pax.filter((q) => !(q.ph === 'alight' && now < q.t0)).sort((a, b) => b.y - a.y);
       for (const q of show) {
-        const clip = q.ph === 'alight' ? 'alight' : q.ph === 'wait' ? 'idle' : 'walk';
-        const dir = q.ph === 'alight' ? 'S' : q.ph === 'wait' || q.ph === 'board' ? 'N' : q.vx > 0 ? 'E' : 'W';
+        const clip = q.ph === 'alight' ? 'alight' : q.ph === 'wait' || q.ph === 'queue' ? 'idle' : 'walk';
+        const dir = q.ph === 'alight' ? 'S' : q.ph === 'wait' || q.ph === 'board' ? 'N' : q.ph === 'queue' ? 'E' : q.vx > 0 ? 'E' : 'W';
         const { P, f, flip } = paxFrame(q.kind, clip, dir, now - q.t0);
         const [fx, fy, fw, fh, ax, ay] = f;
         const X0 = X(q.x), Y0 = row(q.y, J.platformTop);
@@ -328,7 +344,7 @@ export function createWindow() {
         g.drawImage(P.img, fx, fy, fw, fh, -ax * kp, -ay * kp, fw * kp, fh * kp);
         g.restore();
         g.globalAlpha = 1;
-        if (paxLog.length < 4000 && (q.ph === 'walk' || q.ph === 'toDoor' || q.ph === 'alight' || q.ph === 'board')) paxLog.push({ kind: q.kind, ph: q.ph, vx: q.vx, vy: q.vy, dir, flip, t: now });
+        if (paxLog.length < 4000 && (q.ph === 'walk' || q.ph === 'toDoor' || q.ph === 'toQueue' || q.ph === 'alight' || q.ph === 'board')) paxLog.push({ kind: q.kind, ph: q.ph, vx: q.vx, vy: q.vy, dir, flip, t: now });
       }
     }
     /* 가까운 앞층(전봇대 · 풀 포기) — 승객보다 앞 · 빠르게 지나감 */
@@ -341,6 +357,7 @@ export function createWindow() {
   return {
     get paxLog() { return paxLog; },
     get paxCount() { return pax.length; },
+    get paxNow() { return pax.map((q) => ({ kind: q.kind, ph: q.ph, x: +q.x.toFixed(2) })); },
     get roofY() { return roofY; },
     set skyFx(f) { skyFx = f; },
     set birdsFx(f) { birdsFx = f; },

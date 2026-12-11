@@ -29,7 +29,7 @@
    "side_front_open"
   ],
   "back": {
-   "image": "side_back.png",
+   "image": "side_back.webp",
    "normal": "side_back_n.png",
    "size": [
     1152,
@@ -37,15 +37,15 @@
    ]
   },
   "front": {
-   "image": "side_front.png",
+   "image": "side_front.webp",
    "normal": "side_front_n.png"
   },
   "front_open": {
-   "image": "side_front_open.png",
+   "image": "side_front_open.webp",
    "normal": "side_front_open_n.png"
   },
   "train": {
-   "image": "side_train.png",
+   "image": "side_train.webp",
    "normal": "side_train_n.png",
    "size": [
     1056,

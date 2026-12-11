@@ -1,0 +1,15 @@
+{
+ "gamekit": "0.9.4",
+ "copiedAt": "2026-12-11",
+ "from": "~/dev/gamekit",
+ "sfx": true,
+ "starter": true,
+ "nature": false,
+ "engine": [],
+ "fx": [
+  "pickups/_lib",
+  "pickups/collect-burst",
+  "pickups/power-star",
+  "ui/confetti"
+ ]
+}

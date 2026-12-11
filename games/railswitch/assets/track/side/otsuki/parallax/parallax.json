@@ -111,7 +111,7 @@
  "layers": [
   {
    "name": "sky",
-   "src": "sky.png",
+   "src": "sky.webp",
    "depth": 0.0,
    "wrap": "none",
    "stretch": true,
@@ -120,107 +120,92 @@
   },
   {
    "name": "clouds",
-   "src": "clouds.png",
+   "src": "clouds.webp",
    "depth": 0.03,
    "wrap": "x",
    "top": -437.9972005987408,
    "scroll": [
     4,
     0
-   ]
+   ],
+   "res": 0.5
   },
   {
    "name": "mountains",
-   "src": "mountains.png",
+   "src": "mountains.webp",
    "depth": 0.08,
    "wrap": "x",
    "top": -348.0,
    "haze": 0.25,
-   "note": "먼 가을 능선 2겹(둥근 · 눈 없음) — 하늘 투명 · 가로 이음 없음"
+   "note": "먼 가을 능선 2겹(둥근 · 눈 없음) — 하늘 투명 · 가로 이음 없음",
+   "res": 0.6
   },
   {
    "name": "fields",
-   "src": "fields.png",
+   "src": "fields.webp",
    "depth": 0.22,
    "wrap": "x",
    "top": -348.0,
    "haze": 0.1,
-   "note": "역 바로 뒤 바위산 하나(숲 + 앞쪽 맨 바위 절벽) · 단풍 언덕 · 낮은 읍 — 가로 이음 없음"
+   "note": "역 바로 뒤 바위산 하나(숲 + 앞쪽 맨 바위 절벽) · 단풍 언덕 · 낮은 읍 — 가로 이음 없음",
+   "res": 0.65
   },
   {
    "name": "station",
-   "src": "station.png",
+   "src": "station.webp",
    "depth": 0.6,
    "wrap": "none",
    "top": -280.6,
    "x0m": -13.0,
-   "note": "역사 정면 — 한 번(반복 X)"
-  },
-  {
-   "name": "back",
-   "src": "back.png",
-   "depth": 1.0,
-   "wrap": "x",
-   "top": 0,
-   "note": "뒤 선로 · 땅 · 울타리"
+   "note": "역사 정면 — 한 번(반복 X)",
+   "res": 0.8
   },
   {
    "name": "stabled",
-   "src": "stabled.png",
+   "src": "stabled.webp",
    "depth": 0.92,
    "wrap": "none",
    "top": -168.0,
    "x0m": -1.5,
-   "note": "뒤 선로 다음에 그림(뒤 땅 위 · 울타리 앞) — 유치선 + 세워 둔 모터카 · 화차(불 꺼짐 · 안 움직임)"
-  },
-  {
-   "name": "train",
-   "src": "train.png",
-   "depth": 1.0,
-   "wrap": "none",
-   "top": 0,
-   "note": "열차(게임이 움직임 · 목적지 색 곱함)"
+   "note": "뒤 선로 다음에 그림(뒤 땅 위 · 울타리 앞) — 유치선 + 세워 둔 모터카 · 화차(불 꺼짐 · 안 움직임)",
+   "res": 0.8
   },
   {
    "name": "wires",
-   "src": "wires.png",
+   "src": "wires.webp",
    "depth": 1.0,
    "wrap": "x",
    "top": -148.8,
-   "note": "뒤 선로 가선 — 열차 위 · 육교 아래"
+   "note": "뒤 선로 가선 — 열차 위 · 육교 아래",
+   "res": 0.8
   },
   {
    "name": "bridge",
-   "src": "bridge.png",
+   "src": "bridge.webp",
    "depth": 1.0,
    "wrap": "none",
    "top": -420.0,
    "x0m": -3.0,
-   "note": "육교 — 열차 위"
-  },
-  {
-   "name": "front",
-   "src": "front.png",
-   "depth": 1.0,
-   "wrap": "x",
-   "top": 0,
-   "note": "승강장 앞층(승강장 구간) — 없는 구간은 front_open.png"
+   "note": "육교 — 열차 위",
+   "res": 0.8
   },
   {
    "name": "catenary",
-   "src": "catenary.png",
+   "src": "catenary.webp",
    "depth": 1.0,
    "wrap": "x",
    "top": -148.8,
-   "note": "전차선 기둥 · 팔 · 앞 선로 가선 — 승강장 앞층 위(기둥 아랫도리는 front_open 에)"
+   "note": "전차선 기둥 · 팔 · 앞 선로 가선 — 승강장 앞층 위(기둥 아랫도리는 front_open 에)",
+   "res": 0.8
   },
   {
    "name": "near",
-   "src": "near.png",
+   "src": "near.webp",
    "depth": 1.35,
    "wrap": "x",
    "top": 0,
    "note": "가까운 앞층(전봇대 · 울타리 · 풀 포기) — 1 보다 커 앞 가림막"
   }
- ]
+ ],
+ "packed": "side_pack.py — WebP 품질 85 · 층별 res(그림 px/m = ppm × res) · 안 쓰는 층(back · front · front_open · train) 뺌"
 }
