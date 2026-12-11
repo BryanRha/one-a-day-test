@@ -1,0 +1,89 @@
+{
+ "format": "gkasset",
+ "v": 1,
+ "name": "gang",
+ "kind": "char",
+ "ppu": 32.0,
+ "image": "gang.png",
+ "normal": "gang_n.png",
+ "size": [
+  128,
+  48
+ ],
+ "dirOrder": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "frames": [
+  [
+   2,
+   2,
+   48,
+   41,
+   24.0,
+   36.18
+  ]
+ ],
+ "sprites": {
+  "gang": {
+   "dirs": 1,
+   "stored": [
+    "S"
+   ],
+   "dirMap": [
+    [
+     0,
+     0
+    ]
+   ],
+   "clips": {
+    "still": {
+     "fps": 1.0,
+     "loop": true,
+     "frames": [
+      [
+       0
+      ]
+     ],
+     "air": true
+    }
+   },
+   "size": [
+    1.5,
+    1.281
+   ],
+   "shadow": [
+    0.689,
+    0.262,
+    0.0
+   ],
+   "box": [
+    -0.656,
+    -0.295,
+    0.656,
+    0.295
+   ]
+  }
+ },
+ "limits": {
+  "dirSize": 0.45,
+  "bottomJitter": 0.12,
+  "footGap": 0.18
+ },
+ "source": {
+  "tool": "char_blender.py",
+  "model": "/Users/user/dev/gamekit/demo/assets/track/emu/_blend/gang.blend",
+  "rig": false,
+  "pitch": 78.0,
+  "render": [
+   78,
+   2.438
+  ]
+ }
+}

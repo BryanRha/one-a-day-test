@@ -1,0 +1,315 @@
+{
+ "format": "gk-trackbake-emu",
+ "v": 1,
+ "ppu": 32,
+ "tilt": 12,
+ "sun": {
+  "el": 42,
+  "az": 135,
+  "strength": 4.6,
+  "angle": 1.0,
+  "color": "#FFF0DA"
+ },
+ "view": "판 위 — 판 카메라와 같은 각(내려다보는 78°) · 판 해 · 모든 조각 앞 = 화면 아래(S) · 진행 방향 θ 로 그릴 때 rotate(θ − 90°) · pivot(몸 가운데) 둘레로",
+ "size": {
+  "widthM": 3.0,
+  "drawWidth": "몸 폭(widthM × ppu 화소)을 게임의 지금 열차 폭(TRAIN_WID 30 가상 px)으로 — drawScale = 30 / (widthM × ppu) · 길이도 같은 배율(비율 유지)",
+  "drawScaleForWid30": 0.3125
+ },
+ "couple": {
+  "gapM": 0.5,
+  "rule": "이웃 두 차 가운데 거리(선로 위 길이) = (앞차 길이 + 뒤차 길이) / 2 + gapM · 각 차는 자기 가운데의 선로 방향으로 돌림 · gang 은 두 차 끝 사이 가운데에 두 방향 평균으로"
+ },
+ "headTail": "앞차 = *_head(전조등) · 맨 뒤 = *_tail 을 180° 돌려(꼬리등 빨강이 뒤 끝) · 되돌아 나갈 때(머리 · 꼬리 바뀜) 편성을 거꾸로 읽고 head/tail 조각을 맞바꿈",
+ "tint": "지붕 = _mask.png(흰 칸) — 게임이 목적지 색을 곱하는 자리(지금 디젤 지붕과 같은 뜻) · 몸 옆(흰 · 은) · 냉방 장치 · 집전 장치 · 연결부는 그대로",
+ "formations": {
+  "4": [
+   "cab_head",
+   "midP",
+   "mid",
+   "cab_tail"
+  ],
+  "6": [
+   "cab_head",
+   "midP",
+   "mid",
+   "mid",
+   "midP",
+   "cab_tail"
+  ],
+  "x4": [
+   "xcab_head",
+   "midP",
+   "mid",
+   "xcab_tail"
+  ],
+  "x6": [
+   "xcab_head",
+   "midP",
+   "mid",
+   "mid",
+   "midP",
+   "xcab_tail"
+  ]
+ },
+ "pieces": {
+  "cab_head": {
+   "image": "cab_head.png",
+   "lit": "cab_head_lit.png",
+   "normal": "cab_head_n.png",
+   "mask": "cab_head_mask.png",
+   "shadow": "cab_head_shadow.png",
+   "json": "cab_head.json",
+   "lengthM": 7.4,
+   "widthM": 3.0,
+   "cell": [
+    100,
+    257
+   ],
+   "pivot": [
+    50.0,
+    128.5
+   ],
+   "check": {
+    "charBlender": "통과",
+    "sameCells": true,
+    "bodyPx": [
+     96,
+     253
+    ],
+    "bodyWant": [
+     96.0,
+     265.9
+    ],
+    "centerOff": 0.0,
+    "front": {
+     "magentaPx": 1004,
+     "frontBelowCenter": true
+    },
+    "panto": 0.0,
+    "roofMask": 0.314
+   },
+   "ok": true
+  },
+  "cab_tail": {
+   "image": "cab_tail.png",
+   "lit": "cab_tail_lit.png",
+   "normal": "cab_tail_n.png",
+   "mask": "cab_tail_mask.png",
+   "shadow": "cab_tail_shadow.png",
+   "json": "cab_tail.json",
+   "lengthM": 7.4,
+   "widthM": 3.0,
+   "cell": [
+    100,
+    257
+   ],
+   "pivot": [
+    50.0,
+    128.5
+   ],
+   "check": {
+    "charBlender": "통과",
+    "sameCells": true,
+    "bodyPx": [
+     96,
+     253
+    ],
+    "bodyWant": [
+     96.0,
+     265.9
+    ],
+    "centerOff": 0.0,
+    "front": {
+     "magentaPx": 1004,
+     "frontBelowCenter": true
+    },
+    "panto": 0.0,
+    "roofMask": 0.314
+   },
+   "ok": true
+  },
+  "mid": {
+   "image": "mid.png",
+   "lit": "mid_lit.png",
+   "normal": "mid_n.png",
+   "mask": "mid_mask.png",
+   "shadow": "mid_shadow.png",
+   "json": "mid.json",
+   "lengthM": 6.8,
+   "widthM": 3.0,
+   "cell": [
+    100,
+    244
+   ],
+   "pivot": [
+    50.0,
+    122.0
+   ],
+   "check": {
+    "charBlender": "통과",
+    "sameCells": true,
+    "bodyPx": [
+     96,
+     240
+    ],
+    "bodyWant": [
+     96.0,
+     250.6
+    ],
+    "centerOff": 0.0,
+    "front": {
+     "magentaPx": 0
+    },
+    "panto": 0.0,
+    "roofMask": 0.176
+   },
+   "ok": true
+  },
+  "midP": {
+   "image": "midP.png",
+   "lit": "midP_lit.png",
+   "normal": "midP_n.png",
+   "mask": "midP_mask.png",
+   "shadow": "midP_shadow.png",
+   "json": "midP.json",
+   "lengthM": 6.8,
+   "widthM": 3.0,
+   "cell": [
+    100,
+    244
+   ],
+   "pivot": [
+    50.0,
+    121.5
+   ],
+   "check": {
+    "charBlender": "통과",
+    "sameCells": true,
+    "bodyPx": [
+     96,
+     241
+    ],
+    "bodyWant": [
+     96.0,
+     256.4
+    ],
+    "centerOff": 0.0,
+    "front": {
+     "magentaPx": 0
+    },
+    "panto": 0.1058,
+    "roofMask": 0.22
+   },
+   "ok": true
+  },
+  "xcab_head": {
+   "image": "xcab_head.png",
+   "lit": "xcab_head_lit.png",
+   "normal": "xcab_head_n.png",
+   "mask": "xcab_head_mask.png",
+   "shadow": "xcab_head_shadow.png",
+   "json": "xcab_head.json",
+   "lengthM": 8.4,
+   "widthM": 3.0,
+   "cell": [
+    100,
+    288
+   ],
+   "pivot": [
+    50.0,
+    144.0
+   ],
+   "check": {
+    "charBlender": "통과",
+    "sameCells": true,
+    "bodyPx": [
+     96,
+     284
+    ],
+    "bodyWant": [
+     96.0,
+     293.8
+    ],
+    "centerOff": 0.0,
+    "front": {
+     "magentaPx": 1368,
+     "frontBelowCenter": true
+    },
+    "panto": 0.0,
+    "roofMask": 0.312
+   },
+   "ok": true
+  },
+  "xcab_tail": {
+   "image": "xcab_tail.png",
+   "lit": "xcab_tail_lit.png",
+   "normal": "xcab_tail_n.png",
+   "mask": "xcab_tail_mask.png",
+   "shadow": "xcab_tail_shadow.png",
+   "json": "xcab_tail.json",
+   "lengthM": 8.4,
+   "widthM": 3.0,
+   "cell": [
+    100,
+    288
+   ],
+   "pivot": [
+    50.0,
+    144.0
+   ],
+   "check": {
+    "charBlender": "통과",
+    "sameCells": true,
+    "bodyPx": [
+     96,
+     284
+    ],
+    "bodyWant": [
+     96.0,
+     293.8
+    ],
+    "centerOff": 0.0,
+    "front": {
+     "magentaPx": 1368,
+     "frontBelowCenter": true
+    },
+    "panto": 0.0,
+    "roofMask": 0.312
+   },
+   "ok": true
+  },
+  "gang": {
+   "image": "gang.png",
+   "lit": "gang_lit.png",
+   "normal": "gang_n.png",
+   "mask": "gang_mask.png",
+   "shadow": "gang_shadow.png",
+   "json": "gang.json",
+   "lengthM": 0.7,
+   "widthM": 1.4,
+   "cell": [
+    48,
+    41
+   ],
+   "pivot": [
+    24.0,
+    21.0
+   ],
+   "check": {
+    "charBlender": "통과",
+    "sameCells": true,
+    "bodyPx": [
+     44,
+     38
+    ],
+    "bodyWant": [
+     44.8,
+     37.2
+    ],
+    "centerOff": 0.0
+   },
+   "ok": true
+  }
+ }
+}

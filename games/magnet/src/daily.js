@@ -2,9 +2,9 @@
    날짜(서울) 시드 → 9화물 큐 → 참조 컨트롤러로 실제 돌려 '풀리는 판'인지 확인(배치 9 · 붕괴 0 · 파손 0 · 정밀 ≥ 5)
    실패하면 시드+1 (최대 8번) → 그래도 안 되면 훈련 8단계 큐. 검증을 끄는 스위치는 만들지 않음(명세 10.6)
    게임과 봇이 같은 함수(sim.js · controller.js)를 씀 → 같은 날 누구에게나 같은 판 */
-import { newState, step, summary } from './sim.js?v=21538e0cb1';
-import { TRAINING } from './levels.js?v=21538e0cb1';
-import { createPilot } from './controller.js?v=21538e0cb1';
+import { newState, step, summary } from './sim.js?v=147da908d0';
+import { TRAINING } from './levels.js?v=147da908d0';
+import { createPilot, createThumb } from './controller.js?v=147da908d0';
 
 /* 서울 날짜 'YYYY-MM-DD' — 자정(서울)에 바뀜 */
 export const seoulDay = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
@@ -34,6 +34,8 @@ function genQueue(rnd) {
     else if (i >= 3 && rnd() < 0.15) out.push({ t, dx: (rnd() < 0.5 ? -1 : 1) * Math.round(14 + rnd() * 10) });
     else out.push(t);
   }
+  /* 특대 화물 — 다섯 날 중 하루쯤(희소성) · 5~8번째 자리 */
+  if (rnd() < 0.2) out[4 + Math.floor(rnd() * 4)] = { t: 'X', rare: true };
   return out;
 }
 
@@ -45,13 +47,20 @@ function makeDef(day, cargos, wind) {
 }
 
 /* 참조 컨트롤러로 끝까지 돌려 봄 — 통과 조건(명세 10.6 4) */
-export function verify(def) {
+const run = (def, pilot) => {
   const s = newState(def, {});
-  const pilot = createPilot('ref');
   let guard = 0;
   while (!s.over && guard++ < 120 * (DAILY_SEC + 20)) { step(s, pilot(s)); s.events.length = 0; }
-  const r = summary(s);
-  return { ok: r.delivered === DAILY_N && !r.collapsed && !r.breaks && !r.explodes && r.precision >= 5, r };
+  return summary(s);
+};
+/* + 사람 손 흉내(반응 늦음 · 고정 시드) 한 번도 8개 이상 — '참조 봇만 풀 수 있는 판'을 거름(완주율 목표 89%) */
+export function verify(def) {
+  const r = run(def, createPilot('ref'));
+  const ok = r.delivered === DAILY_N && !r.collapsed && !r.breaks && !r.explodes && r.precision >= 5;
+  if (!ok) return { ok, r };
+  let a = 7; const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+  const h = run(def, createThumb({ rnd, lag: 0.2 }));
+  return { ok: h.delivered >= DAILY_N - 1 && !h.collapsed, r, h };
 }
 
 const memo = new Map();

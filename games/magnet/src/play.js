@@ -5,17 +5,17 @@
          키보드 ← → · 스페이스(누르고 떼기) · N/S 키
    성장(upgrade.md): 누적 하역 실적(kit xp) → 항만 Lv(배경에 층이 늘어남 · 실는 곳 · 부품이 열림) · 의뢰 · 꾸미기(트롤리 도색)
    판 안 지름길(bm_review.md A안): 안정화(잡기 전) · 균형 잡기 — 원어데이 안에서만 보임 · 훈련 1~3 은 안 팖 · 광고 자리별 하루 상한 */
-import { WY, SIM, PHYS, PREC, CARGO, TOWER, MAG, BASES, PARTS, newState, step, summary, predict, towerMetrics, targetX, btnAcc, leanOf, itemAvail, useItem } from './sim.js?v=21538e0cb1';
-import { TRAINING, JOBS, PORT, portOf, nextPort, baseOpen, partOpen, orderMet, xpOf, byKey } from './levels.js?v=21538e0cb1';
-import { createPilot } from './controller.js?v=21538e0cb1';
-import { dailyDef, seoulDay, markAttempt, DAILY_N } from './daily.js?v=21538e0cb1';
-import * as heavyLanding from '../lib/gamekit/fx/pixelfx/src/fx/impacts/heavy-landing.js?v=21538e0cb1';
-import * as iceShatter from '../lib/gamekit/fx/pixelfx/src/fx/ice/ice-shatter.js?v=21538e0cb1';
-import * as barrelBoom from '../lib/gamekit/fx/pixelfx/src/fx/explosions/barrel-explosion.js?v=21538e0cb1';
-import * as zapHit from '../lib/gamekit/fx/pixelfx/src/fx/lightning/zap-hit.js?v=21538e0cb1';
-import * as collectBurst from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=21538e0cb1';
-import * as powerStar from '../lib/gamekit/fx/pixelfx/src/fx/pickups/power-star.js?v=21538e0cb1';
-import { PAL } from '../lib/gamekit/fx/pixelfx/src/core/index.js?v=21538e0cb1';
+import { WY, SIM, PHYS, PREC, precOf, pinOk, CARGO, TOWER, MAG, BASES, PARTS, newState, step, summary, predict, towerMetrics, targetX, btnAcc, leanOf, itemAvail, useItem } from './sim.js?v=147da908d0';
+import { TRAINING, JOBS, PORT, portOf, nextPort, baseOpen, partOpen, orderMet, xpOf, byKey, withRare } from './levels.js?v=147da908d0';
+import { createPilot } from './controller.js?v=147da908d0';
+import { dailyDef, seoulDay, markAttempt, DAILY_N } from './daily.js?v=147da908d0';
+import * as heavyLanding from '../lib/gamekit/fx/pixelfx/src/fx/impacts/heavy-landing.js?v=147da908d0';
+import * as iceShatter from '../lib/gamekit/fx/pixelfx/src/fx/ice/ice-shatter.js?v=147da908d0';
+import * as barrelBoom from '../lib/gamekit/fx/pixelfx/src/fx/explosions/barrel-explosion.js?v=147da908d0';
+import * as zapHit from '../lib/gamekit/fx/pixelfx/src/fx/lightning/zap-hit.js?v=147da908d0';
+import * as collectBurst from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=147da908d0';
+import * as powerStar from '../lib/gamekit/fx/pixelfx/src/fx/pickups/power-star.js?v=147da908d0';
+import { PAL } from '../lib/gamekit/fx/pixelfx/src/core/index.js?v=147da908d0';
 
 /* 화물 색(다음 화물 줄 · 그림이 없을 때) — 구운 그림의 몸통 색 */
 const QCOL = { S: '#7088A6', M: '#D9473F', G: '#7FE0EE', D: '#EE8E2B', L: '#767D88', X: '#8FA3B8' };
@@ -24,6 +24,7 @@ const PANEL = 176;
 const FONT = '-apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif';
 const Q = new URLSearchParams(location.search);
 const NUDGE_ON = Q.get('nudge') === '1';
+const SLOW = +Q.get('slow') || 1;
 const CALM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPR_NAMES = ['bg', 'cargo_S', 'cargo_MN', 'cargo_MS', 'cargo_G', 'cargo_D', 'cargo_L', 'cargo_X', 'trolley', 'trolley_red', 'trolley_teal', 'trolley_white', 'mag_on', 'mag_off',
   'base_pad', 'truck', 'flatcar', 'ship_deck', 'port_yard', 'port_shed', 'port_ship', 'port_light'];
@@ -61,6 +62,7 @@ export function createPlay() {
   const IMG = {}; let META = {}, g0 = null;
   let acc = 0, lastMv = 0, mvT = 0, botAuto = false, pilot = null, snaps = [], floaters = [], shake = 0, flash = 0, tint = 0, endT = -1, freeze = 0, lastHold = false;
   let squash = 0, debris = [], ring = null, coachShown = false, itemOpen = false, xp0 = 0;
+  let hitstop = 0, punch = null, stamp = null, pinReady = false, readyT = 0;   /* 정밀 손맛: 짧은 멈춤 · 화면 당김 · 큰 도장 · 초록 신호 */
   const clouds = [], streaks = [];
   let motor = null, windSnd = null, magHum = null;
 
@@ -114,7 +116,7 @@ export function createPlay() {
   }
   function apply(k, via) {
     if (useItem(S, k)) {
-      K.feel.sfx(k === 'stab' ? 'powerUp' : 'shieldOn', { volume: 0.5 }); K.feel.vibe(12);
+      K.feel.sfx(k === 'stab' ? 'powerup' : 'shieldOn', { volume: 0.5 }); K.feel.vibe(12);
       K.oad.track('item_use', { item: k, via });
       floaters.push({ x: 540, y: 700, t: 0, text: k === 'stab' ? '흔들림 잡는 중' : '탑을 세우는 중', col: '#1C6FA8', big: 0 });
     }
@@ -186,7 +188,7 @@ export function createPlay() {
     const meter = el('div', 'mc-meter'); const mi = el('i'); meter.append(mi);
     mi.style.width = nx ? Math.round(100 * (xp - pt.xp) / (nx.xp - pt.xp)) + '%' : '100%';
     port.append(el('b', null, `항만 Lv${pt.lv} · ${pt.name}`), meter,
-      el('span', null, nx ? `하역 실적 ${xp} / ${nx.xp} — 다음: ${nx.opens.map((b) => BASE_NAME[b]).join(' · ')}` : `하역 실적 ${xp} · 항만 완성`));
+      el('span', null, (nx ? `하역 실적 ${xp} / ${nx.xp} — 다음: ${nx.opens.map((b) => BASE_NAME[b]).join(' · ')}` : `하역 실적 ${xp} · 항만 완성`) + (g.rare ? ` · 특대 ${g.rare}개` : '')));
     /* 탭 */
     const tabs = el('div', 'mc-tabs');
     for (const [k, label] of [['today', '오늘의 하역'], ['train', '훈련'], ['job', '일감']]) {
@@ -208,7 +210,7 @@ export function createPlay() {
       for (const c of d.cargos || []) { const t = typeof c === 'string' ? c : c.t; const i = el('i'); i.style.background = QCOL[t]; if (t === 'X') i.style.width = '20px'; qs.append(i); }
       const streak = dr.last === today || dr.last === prevSeoul(today) ? dr.streak || 0 : 0;
       card.append(
-        el('b', null, `${+today.slice(5, 7)}월 ${+today.slice(8)}일 · 화물 ${DAILY_N}개${d.wind ? ' · 바람' : ''}`),
+        el('b', null, `오늘의 화물 ${DAILY_N}개 · ${d.wind ? '바람 있음' : '바람 없음'} · 자정에 바뀜`),
         qs,
         el('span', null, `연속 출근 ${streak}일 · 오늘 최고 ${tb ? tb.toLocaleString() : '—'}${dr.cleared === today ? ' · 완주 ✓' : ''}`));
       row.className = 'mc-st-row daily'; row.append(card);
@@ -305,11 +307,11 @@ export function createPlay() {
   }
 
   function newRun(run) {
-    DEF = curDef();
+    DEF = withRare(curDef(), Math.random, Q.get('rare') === '1');   /* ?rare=1 시험: 특대 화물 꼭 넣기 */
     S = newState(DEF, { parts: parts(), giftStab: !!run.gift });
     xp0 = xpNow();
     acc = 0; snaps = []; floaters = []; shake = 0; flash = 0; tint = 0; endT = -1; freeze = 0; lastHold = false;
-    squash = 0; debris = []; ring = null; itemOpen = false;
+    squash = 0; debris = []; ring = null; itemOpen = false; hitstop = 0; punch = null; stamp = null; pinReady = false; readyT = 0;
     ptr.clear(); keys.left = keys.right = keys.mag = false; botAuto = false; pilot = createPilot('ref');
     hud();
     if (DEF.mode === 'daily') { const g = gsave(); g.dr = markAttempt(g.dr, DEF.day); saveNow(); }
@@ -339,20 +341,31 @@ export function createPlay() {
         K.feel.sfx('shieldOff', { volume: 0.45 }); K.feel.sfx('clickHard', { volume: 0.5 }); K.feel.vibe(10);
       } else if (e.k === 'supply') {
         K.feel.sfx('chainsRattle', { volume: 0.22 });
+        if (S.rares[S.idx]) {
+          K.feel.sfx('lootRare', { volume: 0.6 }); K.feel.vibe(20);
+          stamp = { x: 540, y: 820, t: 0, n: 6, text: '특대 화물!', sub: '점수 2배 · 실적 +20' };
+        }
       } else if (e.k === 'land') {
         const c = CARGO[e.type], heavy = e.type === 'L' || e.type === 'X';
         shake = Math.min(1, e.impact / 1400); squash = 0.14;
         K.feel.sfx(heavy ? 'landHeavy' : e.type === 'G' ? 'stoneDrop' : 'metalClang', { volume: heavy ? 0.8 : 0.55, rate: e.type === 'G' ? 1.3 : 1 });
         fx(heavyLanding, e.x, e.y + c.h, { palette: PAL.dust });
         if (e.pin) {
-          const rate = 1 + Math.min(e.combo - 1, 7) * 0.06;
-          K.feel.sfx(e.combo >= 3 ? 'comboChain' : 'dingCorrect', { volume: 0.6, rate });
-          fx(e.combo >= 3 ? powerStar : collectBurst, e.x, e.y - 10, { palette: PAL.leaf });
-          ring = { x: e.x, y: e.y + c.h / 2, w: c.w, h: c.h, t: 0 };
-          floaters.push({ x: e.x, y: e.y - 30, t: 0, text: e.combo > 1 ? `정밀! ×${e.combo}` : '정밀!', col: GREEN, big: 1 });
-          K.feel.vibe(e.combo >= 3 ? 22 : 15);
+          /* 정밀 — 딱 맞물리는 소리 + 음이 오르는 딩 · 짧은 멈춤(연속일수록 김) · 화면이 살짝 당겨짐 · 큰 도장 · 연속 3/5/8 에 축하 */
+          const n = Math.min(e.combo, 8), rate = 1 + (n - 1) * 0.07;
+          K.feel.sfx('pieceLock', { volume: 0.7 });
+          K.feel.sfx(n >= 3 ? 'comboChain' : 'dingCorrect', { volume: 0.6, rate });
+          const mile = e.combo === 3 || e.combo === 5 || e.combo === 8;
+          if (mile) K.feel.sfx(e.combo === 8 ? 'highscore' : 'achievement', { volume: 0.55 });
+          fx(n >= 3 ? powerStar : collectBurst, e.x, e.y - 10, { palette: n >= 5 ? PAL.gold : PAL.leaf });
+          if (mile && n >= 5) fx(powerStar, e.x - 120, e.y - 60, { palette: PAL.gold });
+          ring = { x: e.x, y: e.y + c.h / 2, w: c.w, h: c.h, t: 0, n };
+          hitstop = CALM ? 0 : 0.055 + 0.012 * Math.min(n, 6);
+          punch = CALM ? null : { x: e.x, y: e.y + c.h / 2, t: 0, k: 0.018 + 0.005 * Math.min(n, 6) };
+          stamp = { x: e.x, y: e.y - 70, t: 0, n, mile, text: '정밀!', sub: n > 1 ? `연속 ×${e.combo}` : '' };
+          K.feel.vibe(n >= 5 ? 32 : n >= 3 ? 24 : 16);
         } else {
-          floaters.push({ x: e.x, y: e.y - 30, t: 0, text: Math.abs(e.e) > PREC.eMax ? '조금 어긋났어요' : '흔들릴 때 놓았어요', col: '#C98A12', big: 0 });
+          floaters.push({ x: e.x, y: e.y - 30, t: 0, text: Math.abs(e.e) > precOf(S).eMax ? '조금 어긋났어요' : '흔들릴 때 놓았어요', col: '#C98A12', big: 0 });
         }
         floaters.push({ x: e.x + 110, y: e.y, t: 0, text: `+${e.gain}`, col: '#1B2430', big: 0 });
       } else if (e.k === 'break') {
@@ -407,8 +420,13 @@ export function createPlay() {
   /* 원점(540, 1640) 기준으로 구운 조각을 x 로 옮겨 그림 */
   const sprAt = (name, x, dy = 0) => { const m = META[name]; return m ? spr(name, x + (m.cx - 540), m.cy + dy) : false; };
   const cargoName = (t, pol) => (t === 'M' ? (pol < 0 ? 'cargo_MS' : 'cargo_MN') : 'cargo_' + t);
-  function drawCargo(type, x, y, alpha = 1, pol = 1) {
+  function drawCargo(type, x, y, alpha = 1, pol = 1, rare = false) {
     const c = CARGO[type];
+    if (rare) {   /* 특대 화물 — 금빛 테두리가 숨 쉬듯 빛남 */
+      const t = performance.now() / 1000;
+      g0.save(); g0.globalAlpha = alpha * (0.55 + 0.35 * Math.sin(t * 5)); g0.strokeStyle = '#FFC93C'; g0.lineWidth = 10; g0.shadowColor = '#FFB000'; g0.shadowBlur = 24;
+      rr(g0, x - c.w / 2 - 6, y - c.h / 2 - 6, c.w + 12, c.h + 12, 10); g0.stroke(); g0.restore();
+    }
     g0.globalAlpha = alpha;
     if (!spr(cargoName(type, pol), x, y)) { g0.fillStyle = QCOL[type]; g0.fillRect(x - c.w / 2, y - c.h / 2, c.w, c.h); }
     g0.globalAlpha = 1;
@@ -477,7 +495,7 @@ export function createPlay() {
         drawCargo(b.type, 0, -b.h / 2); g.restore();
       } else {
         const jx = b.type === 'M' && b.jit ? (Math.random() - 0.5) * 3 : 0;
-        drawCargo(b.type, b.x - px + jx, cy, 1, 1);
+        drawCargo(b.type, b.x - px + jx, cy, 1, 1, b.rare);
       }
     }
     /* 관절 여유 막대 — 이음면 오른쪽(초록 → 노랑 → 빨강) */
@@ -506,7 +524,7 @@ export function createPlay() {
     const stab = s.stabT > 0 && carrying;
     if (on || stab) { g.globalAlpha = 0.35 + 0.15 * Math.sin(s.t * 18); g.fillStyle = stab ? '#B6FFCF' : '#9EE8FF'; g.beginPath(); g.ellipse(0, asm, 52, 10, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
     if (!spr(on ? 'mag_on' : 'mag_off', 0, 23)) { g.fillStyle = '#2B323C'; g.fillRect(-42, 10, 84, 36); }
-    if (carrying && s.cargo) drawCargo(s.cargo.type, 0, asm + s.cargo.h / 2, 1, s.polarity);
+    if (carrying && s.cargo) drawCargo(s.cargo.type, 0, asm + s.cargo.h / 2, 1, s.polarity, s.rares && s.rares[s.idx]);
     g.restore();
     if (s.phase === 'FALL') drawCargo(s.cargo.type, s.fx, s.fy, 1, s.polarity);
   }
@@ -541,14 +559,14 @@ export function createPlay() {
   function drawMarker(g, s) {
     if (s.phase !== 'CARRY' || !s.cargo) return null;
     const p = predict(s), top = p.top, c = s.cargo;
-    const pin = Math.abs(p.e) <= PREC.eMax && Math.abs(p.vx) <= PREC.vxMax && Math.abs(p.thDeg) <= PREC.thMax;
+    const pin = pinOk(s, p.e, p.vx, p.thDeg);
     const col = p.over ? RED : pin ? GREEN : Math.abs(p.e) < PREC.eNorm ? YELLOW : RED;
     const gy = top.y - c.h / 2 - 6, tgt = targetX(s);
     g.strokeStyle = 'rgba(30,60,90,0.55)'; g.lineWidth = 4; g.setLineDash([10, 10]);
     g.beginPath(); g.moveTo(tgt, gy - c.h / 2 - 70); g.lineTo(tgt, top.y); g.stroke(); g.setLineDash([]);
     if (s.dxs[s.idx]) { g.fillStyle = 'rgba(30,60,90,0.75)'; g.beginPath(); g.moveTo(tgt, top.y - 4); g.lineTo(tgt - 14, top.y - 24); g.lineTo(tgt + 14, top.y - 24); g.closePath(); g.fill(); }
     g.globalAlpha = 0.18; g.fillStyle = col; rr(g, p.x - c.w / 2, gy - c.h / 2, c.w, c.h, 8); g.fill(); g.globalAlpha = 1;
-    g.strokeStyle = col; g.lineWidth = 7; g.setLineDash(p.impact > c.tol || p.over ? [12, 10] : []);
+    g.strokeStyle = col; g.lineWidth = pin ? 7 + 3 * (0.5 + 0.5 * Math.sin(s.t * 14)) : 7; g.setLineDash(p.impact > c.tol || p.over ? [12, 10] : []);
     rr(g, p.x - c.w / 2, gy - c.h / 2, c.w, c.h, 8); g.stroke(); g.setLineDash([]);
     const tag = p.over ? ['높이 넘음', RED, 180] : pin ? ['정밀', GREEN, 120] : p.impact > c.tol ? [c.type === 'D' ? '이대로면 펑' : '이대로면 쨍', RED, 200] : null;
     if (tag) {
@@ -557,6 +575,23 @@ export function createPlay() {
       g.fillStyle = '#fff'; g.font = `800 ${pin ? 34 : 30}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(tag[0], p.x, ty + 27); g.textBaseline = 'alphabetic';
     }
     return p;
+  }
+
+  /* 정밀 도장 — 튀어나왔다 자리 잡음(넘침 1.35 → 1) · 연속일수록 크고 색이 초록 → 금 → 주황 */
+  function drawStamp(g, st) {
+    const t = st.t, n = st.n, ease = t < 0.16 ? 0.4 + 0.95 * (t / 0.16) : 1.35 - 0.35 * Math.min(1, (t - 0.16) / 0.14);
+    const a = t > 0.75 ? Math.max(0, 1 - (t - 0.75) / 0.3) : 1, size = 70 + 9 * Math.min(n, 6), rise = t > 0.45 ? (t - 0.45) * 60 : 0;
+    const col = n >= 6 ? '#F07A28' : n >= 3 ? '#E8A916' : GREEN;
+    g.save(); g.translate(st.x, st.y - rise); g.scale(ease, ease); g.rotate(-0.06);
+    g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.font = `900 ${size}px ${FONT}`;
+    g.lineWidth = 16; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText(st.text, 0, 0);
+    g.fillStyle = col; g.fillText(st.text, 0, 0);
+    if (st.sub) {
+      g.font = `800 ${34 + 3 * Math.min(n, 6)}px ${FONT}`; g.lineWidth = 10; g.strokeText(st.sub, 0, size * 0.72);
+      g.fillStyle = '#1B2430'; g.fillText(st.sub, 0, size * 0.72);
+    }
+    g.restore(); g.globalAlpha = 1; g.textBaseline = 'alphabetic';
   }
 
   function render(g, mode) {
@@ -568,6 +603,7 @@ export function createPlay() {
     g.save();
     const sx = !CALM && shake > 0 ? (Math.random() - 0.5) * 10 * shake : 0;
     g.translate(sx, oy); g.scale(sc, sc);
+    if (punch) { const k = 1 + punch.k * Math.sin(Math.PI * Math.min(1, punch.t / 0.28)); g.translate(punch.x, punch.y); g.scale(k, k); g.translate(-punch.x, -punch.y); }
     if (!s && 'filter' in g) g.filter = 'blur(3px)';   /* 타이틀: 메뉴 뒤 판은 흐리게(제목 · 일감 표가 크레인과 겹치지 않게) */
     sky(g, xpNow());
     if (!s) {
@@ -603,13 +639,14 @@ export function createPlay() {
     const p = drawMarker(g, s);
     drawCrane(g, s, paint);
     if (ring) {
-      const k = ring.t / 0.6;
-      g.lineWidth = 6;
-      for (const q of [0, 0.35]) {
-        const kk = (k - q) * 1.6;
-        if (kk > 0 && kk < 1) { g.strokeStyle = `rgba(47,191,110,${1 - kk})`; rr(g, ring.x - ring.w / 2 - 30 * kk, ring.y - ring.h / 2 - 30 * kk, ring.w + 60 * kk, ring.h + 60 * kk, 12); g.stroke(); }
+      const k = ring.t / 0.6, n = ring.n || 1, col = n >= 5 ? '240,182,48' : '47,191,110', grow = 30 + 8 * Math.min(n, 6);
+      g.lineWidth = 6 + Math.min(n, 6);
+      for (let r = 0; r < Math.min(1 + Math.ceil(n / 2), 4); r++) {
+        const kk = (k - r * 0.22) * 1.6;
+        if (kk > 0 && kk < 1) { g.strokeStyle = `rgba(${col},${1 - kk})`; rr(g, ring.x - ring.w / 2 - grow * kk, ring.y - ring.h / 2 - grow * kk, ring.w + 2 * grow * kk, ring.h + 2 * grow * kk, 12); g.stroke(); }
       }
     }
+    if (stamp) drawStamp(g, stamp);
     g.lineJoin = 'round';
     for (const f of floaters) {
       g.globalAlpha = Math.max(0, 1 - f.t / 1.1); g.font = `800 ${f.big ? 64 : 40}px ${FONT}`; g.textAlign = 'center';
@@ -648,13 +685,17 @@ export function createPlay() {
       const w = 40 + nx.length * 22;
       pill(g, W - 12 - w, top, w, 26, 'rgba(255,255,255,0.86)');
       g.fillStyle = '#5A6778'; g.font = `700 11px ${FONT}`; g.textAlign = 'left'; g.fillText('다음', W - 12 - w + 9, top + 13.5);
-      nx.forEach((t, i) => { g.fillStyle = QCOL[t]; rr(g, W - 12 - w + 38 + i * 22, top + 8, t === 'X' ? 20 : 16, 11, 2); g.fill(); });
+      nx.forEach((t, i) => {
+        const xx = W - 12 - w + 38 + i * 22;
+        if (s.rares[s.idx + 1 + i]) { g.fillStyle = '#FFC93C'; rr(g, xx - 2, top + 6, 24, 15, 3); g.fill(); }
+        g.fillStyle = QCOL[t]; rr(g, xx, top + 8, t === 'X' ? 20 : 16, 11, 2); g.fill();
+      });
     } else if (!s.over) {
       pill(g, W - 12 - 76, top, 76, 26, 'rgba(255,255,255,0.86)'); g.fillStyle = '#1D6B4C'; g.font = `800 11px ${FONT}`; g.textAlign = 'center'; g.fillText('마지막 화물', W - 12 - 38, top + 13.5);
     }
     const cy = oy + 470 * sc;
     if (p) {
-      const deg = Math.abs(p.thDeg), ok = deg <= PREC.thMax;
+      const deg = Math.abs(p.thDeg), ok = deg <= precOf(s).thMax;
       pill(g, 12, cy, 108, 34, 'rgba(255,255,255,0.88)');
       g.fillStyle = '#3A4656'; g.font = `700 12px ${FONT}`; g.textAlign = 'left'; g.fillText('흔들림', 22, cy + 17.5);
       g.fillStyle = ok ? '#1F9D5A' : deg < 10 ? '#C98A12' : RED; g.font = `800 16px ${FONT}`; g.fillText(`${deg.toFixed(1)}°`, 64, cy + 17.5);
@@ -820,12 +861,15 @@ export function createPlay() {
     resize(v) { W = v.W; H = v.H; fit(); },
     start(run, k) { K = k; newRun(run); },
     update(dt) {
+      if (SLOW > 1) dt /= SLOW;   /* ?slow=8 시험(영상 캡처용) — 게임 시간을 느리게 */
       tickWorld(dt);
       if (!S) return;
       for (const f of floaters) f.t += dt;
       floaters = floaters.filter((f) => f.t < 1.1);
       if (banner) { banner.t += dt; if (banner.t > 3.4) banner = null; }
-      if (ring) { ring.t += dt; if (ring.t > 0.6) ring = null; }
+      if (ring) { ring.t += dt; if (ring.t > 0.6 + 0.08 * (ring.n || 1)) ring = null; }
+      if (stamp) { stamp.t += dt; if (stamp.t > 1.05) stamp = null; }
+      if (punch) { punch.t += dt; if (punch.t > 0.28) punch = null; }
       squash = Math.max(0, squash - dt); tint = Math.max(0, tint - dt / 0.6);
       shake = Math.max(0, shake - dt * 4); flash = Math.max(0, flash - dt * 2.5);
       for (const d of debris) { d.t += dt; d.vy += PHYS.g * 0.5 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.a += d.va * dt; }
@@ -842,6 +886,14 @@ export function createPlay() {
         return;
       }
       if (freeze > 0 || itemOpen) { freeze -= dt; return; }
+      if (hitstop > 0) { hitstop -= dt; return; }   /* 정밀 착지 순간 짧게 멈춤(손맛) */
+      /* 초록 신호 — 놓으면 정밀이 되는 순간에 들어서면 작은 똑딱(떼는 순간을 귀로도) */
+      if (S.phase === 'CARRY' && S.grabbed && S.cargo) {
+        const p = predict(S), ok = !p.over && pinOk(S, p.e, p.vx, p.thDeg);
+        if (ok && !pinReady && readyT <= 0) { K.feel.sfx('tick', { volume: 0.28, rate: 1.4 }); readyT = 0.5; }
+        pinReady = ok;
+      } else pinReady = false;
+      readyT -= dt;
       acc += Math.min(dt, 0.1);
       while (acc >= SIM.dt - 1e-9) {
         acc -= SIM.dt;
@@ -886,13 +938,14 @@ export function createPlay() {
         if (def.mode === 'train') g.sel = TRAINING[Math.min(def.id, TRAINING.length - 1)].key;
       }
       if (met) { g.stamps = g.stamps || {}; g.stamps[def.key] = 1; }
-      let dLine = '';
+      if (st.rare) g.rare = (g.rare || 0) + st.rare;
+      let dLine = st.rare ? ` · 특대 ✓ (모두 ${g.rare}개)` : '';
       if (def.mode === 'daily') {
         const dr = g.dr = g.dr || markAttempt(null, def.day);
         if (dr.todayDay !== def.day) { dr.todayDay = def.day; dr.todayBest = 0; }
         const newBest = st.score > dr.todayBest; dr.todayBest = Math.max(dr.todayBest, st.score); dr.best = Math.max(dr.best || 0, st.score);
         if (st.clear) dr.cleared = def.day;
-        dLine = ` · 연속 출근 ${dr.streak}일${newBest && st.score > 0 ? ' · 오늘 최고' : ''}`;
+        dLine += ` · 연속 출근 ${dr.streak}일${newBest && st.score > 0 ? ' · 오늘 최고' : ''}`;
       }
       saveNow();
       const before = portOf(xp0), after = portOf(xp0 + xp);

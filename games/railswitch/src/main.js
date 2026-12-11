@@ -1,31 +1,32 @@
 /* 궤도 스위치 — ① 회색 시제품 (화면 · 입력 · 시계 · 소리)
    판정은 engine.js 가 120ms 틱으로만 한다. 여기는 그 결과를 그리고, 손을 엔진 입력(분기기 방향 · 잡은 분기기)으로 바꾼다.
    질문은 하나: "꾹 → 놓기 → 한 칸 차" 가 손에서 재미있나 (spec v1.1 §15 ①). */
-import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=4a001fa316';
-import { REAL } from './realboards.js?v=4a001fa316';
-import { genV11, FIXED } from './script.js?v=4a001fa316';
-import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=4a001fa316';
-import { releaseOutcome, crashAhead } from './predict.js?v=4a001fa316';
-import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=4a001fa316';
-import './art/rec.js?v=4a001fa316';
-import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=4a001fa316';
-import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=4a001fa316';
-import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=4a001fa316';
-import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=4a001fa316';
-import { buildGeom, along } from './art/geom.js?v=4a001fa316';
-import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=4a001fa316';
-import { loadTrains, drawTop } from './art/sprites.js?v=4a001fa316';
-import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=4a001fa316';
-import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=4a001fa316';
-import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=4a001fa316';
-import { createWindow } from './art/window.js?v=4a001fa316';
-import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=4a001fa316';
-import { plan, autoRoute } from './predict.js?v=4a001fa316';
-import { routeOffsets } from './board.js?v=4a001fa316';
-import * as store from './art/store.js?v=4a001fa316';
-import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=4a001fa316';
-import { mountHowto } from './art/howto.js?v=4a001fa316';
-import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=4a001fa316';
+import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=00fbf05881';
+import { REAL } from './realboards.js?v=00fbf05881';
+import { genV11, FIXED } from './script.js?v=00fbf05881';
+import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=00fbf05881';
+import { releaseOutcome, crashAhead } from './predict.js?v=00fbf05881';
+import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=00fbf05881';
+import './art/rec.js?v=00fbf05881';
+import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=00fbf05881';
+import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=00fbf05881';
+import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=00fbf05881';
+import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=00fbf05881';
+import { buildGeom, along } from './art/geom.js?v=00fbf05881';
+import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=00fbf05881';
+import { EMU, loadEmu } from './art/emu.js?v=00fbf05881';
+import { loadTrains, drawTop } from './art/sprites.js?v=00fbf05881';
+import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=00fbf05881';
+import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=00fbf05881';
+import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=00fbf05881';
+import { createWindow } from './art/window.js?v=00fbf05881';
+import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell } from './art/audio.js?v=00fbf05881';
+import { plan, autoRoute } from './predict.js?v=00fbf05881';
+import { routeOffsets } from './board.js?v=00fbf05881';
+import * as store from './art/store.js?v=00fbf05881';
+import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=00fbf05881';
+import { mountHowto } from './art/howto.js?v=00fbf05881';
+import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=00fbf05881';
 
 /* ---------------- 상수 ---------------- */
 const TICK_MS = 120;
@@ -68,7 +69,7 @@ const board = BOARD_KEY ? (XTEST ? buildRealFrom(REAL[BOARD_KEY].alt.diamond) : 
 /* rowY: 그 역만의 줄 높이(없으면 기본) — 오쓰키는 7 → 8줄(분기기 8 · 11)을 210u 로 넓혀 가장 작은 가로(882×344 · 780×360)에서도 누름 자리 44px 띄움(tools/track/otsuki_map.json 과 같은 수) */
 /* 후지산역(12-11 · 2단계 판 논리): 그림이 아직 없어 pending — ?artprev=1 일 때만 완성품 판 규칙으로 펴 봄(굽기 준비 측정 · tools/sim/fujisan_keep_dump.mjs)
    rowY: 접근 선(0~2줄) 촘촘히 · 목(3~5줄 · 분기기 6 · 7)은 넓게(가장 작은 가로에서도 누름 44px) · 승강장(6.5 → 8줄)은 길게(막다른 선 · 6량이 서는 3번선) */
-const ART_STA = { nobeyama: { road: true, leafFall: 0 }, otsuki: { road: false, leafFall: 0.6, rowY: [0, 85, 170, 255, 340, 425, 540, 690, 900, 1020, 1140, 1260] },
+const ART_STA = { nobeyama: { road: true, leafFall: 0 }, otsuki: { road: false, leafFall: 0.6, electric: true, rowY: [0, 85, 170, 255, 340, 425, 540, 690, 900, 1020, 1140, 1260] },
   fujisan: { road: false, leafFall: 0, snowFall: 0.55, electric: true, rowY: [0, 85, 170, 300, 460, 640, 790, 940, 1090] } };
 /* ?board=otsuki&artprev=1 = 구운 판 없이 완성품 판 규칙(칸 200u · ROWY)으로만 펴 봄 — 아트 굽기 준비용 측정(tools/sim/otsuki_keep_dump.mjs) */
 const ARTPREV = (BOARD_KEY === 'otsuki' || BOARD_KEY === 'fujisan') && qs.get('artprev') === '1';
@@ -137,14 +138,14 @@ const P = (n) => XPOS.get(n) || P0(n);
 for (const X of board.xings) { const [a, b] = X.keys[0].split('>').map(Number), [c, d] = X.keys[1].split('>').map(Number); const pa = P0(a), pb = P0(b), pc = P0(c), pd = P0(d);
   const den = (pb[0] - pa[0]) * (pd[1] - pc[1]) - (pb[1] - pa[1]) * (pd[0] - pc[0]); const t = ((pc[0] - pa[0]) * (pd[1] - pc[1]) - (pc[1] - pa[1]) * (pd[0] - pc[0])) / den;
   XPOS.set(X.id, [pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t]); }
-let GEOM = null, ARTB = null, WIN = null;
+let GEOM = null, ARTB = null, WIN = null, winZ = 1;   /* winZ: 얇은 띠에서 옆 장면을 줄여 그린 비(창 좌표 = 장면 좌표 × winZ) */
 if (ART) {
   const xs = [...board.pos.values()].map((p) => p[0]), ys = [...board.pos.values()].map((p) => p[1]);
   BX0 = 540 + (Math.min(...xs) - RL.cx - 1.25) * 200; BX1 = 540 + (Math.max(...xs) - RL.cx + 1.25) * 200;
   BY0 = 330 - 205; BY1 = 330 + rowY(Math.max(...ys)) + 125;
   GEOM = buildGeom(board, P0);
   for (const C of GEOM.crossings) { const id = board.xingEdge.get(C.top.a + '>' + C.top.b); if (id !== undefined) XPOS.set(id, [C.x, C.y]); }
-  ARTB = createBoardArt({ board, P, geom: GEOM, bounds: { x0: BX0, x1: BX1, y0: BY0, y1: BY1 }, road: STA.road });
+  ARTB = createBoardArt({ board, P, geom: GEOM, bounds: { x0: BX0, x1: BX1, y0: BY0, y1: BY1 }, road: STA.road, emu: () => !!STA.electric && EMU.ready && qs.get('emu') !== '0' });
   WIN = createWindow();
 }
 /* 되돌아 나가기 회색 판: 그리는 범위를 판에 맞춤(입구 위 미리 보기 · 승강장 띠까지) */
@@ -164,6 +165,7 @@ function fitRange(v) {
   const add = (x) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); };
   for (const S of PRESS) { add(P(S)[0] - RING_U); add(P(S)[0] + RING_U); }
   if (v) { for (const o of SIGINFO.values()) { add(o.hx); if (o.foot) add(o.foot[0]); } for (const [x] of BARS) add(x); }
+  if (ARTB) for (const q of ARTB.platforms) if (q.signAt) add(q.signAt[0]);   /* 번선 표지(가운데 맞춤 · 반폭 20px 안 — fitArea 여유 34px 가 품음) */
   else x0 -= 110, x1 += 110;                         /* 신호기 자리 모를 때(첫 맞춤): 선로 옆 여유 */
   /* 위: 선로 · 입구 신호 머리까지(입구 위 빈 풍경은 자름) · 아래: 승강장 표지 · 번선 단추까지 그대로(BY1) */
   let y0 = Math.min(...[...GEOM.curves.values()].flatMap((c) => c.pts.map((q) => q[1])));
@@ -377,7 +379,7 @@ function newRun() {
   }
   waveNote = 0; sweep = 0; replay = null; ghosts = [];
   acc = 0; tickMs = TICK_MS; freezeUntil = 0; slowOn = false; pred = null; warn = null; xwarn = null; fx = []; shake = 0;
-  ptrs.clear(); holdPtr = null; lastToggle = new Map(); deliverFlash = new Map(); redOrder = []; lastSig.clear(); sigRedAt.clear(); endCoach(); coachDone.clear(); resize();
+  ptrs.clear(); holdPtr = null; TRAIL.clear(); lastToggle = new Map(); deliverFlash = new Map(); redOrder = []; lastSig.clear(); sigRedAt.clear(); endCoach(); coachDone.clear(); resize();
   $('pops').innerHTML = '';
   if (ART) { sparks = []; WIN.reset(); resetMelody(); arrived = []; expressSeen = false; lastArrival = null; dirLog = []; $('wpops').innerHTML = ''; show('artres', false); show('cardov', false); show('intro', false); if (!SV1) v3Start(); }
   runLog = {
@@ -711,6 +713,66 @@ function drawNextBadges(g, ups) {
       }
     });
   }
+}
+
+/* 전동차 뒤차가 지나온 굽은 선을 따라가게(emu.js): 열차마다 지나온 선 열쇠(최근 4) → 편성 가운데에서 s 떨어진 선로 위 점
+   앞쪽은 지금 분기기 방향대로 다음 선 · 없거나(막다른 곳) 되돌아 나가는 쌍둥이 선(들어온 곡선을 거꾸로)이면 곧게 늘임 */
+const TRAIL = new Map();
+function noteTrail(t) {
+  if (!t.edge) return;
+  let h = TRAIL.get(t.id); if (!h) TRAIL.set(t.id, h = []);
+  if (h[h.length - 1] !== t.edge) { h.push(t.edge); if (h.length > 4) h.shift(); }
+}
+const flipOf = (c, d) => c && d && Math.hypot(c.pts[0][0] - d.pts[d.pts.length - 1][0], c.pts[0][1] - d.pts[d.pts.length - 1][1]) < 2 && Math.hypot(c.pts[c.pts.length - 1][0] - d.pts[0][0], c.pts[c.pts.length - 1][1] - d.pts[0][1]) < 2;
+function trackAt(t, q) {
+  let cur = null;
+  if (t.state === 'node') {
+    if (t.rev) { const nx = board.out.get(t.node)[0]; cur = nx !== undefined ? GEOM.curves.get(t.node + '>' + nx) : null; }
+    else if (t.edge) { const c = GEOM.curves.get(t.edge); if (c && c.b === t.node) cur = c; }
+  } else cur = GEOM.curves.get(t.from + '>' + t.to);
+  if (!cur) return null;
+  const segs = [cur];
+  const h = TRAIL.get(t.id) || [];
+  for (let i = h.length - 1; i >= 0 && segs.length < 4; i--) {
+    const c = GEOM.curves.get(h[i]);
+    if (!c || c === segs[0]) continue;
+    if (c.b !== segs[0].a || flipOf(c, segs[0])) break;
+    segs.unshift(c);
+  }
+  const b = cur.b, outs = board.out.get(b);
+  if (outs && outs.length && !(t.state === 'node' && !t.rev)) {
+    const nx = board.isSwitch(b) && sim.sw ? outs[sim.sw.get(b)] : outs[0], c = nx !== undefined && GEOM.curves.get(b + '>' + nx);
+    if (c && !flipOf(c, cur)) segs.push(c);
+  }
+  /* 한 줄로 이음(이음점 겹침 뺌) · 쌓인 길이 */
+  const pts = [], cum = [];
+  let curOff = 0;
+  for (const c of segs) {
+    if (c === cur) curOff = cum.length ? cum[cum.length - 1] : 0;
+    for (let i = pts.length ? 1 : 0; i < c.pts.length; i++) { const p = c.pts[i]; cum.push(pts.length ? cum[cum.length - 1] + Math.hypot(p[0] - pts[pts.length - 1][0], p[1] - pts[pts.length - 1][1]) : 0); pts.push(p); }
+  }
+  /* 지금 자리(q)를 지금 곡선 위로 투영 */
+  let best = 1e18, s0 = curOff;
+  const i0 = pts.findIndex((p) => p === cur.pts[0] || (Math.abs(p[0] - cur.pts[0][0]) < 0.01 && Math.abs(p[1] - cur.pts[0][1]) < 0.01));
+  for (let i = Math.max(0, i0); i < pts.length - 1; i++) {
+    const a = pts[i], c = pts[i + 1], dx = c[0] - a[0], dy = c[1] - a[1], L2 = dx * dx + dy * dy || 1;
+    const k = Math.max(0, Math.min(1, ((q.x - a[0]) * dx + (q.y - a[1]) * dy) / L2)), ex = a[0] + dx * k - q.x, ey = a[1] + dy * k - q.y, d = ex * ex + ey * ey;
+    if (d < best) { best = d; s0 = cum[i] + k * Math.sqrt(L2); }
+    if (cum[i] > curOff + cur.len + 1) break;
+  }
+  const tot = cum[cum.length - 1];
+  return (s) => {
+    const S = s0 + s;
+    if (S <= 0 || S >= tot) {
+      const [a, c] = S <= 0 ? [pts[0], pts[1]] : [pts[pts.length - 2], pts[pts.length - 1]];
+      const ang = Math.atan2(c[1] - a[1], c[0] - a[0]), o = S <= 0 ? S : S - tot, base = S <= 0 ? a : c;
+      return { x: base[0] + Math.cos(ang) * o, y: base[1] + Math.sin(ang) * o, ang };
+    }
+    let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= S) lo = m; else hi = m; }
+    const a = pts[lo], c = pts[hi], k = (S - cum[lo]) / ((cum[hi] - cum[lo]) || 1);
+    return { x: a[0] + (c[0] - a[0]) * k, y: a[1] + (c[1] - a[1]) * k, ang: Math.atan2(c[1] - a[1], c[0] - a[0]) };
+  };
 }
 
 /* 차단기 톡: 내림 ↔ 올림 */
@@ -1549,7 +1611,9 @@ function renderArt(now) {
       const warned = warn && warn.ids.includes(t.id);
       const pair = pred && pred.cur && Math.abs(pred.cur.gap) === 1 && (t.id === pred.cur.partner || t.id === pred.tid);
       const heldHere = t.state === 'node' && sim.holds.has(t.node);
-      ARTB.drawTrain(g, t, q, { ring: pair ? '#ffd257' : warned ? '#ff3b3b' : null, headOn: !heldHere || Math.floor(now / 250) % 2 === 0 });
+      noteTrail(t);
+      const at = STA.electric && EMU.ready ? trackAt(t, q) : null;
+      ARTB.drawTrain(g, t, q, { ring: pair ? '#ffd257' : warned ? '#ff3b3b' : null, headOn: !heldHere || Math.floor(now / 250) % 2 === 0, at });
       if (rec && t.state === 'moving') { const [a, b] = toScreen(q.x, q.y); dirLog.push({ id: t.id, x: a, y: b, ang: q.ang, t: now, kind: t.kind, rev: !!t.rev, e: t.from + '>' + t.to }); }
       /* 되돌아 나가기: 서 있는 시간 고리(다 차면 출발) */
       if (t.rev && t.state === 'node' && sim.tick < t.dwellUntil) {
@@ -1652,6 +1716,7 @@ function renderArt(now) {
   /* 얇은 띠(대표 12-11 '자르지 말고 줄여 더 많이 담아'): 예전 큰 창(높이 clamp(168, 22.5vh, 236))에 담기던 장면 전체(하늘 · 산 · 열차 · 승강장)를
      띠 높이에 맞춰 통째로 줄여 그림 → 옆으로는 더 넓게 보임 */
   const wr = $('win').getBoundingClientRect(), z = view.layout === 'port' ? Math.min(1, wr.height / Math.max(168, Math.min(236, view.h * 0.225))) : 1;
+  winZ = z;
   wp = WIN.draw(g, { x: (wr.left + wsx) / z, y: (wr.top + wsy) / z, w: wr.width / z, h: wr.height / z }, now, view.dpr * z);
 
   if (wp && window.__rs && window.__rs.dirOn) dirLog.push({ id: 'win', seq: wp.seq, x: wp.xc, y: 0, ang: 0, t: now, vx: wp.vx });
@@ -1891,8 +1956,9 @@ function showArtResult() {
   { const so = stopOf(BOARD_KEY), el = document.querySelector('#artres .res-sta'); if (so && el) el.textContent = `I${so.no} ${so.name}`; }   /* 결과 머리 역 이름(전엔 노베야마 고정이었음) */
   $('arScore').textContent = r.total.toLocaleString('ko-KR');
   $('arLine').textContent = `무사 무리 ${r.perfect}/${r.n} · 무사 도착 ${r.ok}대 · 오입고 ${r.mis} · 한 칸 차 ${r.one}` + (XING ? ` · 딱 맞춤 ${r.xb} · 비상 정지 ${r.xs} · 기다린 차 ${r.xw}` : '') + (SIGMODE ? ` · 지연 ${r.late}` : '');
+  $('arLine').textContent = $('arLine').textContent.replace(/ (\d)/g, '\u00a0$1');   /* '지연 / 0' 처럼 낱말과 숫자가 갈라지지 않게 */
   const why = [['끝까지 정리', r.stars >= 1], ['무사 무리 6개 이상', r.stars >= 2], [(XING ? '모든 무리 무사 · 비상 정지 0' : '모든 무리 무사') + (SIGMODE ? ' · 지연 0' : ''), r.stars >= 3]];
-  $('arStars').innerHTML = why.map(([w], i) => `<span class="st" data-i="${i}"><i>★</i><small>${w}</small></span>`).join('');
+  $('arStars').innerHTML = why.map(([w], i) => `<span class="st" data-i="${i}"><i>★</i><small>${w.replace(/ (\d)/g, '\u00a0$1')}</small></span>`).join('');
   $('btnCard').classList.toggle('hidden', r.stars < 1);
   const nx = nextOf(BOARD_KEY);
   for (const id of ['btnNextSta', 'btnCardNext']) $(id).classList.toggle('hidden', !(r.stars >= 1 && nx && nx.ready !== false));
@@ -1999,6 +2065,7 @@ window.__rs = {
   get baked() { return { ready: BK.ready, side: BK.sideReady, pax: BK.paxReady, ms: BK.ms, sideMs: BK.sideMs, paxMs: BK.paxMs, sig: SIGV }; },
   get paxLog() { return WIN ? WIN.paxLog : []; },
   get paxNow() { return WIN ? WIN.paxNow : []; },
+  get emu() { return { ready: EMU.ready, n: Object.keys(EMU.img).length, on: !!STA.electric }; },
   get gapLog() { return gapLog; },
   get paxPer() { return WIN ? WIN.paxPer : []; },
   get sideSeams() { return WIN ? WIN.seams() : null; },
@@ -2155,7 +2222,7 @@ if (board.real && ART) {
   preloadArtSounds(); preloadV2();
   if (!SV1) setMelodyGain(0.55);
   WIN.people = FUN.ontime;
-  WIN.onDoor = () => { asfx.door(WIN.people); const d = document.createElement('div'); d.className = 'pop ok wp'; const la = lastArrival && FUN.ontime ? lastArrival.late : null; d.textContent = '무사 도착 +100' + (la === null ? '' : la === 0 ? ' · 정시' : ''); d.style.left = '77%'; d.style.top = (WIN.roofY !== null ? Math.max(24, WIN.roofY - 2) + 'px' : '30%');   /* 열차 지붕 위 하늘 · 출발 안내판 아래 틈(역명판 · 열차 몸을 가리지 않게) */ $('wpops').appendChild(d); setTimeout(() => d.remove(), 1200); };
+  WIN.onDoor = () => { asfx.door(WIN.people); const d = document.createElement('div'); d.className = 'pop ok wp'; const la = lastArrival && FUN.ontime ? lastArrival.late : null; d.textContent = '무사 도착 +100' + (la === null ? '' : la === 0 ? ' · 정시' : ''); d.style.left = '77%'; d.style.top = (WIN.roofY !== null ? Math.max(14, WIN.roofY * winZ - 2) + 'px' : '30%');   /* 열차 지붕 위 하늘 · 출발 안내판 아래 틈(역명판 · 열차 몸을 가리지 않게) */ $('wpops').appendChild(d); setTimeout(() => d.remove(), 1200); };
   WIN.onOut = (queued) => { if (!SV1) departBell(queued); };
   WIN.onTrack = (c) => { $('wtrk').innerHTML = `${trkShort(c.track)}<i style="color:${COL[c.color]}">${SYMC[c.color]}</i>`; };
   { const p0 = ARTB.platforms[0]; $('wtrk').innerHTML = `${trkShort(p0.label)}<i style="color:${COL[p0.col]}">${SYMC[p0.col]}</i>`; }   /* 첫 승강장(왼쪽) — 역마다 색이 다름 */
@@ -2172,6 +2239,7 @@ if (board.real && ART) {
     resize();   /* 선로 기준 맞춤은 구운 신호기 자리가 있어야 끝남 */
     startNature();
     loadBirds().then(() => startNature(), (e) => console.warn('새 시트 읽기 실패', e));
+    if (STA.electric) loadEmu();   /* 판 위 전동차 조각(전철화 역만) */
     /* 가로판은 뒤이어 받음 — 지금 가로 화면이면 받자마자 바꿔 끼움 */
     BK.landP.then(() => { if (view && view.rot === 1) swapSet(); });
     return loadSide('assets/track/', BOARD_KEY);

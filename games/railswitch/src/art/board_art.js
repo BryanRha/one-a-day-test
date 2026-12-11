@@ -2,9 +2,10 @@
    위계(아트 방향 2장): 1 열차(목적지 색 · 그림자 · 등) → 2 진로 표시등 · 승강장 목적지 띠 → 3 선로(자갈 · 침목 · 레일) → 4 땅 · 소품
    땅 · 소품은 채도 · 명도를 눌러 둔다(열차가 흑백에서도 갈리게). 캔버스에 글자는 그리지 않는다(번선 숫자는 DOM).
    정적인 것은 한 번 굽고(bakeStatic) · 움직이는 것(텅레일 · 진로등 · 건널목 · 열차)은 매 프레임 */
-import { along } from './geom.js?v=4a001fa316';
-import { drawTop, topSize } from './sprites.js?v=4a001fa316';
-import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=4a001fa316';
+import { along } from './geom.js?v=00fbf05881';
+import { drawTop, topSize } from './sprites.js?v=00fbf05881';
+import { formation, carSpots, drawEmu } from './emu.js?v=00fbf05881';
+import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=00fbf05881';
 
 export const DEST = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C' };
 export const SHAPE = { B: 'circle', Y: 'tri', R: 'square', G: 'diamond' };
@@ -37,7 +38,7 @@ function centerLine(g, pts, i0 = 0, i1 = pts.length - 1) {
 /* 곡선을 고른 간격 점으로(침목용) */
 function stepsAlong(c, step) { const out = []; for (let d = step / 2; d < c.len; d += step) out.push(along(c, d / c.len)); return out; }
 
-export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true }) {
+export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true, emu = () => false }) {
   const R = board.real;
   const docks = [...board.docks.entries()];
   const gates = [...board.gates.entries()];
@@ -513,6 +514,19 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true })
   }
 
   function drawTrain(g, t, pose, o = {}) {
+    /* 전철화 역: 판 위 전동차 편성(emu.js) — o.at = 편성 가운데에서 s 떨어진 선로 위 점(살아 있는 열차) · 없으면 곧은 줄(예고 · 막 닿은 열차) */
+    if (BK.ready && emu()) {
+      const S0 = topSize('X'), F = formation(t.kind, !!(board.real && board.real.longColor && board.real.longColor === t.color), Math.round(S0.half + (S0.back || S0.half)));
+      const at = o.at || ((s) => ({ x: pose.x + Math.cos(pose.ang) * s, y: pose.y + Math.sin(pose.ang) * s, ang: pose.ang }));
+      const sp = carSpots(F, at);
+      drawEmu(g, t.color, sp, { ...o, sh: BK.train.sh });
+      g.globalAlpha = o.alpha ?? 1;
+      shapePath(g, SHAPE[t.color], sp[0].x, sp[0].y, 9);
+      g.fillStyle = '#101214'; g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2; g.stroke();
+      g.globalAlpha = 1;
+      return sp;
+    }
     /* 보통 열차 = 구운 회색 1량(목적지 색 곱함) · 급행은 쐐기 코 그림 그대로(빨강 신호를 안 듣는 차 — 모양으로 갈려야 함) */
     if (BK.ready && t.kind !== 'X') {
       drawTrainTop(g, t.color, pose.x, pose.y, pose.ang, o);

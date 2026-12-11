@@ -3,7 +3,7 @@
                → [깊이 1 — window.js 가 직접: 뒤 선로 · 열차 · 승강장/들판 앞층 · 승객] → 가까운 앞층(1.4 · 전봇대 · 풀 포기 · 울타리 기둥)
    그림: 아트가 층별로 굽는 중(side_* + 역사 · 육교 · 산 · 망원경) — 오기 전까지 여기서 코드로 그린 임시 층(구조 먼저)
    감싸는 층은 폭 = 정수 주기(sin 의 정수 배)로 그려 이음새가 없음 · checkSeams() 로 확인 */
-import { createParallax } from '../../lib/gamekit/engine/2d/parallax/parallax.js?v=4a001fa316';
+import { createParallax } from '../../lib/gamekit/engine/2d/parallax/parallax.js?v=00fbf05881';
 
 const TAU = Math.PI * 2;
 function cvs(w, h, dpr) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * dpr)); c.height = Math.max(1, Math.round(h * dpr)); const g = c.getContext('2d'); g.scale(dpr, dpr); return [c, g]; }

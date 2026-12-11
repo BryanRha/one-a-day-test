@@ -165,7 +165,7 @@ export function newState(defOrIdx, opt = {}) {
   const s = {
     def, stage: def, t: 0, tick: 0, phase: 'SUPPLY', phaseT: 0, cargoT: 0, waitT: 0,
     x: def.supplyX || 200, v: 0, L: 600, th: 0, thDot: 0, a: 0, P,
-    queue: def.cargos.map(cType), dxs: def.cargos.map(cDx), plans: def.cargos.map(cSlot), idx: 0, cargo: null, grabbed: false, relTh: 0,
+    queue: def.cargos.map(cType), dxs: def.cargos.map(cDx), plans: def.cargos.map(cSlot), rares: def.cargos.map((c) => !!(c && c.rare)), rareDone: 0, idx: 0, cargo: null, grabbed: false, relTh: 0,
     fx: 0, fy: 0, fvx: 0, fvy: 0, fallT: 0,
     base: B, stacks: [], aim: 0, psi: 0, train: null, minMargin: Infinity,
     score: 0, combo: 0, maxCombo: 0, delivered: 0, precision: 0, levelPins: 0,
@@ -217,7 +217,9 @@ export function predict(s) {
   return { x, vx: rel, impact: Math.hypot(vyl, rel), e: x - target, target, thDeg: s.th / D2R, tt, over, top };
 }
 
-const isPin = (e, vx, thDeg) => Math.abs(e) <= PREC.eMax && Math.abs(vx) <= PREC.vxMax && Math.abs(thDeg) <= PREC.thMax;
+/* 정밀 기준 — 판마다 너그러움(easy)을 곱함: 훈련 1~3 은 '처음엔 누구나 정밀'(난이도 곡선 · 대표 12-11) */
+export const precOf = (s) => { const k = (s && s.def && s.def.easy) || 1; return { eMax: PREC.eMax * k, vxMax: PREC.vxMax * k, thMax: PREC.thMax * k }; };
+export const pinOk = (s, e, vx, thDeg) => { const q = precOf(s); return Math.abs(e) <= q.eMax && Math.abs(vx) <= q.vxMax && Math.abs(thDeg) <= q.thMax; };
 const Pq = (e, vx) => 0.5 * Math.max(0, 1 - Math.abs(e) / PREC.eNorm) + 0.5 * Math.max(0, 1 - Math.abs(vx) / PREC.vxNorm);
 
 /* 판 안 지름길 — 쓸 수 있나('받을 양 0'이면 꺼짐 · 사업 기준 ③) */
@@ -425,21 +427,22 @@ function land(s, st) {
     return settle(s);
   }
   if (onBed) st.px = bx;
-  st.tower.push({ type: c.type, x: bx, w: c.w, h: c.h, m: c.m, b: top.h });
+  st.tower.push({ type: c.type, x: bx, w: c.w, h: c.h, m: c.m, b: top.h, rare: s.rares[s.idx] });
   s.delivered++;
   const mt = towerMetrics(st.tower);
   st.phiDot = clamp(st.phiDot + TOWER.leanImpulseK * c.m * impact * (e / 100) / (mt.M * Math.max(mt.hc, 60)), -2.4, 2.4);
   if (mt.collapsed) { L.result = 'place'; s.landings.push(L); return collapse(s, 'margin', st); }
   /* 4) 점수 */
-  const pin = isPin(e, vrx, s.relTh) && !s.relForced;
+  const pin = pinOk(s, e, vrx, s.relTh) && !s.relForced;
   if (pin) { s.combo++; s.precision++; if (B.kind === 'deck' && Math.abs(s.psi) < 1 * D2R) s.levelPins++; } else s.combo = 0;
   s.maxCombo = Math.max(s.maxCombo, s.combo);
   const mult = 1 + PREC.comboStep * Math.min(s.combo, PREC.comboCap);
   let g = c.base * mult * (0.7 + 0.6 * Pq(e, vrx));
   if (pin) g += PREC.pinBonus * Math.min(s.combo, PREC.comboCap);
+  if (s.rares[s.idx]) { g *= 2; s.rareDone++; }   /* 특대 화물(가끔 나옴 · 희소성) — 점수 2배 */
   g = Math.round(g); s.score += g;
   Object.assign(L, { pin, gain: g, combo: s.combo, result: 'place' }); s.landings.push(L);
-  s.events.push({ k: 'land', pin, gain: g, combo: s.combo, x: s.fx, y: top.y - c.h, type: c.type, e, impact, stack: s.stacks.indexOf(st) });
+  s.events.push({ k: 'land', pin, gain: g, combo: s.combo, x: s.fx, y: top.y - c.h, type: c.type, e, impact, stack: s.stacks.indexOf(st), rare: s.rares[s.idx] });
   /* 화차: 지금 칸이 차면 열차가 한 칸 움직임(덜컹) */
   if (B.kind === 'train' && st === s.stacks[s.train.cur] && stackCount(st) >= B.per && s.train.cur < s.stacks.length - 1) { s.train.shiftT = 0; s.events.push({ k: 'trainGo' }); }
   settle(s);
@@ -495,5 +498,5 @@ export function summary(s) {
   const stars = !clear ? 0 : rate >= 0.8 ? 3 : rate >= 0.6 ? 2 : 1;
   const incidents = s.breaks + s.explodes + s.slips + s.spills + s.overs;
   const grade = s.collapsed ? 'D' : !clear || incidents >= 3 ? 'C' : rate >= 0.8 && !incidents ? 'S' : rate >= 0.6 && !s.breaks ? 'A' : 'B';
-  return { stage: s.def.id, key: s.def.key, score: s.score, delivered: placed, total, precision: s.precision, rate, breaks: s.breaks, explodes: s.explodes, slips: s.slips, spills: s.spills, overs: s.overs, collapsed: s.collapsed, why: s.endWhy, sec: +s.t.toFixed(1), maxCombo: s.maxCombo, levelPins: s.levelPins, stars, grade, clear, items: s.stabUsed + s.balUsed };
+  return { stage: s.def.id, key: s.def.key, score: s.score, delivered: placed, total, precision: s.precision, rate, breaks: s.breaks, explodes: s.explodes, slips: s.slips, spills: s.spills, overs: s.overs, collapsed: s.collapsed, why: s.endWhy, sec: +s.t.toFixed(1), maxCombo: s.maxCombo, levelPins: s.levelPins, stars, grade, clear, items: s.stabUsed + s.balUsed, rare: s.rareDone || 0 };
 }

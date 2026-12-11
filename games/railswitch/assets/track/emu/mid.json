@@ -1,0 +1,89 @@
+{
+ "format": "gkasset",
+ "v": 1,
+ "name": "mid",
+ "kind": "char",
+ "ppu": 32.0,
+ "image": "mid.png",
+ "normal": "mid_n.png",
+ "size": [
+  256,
+  248
+ ],
+ "dirOrder": [
+  "S",
+  "SE",
+  "E",
+  "NE",
+  "N",
+  "NW",
+  "W",
+  "SW"
+ ],
+ "frames": [
+  [
+   2,
+   2,
+   100,
+   244,
+   50.0,
+   136.47
+  ]
+ ],
+ "sprites": {
+  "mid": {
+   "dirs": 1,
+   "stored": [
+    "S"
+   ],
+   "dirMap": [
+    [
+     0,
+     0
+    ]
+   ],
+   "clips": {
+    "still": {
+     "fps": 1.0,
+     "loop": true,
+     "frames": [
+      [
+       0
+      ]
+     ],
+     "air": true
+    }
+   },
+   "size": [
+    3.125,
+    7.625
+   ],
+   "shadow": [
+    1.575,
+    0.598,
+    0.0
+   ],
+   "box": [
+    -1.5,
+    -0.675,
+    1.5,
+    0.675
+   ]
+  }
+ },
+ "limits": {
+  "dirSize": 0.45,
+  "bottomJitter": 0.12,
+  "footGap": 0.18
+ },
+ "source": {
+  "tool": "char_blender.py",
+  "model": "/Users/user/dev/gamekit/demo/assets/track/emu/_blend/mid.blend",
+  "rig": false,
+  "pitch": 78.0,
+  "render": [
+   274,
+   8.562
+  ]
+ }
+}

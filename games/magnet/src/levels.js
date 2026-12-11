@@ -6,10 +6,10 @@ const W = (a, ta, b, tb) => ({ a, ta, b, tb });
 
 /* 훈련 8 — 명세 10.3 (모두 부두 기초 · 잠금 없음) */
 export const TRAINING = [
-  { id: 1, name: '첫 화물', teach: '매달린 화물은 스스로 멈추지 않아요 — 멎을 때 손을 떼요', cargos: ['S', 'S', 'S'], limitSec: 70, assist: 0.6, free: true },
-  { id: 2, name: '멈추는 법', teach: '목표 앞에서 미리 줄이면 조용히 도착해요', cargos: ['S', 'S', 'S', 'S', 'S'], wind: W(50, 6.5, 25, 1.1), limitSec: 70, assist: 0.5, free: true },
-  { id: 3, name: '정밀', teach: '흔들림이 멎을 때 놓아요 — 유리는 세게 닿으면 깨져요', cargos: ['S', 'G', 'S', 'G'], limitSec: 70, free: true },
-  { id: 4, name: '바람', teach: '바람이 화물과 탑을 밀어요 — 바람 쪽으로 조금 기다려요', cargos: ['S', 'S', 'S', 'M', 'S', 'S'], wind: W(80, 6.5, 35, 1.2), limitSec: 85 },
+  { id: 1, name: '첫 화물', teach: '매달린 화물은 스스로 멈추지 않아요 — 멎을 때 손을 떼요', cargos: ['S', 'S', 'S'], limitSec: 70, assist: 0.6, easy: 1.8, free: true },
+  { id: 2, name: '멈추는 법', teach: '목표 앞에서 미리 줄이면 조용히 도착해요', cargos: ['S', 'S', 'S', 'S', 'S'], limitSec: 70, assist: 0.5, easy: 1.5, free: true },   /* 바람은 4단계부터(난이도 곡선: 새 요소 하나씩) */
+  { id: 3, name: '정밀', teach: '흔들림이 멎을 때 놓아요 — 유리는 세게 닿으면 깨져요', cargos: ['S', 'G', 'S', 'G'], limitSec: 70, assist: 0.4, easy: 1.6, free: true },
+  { id: 4, name: '바람', teach: '바람이 화물과 탑을 밀어요 — 바람 쪽으로 조금 기다려요', cargos: ['S', 'S', 'S', 'M', 'S', 'S'], wind: W(55, 6.5, 25, 1.2), limitSec: 85 },
   { id: 5, name: '기울어진 탑', teach: '자석 블록을 들고 N(당김) · S(밂)로 탑의 자석 블록을 옮겨요', cargos: ['M', 'S', 'M', 'S', 'S'], pre: [['S', 552], ['S', 566], ['S', 580]], limitSec: 80 },
   { id: 6, name: '무거운 추', teach: '납은 표시된 자리에 — 크게 흔들면 미끄러져요', cargos: ['S', { t: 'L', dx: -36 }, 'S', { t: 'L', dx: 36 }, 'G'], pre: [['S', 540], ['S', 540]], wind: W(45, 7.0, 20, 1.3), limitSec: 90 },
   { id: 7, name: '폭발 드럼', teach: '탑이 높으면 줄이 짧아 더 빨리 흔들려요 — 드럼은 살살', cargos: ['S', 'S', 'S', 'S', 'D', 'D', 'G'], pre: [['S', 540], ['S', 540]], wind: W(55, 5.8, 25, 1.1), limitSec: 100 },
@@ -75,5 +75,15 @@ export function orderMet(def, sum) {
 /* 실적 = 점수 ÷ 40 + 의뢰 보너스(훈련 1~3 은 작게) */
 export function xpOf(def, sum, met) {
   if (!sum.delivered) return 0;
-  return Math.max(1, Math.round(Math.max(0, sum.score) / 40)) + (met ? 15 : 0);
+  return Math.max(1, Math.round(Math.max(0, sum.score) / 40)) + (met ? 15 : 0) + 20 * (sum.rare || 0);
+}
+
+/* 특대 화물(가끔 · 희소성 — 대표 12-11): 일감 판 15% 확률로 화물 하나가 특대(점수 2배 · 실적 +20) · 트럭은 높이 제한 때문에 빼고
+   어디에 넣어도 참조 봇이 깨는지는 stage_bot '특대' 절이 확인 */
+export const RARE = { chance: 0.15, xp: 20 };
+export function withRare(def, rnd = Math.random, force = false) {
+  if (def.mode !== 'job' || def.base === 'truck' || (!force && rnd() >= RARE.chance)) return def;
+  const n = def.cargos.length, at = 2 + Math.floor(rnd() * Math.max(1, n - 3));
+  const cargos = def.cargos.slice(); cargos[at] = { t: 'X', rare: true };
+  return { ...def, cargos, rareAt: at };
 }
