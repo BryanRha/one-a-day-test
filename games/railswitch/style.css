@@ -342,3 +342,8 @@ body.art.lay-land #score { order: 2; flex: none; margin-left: auto; }
 .condcards .cc { display: inline-flex; flex-direction: column; padding: 4px 8px; border-radius: 8px; background: rgba(255, 210, 87, 0.12); border: 1px solid rgba(255, 210, 87, 0.4); }
 .condcards .cc i { font-style: normal; font-weight: 800; font-size: 13px; color: #fff; }
 .condcards .cc small { font-size: 10.5px; color: #c9ced6; }
+/* 소리 크기 세 줄(배경음 · 효과음 · 환경음 · 대표 12-11 소리 설계) */
+.vols { margin: 6px 0 14px; display: grid; gap: 10px; }
+.vols label { display: grid; grid-template-columns: 56px 1fr 40px; align-items: center; gap: 10px; font-size: 14px; min-height: 44px; }
+.vols input { width: 100%; height: 32px; accent-color: #ffcf4a; }
+.vols b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0.8; }

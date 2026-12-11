@@ -1,15 +1,15 @@
 /* 궤도 스위치 — 완성품 판 소리 (plinkfx 위에 직접 합성한 소리 · 직접 작곡한 도착 멜로디)
    모든 소리는 plinkfx 의 소리 자료 형식(층 · 파형 · 감쇠)으로 여기서 만들어 SFX.play 로 낸다 → 같은 음량 · 잠금 풀기 · 리미터를 탐.
    실제 역 발차 멜로디는 쓰지 않는다. 도착 멜로디는 이 파일의 MELODY 가 원곡(F장조 · 5마디 · 약 7초). */
-import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=13b9ae4de5';
+import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=70a37dbfd3';
+import * as S4 from './sound4.js?v=70a37dbfd3';
 
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-/* 12-11 대표 '휘파람 같은 소리가 계속 — 배경음이랑 선로 소리만 남기고 다 빼' → 배경음(music) + 선로(이음매 · 바퀴 · 분기기 철커덕)만. ?sound=all 이면 예전처럼 전부 */
-export const RAIL_ONLY = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('sound') === 'all');
-/* 12-11 대표 '궤도 소리 · 효과음 거슬려' → 소리 새로 만들 때까지 배경음만(선로 소리도 끔 · ?sound=rail 이면 선로 소리 켬) */
-const RAIL_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('sound') === 'rail';
-const railOk = (s) => RAIL_ON && (s === JOINT || s === CLACK || s === V2.wheel || s === V2.frog);
-const play = (s, o) => { if (RAIL_ONLY && !railOk(s)) return null; try { return SFX.play(s, o); } catch (e) { return null; } };
+/* 12-11 대표 소리 설계 → 소리 4판(art/sound4.js · 바탕 = 시안 C)이 기본. 아래 예전 소리(1~3판)는 ?sound=old 일 때만 — 임시 막기(RAIL_ONLY)는 걷어냄
+   NEW: 이 파일의 내보내는 함수들이 소리 4판으로 넘김(main.js 부르는 자리는 그대로) */
+const NEW = S4.ON;
+export const RAIL_ONLY = false;
+const play = (s, o) => { if (NEW) return null; try { return SFX.play(s, o); } catch (e) { return null; } };
 
 /* 선로 이음매 '타탄'(열차가 마디를 지날 때) */
 const JOINT = { vary: 0.5, gain: 0.55, layers: [
@@ -71,6 +71,7 @@ function low(m) {
 
 /* 미리 합성(첫 소리 지연 없게) */
 export function preloadArtSounds() {
+  if (NEW) return;
   try {
     SFX.preload([JOINT, CLACK, HORN, BELL, GRAZE, ...new Set(MELODY.map((n) => n[1]))].map((x) => (typeof x === 'number' ? vib(x) : x)), 1);
     SFX.preload(['car-crash', 'tire-screech', 'door-slide', 'sparkle', 'star', 'card-flip', 'lever'], 2);
@@ -79,15 +80,15 @@ export function preloadArtSounds() {
 
 export const V1 = { JOINT, CLACK };
 export const sfx = {
-  clack: (v = 1) => play(CLACK, { volume: 0.8 * v }),
-  joint: (v = 1, pan = 0) => play(JOINT, { volume: 0.35 * v, pan, voices: 6 }),
-  horn: () => play(HORN, { volume: 0.8 }),
-  bell: () => play(BELL, { volume: 0.5, voices: 2 }),
-  graze: () => { play(GRAZE, { volume: 0.9 }); play('sparkle', { volume: 0.9 }); v3Duck(-6, 0.15); },
-  crash: () => { play('tire-screech', { volume: 0.55, rate: 1.4 }); play('car-crash', { volume: 1, delay: 0.12 }); },
-  door: (people) => (V3.on ? v3Door(people) : play('door-slide', { volume: 0.35, rate: 1.25 })),
-  star: (i) => play('star', { volume: 0.7, rate: 1 + i * 0.12 }),
-  card: () => play('card-flip', { volume: 0.8 }),
+  clack: (v = 1) => (NEW ? S4.tap() : play(CLACK, { volume: 0.8 * v })),
+  joint: (v = 1, pan = 0) => (NEW ? null : play(JOINT, { volume: 0.35 * v, pan, voices: 6 })),
+  horn: () => (NEW ? S4.horn() : play(HORN, { volume: 0.8 })),
+  bell: () => (NEW ? S4.xing() : play(BELL, { volume: 0.5, voices: 2 })),
+  graze: () => { if (NEW) return S4.near(); play(GRAZE, { volume: 0.9 }); play('sparkle', { volume: 0.9 }); v3Duck(-6, 0.15); },
+  crash: () => { if (NEW) return S4.crash(); play('tire-screech', { volume: 0.55, rate: 1.4 }); play('car-crash', { volume: 1, delay: 0.12 }); },
+  door: (people) => (NEW ? null : V3.on ? v3Door(people) : play('door-slide', { volume: 0.35, rate: 1.25 })),
+  star: (i) => (NEW ? S4.screen('star', i) : play('star', { volume: 0.7, rate: 1 + i * 0.12 })),
+  card: () => (NEW ? S4.screen('card') : play('card-flip', { volume: 0.8 })),
 };
 
 /* 무사 도착마다 멜로디의 다음 반 마디(4칸)를 이어서 낸다 → 판을 이어 가면 곡이 된다 */
@@ -97,6 +98,7 @@ let MEL = 1;
 export function setMelodyGain(g) { MEL = g; }
 export function resetMelody() { chunk = 0; }
 export function arrivalPhrase() {
+  if (NEW) return 0;   /* 소리 4판: 도착 소리는 main 이 S4.arrive(색 · 맞음)로 냄 */
   const c = chunk % 8;
   chunk++;
   const s0 = c * 4;
@@ -108,12 +110,14 @@ export function arrivalPhrase() {
 }
 /* 무리 전부 무사: 끝 마디(으뜸화음) */
 export function cadence() {
+  if (NEW) return S4.screen('allclear');
   if (V3.on) { duck(-10, { attack: 0.03, hold: 1.2, release: 0.6 }); lastPhraseAt = performance.now(); }
   for (const [s, m] of MELODY) if (s === 32) play(vib(m), { volume: 0.7 * MEL * (MEL < 1 ? 0.7 : 1), voices: 8, cooldown: 0 });
   play(low(41), { volume: 0.5 * MEL, cooldown: 0 });
 }
 /* 결과 화면: 별 수만큼(별 3 = 끝까지 · 약 7초) */
 export function playMelody(stars) {
+  if (NEW) { S4.result(0.2); return 0; }
   const upto = stars >= 3 ? 40 : stars === 2 ? 24 : stars === 1 ? 16 : 0;
   v3Result(0.05 + upto * EIGHTH + 0.9);
   for (const [s, m] of MELODY) if (s < upto) play(vib(m), { delay: 0.05 + s * EIGHTH, volume: 0.8, voices: 10, cooldown: 0 });
@@ -196,6 +200,7 @@ export const MIX = { tap: 0.9, hold: 0.85, rel: 0.7, wheel1: 0.36, wheel2: 0.18,
    → 한 간선 시간 P 안에 [0 · 축 · 대차 · 대차+축] = [0, 0.084P, 0.56P, 0.644P] (급행은 P 가 4/5) */
 const AX = 2.1 / 25, BO = 14 / 25;
 export function wheelsOnEdge(P, vol, pan, frogFirst) {
+  if (NEW) return;   /* 소리 4판: S4.tick 이 열차 종류마다 냄 */
   const at = [0, AX * P, BO * P, (BO + AX) * P], gv = [1, 0.85, 0.9, 0.78];
   at.forEach((d, i) => {
     if (frogFirst && i === 0) { play(V2.frog, { volume: MIX.frog * Math.max(vol, 0.5), pan, voices: 3, cooldown: 0 }); recPart('rec_rail', 'frog' + ((Math.random() * 2) | 0), MIX3.frogRec * Math.max(vol, 0.5), { pan }); v3Duck(-6, 0.1); }
@@ -206,18 +211,19 @@ export function wheelsOnEdge(P, vol, pan, frogFirst) {
   });
 }
 export const sfx2 = {
-  tap: () => { v3Duck(-4, 0, 0.25); return play(V2.tap, { volume: MIX.tap, cooldown: 0.02 }); },
-  hold: () => { v3Duck(-4, 0, 0.25); return play(V2.hold, { volume: MIX.hold }); },
-  rel: () => { v3Duck(-4, 0, 0.25); return play(V2.rel, { volume: MIX.rel }); },
+  tap: () => { if (NEW) return S4.tap(); v3Duck(-4, 0, 0.25); return play(V2.tap, { volume: MIX.tap, cooldown: 0.02 }); },
+  hold: () => { if (NEW) return S4.sigRed(); v3Duck(-4, 0, 0.25); return play(V2.hold, { volume: MIX.hold }); },
+  rel: () => { if (NEW) return S4.sigGo(); v3Duck(-4, 0, 0.25); return play(V2.rel, { volume: MIX.rel }); },
   squeal: (vol, pan, delay = 0) => play(V2.squeal, { volume: MIX.squeal * vol, pan, delay, voices: 1, cooldown: 0.4 }),
-  brake: (vol, pan) => { if (vol >= 0.9) { recPart('rec_station', 'brake', MIX3.brakeRec * vol, { pan, dur: 1.4 }); v3Duck(-6, 0.1); } return play(V2.brake, { volume: MIX.brake * vol, pan, voices: 2, cooldown: 0.12 }); },
-  bell: () => { v3Xing(); return play(V2.bell, { volume: MIX.bell, voices: 2 }); },
-  horn: () => play(HORN, { volume: MIX.horn }),
-  crash: () => { play(V2.crashHit, { volume: MIX.crash }); play(V2.crashGrind, { volume: 0.6, delay: 0.05 }); v3Crash(); },
+  brake: (vol, pan) => { if (NEW) { S4.brake(vol, pan); return null; } if (vol >= 0.9) { recPart('rec_station', 'brake', MIX3.brakeRec * vol, { pan, dur: 1.4 }); v3Duck(-6, 0.1); } return play(V2.brake, { volume: MIX.brake * vol, pan, voices: 2, cooldown: 0.12 }); },
+  bell: () => { if (NEW) return S4.xing(); v3Xing(); return play(V2.bell, { volume: MIX.bell, voices: 2 }); },
+  horn: (pan = 0) => (NEW ? S4.horn(pan) : play(HORN, { volume: MIX.horn })),
+  crash: () => { if (NEW) return S4.crash(); play(V2.crashHit, { volume: MIX.crash }); play(V2.crashGrind, { volume: 0.6, delay: 0.05 }); v3Crash(); },
 };
 /* 디젤 공회전: 동차가 판 위에 있을 때만 · 아주 작게(멀리서) */
 let idle2 = null;
 export function idleHum(on) {
+  if (NEW) return;   /* 소리 4판: 공회전은 S4.tick(디젤 역만) */
   try {
     if (!on) { if (idle2) { idle2.stop(0.6); idle2 = null; } loopOff('rec_idle', 0.6); return; }
     if (!idle2) idle2 = play(V2.idle, { volume: MIX.idle, loop: true });
@@ -227,6 +233,7 @@ export function idleHum(on) {
 /* 고원 환경음: 바람(아주 작게 · 계속) + 새 소리(가끔 · 좌우 아무 데) */
 let wind = null, birdAt = 0;
 export function ambience(on, now) {
+  if (NEW) return S4.ambience(on);
   try {
     if (V3.on && V3.ready) return ambience3(on, now);
     if (!on) { if (wind) { wind.stop(0.8); wind = null; } return; }
@@ -234,8 +241,8 @@ export function ambience(on, now) {
     if (false && now > birdAt) { /* 12-11 대표 '새 소리 거슬려' → 끔 */ play('bird-chirp', { volume: MIX.bird * (0.6 + Math.random() * 0.4), pan: Math.random() * 1.4 - 0.7, rate: 0.9 + Math.random() * 0.25 }); birdAt = now + 7000 + Math.random() * 9000; }
   } catch (e) { /* 무시 */ }
 }
-export function stopAll2() { idleHum(false); ambience(false, 0); if (wind) { wind.stop(0.8); wind = null; } }
-export function preloadV2() { try { SFX.preload([...Object.values(V2), 'wind-loop', 'bird-chirp'], 2); } catch (e) { /* 무시 */ } loadV3(); }
+export function stopAll2() { if (NEW) return S4.stopAll(); idleHum(false); ambience(false, 0); if (wind) { wind.stop(0.8); wind = null; } }
+export function preloadV2() { if (NEW) { S4.load(); return; } try { SFX.preload([...Object.values(V2), 'wind-loop', 'bird-chirp'], 2); } catch (e) { /* 무시 */ } loadV3(); }
 
 /* ================= 소리 3판(12-10 대표 A안 · 근거 team/dev/tasks/261210-rail-switch/sound_v3_plan.md · sound_v3.md) =================
    ① 배경음: 시나노노쿠니(1900 · 공공 영역) 선율을 새로 편곡한 판 안 · 결과 화면 두 버전 + 우리 작곡 발차 멜로디(assets/sound · tools/sound/build.sh)
@@ -279,7 +286,7 @@ export function loadV3() {
 export const v3Ready = () => V3.ready;
 /* 묶음(스프라이트) 한 칸 */
 function recPart(file, part, vol, o = {}) {
-  if (RAIL_ONLY && (file !== 'rec_rail' || !RAIL_ON)) return null;
+  if (NEW) return null;
   if (!V3.on || !V3.ready || vol <= 0) return null;
   const p = V3.info[file] && V3.info[file].sprite[part];
   if (!p) return null;
@@ -288,7 +295,7 @@ function recPart(file, part, vol, o = {}) {
 /* 반복 소리 켜기 · 끄기(이름마다 하나) */
 const loops = new Map();
 function loopOn(file, vol, fade = 0.8) {
-  if (RAIL_ONLY) return;
+  if (NEW) return;
   if (!V3.on || !V3.ready || loops.has(file)) return;
   const I = V3.info[file];
   const h = playBuffer(SND + file + '.m4a', { loop: true, loopStart: I.loopStart, loopEnd: I.loopEnd, offset: I.loopStart, volume: vol, fadeIn: fade });
@@ -312,17 +319,18 @@ function v3Grid() {
 }
 function v3Duck(db, hold = 0, release = 0.4) { if (V3.on && musicNow()) duck(db, { attack: 0.02, hold, release }); if (db <= -4) lastTouchAt = performance.now(); }
 /* 판 시작: 발차 멜로디(우리 작곡) → 끝날 즈음 배경음 들머리 */
-export function v3Start() {
+export function v3Start(st, electric) {
+  if (NEW) return S4.start(st, electric);
   if (!V3.on) return;
   if (!V3.ready) { loadV3(); return; }
   stopMusic(0.3);
-  if (!RAIL_ONLY) playBuffer(SND + 'depart_nobeyama.m4a', { volume: MIX3.depart });
+  playBuffer(SND + 'depart_nobeyama.m4a', { volume: MIX3.depart });
   bgmHoldUntil = performance.now() + 5200;
   birdAt3 = performance.now() + 3000; paAt = performance.now() + 30000 + Math.random() * 15000;
 }
 function v3Crash() { if (!V3.on || !musicNow()) return; stopMusic(0.25); bgmHoldUntil = performance.now() + 2000; }
 /* 조준 슬로: 배경음 -3dB(빠르기 · 음 높이는 그대로) */
-export function slowMusic(on) { if (!V3.on || on === slow3) return; slow3 = on; if (musicNow()) musicLevel(on ? 0.7 : 1, 0.12); }
+export function slowMusic(on) { if (NEW) return S4.slowMusic(on); if (!V3.on || on === slow3) return; slow3 = on; if (musicNow()) musicLevel(on ? 0.7 : 1, 0.12); }
 /* 결과 화면: 판 배경음은 내려가 있음(stopAll2) → 도착 멜로디가 끝나면 결과 버전 */
 let resultTimer = 0;
 function v3Result(after) {
@@ -357,6 +365,7 @@ function v3Door(people) {
 }
 /* 창에서 열차가 떠날 때: 발차 벨 대용(일반 전기 벨 · 짧게) — 줄 서 있으면 첫 대만 · 4초에 한 번까지 */
 export function departBell(queued) {
+  if (NEW) { if (!queued) S4.depart(0.25); return; }
   if (!V3.on || !V3.ready) return;
   const now = performance.now();
   if (queued || now - bellAt < 4000) return;
@@ -381,7 +390,7 @@ function ambience3(on, now) {
     birdAt3 = now + 7000 + Math.random() * 9000;
   }
   if (now > paAt && now - lastTouchAt > 2500 && now - lastPhraseAt > 2500) {
-    if (!RAIL_ONLY) playBuffer(SND + 'pa_murmur.m4a', { volume: MIX3.pa, pan: 0.25 });
+    playBuffer(SND + 'pa_murmur.m4a', { volume: MIX3.pa, pan: 0.25 });
     paAt = now + 30000 + Math.random() * 15000;
   }
 }
@@ -389,6 +398,7 @@ function ambience3(on, now) {
 /* 열차 달리는 소리: 디젤 공회전 낮게(선로 위 열차 수에 따라) — 판이 조용하면 끔 */
 let idle = null;
 export function engineHum(n) {
+  if (NEW) return;
   try {
     if (n <= 0) { if (idle) { idle.stop(0.3); idle = null; } return; }
     if (!idle) idle = play('engine-idle', { volume: 0.06, loop: true });

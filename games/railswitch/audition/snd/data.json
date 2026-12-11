@@ -29,6 +29,13 @@
     41.538438
    ],
    "bpm": 104
+  },
+  "v4": {
+   "loop": [
+    6.666667,
+    60.0
+   ],
+   "bpm": 72
   }
  },
  "levels_loudA": {
@@ -79,7 +86,23 @@
   "now_crash": -28.5,
   "now_result": -16.9,
   "now_squeal": -35.0,
-  "now_horn": -33.0
+  "now_horn": -33.0,
+  "new_joint": -42.6,
+  "new_frog": -40.7,
+  "new_tap": -28.8,
+  "new_sig_stop": -28.8,
+  "new_sig_go": -28.8,
+  "new_arrive": -30.3,
+  "new_allclear": -28.3,
+  "new_mis": -32.9,
+  "new_near": -28.8,
+  "new_crash": -27.9,
+  "new_wave": -31.8,
+  "new_result": -32.7,
+  "new_pre": -37.6,
+  "new_depart": -42.3,
+  "new_ui": -32.3
  },
- "gain_now_db": -1.7
+ "gain_now_db": -1.7,
+ "gain_new_db": -1.8
 }

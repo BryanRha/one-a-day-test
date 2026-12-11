@@ -2,10 +2,10 @@
    위계(아트 방향 2장): 1 열차(목적지 색 · 그림자 · 등) → 2 진로 표시등 · 승강장 목적지 띠 → 3 선로(자갈 · 침목 · 레일) → 4 땅 · 소품
    땅 · 소품은 채도 · 명도를 눌러 둔다(열차가 흑백에서도 갈리게). 캔버스에 글자는 그리지 않는다(번선 숫자는 DOM).
    정적인 것은 한 번 굽고(bakeStatic) · 움직이는 것(텅레일 · 진로등 · 건널목 · 열차)은 매 프레임 */
-import { along } from './geom.js?v=13b9ae4de5';
-import { drawTop, topSize } from './sprites.js?v=13b9ae4de5';
-import { formation, carSpots, drawEmu } from './emu.js?v=13b9ae4de5';
-import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=13b9ae4de5';
+import { along } from './geom.js?v=70a37dbfd3';
+import { drawTop, topSize } from './sprites.js?v=70a37dbfd3';
+import { formation, carSpots, drawEmu } from './emu.js?v=70a37dbfd3';
+import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=70a37dbfd3';
 
 export const DEST = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C', K: '#9BA3AD', W: '#EEF1F5' };   /* K = 회송(불 꺼진 회색) · W = 통과 열차(다카오) */
 export const SHAPE = { B: 'circle', Y: 'tri', R: 'square', G: 'diamond', K: 'bar', W: 'chev' };
