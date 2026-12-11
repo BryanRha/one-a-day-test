@@ -1,0 +1,192 @@
+{
+ "format": "gk-trackbake",
+ "v": 1,
+ "name": "takao",
+ "ppm": 4.204,
+ "tilt": 12.000000000000002,
+ "view": {
+  "x0": -116.3636,
+  "x1": 116.3636,
+  "y0": -321.8182,
+  "y1": 103.6364
+ },
+ "sun": {
+  "el": 42,
+  "az": 135,
+  "strength": 4.6,
+  "angle": 1.0,
+  "color": "#FFF0DA"
+ },
+ "toPx": "가로판(rot 90 — 카메라를 돌려 구움 · 그림을 돌리지 않음): px = (view.y1 - y) * ppm · py = (view.x1 - x) * ppm   (x, y = 판 json 미터 · 화면 오른쪽 = 남 · 위 = 동)",
+ "lit": true,
+ "rot": 90,
+ "bridges": [],
+ "crossings": [],
+ "roadCrossings": [],
+ "size": [
+  1789,
+  978
+ ],
+ "moving": {
+  "sw3": {
+   "kind": "switch",
+   "node": 3,
+   "routes": {
+    "A": 5,
+    "B": 4
+   },
+   "states": {
+    "A": {
+     "image": "sw3_A.png",
+     "normal": "sw3_A_n.png",
+     "box": [
+      610,
+      464,
+      25,
+      32
+     ]
+    },
+    "M": {
+     "image": "sw3_M.png",
+     "normal": "sw3_M_n.png",
+     "box": [
+      610,
+      464,
+      25,
+      32
+     ]
+    },
+    "B": {
+     "image": "sw3_B.png",
+     "normal": "sw3_B_n.png",
+     "box": [
+      610,
+      464,
+      25,
+      32
+     ]
+    }
+   }
+  },
+  "sw4": {
+   "kind": "switch",
+   "node": 4,
+   "routes": {
+    "A": 100003,
+    "B": 100002
+   },
+   "states": {
+    "A": {
+     "image": "sw4_A.png",
+     "normal": "sw4_A_n.png",
+     "box": [
+      702,
+      624,
+      34,
+      32
+     ]
+    },
+    "M": {
+     "image": "sw4_M.png",
+     "normal": "sw4_M_n.png",
+     "box": [
+      702,
+      624,
+      34,
+      32
+     ]
+    },
+    "B": {
+     "image": "sw4_B.png",
+     "normal": "sw4_B_n.png",
+     "box": [
+      702,
+      624,
+      34,
+      32
+     ]
+    }
+   }
+  },
+  "sw5": {
+   "kind": "switch",
+   "node": 5,
+   "routes": {
+    "A": 100004,
+    "B": 6
+   },
+   "states": {
+    "A": {
+     "image": "sw5_A.png",
+     "normal": "sw5_A_n.png",
+     "box": [
+      785,
+      477,
+      24,
+      27
+     ]
+    },
+    "M": {
+     "image": "sw5_M.png",
+     "normal": "sw5_M_n.png",
+     "box": [
+      785,
+      477,
+      24,
+      27
+     ]
+    },
+    "B": {
+     "image": "sw5_B.png",
+     "normal": "sw5_B_n.png",
+     "box": [
+      785,
+      477,
+      24,
+      27
+     ]
+    }
+   }
+  },
+  "sw6": {
+   "kind": "switch",
+   "node": 6,
+   "routes": {
+    "A": 10,
+    "B": 11
+   },
+   "states": {
+    "A": {
+     "image": "sw6_A.png",
+     "normal": "sw6_A_n.png",
+     "box": [
+      844,
+      318,
+      33,
+      31
+     ]
+    },
+    "M": {
+     "image": "sw6_M.png",
+     "normal": "sw6_M_n.png",
+     "box": [
+      844,
+      318,
+      33,
+      31
+     ]
+    },
+    "B": {
+     "image": "sw6_B.png",
+     "normal": "sw6_B_n.png",
+     "box": [
+      844,
+      318,
+      33,
+      31
+     ]
+    }
+   }
+  }
+ }
+}

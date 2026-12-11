@@ -1,12 +1,14 @@
 /* 궤도 스위치 — 완성품 판 소리 (plinkfx 위에 직접 합성한 소리 · 직접 작곡한 도착 멜로디)
    모든 소리는 plinkfx 의 소리 자료 형식(층 · 파형 · 감쇠)으로 여기서 만들어 SFX.play 로 낸다 → 같은 음량 · 잠금 풀기 · 리미터를 탐.
    실제 역 발차 멜로디는 쓰지 않는다. 도착 멜로디는 이 파일의 MELODY 가 원곡(F장조 · 5마디 · 약 7초). */
-import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=21ddf79a37';
+import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=97ea954f70';
 
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 /* 12-11 대표 '휘파람 같은 소리가 계속 — 배경음이랑 선로 소리만 남기고 다 빼' → 배경음(music) + 선로(이음매 · 바퀴 · 분기기 철커덕)만. ?sound=all 이면 예전처럼 전부 */
 export const RAIL_ONLY = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('sound') === 'all');
-const railOk = (s) => s === JOINT || s === CLACK || s === V2.wheel || s === V2.frog;
+/* 12-11 대표 '궤도 소리 · 효과음 거슬려' → 소리 새로 만들 때까지 배경음만(선로 소리도 끔 · ?sound=rail 이면 선로 소리 켬) */
+const RAIL_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('sound') === 'rail';
+const railOk = (s) => RAIL_ON && (s === JOINT || s === CLACK || s === V2.wheel || s === V2.frog);
 const play = (s, o) => { if (RAIL_ONLY && !railOk(s)) return null; try { return SFX.play(s, o); } catch (e) { return null; } };
 
 /* 선로 이음매 '타탄'(열차가 마디를 지날 때) */
@@ -277,7 +279,7 @@ export function loadV3() {
 export const v3Ready = () => V3.ready;
 /* 묶음(스프라이트) 한 칸 */
 function recPart(file, part, vol, o = {}) {
-  if (RAIL_ONLY && file !== 'rec_rail') return null;
+  if (RAIL_ONLY && (file !== 'rec_rail' || !RAIL_ON)) return null;
   if (!V3.on || !V3.ready || vol <= 0) return null;
   const p = V3.info[file] && V3.info[file].sprite[part];
   if (!p) return null;

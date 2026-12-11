@@ -1,0 +1,211 @@
+{
+ "format": "gk-parallax-layers",
+ "v": 1,
+ "from_": "side_bake",
+ "ppm": 48,
+ "stripHeight": 394,
+ "horizonRow": 96.0,
+ "order": "위 목록 순서대로 그림(먼 → 가까운)",
+ "rule": "층 x = -카메라 × depth · top = 띠 위에서부터 px(음수면 띠 위로 나감 — 게임 하늘 칸) · x0m = 반복 안 하는 층의 띠 x(m) 자리",
+ "seams": {
+  "clouds": {
+   "clouds": {
+    "src": "clouds.png",
+    "w": 3840,
+    "h": 160,
+    "wrap": "x",
+    "seamBefore": 0.12,
+    "seamAfter": 0.0,
+    "ok": true
+   }
+  },
+  "mountains": {
+   "mountains": {
+    "src": "mountains.png",
+    "w": 3840,
+    "h": 480,
+    "wrap": "none",
+    "seamBefore": 6.84,
+    "seamAfter": 6.84,
+    "ok": true
+   }
+  },
+  "fields": {
+   "fields": {
+    "src": "fields.png",
+    "w": 3840,
+    "h": 480,
+    "wrap": "none",
+    "seamBefore": 0.07,
+    "seamAfter": 0.07,
+    "ok": true
+   }
+  },
+  "back": {
+   "back": {
+    "src": "back.png",
+    "w": 1152,
+    "h": 394,
+    "wrap": "x",
+    "seamBefore": 1.11,
+    "seamAfter": 0.58,
+    "ok": true
+   }
+  },
+  "front": {
+   "front": {
+    "src": "front.png",
+    "w": 1152,
+    "h": 394,
+    "wrap": "x",
+    "seamBefore": 1.1,
+    "seamAfter": 0.73,
+    "ok": true
+   }
+  },
+  "front_open": {
+   "front_open": {
+    "src": "front_open.png",
+    "w": 1152,
+    "h": 394,
+    "wrap": "x",
+    "seamBefore": 1.04,
+    "seamAfter": 0.49,
+    "ok": true
+   }
+  },
+  "near": {
+   "near": {
+    "src": "near.png",
+    "w": 1152,
+    "h": 394,
+    "wrap": "x",
+    "seamBefore": 0.33,
+    "seamAfter": 0.05,
+    "ok": true
+   }
+  },
+  "wires": {
+   "wires": {
+    "src": "wires.png",
+    "w": 1152,
+    "h": 542,
+    "wrap": "none",
+    "seamBefore": 0.03,
+    "seamAfter": 0.03,
+    "ok": true
+   }
+  },
+  "catenary": {
+   "catenary": {
+    "src": "catenary.png",
+    "w": 1152,
+    "h": 542,
+    "wrap": "none",
+    "seamBefore": 0.01,
+    "seamAfter": 0.01,
+    "ok": true
+   }
+  }
+ },
+ "layers": [
+  {
+   "name": "sky",
+   "src": "sky.webp",
+   "depth": 0.0,
+   "wrap": "none",
+   "stretch": true,
+   "top": -467.9972005987408,
+   "note": "코드 그림 · 늘려 씀"
+  },
+  {
+   "name": "clouds",
+   "src": "clouds.webp",
+   "depth": 0.03,
+   "wrap": "x",
+   "top": -437.9972005987408,
+   "scroll": [
+    4,
+    0
+   ],
+   "res": 0.5
+  },
+  {
+   "name": "mountains",
+   "src": "mountains.webp",
+   "depth": 0.08,
+   "wrap": "x",
+   "top": -348.0,
+   "haze": 0.12,
+   "note": "둥글고 숲이 빽빽한 산 하나 + 뒤 회청색 능선 2겹 + 산 기슭 안개 · 산허리 구름 띠 — 하늘 투명 · 가로 80 m 주기",
+   "res": 0.6
+  },
+  {
+   "name": "fields",
+   "src": "fields.webp",
+   "depth": 0.22,
+   "wrap": "x",
+   "top": -348.0,
+   "haze": 0.1,
+   "note": "산 아래 숲 띠 · 삼나무 · 낮은 집(도시 쪽) · 숲 위 옅은 김 — 가로 80 m 주기",
+   "res": 0.65
+  },
+  {
+   "name": "station",
+   "src": "station.webp",
+   "depth": 0.6,
+   "wrap": "none",
+   "top": -260.4,
+   "x0m": -46,
+   "note": "역사 정면 — 한 번(반복 X)",
+   "res": 0.8
+  },
+  {
+   "name": "stabled",
+   "src": "stabled.webp",
+   "depth": 0.92,
+   "wrap": "none",
+   "top": -168.0,
+   "x0m": -1.5,
+   "note": "뒤 선로 다음에 그림(뒤 땅 위 · 울타리 앞) — 유치선 + 세워 둔 모터카 · 화차(불 꺼짐 · 안 움직임)",
+   "res": 0.8
+  },
+  {
+   "name": "wires",
+   "src": "wires.webp",
+   "depth": 1.0,
+   "wrap": "x",
+   "top": -148.8,
+   "note": "뒤 선로 가선 — 열차 위 · 육교 아래",
+   "res": 0.8
+  },
+  {
+   "name": "bridge",
+   "src": "bridge.webp",
+   "depth": 1.0,
+   "wrap": "none",
+   "top": -420.0,
+   "x0m": -1.0,
+   "note": "육교 — 열차 위",
+   "res": 0.8
+  },
+  {
+   "name": "catenary",
+   "src": "catenary.webp",
+   "depth": 1.0,
+   "wrap": "x",
+   "top": -148.8,
+   "note": "전차선 기둥 · 팔 · 앞 선로 가선 — 승강장 앞층 위(기둥 아랫도리는 front_open 에)",
+   "res": 0.8
+  },
+  {
+   "name": "near",
+   "src": "near.webp",
+   "depth": 1.35,
+   "wrap": "x",
+   "top": 0,
+   "note": "가까운 앞층(전봇대 · 울타리 · 풀 포기) — 1 보다 커 앞 가림막"
+  }
+ ],
+ "packed": "side_pack.py — WebP 품질 85 · 층별 res(그림 px/m = ppm × res) · 안 쓰는 층(back · front · front_open · train) 뺌"
+}

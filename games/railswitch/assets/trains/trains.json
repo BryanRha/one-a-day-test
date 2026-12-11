@@ -4,7 +4,8 @@
   "R": "#EE6A3C",
   "B": "#55B8F0",
   "Y": "#F3D93F",
-  "G": "#1DB48C"
+  "G": "#1DB48C",
+  "W": "#EEF1F5"
  },
  "sidePpm": 24,
  "topPpm": 13.5,
@@ -166,6 +167,46 @@
   },
   "express_side_G": {
    "file": "express_side_G.png",
+   "w": 703,
+   "h": 108,
+   "ppm": 24,
+   "span": [
+    -18.5,
+    10.8
+   ]
+  },
+  "railcar_top_W": {
+   "file": "railcar_top_W.png",
+   "w": 118,
+   "h": 49,
+   "ppm": 13.5,
+   "span": [
+    -4.368,
+    4.368
+   ]
+  },
+  "railcar_side_W": {
+   "file": "railcar_side_W.png",
+   "w": 509,
+   "h": 108,
+   "ppm": 24,
+   "span": [
+    -10.6,
+    10.6
+   ]
+  },
+  "express_top_W": {
+   "file": "express_top_W.png",
+   "w": 137,
+   "h": 49,
+   "ppm": 13.5,
+   "span": [
+    -5.123,
+    5.029
+   ]
+  },
+  "express_side_W": {
+   "file": "express_side_W.png",
    "w": 703,
    "h": 108,
    "ppm": 24,

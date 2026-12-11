@@ -43,7 +43,7 @@ export const STATIONS = {
      굽기 전 = 회색 판(art: false) · 줄 높이: 접근 선(0~2.7줄) 촘촘 · 분기기 넷(2.7~5.1줄) 넓게 · 승강장(5.4~7.2줄) 길게 · 합류 넷(8.6~10.7줄) · 나가는 곳 11.6줄
      rule: 그림 카드 '통과선'(make_howto.mjs 장면 pass) — 굽기 전엔 회색 판 바탕으로 그림 · 구운 뒤 make_howto 다시 돌리면 구운 판에서 자름 */
   takao: {
-    art: false, road: false, leafFall: 0, rainFall: 0.55, electric: true, rule: true,
+    art: true, road: false, leafFall: 0, rainFall: 0.55, electric: true, rule: true,
     rowY: [0, 85, 170, 255, 400, 530, 660, 790, 930, 1030, 1130, 1230, 1320],
     facts: '일본 도쿄도 하치오지시 · 주오선 · 산과 도시 사이의 역<br>서지 않는 통과 열차는 승강장 사이 가운데 통과선으로',
     pax: { mix: { hiker: 5, office: 2, student: 2, youth: 1.5, grandpa: 1, grandma: 1, parentchild: 1 }, transfer: 0.3 },
