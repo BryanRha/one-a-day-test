@@ -4,8 +4,8 @@
    바닥에 구운 판정 그림(목적지 색 띠 · 목적지 판 · 번선 표지)은 keepOut 으로 잘라냄
    식생 가림 그림: 아트 채널 board_veg.png(tools/track · 12-10) · 없으면 구운 판 색에서 풀색만 골라 임시로
    끄기 ?nature=0 · 품질 ?nature=1(가볍게) · 기본은 auto(느리면 저절로 줄임) */
-import { createNature } from '../../lib/gamekit/fx/nature/nature.js?v=00fbf05881';
-import { BK } from './baked.js?v=00fbf05881';
+import { createNature } from '../../lib/gamekit/fx/nature/nature.js?v=353529928f';
+import { BK } from './baked.js?v=353529928f';
 
 const K = 5.5;
 let N = null, smokeAt = new Map(), lastNow = 0, frameMs = 16;
@@ -67,8 +67,9 @@ export function initNature({ mode, keepRects, trackPts, sound, leafFall = 0, sno
   N.setShadow(SD);
   /* 나무 끝 흔들림: 줄기 점(trees.json) 둘레 잎 덩어리 + 그 그림자를 판 그림에서 잘라 바람 쪽으로 살짝 밂 */
   if (BK.trees && BK.board.img) {
-    /* 나무가 많은 판(오쓰키 1032그루)은 큰 나무 480그루만 흔듦 — 한 그루 = 그림 조각 2장(잎 · 그림자)이라 프레임 일이 그루 수에 비례 */
-    const TT = BK.trees.length > 480 ? BK.trees.slice().sort((a, b) => b.h - a.h).slice(0, 480) : BK.trees;
+    /* 나무가 많은 판(오쓰키 1032그루)은 큰 나무 320그루만 흔듦 — 한 그루 = 그림 조각 2장(잎 · 그림자)이라 프레임 일이 그루 수에 비례
+       (12-11: 판 맞춤을 키워 화면 배율이 30~35% 커지자 480그루로는 95% 프레임이 8ms 언저리 → 320) */
+    const TT = BK.trees.length > 320 ? BK.trees.slice().sort((a, b) => b.h - a.h).slice(0, 320) : BK.trees;
     N.setTrees(BK.board.img, [bx, by, bw, bh], TT.map((q) => {
       const r = Math.max(1.2, 0.17 * q.h) * K, L = 1.11 * q.h * K;
       return { x: q.v[0], y: q.v[1], r, sh: [SD[0] * L, SD[1] * L], sw: r * 0.75 };

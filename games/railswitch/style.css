@@ -304,7 +304,7 @@ body.lay-land #stats { width: fit-content; margin-left: 0; }
 /* 아래 장면 = 얇은 띠(12-11 대표 결정 C · 세로만): 열차 · 산만 · 역명판 숨김 · 발차 안내 1줄 */
 body.art.lay-port #win { height: clamp(84px, 11vh, 104px); }
 body.art.lay-port #wsign { display: none; }
-body.art.lay-port #win .led { top: 5px; left: 8px; right: auto; width: auto; min-width: 140px; max-width: 46%; padding: 1px 6px; }   /* 왼쪽 위 하늘(오른쪽엔 후지 · 역 명소가 많음) */
+body.art.lay-port #win .led { top: 5px; left: 8px; right: auto; width: auto; min-width: 140px; max-width: 60%; padding: 1px 6px; }   /* 왼쪽 위 하늘(오른쪽엔 후지 · 역 명소가 많음) */
 body.art.lay-port #win .led .lr + .lr { display: none; }
 
 /* 사고 남은 수(퀄리티 12-11): 둘째 줄 맨 앞 큰 칸 */
@@ -324,3 +324,12 @@ body.lay-land #stats .lives i, body.lay-wide #stats .lives i { width: 11px; heig
 body.lay-land #stats .lives i.x, body.lay-wide #stats .lives i.x { width: 7px; height: 7px; }
 body.art.lay-port #wpops .pop.wp { font-size: 10px; line-height: 13px; padding: 0 6px; }   /* 얇은 띠: 도착 표도 작게 */
 body.art.lay-port #wpops .pop.wp { left: 74% !important; }
+/* 가로 폰(퀄리티 12-11 · 판 중간 돌림 때 두 줄 HUD 가 판 높이를 먹어 누름 자리가 44px 아래로): 무리 · 사고 여유 · 통계 · 점수를 한 줄로 · 첫 화면과 판 중 높이 같게 */
+body.art.lay-land #hud { display: flex; align-items: center; gap: 10px; min-height: 31px; padding-bottom: 6px; }
+body.art.lay-land #hud .row { display: contents; }
+body.art.lay-land #time { order: 0; flex: none; }
+body.art.lay-land #stats { order: 1; flex: 1; min-width: 0; white-space: nowrap; }
+body.art.lay-land #score { order: 2; flex: none; margin-left: auto; }
+/* 발차 안내 줄이 좁을 때('3.4초 늦음' 등) 줄 밖으로 넘치지 않게: 번선 글이 먼저 줄고(…) 시각 · 종류는 그대로 */
+.led .lr .tn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.led .lr .ty, .led .lr .sh, .led .lr .tm { flex: none; }
