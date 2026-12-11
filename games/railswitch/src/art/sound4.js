@@ -4,15 +4,16 @@
    섞음 순위: 조작음 > 성공/실패 알림 > 가까운 열차 > 배경음 > 환경음 — 중요한 소리 때 배경음 · 환경음만 잠깐 낮춤
    갈래 셋(배경음 · 효과음 · 환경음) 크기를 따로 저장(설정) · 전체 음량 · 끄기는 gamekit kit 값(setVolume · setMuted)을 따름
    ?sound=old 면 이 파일은 쉼(예전 소리) */
-import { SFX, loadSound, getVolume } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=70a37dbfd3';
+import { SFX, loadSound, getVolume } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=601224d9ef';
 
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
 export const ON = QS.get('sound') !== 'old';
 const DIR = 'assets/sound/v4/';
 const VKEY = 'railswitch_vol_v1';
+let station = QS.get('board') || 'nobeyama';
 const S = { ready: false, loading: false, info: null, spr: null, loops: {}, bgm: {} };
 let ctx = null, master = null, lim = null, bus = null;
-export const vols = { bgm: 1, sfx: 1, amb: 1 };
+export const vols = { bgm: 1, sfx: 1, amb: 1, birds: 1 };
 try { Object.assign(vols, JSON.parse(localStorage.getItem(VKEY) || '{}')); } catch (e) { /* 저장 못 읽으면 기본 */ }
 if (QS.get('vols')) { const [b, f, m] = QS.get('vols').split(',').map(Number); Object.assign(vols, { bgm: b, sfx: f, amb: m }); }   /* 녹음 봇 · 갈래 따로 재기(?vols=1,0,0) — 저장 안 함 */
 
@@ -44,15 +45,39 @@ export function load() {
   S.loading = true;
   fetch(DIR + 'sfx4.json').then((r) => r.json()).then(async (info) => {
     S.info = info;
-    const [spr, ...rest] = await Promise.all([loadSound(DIR + 'sfx4.m4a'), ...Object.keys(info.loops).map((k) => loadSound(DIR + k + '.m4a')), ...Object.keys(info.bgm).map((k) => loadSound(DIR + 'bgm_' + k + '.m4a'))]);
+    const COMMON = ['roll', 'idle', 'xing'];   /* 역 배경음 · 환경음은 그 역에 갈 때만 받음(need) */
+    const [spr, ...rest] = await Promise.all([loadSound(DIR + 'sfx4.m4a'), ...COMMON.map((k) => loadSound(DIR + k + '.m4a'))]);
     S.spr = spr;
-    Object.keys(info.loops).forEach((k, i) => { S.loops[k] = rest[i]; });
-    Object.keys(info.bgm).forEach((k, i) => { S.bgm[k] = rest[Object.keys(info.loops).length + i]; });
+    COMMON.forEach((k, i) => { S.loops[k] = rest[i]; });
     S.ready = !!spr;
+    need(station);
     if (typeof window !== 'undefined') window.__s4 = { ready: true, vols, music: () => (bgmNow ? bgmNow.key : null), loops: () => Object.keys(live), count: () => ({ ...counts }) };   /* 봇 확인용 */
   }).catch((e) => console.warn('소리 4판 준비 실패', e));
 }
 export const ready = () => S.ready;
+/* 역마다: 배경음 · 끝맺음 · 환경음(없는 역은 노베야마 것) */
+const AMB = { nobeyama: 'amb_highland' };
+const ambKey = (st) => (S.info && S.info.loops['amb_' + st] ? 'amb_' + st : AMB[st] || 'amb_highland');
+const bgmOf = (st) => (S.info && S.info.bgm[st] ? st : 'nobeyama');
+function need(st) {
+  if (!S.info) return;
+  const b = bgmOf(st), a = ambKey(st);
+  for (const k of [b, b + '_end']) if (!S.bgm[k] && S.info.bgm[k]) loadSound(DIR + 'bgm_' + k + '.m4a').then((x) => { if (x) S.bgm[k] = x; });
+  if (!S.loops[a]) loadSound(DIR + a + '.m4a').then((x) => { if (x) S.loops[a] = x; });
+}
+/* 새소리(아주 드물게 · 끌 수 있음): 노베야마 = 종다리 · 가와구치코 = 휘파람새 · 다른 역 없음 */
+const BIRD = { nobeyama: 'bird_lark', kawaguchiko: 'bird_uguisu' };
+let birdAt = 0;
+export function setBirds(on) { vols.birds = on ? 1 : 0; try { localStorage.setItem(VKEY, JSON.stringify(vols)); } catch (e) { /* 저장 못 해도 진행 */ } }
+function birds(now) {
+  const b = BIRD[station];
+  if (!b || vols.birds === 0 || !S.info) return;
+  if (!birdAt) { birdAt = now + 15000 + Math.random() * 20000; return; }
+  if (now < birdAt) return;
+  birdAt = now + 30000 + Math.random() * 40000;   /* 30~70초에 한 번 */
+  const ks = Object.keys(S.info.sprite).filter((k) => k.startsWith(b));
+  if (ks.length) fx(ks[(Math.random() * ks.length) | 0], { vol: 1, pan: (Math.random() - 0.5) * 1.2, bus: 'amb' });
+}
 
 /* ---- 내기 ---- */
 const counts = {};
@@ -106,7 +131,7 @@ function loopOff(k, fade = 0.6) { if (live[k]) { live[k].stop(fade); delete live
 
 /* ---- 배경음(역마다 주제 선율 편곡 · 지금은 노베야마 한 곡 — 다른 역도 이 곡) ---- */
 let bgmNow = null, bgmHold = 0, slow = false;
-function bgmKey(st) { return S.bgm[st] ? st : 'nobeyama'; }
+function bgmKey(st) { return bgmOf(st); }
 function bgmStart(st) {
   const k = bgmKey(st), b = S.bgm[k], I = S.info && S.info.bgm[k];
   if (!b || (bgmNow && bgmNow.key === k)) return;
@@ -117,13 +142,14 @@ function bgmStart(st) {
 function bgmStop(f = 0.6) { if (bgmNow) { bgmNow.h.stop(f); bgmNow = null; } }
 
 /* ================= 게임이 부르는 것 ================= */
-let station = 'nobeyama', electric = false, streak = 0, murmurAt = 0, bellAt = 0, xingUntil = 0, tapN = 0, inPlay = false;
-const said = new Set();
+let electric = false, streak = 0, murmurAt = 0, bellAt = 0, xingUntil = 0, tapN = 0, inPlay = false;
+const said = new Set(), passed = new Set();
 /** 판 시작 */
 export function start(st, isElectric) {
   if (!ON) return;
-  station = st || 'nobeyama'; electric = !!isElectric; streak = 0; said.clear(); inPlay = true;
+  station = st || 'nobeyama'; electric = !!isElectric; streak = 0; said.clear(); passed.clear(); inPlay = true; birdAt = 0;
   if (!S.ready) { load(); return; }
+  need(station);
   bgmStop(0.3); bgmHold = performance.now() + 900;
 }
 /** 판 안 매 틱(main artTick): 열차 달리는 소리 · 출발 예고 · 승강장에서 다시 떠남 · 환경 */
@@ -139,7 +165,8 @@ export function tick(sim, ctl, h) {
     const frog = h.board.isSwitch(t.from) || h.board.isMerge(t.from);
     wheels(t, dur, vol, pan, frog, rank);
     /* 6 승강장에서 다시 떠남(되돌아 · 통과 역): 문 닫힘 · 짧은 벨 · 힘 받는 굴림 */
-    if (h.isDock(t.from)) depart(pan, true);
+    if (h.pass && t.color === h.pass) { if (h.atPlatform(t.from) && !passed.has(t.id)) { passed.add(t.id); fx('passby', { vol: 1, pan }); } }   /* 통과 열차: 승강장 줄을 서지 않고 지나감 */
+    else if (h.isDock(t.from)) depart(pan, true);
   });
   const n = Math.min(2, moving.length);
   if (n) loopOn('roll', 0.45 + 0.3 * n); else loopOff('roll', 0.8);
@@ -222,7 +249,7 @@ export function preview(k) {
   if (!ON || !S.ready) return;
   if (k === 'sfx') fx('tap0', { vol: 1 });
   else if (k === 'amb') fx('murmur0', { vol: 1, bus: 'amb' });
-  else if (!bgmNow) { const b = S.bgm.nobeyama_end; if (b) { const h = src(b, { vol: 1, bus: 'bgm' }); if (h) setTimeout(() => h.stop(0.5), 2500); } }
+  else if (!bgmNow) { const b = S.bgm[bgmOf(station) + '_end']; if (b) { const h = src(b, { vol: 1, bus: 'bgm' }); if (h) setTimeout(() => h.stop(0.5), 2500); } }
 }
 /** 9 화면 소리 */
 export function screen(k, i = 0) {
@@ -239,9 +266,10 @@ export function screen(k, i = 0) {
 /** 5 환경 + 배경음(판 안에서만 · 멈춤 · 결과 때 내림) */
 export function ambience(on) {
   if (!ON || !S.ready) return;
-  if (!on) { loopOff('amb_highland', 0.8); loopOff('roll', 0.5); loopOff('idle', 0.6); loopOff('xing', 0.2); if (inPlay) bgmStop(0.6); return; }
+  if (!on) { for (const k of Object.keys(live)) if (k.startsWith('amb_')) loopOff(k, 0.8); loopOff('roll', 0.5); loopOff('idle', 0.6); loopOff('xing', 0.2); if (inPlay) bgmStop(0.6); return; }
   inPlay = true;
-  loopOn('amb_highland', 1, 'amb', 2.5);
+  loopOn(ambKey(station), 1, 'amb', 2.5);
+  birds(performance.now());
   if (!bgmNow && performance.now() > bgmHold) bgmStart(station);
 }
 /** 조준 슬로: 배경음 -3dB */
@@ -252,7 +280,82 @@ export function result(after = 1.4) {
   inPlay = false;
   for (const k of Object.keys(live)) loopOff(k, 0.6);
   bgmStop(0.8);
-  const k = S.bgm[station + '_end'] ? station + '_end' : 'nobeyama_end';
-  setTimeout(() => { if (!inPlay) src(S.bgm[k], { vol: 1, bus: 'bgm' }); }, after * 1000);
+  const k = S.bgm[bgmOf(station) + '_end'] ? bgmOf(station) + '_end' : 'nobeyama_end';
+  setTimeout(() => { if (!inPlay && S.bgm[k]) src(S.bgm[k], { vol: 1, bus: 'bgm' }); }, after * 1000);
 }
 export function stopAll() { if (!ON) return; for (const k of Object.keys(live)) loopOff(k, 0.5); bgmStop(0.6); }
+
+/* ================= 게임 사건 → 소리 표(대표 12-11 '효과음도 다 만들고') =================
+   판 사건(engine.js · waves.js 의 type)과 화면 사건 전부. 칸: [어디서 내나, 쓰는 소리 칸들]
+   tools/sound/sound_cover.mjs 가 코드에서 사건 이름을 뽑아 이 표와 맞춰 '소리 없음 0'을 검사함 */
+export const COVER = {
+  /* 판 사건 — 열차 */
+  spawn: ['tick(출발 예고) · ev(급행 · 통과 기적)', ['pre_R', 'approach', 'horn']],
+  deliver: ['main → arrive(색 · 맞음) + brake', ['brake', 'murmur0', 'ok65']],
+  mis: ['main → arrive(틀림)', ['brake', 'mis']],
+  one: ['audio graze → near', ['near']],
+  two: ['main → two', ['two']],
+  crash: ['audio crash → crash', ['crash', 'brake']],
+  exit: ['ev → leave', ['leave']],
+  shunt: ['ev → shunt', ['shunt']],
+  /* 판 사건 — 웨이브 · 신호 · 건널목 */
+  'wave-start': ['main → screen', ['wave_start']],
+  'wave-end': ['main → cadence(모두 도착) · screen(웨이브 끝)', ['allclear', 'wave_end']],
+  'wave-fail': ['ev', ['wave_fail']],
+  'sig-late': ['ev', ['warn']],
+  'sig-auto': ['audio rel → sigGo', ['sig_go']],
+  'dep-late': ['ev', ['warn']],
+  'dep-auto': ['ev', ['tap0']],
+  'x-estop': ['audio brake(1.3) + ev', ['brake', 'warn']],
+  'x-just': ['ev', ['just']],
+  'car-wait': ['ev(작게)', ['warn']],
+  'bar-up': ['ev', ['bar_up']],
+  /* 손 · 화면 사건 */
+  'ui:switch': ['분기기 누름', ['tap0', 'tap1']],
+  'ui:signal-red': ['신호 빨강(세움) · 꾹 잡기', ['sig_red']],
+  'ui:signal-go': ['신호 파랑(출발) · 꾹 놓기', ['sig_go']],
+  'ui:barrier': ['건널목 차단기 손으로', ['bar_down', 'bar_up']],
+  'ui:held': ['꾹에 걸려 막 선 열차', ['brake']],
+  'ui:cond-no': ['조건 카드 횟수 다 씀', ['deny']],
+  'ui:coach': ['안내 말풍선', ['tip']],
+  'ui:first-card': ['처음 만난 차 카드', ['card']],
+  'ui:button': ['화면 단추 모두', ['button']],
+  'ui:door': ['승강장 창 · 문 열림 · 웅성거림', ['door_open', 'murmur1']],
+  'ui:depart': ['승강장 창 · 다시 출발 · 승강장에서 떠남', ['door_close', 'dep_bell', 'motor']],
+  'ui:passby': ['통과 열차가 승강장을 지나감', ['passby']],
+  'ui:running': ['달리는 소리(종류별) · 굴림 · 공회전', ['joint0', 'frog0']],
+  'ui:crossing': ['건널목 경보(차단기 내려간 동안)', []],
+  'ui:slow': ['조준 슬로(배경음 낮춤)', []],
+  'ui:stars': ['결과 별', ['star0', 'star1', 'star2']],
+  'ui:result-count': ['결과 열차 줄 셈', ['tick']],
+  'ui:result-music': ['결과 끝맺음(그 역 곡)', []],
+  'ui:card': ['도감 카드', ['card']],
+  'ui:map': ['노선도 열기', ['map_open']],
+  'ui:travel': ['다음 역 이동 · 도착', ['whoosh', 'travel_arrive']],
+  'ui:ambience': ['역 환경음 · 비 · 눈 · 새(아주 가끔)', ['bird_lark0', 'bird_uguisu0']],
+};
+/** 판 사건 중 다른 길로 소리가 안 나는 것 */
+export function ev(e, h = {}) {
+  if (!ON || !S.ready) return;
+  const t = e.type;
+  if (t === 'exit') fx('leave', { vol: 1, pan: h.pan || 0 });
+  else if (t === 'shunt') fx('shunt', { vol: 1, pan: h.pan || 0 });
+  else if (t === 'wave-fail') { duck(-5, 0.6); fx('wave_fail', { vol: 1, delay: 0.5 }); }
+  else if (t === 'sig-late' || t === 'dep-late' || t === 'x-estop') { duck(-4, 0.4); fx('warn', { vol: 1 }); }
+  else if (t === 'car-wait') fx('warn', { vol: 0.5 });
+  else if (t === 'dep-auto') fx('tap' + (tapN++ % 2), { vol: 0.8 });
+  else if (t === 'x-just') { duck(-4, 0.4); fx('just', { vol: 1 }); }
+  else if (t === 'bar-up') fx('bar_up', { vol: 1 });
+  else if (t === 'spawn' && h.pass) fx('horn', { vol: 0.8, pan: h.pan || 0 });
+}
+/** 손 · 화면 사건 */
+export function ui(k, o = {}) {
+  if (!ON || !S.ready) return;
+  if (k === 'barrier') fx(o.down ? 'bar_down' : 'bar_up', { vol: 1 });
+  else if (k === 'cond-no') fx('deny', { vol: 1 });
+  else if (k === 'coach') fx('tip', { vol: 1 });
+  else if (k === 'first-card') fx('card', { vol: 0.8 });
+  else if (k === 'map') fx('map_open', { vol: 1 });
+  else if (k === 'travel-arrive') fx('travel_arrive', { vol: 1 });
+  else if (k === 'door') { fx('door_open', { vol: 1, pan: 0.25 }); const now = performance.now(); if (now - murmurAt > 3500) { murmurAt = now; fx('murmur1', { vol: 1, pan: 0.2, delay: 0.4, bus: 'amb' }); } }
+}

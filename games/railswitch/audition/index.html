@@ -112,12 +112,29 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
 <main>
   <h1>스위치맨 소리 시안</h1>
   <p class="dim">12-11 · 대표 말씀 '궤도 소리 · 효과음이 거슬려 · 휘파람 같은 소리가 계속' 에 대한 시안. 12-11 대표 소리 설계(바탕 = C)대로 만든 <b>'새 바탕'을 게임에 넣었어요</b>(예전 소리는 주소 끝 ?sound=old).</p>
-  <div class="ask"><b>이것만 봐 주세요</b> — 30초 판을 '새 바탕'(게임에 넣은 소리)과 '지금'(예전)으로 바꿔 들어 보고, 거슬리는 소리가 남았는지 알려 주세요. 아래 표 맨 오른쪽 '새' 칸이 사건별 새 소리예요. 폰 스피커로 한 번, 이어폰으로 한 번.</div>
+  <div class="ask"><b>이것만 봐 주세요</b> — 맨 위 '0. 전체 점검'에서 ① 역 다섯 곳의 30초 판을 하나씩 틀어 보고 ② 사건 표를 위에서부터 눌러 거슬리는 소리 · 빠진 소리가 있으면 그 줄 이름을 알려 주세요. 폰 스피커로 한 번, 이어폰으로 한 번. (1~6은 앞 단계 비교 자료)</div>
 
   <div class="opts">
     <label>전체 크기 <input id="vol" type="range" min="0" max="1.6" step="0.05" value="1"></label>
     <label><input id="phone" type="checkbox"> PC 에서 폰 스피커처럼 듣기(낮은 소리 깎음)</label>
     <span id="load"></span>
+  </div>
+
+  <h2>0. 전체 점검 — 게임에 들어간 소리 전부</h2>
+  <div class="card take">
+    <video id="fvid" muted playsinline preload="auto"></video>
+    <div>
+      <div class="lab">역</div>
+      <div class="row" id="staRow"></div>
+      <p class="dim" id="staNote"></p>
+      <button class="big" id="fPlay">처음부터 듣기</button>
+      <div class="bar"><i id="fprog"></i></div>
+      <p class="dim">게임을 그대로 녹음한 30초(그 역 배경음 · 환경음 · 효과음 그대로 · 같은 자동 손: 길 맞추기 · 미리 만져 보기 · 일부러 한 번 틀림).</p>
+    </div>
+  </div>
+  <div class="card tbl">
+    <table id="covTable"><thead><tr><th>사건</th><th>언제</th><th style="width:72px">듣기</th></tr></thead><tbody></tbody></table>
+    <p class="dim" id="covNote"></p>
   </div>
 
   <h2>1. 30초 실제 판</h2>
@@ -212,6 +229,15 @@ const BGM = [
   ['m1', 'M1 지금 곡 손질', '같은 선율 · 같은 편곡에서 비브라폰 → 업라이트 피아노, 플루트 → 첼로 합주, 맞선율 → 하프 · 휘파람 같은 순간 14%'],
   ['m2', 'M2 새 곡 · 잔잔한 아침', '우리 작곡 · ♩=72 · 피아노가 드문드문 + 하프 분산화음 + 첼로 긴 음 + 베이스 피치카토 · 판 위 소리를 덮지 않게 비워 둠 · 휘파람 같은 순간 0%'],
   ['v4', '새 노베야마(게임에 넣은 곡)', '주제 선율(M2 의 16마디) 노베야마 편곡 · ♩=72 F장조 · 피아노 + 하프 + 첼로 + 베이스 · 결과 화면은 같은 곡의 짧은 끝맺음 · 다른 역은 같은 선율을 악기 · 빠르기 · 조만 바꿔 편곡 예정'],
+  ['v4_otsuki', '새 오쓰키(가을 골짜기 · 갈아타는 역)', '같은 주제 선율 · 사장조 ♩=84 · 첼로 합주가 선율 · 피아노 8분 분산화음 · 베이스 두 박 · 뒤 8마디 하프가 위에서 받침'],
+  ['v4_fujisan', '새 후지산(겨울 눈 · 막다른 종착역)', '같은 주제 선율 · 다장조 ♩=64 · 피아노 + 하프가 함께 선율 · 하프 온음표 화음 · 바이올린 합주 아주 낮게 · 울림 길게'],
+  ['v4_kawaguchiko', '새 가와구치코(봄 호숫가)', '같은 주제 선율 · 내림나장조 ♩=76 · 마림바가 선율(나무 소리) · 하프 분산화음 · 첼로 긴 음 · 뒤 8마디 피아노가 겹침'],
+  ['v4_takao', '새 다카오(초여름 장마)', '같은 주제 선율 · 내림마장조 ♩=66 · 피아노 선율 + 낮은 피아노 8분(빗방울처럼) · 첼로 긴 음 · 첼로 피치카토 베이스 · 뒤 8마디 첼로가 받침'],
+  ['amb_highland', '환경음 · 노베야마 고원 바람', '풀밭 바람(1.8kHz 위 깎음) · 종다리 아주 가끔(설정에서 끔) · 듣기 쉽게 키움'],
+  ['amb_otsuki', '환경음 · 오쓰키 가을 골짜기', '마른 잎 바람 + 작은 개울 · 새 없음'],
+  ['amb_fujisan', '환경음 · 후지산 겨울', '앙상한 나무 사이 약한 바람 · 새 없음'],
+  ['amb_kawaguchiko', '환경음 · 가와구치코 호수', '잔잔한 호수 물결 · 휘파람새 아주 가끔(설정에서 끔)'],
+  ['amb_takao', '환경음 · 다카오 장마', '숲에 내리는 비(3kHz 위 깎음) · 새 없음'],
   ['m3', 'M3 새 곡 · 가볍게 굴러가는', '우리 작곡 · ♩=104 · 낮은 피아노 8분음 반복(바퀴 박자 같은 몸 리듬) + 베이스 + 첼로 → 피아노 · 하프 선율 · 휘파람 같은 순간 8%'],
 ];
 const $ = (id) => document.getElementById(id);
@@ -297,7 +323,7 @@ async function startSrcs() {
 function stopTake() { playing = false; vid.pause(); stopSrcs(); cancelAnimationFrame(raf); $('playBtn').textContent = '처음부터 듣기'; }
 function tick() { $('prog').style.width = (100 * vid.currentTime / (vid.duration || 33)) + '%'; if (playing) raf = requestAnimationFrame(tick); }
 $('playBtn').onclick = async () => {
-  audio(); await ctx.resume();
+  audio(); await ctx.resume(); fStop();
   if (bgmSolo) { try { bgmSolo.stop(); } catch (e) { /* */ } bgmSolo = null; bgmSoloKey = null; document.querySelectorAll('[data-solo]').forEach((x) => { x.textContent = '듣기'; x.classList.remove('on'); }); }
   if (playing) { stopTake(); return; }
   $('load').textContent = '소리 받는 중…';
@@ -312,6 +338,33 @@ $('bgmRow').onclick = (e) => { const b = e.target.closest('button'); if (!b || b
 $('bgmRow').querySelectorAll('button').forEach((x) => (x.disabled = true));   /* 처음은 '새 바탕'(배경음이 녹음에 들어 있음) */
 /* 처음 누를 때 30초 판 소리를 미리 받아 둠 */
 document.addEventListener('pointerdown', () => { audio(); ['take_new', 'take_C', 'bgm_m2', 'take_A', 'take_B'].forEach((n) => load(n).catch(() => {})); }, { once: true });
+/* ---- 0. 전체 점검 ---- */
+const STA = [['nobeyama', '노베야마 · 고원 맑음'], ['otsuki', '오쓰키 · 가을 골짜기'], ['fujisan', '후지산 · 겨울 종착역'], ['kawaguchiko', '가와구치코 · 봄 호숫가'], ['takao', '다카오 · 초여름 장마']];
+const EVN = { spawn: '열차 출발 예고 · 급행/통과 기적', deliver: '맞는 승강장 도착(이어 맞히면 한 칸씩 위)', mis: '잘못 도착', one: '아슬아슬(한 칸 차)', two: '바짝', crash: '충돌', exit: '되돌아 나가는 곳으로 멀어짐', shunt: '회송 · 인상선에서 방향 바꿈', 'wave-start': '웨이브 시작', 'wave-end': '웨이브 끝 · 모두 도착', 'wave-fail': '웨이브 실패(충돌 뒤)', 'sig-late': '빨강 신호에 오래 세움(지연)', 'sig-auto': '기관사 무전 — 신호 자동 진행', 'dep-late': '나가는 길 안 열어 줌(지연)', 'dep-auto': '기관사 무전 — 나가는 길 자동', 'x-estop': '건널목 비상 정지', 'x-just': '건널목 딱 맞춤', 'car-wait': '자동차 오래 기다림', 'bar-up': '차단기 저절로 올라감' };
+const UIN = (k) => (k.startsWith('ui:') ? null : EVN[k]);
+let fsta = 'nobeyama', fsrc = null, fplaying = false, fraf = 0;
+const fvid = $('fvid');
+$('staRow').innerHTML = STA.map(([k, n]) => `<button data-st="${k}"${k === fsta ? ' class="on"' : ''}>${n}</button>`).join('');
+function fStop() { fplaying = false; fvid.pause(); if (fsrc) try { fsrc.stop(); } catch (e) { /* */ } fsrc = null; cancelAnimationFrame(fraf); $('fPlay').textContent = '처음부터 듣기'; }
+function fSet(k) { fStop(); fsta = k; sel($('staRow'), 'st', k); fvid.src = 'snd/full_' + k + '.mp4'; const f = DATA && DATA.full && DATA.full[k]; $('staNote').textContent = f ? `판 사건 ${f.events}개 · 분기기 누름 ${f.hand.taps}번` : ''; }
+$('staRow').onclick = (e) => { const b = e.target.closest('[data-st]'); if (b) fSet(b.dataset.st); };
+function ftick() { $('fprog').style.width = (100 * fvid.currentTime / (fvid.duration || 32)) + '%'; if (fplaying) fraf = requestAnimationFrame(ftick); }
+$('fPlay').onclick = async () => {
+  audio(); await ctx.resume(); stopTake();
+  if (fplaying) { fStop(); return; }
+  $('fPlay').textContent = '받는 중…';
+  const b = await load('full_' + fsta);
+  fvid.currentTime = 0; fplaying = true; $('fPlay').textContent = '멈춤';
+  await fvid.play().catch(() => {});
+  const s = ctx.createBufferSource(); s.buffer = b; s.connect(master); s.start(ctx.currentTime + 0.03, fvid.currentTime); fsrc = s; s.onended = () => { if (fsrc === s) fStop(); };
+  ftick();
+};
+fetch('snd/data.json').then((r) => r.json()).then((d) => {
+  fSet(fsta);
+  const tb = document.querySelector('#covTable tbody');
+  tb.innerHTML = d.cover.map((c) => `<tr><td class="ev">${UIN(c.k) || c.where}<small>${c.k.startsWith('ui:') ? '손 · 화면' : '판 사건 ' + c.k}</small></td><td class="dim">${c.k.startsWith('ui:') ? c.keys.join(' · ') || '—' : c.where}</td><td><button class="k-new" data-ev="${c.file}">듣기</button></td></tr>`).join('');
+  $('covNote').textContent = `사건 ${d.cover.length}줄 · 소리 없는 사건 0 (자동 검사: tools/sound/sound_cover.mjs — 게임 코드에서 사건 이름을 뽑아 이 표와 맞춤)`;
+});
 window.__aud = { load, bufs, get srcs() { return srcs.length; }, get playing() { return playing; } };
 </script>
 </body>

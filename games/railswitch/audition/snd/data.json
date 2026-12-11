@@ -36,6 +36,69 @@
     60.0
    ],
    "bpm": 72
+  },
+  "v4_otsuki": {
+   "loop": [
+    5.714271,
+    51.428562
+   ],
+   "bpm": 84
+  },
+  "v4_fujisan": {
+   "loop": [
+    7.5,
+    67.5
+   ],
+   "bpm": 64
+  },
+  "v4_kawaguchiko": {
+   "loop": [
+    6.315771,
+    56.842083
+   ],
+   "bpm": 76
+  },
+  "v4_takao": {
+   "loop": [
+    7.272708,
+    65.454521
+   ],
+   "bpm": 66
+  },
+  "amb_highland": {
+   "loop": [
+    0,
+    23.5
+   ],
+   "bpm": 0
+  },
+  "amb_otsuki": {
+   "loop": [
+    0,
+    23.5
+   ],
+   "bpm": 0
+  },
+  "amb_fujisan": {
+   "loop": [
+    0,
+    31.5
+   ],
+   "bpm": 0
+  },
+  "amb_kawaguchiko": {
+   "loop": [
+    0,
+    23.5
+   ],
+   "bpm": 0
+  },
+  "amb_takao": {
+   "loop": [
+    0,
+    23.5
+   ],
+   "bpm": 0
   }
  },
  "levels_loudA": {
@@ -104,5 +167,399 @@
   "new_ui": -32.3
  },
  "gain_now_db": -1.7,
- "gain_new_db": -1.8
+ "gain_new_db": -1.8,
+ "cover": [
+  {
+   "k": "spawn",
+   "where": "tick(출발 예고) · ev(급행 · 통과 기적)",
+   "keys": [
+    "pre_R",
+    "approach",
+    "horn"
+   ],
+   "file": "cov_spawn"
+  },
+  {
+   "k": "deliver",
+   "where": "main → arrive(색 · 맞음) + brake",
+   "keys": [
+    "brake",
+    "murmur0",
+    "ok65"
+   ],
+   "file": "cov_deliver"
+  },
+  {
+   "k": "mis",
+   "where": "main → arrive(틀림)",
+   "keys": [
+    "brake",
+    "mis"
+   ],
+   "file": "cov_mis"
+  },
+  {
+   "k": "one",
+   "where": "audio graze → near",
+   "keys": [
+    "near"
+   ],
+   "file": "cov_one"
+  },
+  {
+   "k": "two",
+   "where": "main → two",
+   "keys": [
+    "two"
+   ],
+   "file": "cov_two"
+  },
+  {
+   "k": "crash",
+   "where": "audio crash → crash",
+   "keys": [
+    "crash",
+    "brake"
+   ],
+   "file": "cov_crash"
+  },
+  {
+   "k": "exit",
+   "where": "ev → leave",
+   "keys": [
+    "leave"
+   ],
+   "file": "cov_exit"
+  },
+  {
+   "k": "shunt",
+   "where": "ev → shunt",
+   "keys": [
+    "shunt"
+   ],
+   "file": "cov_shunt"
+  },
+  {
+   "k": "wave-start",
+   "where": "main → screen",
+   "keys": [
+    "wave_start"
+   ],
+   "file": "cov_wave-start"
+  },
+  {
+   "k": "wave-end",
+   "where": "main → cadence(모두 도착) · screen(웨이브 끝)",
+   "keys": [
+    "allclear",
+    "wave_end"
+   ],
+   "file": "cov_wave-end"
+  },
+  {
+   "k": "wave-fail",
+   "where": "ev",
+   "keys": [
+    "wave_fail"
+   ],
+   "file": "cov_wave-fail"
+  },
+  {
+   "k": "sig-late",
+   "where": "ev",
+   "keys": [
+    "warn"
+   ],
+   "file": "cov_sig-late"
+  },
+  {
+   "k": "sig-auto",
+   "where": "audio rel → sigGo",
+   "keys": [
+    "sig_go"
+   ],
+   "file": "cov_sig-auto"
+  },
+  {
+   "k": "dep-late",
+   "where": "ev",
+   "keys": [
+    "warn"
+   ],
+   "file": "cov_dep-late"
+  },
+  {
+   "k": "dep-auto",
+   "where": "ev",
+   "keys": [
+    "tap0"
+   ],
+   "file": "cov_dep-auto"
+  },
+  {
+   "k": "x-estop",
+   "where": "audio brake(1.3) + ev",
+   "keys": [
+    "brake",
+    "warn"
+   ],
+   "file": "cov_x-estop"
+  },
+  {
+   "k": "x-just",
+   "where": "ev",
+   "keys": [
+    "just"
+   ],
+   "file": "cov_x-just"
+  },
+  {
+   "k": "car-wait",
+   "where": "ev(작게)",
+   "keys": [
+    "warn"
+   ],
+   "file": "cov_car-wait"
+  },
+  {
+   "k": "bar-up",
+   "where": "ev",
+   "keys": [
+    "bar_up"
+   ],
+   "file": "cov_bar-up"
+  },
+  {
+   "k": "ui:switch",
+   "where": "분기기 누름",
+   "keys": [
+    "tap0",
+    "tap1"
+   ],
+   "file": "cov_ui_switch"
+  },
+  {
+   "k": "ui:signal-red",
+   "where": "신호 빨강(세움) · 꾹 잡기",
+   "keys": [
+    "sig_red"
+   ],
+   "file": "cov_ui_signal-red"
+  },
+  {
+   "k": "ui:signal-go",
+   "where": "신호 파랑(출발) · 꾹 놓기",
+   "keys": [
+    "sig_go"
+   ],
+   "file": "cov_ui_signal-go"
+  },
+  {
+   "k": "ui:barrier",
+   "where": "건널목 차단기 손으로",
+   "keys": [
+    "bar_down",
+    "bar_up"
+   ],
+   "file": "cov_ui_barrier"
+  },
+  {
+   "k": "ui:held",
+   "where": "꾹에 걸려 막 선 열차",
+   "keys": [
+    "brake"
+   ],
+   "file": "cov_ui_held"
+  },
+  {
+   "k": "ui:cond-no",
+   "where": "조건 카드 횟수 다 씀",
+   "keys": [
+    "deny"
+   ],
+   "file": "cov_ui_cond-no"
+  },
+  {
+   "k": "ui:coach",
+   "where": "안내 말풍선",
+   "keys": [
+    "tip"
+   ],
+   "file": "cov_ui_coach"
+  },
+  {
+   "k": "ui:first-card",
+   "where": "처음 만난 차 카드",
+   "keys": [
+    "card"
+   ],
+   "file": "cov_ui_first-card"
+  },
+  {
+   "k": "ui:button",
+   "where": "화면 단추 모두",
+   "keys": [
+    "button"
+   ],
+   "file": "cov_ui_button"
+  },
+  {
+   "k": "ui:door",
+   "where": "승강장 창 · 문 열림 · 웅성거림",
+   "keys": [
+    "door_open",
+    "murmur1"
+   ],
+   "file": "cov_ui_door"
+  },
+  {
+   "k": "ui:depart",
+   "where": "승강장 창 · 다시 출발 · 승강장에서 떠남",
+   "keys": [
+    "door_close",
+    "dep_bell",
+    "motor"
+   ],
+   "file": "cov_ui_depart"
+  },
+  {
+   "k": "ui:passby",
+   "where": "통과 열차가 승강장을 지나감",
+   "keys": [
+    "passby"
+   ],
+   "file": "cov_ui_passby"
+  },
+  {
+   "k": "ui:running",
+   "where": "달리는 소리(종류별) · 굴림 · 공회전",
+   "keys": [
+    "joint0",
+    "frog0"
+   ],
+   "file": "cov_ui_running"
+  },
+  {
+   "k": "ui:crossing",
+   "where": "건널목 경보(차단기 내려간 동안)",
+   "keys": [],
+   "file": "cov_ui_crossing"
+  },
+  {
+   "k": "ui:slow",
+   "where": "조준 슬로(배경음 낮춤)",
+   "keys": [],
+   "file": "cov_ui_slow"
+  },
+  {
+   "k": "ui:stars",
+   "where": "결과 별",
+   "keys": [
+    "star0",
+    "star1",
+    "star2"
+   ],
+   "file": "cov_ui_stars"
+  },
+  {
+   "k": "ui:result-count",
+   "where": "결과 열차 줄 셈",
+   "keys": [
+    "tick"
+   ],
+   "file": "cov_ui_result-count"
+  },
+  {
+   "k": "ui:result-music",
+   "where": "결과 끝맺음(그 역 곡)",
+   "keys": [],
+   "file": "cov_ui_result-music"
+  },
+  {
+   "k": "ui:card",
+   "where": "도감 카드",
+   "keys": [
+    "card"
+   ],
+   "file": "cov_ui_card"
+  },
+  {
+   "k": "ui:map",
+   "where": "노선도 열기",
+   "keys": [
+    "map_open"
+   ],
+   "file": "cov_ui_map"
+  },
+  {
+   "k": "ui:travel",
+   "where": "다음 역 이동 · 도착",
+   "keys": [
+    "whoosh",
+    "travel_arrive"
+   ],
+   "file": "cov_ui_travel"
+  },
+  {
+   "k": "ui:ambience",
+   "where": "역 환경음 · 비 · 눈 · 새(아주 가끔)",
+   "keys": [
+    "bird_lark0",
+    "bird_uguisu0"
+   ],
+   "file": "cov_ui_ambience"
+  }
+ ],
+ "full": {
+  "nobeyama": {
+   "hand": {
+    "taps": 29,
+    "holds": 0,
+    "fid": 9,
+    "fidAt": 32639.900000095367,
+    "wrong": 1
+   },
+   "events": 22
+  },
+  "otsuki": {
+   "hand": {
+    "taps": 27,
+    "holds": 0,
+    "fid": 9,
+    "fidAt": 32236.5,
+    "wrong": 1
+   },
+   "events": 20
+  },
+  "fujisan": {
+   "hand": {
+    "taps": 28,
+    "holds": 0,
+    "fid": 9,
+    "fidAt": 34021,
+    "wrong": 1
+   },
+   "events": 10
+  },
+  "kawaguchiko": {
+   "hand": {
+    "taps": 30,
+    "holds": 0,
+    "fid": 9,
+    "fidAt": 33689.199999809265,
+    "wrong": 1
+   },
+   "events": 10
+  },
+  "takao": {
+   "hand": {
+    "taps": 27,
+    "holds": 0,
+    "fid": 9,
+    "fidAt": 34127.40000009537,
+    "wrong": 1
+   },
+   "events": 20
+  }
+ }
 }

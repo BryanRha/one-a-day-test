@@ -1,8 +1,8 @@
 /* 궤도 스위치 — 완성품 판 소리 (plinkfx 위에 직접 합성한 소리 · 직접 작곡한 도착 멜로디)
    모든 소리는 plinkfx 의 소리 자료 형식(층 · 파형 · 감쇠)으로 여기서 만들어 SFX.play 로 낸다 → 같은 음량 · 잠금 풀기 · 리미터를 탐.
    실제 역 발차 멜로디는 쓰지 않는다. 도착 멜로디는 이 파일의 MELODY 가 원곡(F장조 · 5마디 · 약 7초). */
-import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=70a37dbfd3';
-import * as S4 from './sound4.js?v=70a37dbfd3';
+import { SFX, loadSound, hasSound, playBuffer, music, stopMusic, musicNow, musicLevel, duck, fileLimit } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=601224d9ef';
+import * as S4 from './sound4.js?v=601224d9ef';
 
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 /* 12-11 대표 소리 설계 → 소리 4판(art/sound4.js · 바탕 = 시안 C)이 기본. 아래 예전 소리(1~3판)는 ?sound=old 일 때만 — 임시 막기(RAIL_ONLY)는 걷어냄
@@ -86,7 +86,7 @@ export const sfx = {
   bell: () => (NEW ? S4.xing() : play(BELL, { volume: 0.5, voices: 2 })),
   graze: () => { if (NEW) return S4.near(); play(GRAZE, { volume: 0.9 }); play('sparkle', { volume: 0.9 }); v3Duck(-6, 0.15); },
   crash: () => { if (NEW) return S4.crash(); play('tire-screech', { volume: 0.55, rate: 1.4 }); play('car-crash', { volume: 1, delay: 0.12 }); },
-  door: (people) => (NEW ? null : V3.on ? v3Door(people) : play('door-slide', { volume: 0.35, rate: 1.25 })),
+  door: (people) => (NEW ? S4.ui('door') : V3.on ? v3Door(people) : play('door-slide', { volume: 0.35, rate: 1.25 })),
   star: (i) => (NEW ? S4.screen('star', i) : play('star', { volume: 0.7, rate: 1 + i * 0.12 })),
   card: () => (NEW ? S4.screen('card') : play('card-flip', { volume: 0.8 })),
 };

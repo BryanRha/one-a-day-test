@@ -1,35 +1,35 @@
 /* 궤도 스위치 — ① 회색 시제품 (화면 · 입력 · 시계 · 소리)
    판정은 engine.js 가 120ms 틱으로만 한다. 여기는 그 결과를 그리고, 손을 엔진 입력(분기기 방향 · 잡은 분기기)으로 바꾼다.
    질문은 하나: "꾹 → 놓기 → 한 칸 차" 가 손에서 재미있나 (spec v1.1 §15 ①). */
-import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=70a37dbfd3';
-import { REAL } from './realboards.js?v=70a37dbfd3';
-import { STATIONS } from './stations.js?v=70a37dbfd3';
-import { CONDS, parseConds } from './conditions.js?v=70a37dbfd3';
-import { genV11, FIXED } from './script.js?v=70a37dbfd3';
-import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=70a37dbfd3';
-import { releaseOutcome, crashAhead } from './predict.js?v=70a37dbfd3';
-import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=70a37dbfd3';
-import './art/rec.js?v=70a37dbfd3';
-import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=70a37dbfd3';
-import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=70a37dbfd3';
-import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=70a37dbfd3';
-import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=70a37dbfd3';
-import { buildGeom, along } from './art/geom.js?v=70a37dbfd3';
-import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=70a37dbfd3';
-import { EMU, loadEmu } from './art/emu.js?v=70a37dbfd3';
-import { loadTrains, drawTop } from './art/sprites.js?v=70a37dbfd3';
-import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=70a37dbfd3';
-import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=70a37dbfd3';
-import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=70a37dbfd3';
-import { createWindow } from './art/window.js?v=70a37dbfd3';
-import * as S4 from './art/sound4.js?v=70a37dbfd3';   /* 소리 4판(대표 12-11 설계) · ?sound=old 면 예전 */
-import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell, RAIL_ONLY } from './art/audio.js?v=70a37dbfd3';
-import { plan, autoRoute } from './predict.js?v=70a37dbfd3';
-import { routeOffsets } from './board.js?v=70a37dbfd3';
-import * as store from './art/store.js?v=70a37dbfd3';
-import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=70a37dbfd3';
-import { mountHowto } from './art/howto.js?v=70a37dbfd3';
-import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=70a37dbfd3';
+import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=601224d9ef';
+import { REAL } from './realboards.js?v=601224d9ef';
+import { STATIONS } from './stations.js?v=601224d9ef';
+import { CONDS, parseConds } from './conditions.js?v=601224d9ef';
+import { genV11, FIXED } from './script.js?v=601224d9ef';
+import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=601224d9ef';
+import { releaseOutcome, crashAhead } from './predict.js?v=601224d9ef';
+import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=601224d9ef';
+import './art/rec.js?v=601224d9ef';
+import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=601224d9ef';
+import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=601224d9ef';
+import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=601224d9ef';
+import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=601224d9ef';
+import { buildGeom, along } from './art/geom.js?v=601224d9ef';
+import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=601224d9ef';
+import { EMU, loadEmu } from './art/emu.js?v=601224d9ef';
+import { loadTrains, drawTop } from './art/sprites.js?v=601224d9ef';
+import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=601224d9ef';
+import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=601224d9ef';
+import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet } from './art/baked.js?v=601224d9ef';
+import { createWindow } from './art/window.js?v=601224d9ef';
+import * as S4 from './art/sound4.js?v=601224d9ef';   /* 소리 4판(대표 12-11 설계) · ?sound=old 면 예전 */
+import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell, RAIL_ONLY } from './art/audio.js?v=601224d9ef';
+import { plan, autoRoute } from './predict.js?v=601224d9ef';
+import { routeOffsets } from './board.js?v=601224d9ef';
+import * as store from './art/store.js?v=601224d9ef';
+import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=601224d9ef';
+import { mountHowto } from './art/howto.js?v=601224d9ef';
+import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=601224d9ef';
 
 /* ---------------- 상수 ---------------- */
 const TICK_MS = 120;
@@ -400,7 +400,7 @@ function newRun() {
     sim = new Sim(board, genV11(st.seed, board));
     ctl = null;
   }
-  waveNote = 0; sweep = 0; replay = null; ghosts = []; passSeen = false;
+  waveNote = 0; sweep = 0; replay = null; ghosts = []; passSeen = false; dockY = null;
   acc = 0; tickMs = TICK; freezeUntil = 0; condUse = { sig: 0, sw: 0 }; slowOn = false; pred = null; warn = null; xwarn = null; fx = []; shake = 0;
   ptrs.clear(); holdPtr = null; TRAIL.clear(); lastToggle = new Map(); deliverFlash = new Map(); redOrder = []; lastSig.clear(); sigRedAt.clear(); endCoach(); coachDone.clear(); resize();
   $('pops').innerHTML = '';
@@ -539,6 +539,7 @@ function doTick() {
 }
 
 function onWaveEvent(e) {
+  if (ART) S4.ev(e);   /* 늦음 · 자동 · 비상 정지 · 딱 맞춤 · 차단기 · 웨이브 실패 소리(소리 4판 · 다른 길로 안 나는 것만) */
   if (e.type === 'sig-late') { popAt(e.node, '빨강 신호에 오래 정지 · 지연 −50', 'mis', -60); buzz([30, 30]); return; }
   if (e.type === 'sig-auto') { popAt(e.node, '기관사 무전 — 신호를 진행으로', 'tip', -60); if (ART && !SV1) sfx2.rel(); return; }
   if (e.type === 'x-just') { if (BARS.length) popVirt(BARS[0][0], BARS[0][1] - 120, '딱 맞춤 +100', 'ok'); return; }
@@ -566,6 +567,7 @@ function onWaveEvent(e) {
 function onEvent(e) {
   const now = performance.now();
   if (ART) artEvent(e, now);
+  if (ART) S4.ev(e, { pan: e.node !== undefined ? panOf(P(e.node)[0]) : e.gate !== undefined && board.gates.has(e.gate) ? panOf(P(board.gates.get(e.gate))[0]) : 0, pass: e.type === 'spawn' && board.through && (sim.trains.find((x) => x.id === e.id) || {}).color === board.through.pass });
   /* 지나가는 역(다카오): 통과 열차 첫 등장 안내(회색 판 · 완성품 판 모두) */
   if (e.type === 'spawn' && board.through && !passSeen) {
     const t = sim.trains.find((x) => x.id === e.id);
@@ -702,7 +704,7 @@ function doTarget(h) {
   else { if (condUse.sw >= COND.swMax) return condNo(h.S, '분기기'); condUse.sw++; toggle(h.S); }
 }
 let condNoAt = 0;
-function condNo(S, what) { buzz([20, 30, 20]); if (performance.now() - condNoAt > 900) { condNoAt = performance.now(); popAt(S, `${what} 횟수를 다 썼어요`, 'mis', -60); } }
+function condNo(S, what) { buzz([20, 30, 20]); if (ART) S4.ui('cond-no'); if (performance.now() - condNoAt > 900) { condNoAt = performance.now(); popAt(S, `${what} 횟수를 다 썼어요`, 'mis', -60); } }
 function drawPend(g) {
   for (const { h } of PEND.values()) {
     const R = 27 / view.s;
@@ -824,7 +826,7 @@ function toggleBar() {
   ctl.setBarrier(!ctl.road.down, sim.tick);
   runLog.bars = (runLog.bars || 0) + 1;
   lastBar = performance.now();
-  if (ART && !SV1) sfx2.tap(); else snd('lever', { volume: 0.5 });
+  if (ART && !SV1) { if (S4.ON) S4.ui('barrier', { down: ctl.road.down }); else sfx2.tap(); } else snd('lever', { volume: 0.5 });
   buzz(10);
 }
 let lastBar = 0;
@@ -1029,6 +1031,7 @@ for (const el of document.querySelectorAll('#vols input')) {
   el.oninput = () => { S4.setVol(k, el.value / 100); put(); };
   el.onchange = () => S4.preview(k);
 }
+{ const b = $('btnBirds'), put = () => { b.textContent = S4.vols.birds === 0 ? '끔' : '켬'; }; put(); b.onclick = () => { S4.setBirds(S4.vols.birds === 0); put(); }; }   /* 새소리 켬/끔(역 환경음 안 아주 드물게) */
 /* 단추 누름 소리(화면 단추 모두 · 판 위 조작은 따로) */
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && ART) S4.screen('button'); }, true);
 $('btnQuit').onclick = () => newRun();
@@ -1506,7 +1509,7 @@ function showFirstCard(kind, color) {
   el.querySelector('img').src = `assets/trains/${kind}_side_${color}.png`;
   el.querySelector('b').textContent = kind === 'express' ? '급행 · 긴 코' : '1칸 디젤 동차';
   el.classList.remove('hidden'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
-  snd('card-flip', { volume: 0.5 });
+  snd('card-flip', { volume: 0.5 }); S4.ui('first-card');
   setTimeout(() => el.classList.add('hidden'), 1900);
 }
 /* 정시: 입구에서 승강장까지 막힘 없이 왔을 때 걸릴 틱과 실제의 차(1틱까지는 정시) */
@@ -1551,6 +1554,7 @@ function artEvent(e, now) {
 const panOf = (x) => Math.max(-0.35, Math.min(0.35, (x - 540) / 400 * 0.35));   /* 공간감은 약하게 */
 /* 간선 곡률(시작 · 끝 방향 차) — 크면 바퀴 끽 */
 const bendOf = (a, b) => { const c = GEOM.curves.get(a + '>' + b); if (!c) return 0; const p = c.pts; let d = Math.abs(p[p.length - 1][2] - p[0][2]); if (d > Math.PI) d = 2 * Math.PI - d; return d; };
+let dockY = null;   /* 승강장 줄 높이(통과 열차 지나감 소리) · 판 바뀌면 새로 */
 function artTick() {
   if (SV1) {
     let n = 0;
@@ -1562,7 +1566,7 @@ function artTick() {
   } else {
     /* 달림 소리는 가까운(화면 아래) 두 대만: 1등 크게 · 2등 절반 · 나머지 무음 */
     const moving = sim.trains.filter((t) => t.state === 'moving').map((t) => ({ t, y: Math.max(P(t.from)[1], P(t.to)[1]) })).sort((a, b) => b.y - a.y);
-    if (S4.ON) S4.tick(sim, ctl, { tickMs, board, y: (n) => P(n)[1], pan: (n) => panOf(P(n)[0]), gatePan: (g) => (board.gates.has(g) ? panOf(P(board.gates.get(g))[0]) * 2 : 0), isDock: (n) => !!(board.docks && board.docks.has && board.docks.has(n)) });
+    if (S4.ON) S4.tick(sim, ctl, { tickMs, board, y: (n) => P(n)[1], pan: (n) => panOf(P(n)[0]), gatePan: (g) => (board.gates.has(g) ? panOf(P(board.gates.get(g))[0]) * 2 : 0), isDock: (n) => !!(board.docks && board.docks.has && board.docks.has(n)), pass: board.through ? board.through.pass : null, atPlatform: (n) => { if (dockY === null) { const ys = [...board.docks.keys()].map((d) => P(d)[1]); dockY = ys.length ? ys.reduce((x, y) => x + y, 0) / ys.length : -1e9; } return Math.abs(P(n)[1] - dockY) < 220; } });
     else moving.slice(0, 2).forEach(({ t }, rank) => {
       if (t.departTick !== sim.tick) return;
       const vol = rank === 0 ? 1 : 0.5, pan = panOf(P(t.from)[0]);
@@ -1855,6 +1859,7 @@ function warnSignal(w) {
 function openCoach(kind, x, y, text) {
   coach = { kind, x, y, text, t0: performance.now() };
   const el = $('coach'); el.textContent = text; el.classList.remove('hidden');
+  if (ART) S4.ui('coach');
   coachTick(performance.now());
   buzz([20, 40, 20]);
 }
@@ -1986,7 +1991,7 @@ function drawXing(g, now, alpha) {
 
 /* ---------- 여정: 노선도 · 다음 역 이동(2.7초 · 건너뛰기) ---------- */
 function goStation(key) { location.search = `?board=${key}&mode=wave` + (qs.get('dev') === '1' ? '&dev=1' : ''); }
-function openMap() { renderJourney($('journey'), BOARD_KEY, (k) => (k === BOARD_KEY ? ($('journey').classList.add('hidden'), ['intro', 'artres', 'cardov', 'start', 'result'].forEach((o) => $(o) && show(o, false)), newRun()) : goStation(k))); }
+function openMap() { S4.ui('map'); renderJourney($('journey'), BOARD_KEY, (k) => (k === BOARD_KEY ? ($('journey').classList.add('hidden'), ['intro', 'artres', 'cardov', 'start', 'result'].forEach((o) => $(o) && show(o, false)), newRun()) : goStation(k))); }
 function travelTo(S) {
   const el = $('travel'), cv2 = el.querySelector('canvas');
   show('artres', false); show('cardov', false);
@@ -1999,7 +2004,7 @@ function travelTo(S) {
   const t0 = performance.now(); let done = false;
   const end = () => { if (done) return; done = true; goStation(S.key); };
   el.querySelector('.tskip').onclick = end;
-  setTimeout(() => el.classList.add('arrive'), 1100);
+  setTimeout(() => { el.classList.add('arrive'); S4.ui('travel-arrive'); }, 1100);
   snd('whoosh', { volume: 0.3, rate: 0.7 }); S4.screen('whoosh');
   const step = (now) => {
     if (done) return;
