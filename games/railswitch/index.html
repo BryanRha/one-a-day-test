@@ -82,7 +82,7 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
   <div id="stats"></div>
   <div id="station" class="hidden"></div>
 </div>
-<div id="credit" class="hidden">지도 자료 © OpenStreetMap contributors · 실제 배선을 게임용으로 단순화</div>
+<div id="credit" class="hidden">지도 자료 © OpenStreetMap contributors · 실제 선로 배치를 게임용으로 단순화</div>
 
 <div id="trk"></div>
 <div id="firstcard" class="hidden art-only"><small>처음 만난 차!</small><img alt=""><b></b></div>
@@ -120,11 +120,11 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
 <div id="intro" class="ov hidden">
   <div class="card intro">
     <div id="introSign"></div>
-    <p class="facts">일본 나가노현 · 고원 채소밭 사이의 시골 단선 교행역<br>역 근처에 이 노선에서 가장 높은 지점(1,375m)</p>
+    <p class="facts">일본 나가노현 · 고원 채소밭 사이의 시골 단선 · 열차가 서로 비켜 가는 역<br>역 근처에 이 노선에서 가장 높은 지점(1,375m)</p>
     <div class="today"><div id="htIntro"></div></div>
     <button id="introGo" class="big" disabled data-label="출발">불러오는 중…</button>
     <button class="ghost btnMap">노선도</button>
-    <p class="mini center">실제 배선을 게임용으로 단순화 · 지도 자료 © OpenStreetMap contributors</p>
+    <p class="mini center">실제 선로 배치를 게임용으로 단순화 · 지도 자료 © OpenStreetMap contributors</p>
   </div>
 </div>
 
@@ -132,7 +132,7 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
 <div id="artres" class="ov hidden">
   <div class="card res">
     <div class="res-sta">I01 노베야마</div>
-    <h2 id="arTitle">정리 완료</h2>
+    <h2 id="arTitle">운행 완료</h2>
     <div id="arStars" class="stars"></div>
     <div id="arScore">0</div>
     <canvas id="arLines"></canvas>
@@ -148,10 +148,10 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
 <div id="cardov" class="ov hidden">
   <div class="dcard">
     <div class="dc-head"><span>차량 도감</span><b>No. 01</b></div>
-    <div class="dc-pic"><img id="cardImg" alt="시골 1량 디젤 동차 옆모습"></div>
-    <div class="dc-name">시골 1량 디젤 동차</div>
+    <div class="dc-pic"><img id="cardImg" alt="시골 1칸 디젤 동차 옆모습"></div>
+    <div class="dc-name">시골 1칸 디젤 동차</div>
     <dl>
-      <dt>차종</dt><dd>디젤 동차 · 1량</dd>
+      <dt>차종</dt><dd>디젤 동차 · 1량(1칸)</dd>
       <dt>길이</dt><dd>약 20 m (폭 2.9 m)</dd>
       <dt>힘</dt><dd>바닥 아래 디젤 엔진 — 전기선이 없는 선로용</dd>
       <dt>쓰임새</dt><dd>손님이 적은 시골 단선을 혼자 오가는 차. 양 끝에 운전석이 있어 종점에서 돌지 않고 그대로 되돌아갑니다.</dd>
@@ -187,7 +187,7 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
 <div id="dev" class="ov hidden">
   <div class="card dev">
     <h2>개발 단추 (비교용)</h2>
-    <div class="opt"><span>모드</span><div class="seg" data-k="mode"><button data-v="wave">정리 모드 · 무리씩 · 무사 도착</button><button data-v="one">한 칸 모드 · 90초 · 사고 = 끝</button></div></div>
+    <div class="opt"><span>모드</span><div class="seg" data-k="mode"><button data-v="wave">웨이브 모드 · 웨이브씩 · 무사 도착</button><button data-v="one">시간 모드 · 90초 · 충돌 = 끝</button></div></div>
     <div class="opt"><span>느려짐(조준 슬로)</span><div class="seg" data-k="slow"><button data-v="2">1/2</button><button data-v="1.5">2/3</button><button data-v="1">없음</button></div></div>
     <div class="opt"><span>꾹 방식</span><div class="seg" data-k="gesture"><button data-v="1">안 1 · 떼면 전환 · 0.2초 꾹</button><button data-v="2">안 2 · 누르면 전환 · 아래로 끌면 잡기</button></div></div>
     <div class="opt"><span>판</span><div class="seg" data-k="stage"><button data-v="0">판 1</button><button data-v="1">판 2</button><button data-v="2">판 3</button></div></div>
@@ -199,6 +199,6 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
   </div>
 </div>
 
-<script type="module" src="src/main.js?v=353529928f"></script>
+<script type="module" src="src/main.js?v=1cc6ec477b"></script>
 </body>
 </html>

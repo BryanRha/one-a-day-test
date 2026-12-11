@@ -311,7 +311,7 @@ body.art.lay-port #win .led .lr + .lr { display: none; }
 body.art #stats { display: flex; align-items: center; gap: 10px; }
 body.art #stats .st { overflow: hidden; text-overflow: ellipsis; }
 #stats .lives { display: inline-flex; gap: 5px; align-items: center; flex: none; padding: 2px 8px 2px 6px; border-radius: 10px; background: rgba(255,255,255,0.08); }
-#stats .lives::before { content: '사고 여유'; font-size: 12px; color: #c9ced6; margin-right: 3px; }
+#stats .lives::before { content: '남은 기회'; font-size: 12px; color: #c9ced6; margin-right: 3px; }
 #stats .lives i { width: 14px; height: 14px; border-radius: 50%; background: #3fe08a; box-shadow: 0 0 6px rgba(63,224,138,0.6); }
 #stats .lives i.x { background: transparent; box-shadow: none; border: 2px solid #ff5d4a; width: 10px; height: 10px; position: relative; }
 /* 결과 · 카드 글은 낱말 단위 줄바꿈('지연 / 0' 처럼 끊기지 않게 · 퀄리티 12-11) */
@@ -333,3 +333,5 @@ body.art.lay-land #score { order: 2; flex: none; margin-left: auto; }
 /* 발차 안내 줄이 좁을 때('3.4초 늦음' 등) 줄 밖으로 넘치지 않게: 번선 글이 먼저 줄고(…) 시각 · 종류는 그대로 */
 .led .lr .tn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .led .lr .ty, .led .lr .sh, .led .lr .tm { flex: none; }
+/* HUD '웨이브 3/8': 낱말은 작게 · 숫자만 크게 (용어표 12-11 — 낱말이 길어져 가운데 역 이름과 겹치지 않게) */
+#time .tw { font-size: 13px; font-weight: 700; color: #c9ced6; margin-right: 4px; letter-spacing: 0; vertical-align: 2px; }

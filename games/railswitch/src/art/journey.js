@@ -1,12 +1,12 @@
 /* 궤도 스위치 — 여정(다음 역으로) · 노선도 화면 · 역명판 글(DOM)
    첫 노선 '고원에서 도쿄로': 노베야마 → 고부치자와(갈아탐 · 판 없음) → 오쓰키 → 후지산(후지큐선 들렀다 감 · 막다른 역) → 신주쿠(준비 중)
    실제 노선 순서(고우미선 → 고부치자와 → 주오선 → 신주쿠)를 따름. 진행은 store.js(railswitch_v1) */
-import { load } from './store.js?v=353529928f';
+import { load } from './store.js?v=1cc6ec477b';
 
 export const LINE = { name: '고원에서 도쿄로', code: 'I', color: '#1DB48C' };
 export const STOPS = [
-  { key: 'nobeyama', no: '01', name: '노베야마', local: '野辺山', roman: 'Nobeyama', prev: '기요사토', next: '시나노카와카미', alt: '해발 1,345m', note: '시골 교행역 · 승강장 2' },
-  { pass: true, name: '고부치자와', note: '갈아탐 — 주오선으로' },
+  { key: 'nobeyama', no: '01', name: '노베야마', local: '野辺山', roman: 'Nobeyama', prev: '기요사토', next: '시나노카와카미', alt: '해발 1,345m', note: '시골 · 열차가 비켜 가는 역 · 승강장 2' },
+  { pass: true, name: '고부치자와', note: '환승 — 주오선으로' },
   { key: 'otsuki', no: '02', name: '오쓰키', local: '大月', roman: 'Ōtsuki', prev: '하쓰카리', next: '사루하시', alt: '해발 약 360m', note: '두 노선이 갈라지는 역 · 승강장 3' },
   { key: 'fujisan', no: '03', name: '후지산', local: '富士山', roman: 'Fujisan', prev: '겟코지', next: '후지큐하이랜드', alt: '해발 809m', note: '후지큐선 막다른 종착역 · 되돌아 나가기 · 초겨울' },
   { key: 'shinjuku', no: '04', name: '신주쿠', local: '新宿', roman: 'Shinjuku', ready: false, note: '거대 터미널 한 구역' },

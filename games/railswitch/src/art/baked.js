@@ -4,6 +4,7 @@
      vx = 540 + x · 5.5 · vy = 330 − y · 5.5 · 판 그림 px = (x − view.x0) · ppm · py = (view.y1 − y) · ppm
    여기서 그리는 것: 판 바닥(움직이는 부품 뺀 것) · 분기기 A/M/B 조각 · 건널목 차단기 조각 · 회색 열차 위 그림(목적지 색 곱함) · 신호기 시안 A~D
    실행 중에 얹는 것(그림 = 판정): 목적지 색 · 도형 · 열린 진로 띠 · 누름 고리 — board_art.js · main.js */
+import { STATIONS, PAX_MIX } from '../stations.js?v=1cc6ec477b';
 
 const K = 5.5, CX = 540, Y0 = 330;
 export const TRAIN_LEN = 72, TRAIN_WID = 30;
@@ -278,12 +279,9 @@ export async function loadBirds(base = 'assets/track/birds/') {
 export { tint };
 /* 역마다 승객 구성(12-11 총괄) — 그림은 공용 8종 그대로 · 색만 바꾼 변형(겨울 외투)
    노베야마 = 시골역(등산객 · 할머니 · 통학생 많이) / 오쓰키 = 출퇴근 · 등산객(배낭 · 지팡이) · 갈아타는 줄 / 후지산 = 초겨울 관광객(긴 겨울 외투 · 캐리어) · 등산 차림은 적게(비시즌) */
-export const PAX_MIX = { hiker: 3, grandma: 3, student: 3, grandpa: 2, parentchild: 1, tourist: 1, office: 1, youth: 1 };
-export const PAX_ST = {
-  nobeyama: { mix: PAX_MIX },
-  otsuki: { mix: { office: 4, student: 3, hiker: 3, youth: 2, tourist: 1, grandma: 1, grandpa: 1 }, transfer: 0.4 },
-  fujisan: { mix: { tourist: 1, tourist_w0: 2, tourist_w1: 2, tourist_w2: 1.5, tourist_w3: 1.5, parentchild: 2, youth: 2, office: 1, grandma: 1, hiker: 0.5 } },
-};
+/* 구성 표는 역 설정 한 곳(stations.js · pax 칸) */
+export const PAX_ST = Object.fromEntries(Object.entries(STATIONS).map(([k, v]) => [k, v.pax || { mix: PAX_MIX }]));
+export { PAX_MIX };
 /* 겨울 외투(관광객 그림 색 바꿈): 몸통 띠(키의 18~56%)의 밝은 베이지 겉옷 → 짙은 외투색(명암 그대로) · 허벅지까지 내려 긴 외투로(같은 띠 아래 청바지 위쪽) */
 const COATS = { tourist_w0: [46, 58, 85], tourist_w1: [107, 42, 51], tourist_w2: [150, 112, 72], tourist_w3: [52, 54, 60] };
 function winterCoat(im, frames, rgb) {

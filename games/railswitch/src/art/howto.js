@@ -3,9 +3,9 @@
    그림은 새로 만들지 않음: 게임의 구운 판(board_static) · 열차(train_top12 · 목적지 색 곱함) · 분기기 조각 · 신호기 그림을 잘라 씀
    장면 자료(경로 · 자리) = assets/howto/howto.json (tools/howto/make_howto.mjs 가 게임 곡선에서 뽑음 — 그림 = 판정과 같은 길)
    한 번 본 사람은 1장 요약만(+ '설명 다시 보기') — 본 기록은 main 이 localStorage 에 둠 */
-import { DEST, SHAPE, shapePath } from './board_art.js?v=353529928f';
-import { tint } from './baked.js?v=353529928f';
-import { drawTop, trainsReady } from './sprites.js?v=353529928f';
+import { DEST, SHAPE, shapePath } from './board_art.js?v=1cc6ec477b';
+import { tint } from './baked.js?v=1cc6ec477b';
+import { drawTop, trainsReady } from './sprites.js?v=1cc6ec477b';
 
 const SIGV = 'D';
 let DATA = null, dataP = null;
@@ -170,9 +170,9 @@ const SCRIPTS = {
     if (crash && t > stopT) {
       const u = clamp((t - stopT) / 0.4);
       g.save(); g.fillStyle = `rgba(255,70,50,${0.45 * (1 - u * 0.5)})`; g.beginPath(); g.arc(mx, my, (16 + 20 * u) * k, 0, 7); g.fill(); g.restore();
-      out.push({ x: mx, y: my, txt: '✕ 사고', col: '#ff6b57', big: true });
+      out.push({ x: mx, y: my, txt: '✕ 충돌', col: '#ff6b57', big: true });
     }
-    if (!crash && t > tP && t < tP + 1.3) out.push({ x: mx + 70 * k, y: my - 10 * k - 18 * k * clamp((t - tP) / 1.3), txt: '★ 한 칸 차 +300', col: '#ffd257' });
+    if (!crash && t > tP && t < tP + 1.3) out.push({ x: mx + 70 * k, y: my - 10 * k - 18 * k * clamp((t - tP) / 1.3), txt: '★ 아슬아슬 +300', col: '#ffd257' });
     return out;
   },
   express(g, s, K, k, t) {
@@ -195,7 +195,7 @@ const SCRIPTS = {
     if (crash && t > stopT) {
       const u = clamp((t - stopT) / 0.4);
       g.save(); g.fillStyle = `rgba(255,70,50,${0.45 * (1 - u * 0.5)})`; g.beginPath(); g.arc(cx, cy, (16 + 20 * u) * k, 0, 7); g.fill(); g.restore();
-      out.push({ x: cx, y: cy, txt: '✕ 사고', col: '#ff6b57', big: true });
+      out.push({ x: cx, y: cy, txt: '✕ 충돌', col: '#ff6b57', big: true });
     }
     if (!crash && t > tQ + 0.3 && t < tQ + 1.4) out.push({ x: cx, y: cy - 40 * k, txt: '✓ 한 대씩', col: '#8dffb6' });
     return out;
@@ -241,7 +241,7 @@ export function mountHowto(el, opt = {}) {
     if (opt.hold) { const sc = base.find((s) => s.id === 'signal'); sc.text = '꾹 누르면 그 자리에 서요'; sc.sub = '손을 떼면 출발'; }
     const rule = all.find((s) => s.rule && s.rule === opt.rule);
     let list = [...base, ...(rule ? [rule] : [])];
-    if (!full) list = opt.summary === 'rule' && rule ? [rule] : [{ ...base[0], text: '분기기 톡 · 신호 톡 · 같은 색으로', sub: '' }];
+    if (!full) list = opt.summary === 'rule' && rule ? [rule] : [{ ...base[0], text: '분기기 톡 · 신호기 톡 · 같은 색으로', sub: '' }];
     cards = list.map((s) => ({ s, K: kit(s.station, DATA.scenes) }));
     track.innerHTML = cards.map(({ s }) => `<div class="ht-card"><canvas></canvas>${s.rule ? '<i class="ht-tag">이 역 새 규칙</i>' : ''}<div class="ht-cap"><b>${s.text}</b>${s.sub ? `<small>${s.sub}</small>` : ''}</div></div>`).join('');
     dots.innerHTML = cards.length > 1 ? cards.map((_, i) => `<button type="button" aria-label="${i + 1}번째 설명"></button>`).join('') : '';
