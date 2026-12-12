@@ -1,8 +1,8 @@
 /* 궤도 스위치 — 장 완주 장면(12-12 총괄: 1장 끝판 신주쿠 별 3 → 지나온 역이 차례로 불 켜짐 · 2장 예고 한 줄 · 짧고 품격 있게)
    한 번만 저절로 뜸(store.chapterSeen) · 노선도에서 다시 볼 수 있게 열어 둠 · 미리 보기 ?dev=1&chapter=1
    그림은 노선도와 같은 말(노선 색 세로줄 · 역 번호 표) — 화면 한 장 · 약 4초 · 소리는 부르는 쪽이 onLight 로 */
-import { LINE, STOPS } from './journey.js?v=a67f6ff4ac';
-import { load } from './store.js?v=a67f6ff4ac';
+import { LINE, STOPS } from './journey.js?v=63fb23bf49';
+import { load } from './store.js?v=63fb23bf49';
 
 export const CHAPTER1 = { no: 1, title: LINE.name, last: 'shinjuku', next: '2장 · 새 노선이 곧 열립니다' };
 

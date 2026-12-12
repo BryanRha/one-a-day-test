@@ -1,36 +1,36 @@
 /* 궤도 스위치 — ① 회색 시제품 (화면 · 입력 · 시계 · 소리)
    판정은 engine.js 가 120ms 틱으로만 한다. 여기는 그 결과를 그리고, 손을 엔진 입력(분기기 방향 · 잡은 분기기)으로 바꾼다.
    질문은 하나: "꾹 → 놓기 → 한 칸 차" 가 손에서 재미있나 (spec v1.1 §15 ①). */
-import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=a67f6ff4ac';
-import { REAL } from './realboards.js?v=a67f6ff4ac';
-import { STATIONS } from './stations.js?v=a67f6ff4ac';
-import { CONDS, parseConds } from './conditions.js?v=a67f6ff4ac';
-import { genV11, FIXED } from './script.js?v=a67f6ff4ac';
-import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=a67f6ff4ac';
-import { releaseOutcome, crashAhead } from './predict.js?v=a67f6ff4ac';
-import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=a67f6ff4ac';
-import './art/rec.js?v=a67f6ff4ac';
-import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=a67f6ff4ac';
-import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=a67f6ff4ac';
-import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=a67f6ff4ac';
-import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=a67f6ff4ac';
-import { buildGeom, along } from './art/geom.js?v=a67f6ff4ac';
-import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=a67f6ff4ac';
-import { EMU, loadEmu } from './art/emu.js?v=a67f6ff4ac';
-import { loadTrains, drawTop } from './art/sprites.js?v=a67f6ff4ac';
-import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=a67f6ff4ac';
-import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=a67f6ff4ac';
-import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet, m2vRect } from './art/baked.js?v=a67f6ff4ac';
-import { createWindow } from './art/window.js?v=a67f6ff4ac';
-import * as S4 from './art/sound4.js?v=a67f6ff4ac';   /* 소리 4판(대표 12-11 설계) · ?sound=old 면 예전 */
-import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell, RAIL_ONLY } from './art/audio.js?v=a67f6ff4ac';
-import { plan, autoRoute } from './predict.js?v=a67f6ff4ac';
-import { routeOffsets } from './board.js?v=a67f6ff4ac';
-import * as store from './art/store.js?v=a67f6ff4ac';
-import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=a67f6ff4ac';
-import { mountHowto } from './art/howto.js?v=a67f6ff4ac';
-import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=a67f6ff4ac';
-import { showChapter, CHAPTER1 } from './art/chapter.js?v=a67f6ff4ac';
+import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=63fb23bf49';
+import { REAL } from './realboards.js?v=63fb23bf49';
+import { STATIONS } from './stations.js?v=63fb23bf49';
+import { CONDS, parseConds } from './conditions.js?v=63fb23bf49';
+import { genV11, FIXED } from './script.js?v=63fb23bf49';
+import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=63fb23bf49';
+import { releaseOutcome, crashAhead } from './predict.js?v=63fb23bf49';
+import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=63fb23bf49';
+import './art/rec.js?v=63fb23bf49';
+import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=63fb23bf49';
+import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=63fb23bf49';
+import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=63fb23bf49';
+import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=63fb23bf49';
+import { buildGeom, along } from './art/geom.js?v=63fb23bf49';
+import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=63fb23bf49';
+import { EMU, loadEmu } from './art/emu.js?v=63fb23bf49';
+import { loadTrains, drawTop } from './art/sprites.js?v=63fb23bf49';
+import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=63fb23bf49';
+import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=63fb23bf49';
+import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet, m2vRect } from './art/baked.js?v=63fb23bf49';
+import { createWindow } from './art/window.js?v=63fb23bf49';
+import * as S4 from './art/sound4.js?v=63fb23bf49';   /* 소리 4판(대표 12-11 설계) · ?sound=old 면 예전 */
+import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell, RAIL_ONLY } from './art/audio.js?v=63fb23bf49';
+import { plan, autoRoute } from './predict.js?v=63fb23bf49';
+import { routeOffsets } from './board.js?v=63fb23bf49';
+import * as store from './art/store.js?v=63fb23bf49';
+import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=63fb23bf49';
+import { mountHowto } from './art/howto.js?v=63fb23bf49';
+import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=63fb23bf49';
+import { showChapter, CHAPTER1 } from './art/chapter.js?v=63fb23bf49';
 
 /* ---------------- 상수 ---------------- */
 const TICK_MS = 120;
@@ -137,10 +137,12 @@ const RL = board.pos ? (() => {
 /* 줄 간격은 고르지 않게(그림만): 먼 접근 선로는 촘촘히 · 분기기 → 합류 → 승강장은 넓게(건넘선 S 곡선 · 승강장 길이) */
 /* 펴기 판(12-10 · 건넘선 둘을 앞뒤로): 4→5줄 · 6→7줄이 건넘선 — 그 두 칸을 넓게 */
 const ROWY = ART && ART_STA[BOARD_KEY] && ART_STA[BOARD_KEY].rowY ? ART_STA[BOARD_KEY].rowY : board.real && board.real.relayout === 'ladder' ? [0, 85, 170, 255, 340, 490, 590, 740, 860] : [0, 85, 170, 255, 340, 425, 540, 690, 810];
+/* 그림 판 칸 너비(가상 u · 기본 200): 선이 많은 역(미타카 · 신주쿠)은 좁혀 세로 폰에서 판을 크게(12-12 총괄 '노는 자리가 가운데 띠에 몰림 · 열차 10px') — 굽기도 이 값(keep_make colW) */
+const COLW = ART && ART_STA[BOARD_KEY] && ART_STA[BOARD_KEY].colW ? ART_STA[BOARD_KEY].colW : 200;
 const rowY = (r) => { const i = Math.max(0, Math.min(ROWY.length - 2, Math.floor(r))); return ROWY[i] + (ROWY[i + 1] - ROWY[i]) * (r - i); };
 const XPOS = new Map();             /* 평면 교차 자리(화면 · 가상 좌표) — 그림의 실제 엇갈림 자리(완성품 판은 곡선끼리 만나는 점) */
 const P0 = ART
-  ? (n) => { const [c, r] = board.pos.get(n); return [540 + (c - RL.cx) * 200, 330 + rowY(r)]; }
+  ? (n) => { const [c, r] = board.pos.get(n); return [540 + (c - RL.cx) * COLW, 330 + rowY(r)]; }
   : RL
     ? (n) => { const [c, r] = board.pos.get(n); return [540 + (c - RL.cx) * RL.tx, 330 + r * RL.ty]; }
     : (n) => { const [c, r] = cr(n); return [nodeX(c), nodeY(r)]; };
@@ -151,7 +153,7 @@ for (const X of board.xings) { const [a, b] = X.keys[0].split('>').map(Number), 
 let GEOM = null, ARTB = null, WIN = null, winZ = 1;   /* winZ: 얇은 띠에서 옆 장면을 줄여 그린 비(창 좌표 = 장면 좌표 × winZ) */
 if (ART) {
   const xs = [...board.pos.values()].map((p) => p[0]), ys = [...board.pos.values()].map((p) => p[1]);
-  BX0 = 540 + (Math.min(...xs) - RL.cx - 1.25) * 200; BX1 = 540 + (Math.max(...xs) - RL.cx + 1.25) * 200;
+  BX0 = 540 + (Math.min(...xs) - RL.cx - 1.25) * COLW; BX1 = 540 + (Math.max(...xs) - RL.cx + 1.25) * COLW;
   BY0 = 330 - 205; BY1 = 330 + rowY(Math.max(...ys)) + 125;
   GEOM = buildGeom(board, P0);
   for (const C of GEOM.crossings) { const id = board.xingEdge.get(C.top.a + '>' + C.top.b); if (id !== undefined) XPOS.set(id, [C.x, C.y]); }
@@ -330,6 +332,17 @@ function startNature() {
 
 /* 신호기 자리: 분기기 · 다른 신호기와 화면에서 50px 넘게(누름 44px + 여유) 떨어진 곳 중 선로 위쪽(들어오는 쪽)을 고름.
    기준 화면 = 접힌 폴드 344×882(대표 12-10) — 화면이 바뀌면 그 크기로 다시 놓음 */
+/* 승강장 표(가상 [x, y, 반지름]): 번선 표지(26u 네모) · 목적지 판(54u 네모 · 유치선 44u) — 신호 자리 · 검사가 피함 */
+function platMarks() {
+  if (!ARTB) return [];
+  const out = [];
+  for (const p of ARTB.platforms) {
+    if (p.yard) { const [x, y] = P(p.n); out.push([x, y - 46, 22 * 1.42]); out.push([x + 30, y + 34, 13 * 1.42]); continue; }
+    out.push([P(p.n)[0], ARTB.dockY + 84, 27 * 1.42]);
+    if (p.signAt) out.push([p.signAt[0], p.signAt[1], 13 * 1.42]);
+  }
+  return out;
+}
 function placeSignals() {
   SIGXY = new Map(); SIGINFO = new Map(); BARS = [];
   if (!view) return;
@@ -339,8 +352,13 @@ function placeSignals() {
   const fixed = [...SWITCHES.map((S) => P(S)), ...BARS];
   const cx0 = (BX0 + BX1) / 2;
   const placed = [];
-  const ok = (x, y) => x > BX0 + 0.45 * D && x < BX1 - 0.45 * D && y > BY0 + 0.45 * D && y < BY1 - 0.45 * D;
+  /* 판 범위 안 + 지금 보기에서 화면 끝 26px 안쪽(12-12 다카오 새 배치 · 접힌 폴드에서 4번선 출발 신호가 화면 끝 11px — 판 범위만 보면 화면 밖으로 나갈 수 있음) */
+  const onScr = (x, y) => { if (!view || !view.w) return true; const [sx, sy] = toScreen(x, y); return sx > 26 && sx < view.w - 26 && sy > 26 && sy < view.h - 26; };
+  const ok = (x, y) => x > BX0 + 0.45 * D && x < BX1 - 0.45 * D && y > BY0 + 0.45 * D && y < BY1 - 0.45 * D && onScr(x, y) && markFree(x, y);
   const dmin = (x, y) => Math.min(...[...fixed, ...placed].map((q) => Math.hypot(q[0] - x, q[1] - y)));
+  /* 승강장 번호 표지 · 목적지 판(12-12 총괄 '고리가 승강장 번호 · 색 표시를 덮음'): 신호 고리가 그 표에 걸치지 않게 */
+  const marks = platMarks();
+  const markFree = (x, y) => marks.every(([mx, my, r]) => Math.hypot(mx - x, my - y) >= r * 0.7 + 24 / view.s);   /* 고리(화면 22px) + 여유 2px — layout_check '승강장 표 가림' 과 같은 셈 */
   for (const S of SIGS) {
     const [x, y] = P(S);
     /* 지나가는 역(다카오) 승강장 = 출발 신호기: 승강장 끝(나가는 쪽)에 세움 — 들어오는 쪽에 두면 앞 분기기 신호기로 읽힘 */
@@ -759,6 +777,27 @@ function drawPend(g) {
 
 /* 다음 열차 예고(퀄리티 12-11 B-1): 들어오는 입구 바로 옆에 목적지 색 · 모양 큰 표(화면 지름 32px) + 남은 시간 고리 · 두 번째는 작게
    — 판단은 색 · 모양으로 하므로 번선 글자 대신 승강장 표지와 같은 모양 · 자리는 입구 둘레에서 누름 자리와 가장 먼 곳(화면 안) */
+/* 누름 고리 세기(12-12 총괄 '고리 18개가 판을 덮음'): 평소 얇고 옅게 · 그 분기기 · 신호에 열차가 HOT_T 틱 안에 닿으면 진하게(가까울수록) — 틱마다 한 번 셈 */
+const HOT_T = 16;
+let hotCache = { tick: -1, m: new Map() };
+function hotOf(S) {
+  if (!sim) return 0;
+  if (hotCache.tick !== sim.tick) {
+    const m = new Map();
+    for (const t of sim.trains) {
+      if (t.state === 'gone') continue;
+      const steps = plan(sim, t);
+      if (!steps) continue;
+      for (const [n, eta] of steps) {
+        const d = eta - sim.tick;
+        if (d > HOT_T) break;
+        m.set(n, Math.max(m.get(n) || 0, 1 - Math.max(0, d) / HOT_T));
+      }
+    }
+    hotCache = { tick: sim.tick, m };
+  }
+  return Math.min(1, (hotCache.m.get(S) || 0) * 1.6);
+}
 const BADGE_AT = new Map();          /* 입구 → 고른 자리(화면이 바뀌면 다시) */
 function badgeSpot(gid, gn) {
   const key = gid + '@' + view.s.toFixed(3) + view.rot;
@@ -766,15 +805,17 @@ function badgeSpot(gid, gn) {
   const [x, y] = P(gn), u = 1 / view.s, F = view.fit || { x0: BX0, x1: BX1, y0: BY0, y1: BY1 };
   const others = [...board.gates.values()].filter((n) => n !== gn).map((n) => P(n));
   const press = [...PRESS.map((S) => P(S)), ...SIGXY.values(), ...BARS];
-  let best = null;
-  for (const [dx, dy] of [[1, 0.2], [-1, 0.2], [1, 1], [-1, 1], [1.4, 0.6], [-1.4, 0.6], [1, 1.8], [-1, 1.8]]) {
+  let best = null, first = null;
+  /* 12-12 총괄 '예고 표가 위쪽 분기 고리와 겹침': 고리 반지름(화면 22px) + 표(19px) + 여유 → 화면 46px 넘게 떨어진 첫 자리(앞 후보일수록 입구에 가까움) */
+  for (const [dx, dy] of [[1, 0.2], [-1, 0.2], [1, 1], [-1, 1], [1.4, 0.6], [-1.4, 0.6], [1, 1.8], [-1, 1.8], [1.9, 0.4], [-1.9, 0.4], [1.6, 1.4], [-1.6, 1.4], [0, -1.1], [2.4, 1], [-2.4, 1]]) {
     const bx = x + dx * 34 * u, by = y + dy * 34 * u;
     const [sx, sy] = toScreen(bx, by);
     if (sx < 24 || sx > view.w - 24 || sy < (view.area ? view.area.y : 0) + 20) continue;
     const d = Math.min(...press.map((q) => Math.hypot(q[0] - bx, q[1] - by)), ...others.map((q) => Math.hypot(q[0] - bx, q[1] - by) * 1.6), 1e9);
     if (!best || d > best.d) best = { d, x: bx, y: by };
+    if (!first && d >= 46 * u) first = { d, x: bx, y: by };
   }
-  const r = best || { x: x + 34 * u, y };
+  const r = first || best || { x: x + 34 * u, y };
   BADGE_AT.set(key, r);
   return r;
 }
@@ -1581,8 +1622,11 @@ function buildArtStatic() {
   placeTrackLabels();
 }
 
+let labelsSeen = false;
 function placeTrackLabels() {
   if (!ARTB) return;
+  /* 번선 표지 자리(signAt)는 판을 처음 그릴 때 정해짐 → 처음 한 번 신호 자리를 다시(표지를 피하게 · 12-12) */
+  if (!labelsSeen && ARTB.platforms.some((q) => q.signAt)) { labelsSeen = true; placeSignals(); }
   const box = $('trk');
   box.innerHTML = '';
   for (const p of ARTB.platforms) {
@@ -1744,7 +1788,7 @@ function renderArt(now) {
       g.fillRect(ex - 14, ARTB.dockY - 112, 28, 136);
     }
     for (const p of ptrs.values()) if (p.first && !p.engaged && !p.done && dev.gesture === '1') p.charge = Math.min(1, (now - p.down) / ENGAGE_MS); else p.charge = undefined;
-    ARTB.drawSwitches(g, sim, now, ptrs, holdPtr && holdPtr.S, 1 / view.s);
+    ARTB.drawSwitches(g, sim, now, ptrs, holdPtr && holdPtr.S, 1 / view.s, hotOf);
     drawPend(g);
     const poses = new Map();
     for (const t of sim.trains) if (t.state !== 'gone') poses.set(t.id, ARTB.trainPose(t, null, t.state === 'moving' ? motionP(t, alpha) : 0));
@@ -2027,7 +2071,7 @@ function drawSigs(g, now, posOf) {
       drawSignalShade(g, S, SIGV, q.foot, !!view.rot, u);
       if (red) drawStopBar(g, stopAt(S), u);
       drawSignalPiece(g, S, SIGV, red, q.foot, !!view.rot);
-      drawSignalBoost(g, S, SIGV, red, q.foot, !!view.rot, { u, redFor: red ? now - sigRedAt.get(S) : 1e9 });
+      drawSignalBoost(g, S, SIGV, red, q.foot, !!view.rot, { u, redFor: red ? now - sigRedAt.get(S) : 1e9, hot: red || (lt && now - lt < 900) ? 1 : hotOf(S) });
       const wt = t && t.kind !== 'X' ? Math.min(1, t.held / SIG_LATE) : 0;
       if (wt > 0) { g.strokeStyle = wt >= 1 ? '#ff5a48' : 'rgba(255,214,90,0.95)'; g.lineWidth = 4 * u; g.beginPath(); g.arc(q.hx, q.hy, 20 * u, -Math.PI / 2, -Math.PI / 2 + wt * Math.PI * 2); g.stroke(); }
       const fl = lt ? Math.max(0, 1 - (now - lt) / 220) : 0;
@@ -2355,6 +2399,12 @@ window.__rs = {
   bridges: BRIDGES.length,
   switchScreen() { return PRESS.map((S) => { const [x, y] = P(S); const [a, b] = toScreen(x, y); return { S, x: a, y: b }; }); },
   snapPx() { return snapV() * view.s; },
+  toScreen(x, y) { return toScreen(x, y); },   /* 가상 → 화면 px(검사용) */
+  /* 열차 화면 크기(px · 12-12 layout_check '열차 ≥ 16px'): 전동차 편성(72 × 28u) · 아니면 구운 1량 · 회색 판은 그림 크기 */
+  trainPx() { const e = STA.electric && EMU.ready; const L = e ? 72 : (BK.ready && BK.train && BK.train.len) || 46, W = e ? 28 : (BK.ready && BK.train && BK.train.wid) || 20; return { len: +(L * view.s).toFixed(1), wid: +(W * view.s).toFixed(1), emu: !!e }; },
+  /* 승강장 표(번선 표지 · 목적지 판)와 누름 고리(화면 px) — 고리가 표를 덮는지 검사 */
+  marksScreen() { return platMarks().map(([x, y, r]) => { const [a, b] = toScreen(x, y); return { x: a, y: b, r: r * view.s }; }); },
+  ringsScreen() { const sw = PRESS.map((S) => { const [a, b] = toScreen(...P(S)); return { k: '분기 ' + S, x: a, y: b, r: Math.max(RING_U * view.s, 22) }; }); const sg = [...SIGXY].map(([S, [x, y]]) => { const [a, b] = toScreen(x, y); return { k: '신호 ' + S, x: a, y: b, r: 22 }; }); return sw.concat(sg); },
   /* 그린 선로 곡선(편성 꺾임 검사 fold_check · 12-12): 그림 판 = 굽기와 같은 곡선 · 회색 판 = 마디 사이 곧은 줄 · flip = 되돌아 나가는 짝 곡선 */
   curves() {
     const list = GEOM ? [...GEOM.curves.entries()].map(([key, c]) => ({ key, a: c.a, b: c.b, pts: c.pts.map((q) => [+q[0].toFixed(1), +q[1].toFixed(1)]) }))
@@ -2370,7 +2420,7 @@ window.__rs = {
     const r = (v) => Math.round(v * 10) / 10;
     return { press: PRESS.map((S) => ({ S, v: P(S).map(r) })), sig: [...SIGINFO].map(([S, o]) => ({ S, head: [r(o.hx), r(o.hy)], foot: o.foot ? o.foot.map(r) : (o.bx !== undefined ? [r(o.bx), r(o.by)] : null), stop: o.sx !== undefined ? [r(o.sx), r(o.sy)] : null })),
       bars: BARS.map((q) => q.map(r)), bounds: [BX0, BX1, BY0, BY1].map(r), vis: c4.length ? { x0: r(Math.min(...c4.map((q) => q[0]))), x1: r(Math.max(...c4.map((q) => q[0]))), y0: r(Math.min(...c4.map((q) => q[1]))), y1: r(Math.max(...c4.map((q) => q[1]))) } : null,
-      view: view ? { w: view.w, h: view.h, s: +view.s.toFixed(3), rot: view.rot, layout: view.layout } : null, art: ART, rowY: ROWY, roadY: ARTB ? ARTB.ROAD_Y : null };
+      view: view ? { w: view.w, h: view.h, s: +view.s.toFixed(3), rot: view.rot, layout: view.layout } : null, art: ART, rowY: ROWY, colW: COLW, roadY: ARTB ? ARTB.ROAD_Y : null };
   },
   barScreen() { return BARS.map(([x, y]) => { const [a, b] = toScreen(x, y); return { x: a, y: b, down: !!(ctl && ctl.road && ctl.road.down) }; }); },
   tapBar() { toggleBar(); },

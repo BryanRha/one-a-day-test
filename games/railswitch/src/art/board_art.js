@@ -2,10 +2,10 @@
    위계(아트 방향 2장): 1 열차(목적지 색 · 그림자 · 등) → 2 진로 표시등 · 승강장 목적지 띠 → 3 선로(자갈 · 침목 · 레일) → 4 땅 · 소품
    땅 · 소품은 채도 · 명도를 눌러 둔다(열차가 흑백에서도 갈리게). 캔버스에 글자는 그리지 않는다(번선 숫자는 DOM).
    정적인 것은 한 번 굽고(bakeStatic) · 움직이는 것(텅레일 · 진로등 · 건널목 · 열차)은 매 프레임 */
-import { along } from './geom.js?v=a67f6ff4ac';
-import { drawTop, topSize } from './sprites.js?v=a67f6ff4ac';
-import { formation, carSpots, drawEmu } from './emu.js?v=a67f6ff4ac';
-import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=a67f6ff4ac';
+import { along } from './geom.js?v=63fb23bf49';
+import { drawTop, topSize } from './sprites.js?v=63fb23bf49';
+import { formation, carSpots, drawEmu } from './emu.js?v=63fb23bf49';
+import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=63fb23bf49';
 
 export const DEST = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C', K: '#9BA3AD', W: '#EEF1F5', T: '#C98A4B' };   /* K = 회송(불 꺼진 회색) · W = 통과 열차(다카오) */
 export const SHAPE = { B: 'circle', Y: 'tri', R: 'square', G: 'diamond', K: 'bar', W: 'chev', T: 'hex' };   /* T = 화물(하이지마 · 눕힌 육각) */
@@ -420,7 +420,7 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true, e
   const prevSw = new Map();
   function noteSwitch(S, v, now) { if (prevSw.has(S) && prevSw.get(S) !== v) flip.set(S, now); prevSw.set(S, v); }
 
-  function drawSwitches(g, sim, now, ptrs, holdS, u = 1) {
+  function drawSwitches(g, sim, now, ptrs, holdS, u = 1, hotOf = null) {
     for (const S of board.switches) {
       const [x, y] = P(S);
       const outs = board.out.get(S);
@@ -467,9 +467,11 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true, e
       const press = p && !p.engaged ? 0.9 : 1;
       const Rr = Math.max(RING, 22 * u) * press;   /* 보이는 고리 지름 최소 화면 44px(퀄리티 12-11 A-1) */
       if (held) { g.fillStyle = 'rgba(220,60,48,0.28)'; g.beginPath(); g.arc(x, y, Rr, 0, 7); g.fill(); }
-      if (!held) { g.fillStyle = 'rgba(16,20,24,0.16)'; g.beginPath(); g.arc(x, y, Rr, 0, 7); g.fill(); }   /* 반투명 바닥 — 누르는 곳이 '판' 으로 보이게 */
-      g.strokeStyle = 'rgba(20,24,20,0.45)'; g.lineWidth = Math.max(6, 4.5 * u); g.beginPath(); g.arc(x, y, Rr, 0, 7); g.stroke();
-      g.strokeStyle = held ? '#ff8a7a' : 'rgba(255,255,255,0.92)'; g.lineWidth = Math.max(3.2, 2.4 * u); g.beginPath(); g.arc(x, y, Rr, 0, 7); g.stroke();
+      /* 고리 세기 k(12-12 총괄): 평소 얇고 옅게(0) · 열차가 다가오면 · 꾹 · 누르는 중이면 진하게(1) — 진로 불 · 화살은 그대로 */
+      const k = held || p ? 1 : hotOf ? hotOf(S) : 1;
+      if (!held) { g.fillStyle = `rgba(16,20,24,${0.05 + 0.11 * k})`; g.beginPath(); g.arc(x, y, Rr, 0, 7); g.fill(); }   /* 반투명 바닥 — 누르는 곳이 '판' 으로 보이게 */
+      g.strokeStyle = `rgba(20,24,20,${0.14 + 0.31 * k})`; g.lineWidth = Math.max(6, 4.5 * u) * (0.5 + 0.5 * k); g.beginPath(); g.arc(x, y, Rr, 0, 7); g.stroke();
+      g.strokeStyle = held ? '#ff8a7a' : `rgba(255,255,255,${0.34 + 0.58 * k})`; g.lineWidth = Math.max(3.2, 2.4 * u) * (0.5 + 0.5 * k); g.beginPath(); g.arc(x, y, Rr, 0, 7); g.stroke();
       const qa = along(cs, Math.min(0.95, (Rr + 2) / cs.len));
       g.save(); g.translate(qa.x, qa.y); g.rotate(qa.ang);
       g.fillStyle = held ? '#ff8a7a' : '#ffffff'; g.strokeStyle = 'rgba(20,24,20,0.6)'; g.lineWidth = 2;

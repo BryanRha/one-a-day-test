@@ -52,7 +52,7 @@ export const STATIONS = {
      굽기 전 = 회색 판(art: false) · 줄 높이는 다카오와 같은 꼴(접근 선 촘촘 · 분기기 넓게 · 승강장 길게 · 합류 · 나가는 곳 둘)
      새 규칙: 화물(T · 탱크차 · 느림)은 가운데 측선에서 기관차를 바꿔 단 뒤 왼쪽 아래 가선 없는 선(N)으로 · 전동차가 가선 없는 선으로 가면 잘못 도착
      rule: 그림 카드 '기관차 바꿔 달기'(make_howto.mjs 장면 swap · 굽기 전엔 회색 판 바탕) · 여름 아지랑이 · 매미는 gamekit 에 없음(GAPS) — 지금은 자연 효과 없음 */
-  haijima: {
+  haijima: { colW: 175,
     art: true, road: false, leafFall: 0, electric: true, rule: true,
     /* 아지랑이(gamekit 0.9.8 · 아트 12-12): 세기 · 뜨거운 자갈 마당(판 미터 [x0, x1, y0, y1] — gamekit tools/track/examples/switchman/style.json stations.haijima.scenery.gravelFields 와 같게) */
     heatHaze: 0.6, hazeFields: [[-104, 102, -246, -100], [102, 134, -246, -6]],
@@ -64,7 +64,7 @@ export const STATIONS = {
      굽기 전 = 회색 판(art: false) · 줄 높이는 다카오 · 하이지마와 같은 꼴
      새 규칙 '접속': 깃발이 같은 빨강 한 쌍을 같은 섬 양쪽(3|4 · 5|6)에 함께 세우면 갈아탐 +200 · 놓쳐도 실패 아님(별 3 조건) · 막차 무리의 회송(K)은 차량기지로
      rule: 그림 카드 '접속'(make_howto.mjs 장면 connect) · 밤 판 — 색 대비는 회색 판 그대로(굽기 때 밤 조명 대비 검사) · 자연 효과 = 낙엽 몇 장 */
-  mitaka: {
+  mitaka: { colW: 135,
     art: true, road: false, leafFall: 0.3, electric: true, rule: true,
     cloudShadow: 0, grassWave: 0.2,   /* 밤 · 저녁 판: 낮 구름 그림자 끔 · 풀 물결 밝은 띠 1/5(12-12 총괄 — 판 위 사선 띠가 비처럼 보임) */
     rowY: [0, 85, 170, 255, 400, 530, 660, 790, 930, 1030, 1130, 1230, 1320],
@@ -72,7 +72,7 @@ export const STATIONS = {
     pax: { mix: { office: 5, student: 2, youth: 2.5, parentchild: 0.5, grandma: 0.5, grandpa: 0.5, hiker: 0 }, transfer: 0.6 },
   },
   /* 08 신주쿠(12-12 회색 판 · 겨울 저녁 러시 · 장 1 끝판): 새 규칙 러시(같은 색 승강장 여럿 · 막힘 지연) — 판 그림은 그림 담당 굽기 뒤 art: true */
-  shinjuku: {
+  shinjuku: { colW: 130,
     art: true, road: false, leafFall: 0, electric: true, rule: true,
     cloudShadow: 0, grassWave: 0.2, sideFloor: '#262d40',   /* 밤 · 저녁 판: 낮 구름 그림자 끔 · 풀 물결 밝은 띠 1/5 · 옆 띠 아래 = 저녁 길 색(앞층 맨 아래 청록 풀 띠를 덮음 · 12-12 총괄) */
     facts: '일본 도쿄도 신주쿠구 · 하루 약 305만 명 · 세계에서 가장 붐비는 역(기네스)<br>섬식 8면 16선 · 주오 쾌속 · 특급이 여섯 선을 함께 쓰는 러시의 끝판',

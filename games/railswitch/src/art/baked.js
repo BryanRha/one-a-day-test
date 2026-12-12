@@ -4,7 +4,7 @@
      vx = 540 + x · 5.5 · vy = 330 − y · 5.5 · 판 그림 px = (x − view.x0) · ppm · py = (view.y1 − y) · ppm
    여기서 그리는 것: 판 바닥(움직이는 부품 뺀 것) · 분기기 A/M/B 조각 · 건널목 차단기 조각 · 회색 열차 위 그림(목적지 색 곱함) · 신호기 시안 A~D
    실행 중에 얹는 것(그림 = 판정): 목적지 색 · 도형 · 열린 진로 띠 · 누름 고리 — board_art.js · main.js */
-import { STATIONS, PAX_MIX } from '../stations.js?v=a67f6ff4ac';
+import { STATIONS, PAX_MIX } from '../stations.js?v=63fb23bf49';
 
 const K = 5.5, CX = 540, Y0 = 330;
 export const TRAIN_LEN = 72, TRAIN_WID = 30;
@@ -218,7 +218,7 @@ export function drawSignalBoost(g, S, V, red, footAt, upright, o) {
   const ex = Math.max(...lamps.map((l) => Math.abs(l.at[0] - ax))) * sc + lr * 1.9, ey = Math.max(...lamps.map((l) => Math.abs(l.at[1] - ay))) * sc + lr * 1.9;
   g.save(); g.translate(foot[0], foot[1]); if (upright) g.rotate(Math.PI / 2);
   /* 누름 바닥 원(퀄리티 12-11 A-1): 머리 둘레 화면 지름 44px — 그림은 작아도 누르는 곳이 보이게 */
-  { const R = Math.max(ex, ey, 22 * u); g.beginPath(); g.arc(hx, hy, R, 0, Math.PI * 2); g.fillStyle = red ? 'rgba(120,20,14,0.22)' : 'rgba(16,20,24,0.2)'; g.fill(); g.lineWidth = 1.6 * u; g.strokeStyle = 'rgba(255,255,255,0.55)'; g.stroke(); }
+  { const k = o.hot ?? 1, R = Math.max(ex, ey, 22 * u); g.beginPath(); g.arc(hx, hy, R, 0, Math.PI * 2); g.fillStyle = red ? 'rgba(120,20,14,0.22)' : `rgba(16,20,24,${0.07 + 0.13 * k})`; g.fill(); g.lineWidth = (0.9 + 0.7 * k) * u; g.strokeStyle = `rgba(255,255,255,${0.18 + 0.37 * k})`; g.stroke(); }   /* 고리 세기 o.hot(12-12 · 평소 옅게 · 열차가 다가오면 진하게) */
   /* 머리 판: 어두운 판 + 바깥 검은 테 + 안쪽 밝은 가는 테(어떤 바닥에서도 떨어져 보이게) */
   g.beginPath(); g.roundRect(hx - ex, hy - ey, ex * 2, ey * 2, Math.min(ex, ey));
   g.fillStyle = '#16191e'; g.fill();
