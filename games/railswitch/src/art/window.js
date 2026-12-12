@@ -2,14 +2,33 @@
    무사 도착하면 같은 열차가 옆모습으로 미끄러져 들어와 → 승차 위치에 맞춰 서고 → 문이 열림(약 0.9초).
    여러 대가 연달아 오면 줄 세워 하나씩(밀리면 빨리 감기). 사고 · 한 칸 차 같은 판단 정보는 창이 아니라 판에서만.
    글(역명판 · 발차 LED · 번선 숫자)은 DOM, 여기는 그림만. 배경: 노베야마 — 야쓰가타케 산줄기 · 낙엽송 · 전파 망원경 접시(먼 곳) */
-import { drawSide, DOORS, DOOR_W, KIND_ART } from './sprites.js?v=601224d9ef';
-import { drawPerson } from './placeholders.js?v=601224d9ef';
-import { BK, tint, PAX_MIX } from './baked.js?v=601224d9ef';   /* PAX_MIX = 역 구성이 없을 때 */
-import { buildSideParallax, buildArtParallax, checkSeams } from './side_layers.js?v=601224d9ef';
+import { drawSide, DOORS, DOOR_W, KIND_ART } from './sprites.js?v=a67f6ff4ac';
+import { drawPerson } from './placeholders.js?v=a67f6ff4ac';
+import { BK, tint, PAX_MIX } from './baked.js?v=a67f6ff4ac';   /* PAX_MIX = 역 구성이 없을 때 */
+import { buildSideParallax, buildArtParallax, checkSeams } from './side_layers.js?v=a67f6ff4ac';
 
 /* 목적지 색(옆모습 열차 회색 띠에 곱함) — board_art DEST 와 같은 값 */
-const COLHEX = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C', K: '#9BA3AD', W: '#EEF1F5' };
+const COLHEX = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C', K: '#9BA3AD', W: '#EEF1F5', T: '#C98A4B' };
 const IN_MS = 450, DOOR_MS = 220, HOLD_MS = 700, OUT_MS = 420, IDLE_MS = 2400;
+
+/* 그림 맨 아래 줄(아래 4px)의 평균 색 — 그림마다 한 번 셈 · 못 읽으면 예전 풀색 */
+const BOTTOM = new WeakMap();
+function bottomColor(im) {
+  if (BOTTOM.has(im)) return BOTTOM.get(im);
+  let col = '#869565';
+  try {
+    const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas');
+    c.width = W; c.height = 4;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(im, 0, H - 4, W, 4, 0, 0, W, 4);
+    const d = x.getImageData(0, 0, W, 4).data;
+    let r = 0, gg = 0, b = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
+    if (n) col = `rgb(${Math.round(r / n)},${Math.round(gg / n)},${Math.round(b / n)})`;
+  } catch (e) { /* 그림을 못 읽으면 예전 색 */ }
+  BOTTOM.set(im, col);
+  return col;
+}
 
 export function createWindow() {
   let bg = null, bgKey = '';
@@ -161,6 +180,8 @@ export function createWindow() {
   let skyC = null, skyKey = '', PX = null;
   let skyFx = null;
   let snowFx = null;             /* 옆 띠 눈발(자연 효과 drawSideSnow) — main 이 눈 오는 역에만 넣음 */
+  let floorCol = null;           /* 옆 띠 아래 땅 색(역이 정하면 · 저녁 신주쿠) — 없으면 앞층 맨 아래 줄 평균 */
+  let hazeFx = null;             /* 옆 띠 아지랑이(자연 효과 drawSideHaze) — main 이 한여름 역에만 넣음 */
   let birdsFx = null;            /* 옆 띠 하늘 새(자연 효과 · 가끔 한 무리) — main 이 넣음 */              /* 하늘 구름(자연 효과 바람) — main 이 넣음 · 아트 층이 없을 때만 */
   let windFn = null, cloudX = 0, lastT = 0;   /* 아트 구름 층을 같은 바람으로 흘림 */
   const tinted = new Map();
@@ -262,6 +283,7 @@ export function createWindow() {
     if (skyFx && !(PX && PX.art)) skyFx(g, w, h, PX ? PX.horizon : off);
     const pd = (gr) => { if (PX && PX.G[gr][1] > PX.G[gr][0]) PX.draw(g, camPx, w, h, now / 1000, { from: PX.G[gr][0], to: PX.G[gr][1] }); };
     pd('far');
+    if (hazeFx) hazeFx(g, w, h, PX ? PX.horizon : off);   /* 아지랑이: 먼 층 그린 뒤 지평선 위 띠를 흔듦 */
     if (birdsFx) birdsFx(g, w, h, PX ? PX.horizon : off, kp);   /* 먼 층 바로 앞 · 세워 둔 차량 · 열차 뒤 */
     /* 층: 타일(12 m) 단위로 이음 */
     const tile = J.tile, tw = tile * mpp;
@@ -294,9 +316,14 @@ export function createWindow() {
     }
     pd('bridge');
     for (let n = n0; n <= n1; n++) lay(n * tile >= -PL && (n + 1) * tile <= PL ? I.front : I.front_open, n);
-    /* 창 아래 끝까지 앞 땅 색(앞층 맨 아래 줄과 같은 색) */
+    /* 창 아래 끝까지 앞 땅 색 = 앞층 그림 맨 아래 줄의 평균 색(12-12 총괄: 밤 · 저녁 역에서 낮 풀색 띠가 떠 보이던 것 — 역 시간대를 그림이 그대로 알려 줌) */
     const fb = off + I.front.naturalHeight * k - 1;
-    if (fb < h) { g.fillStyle = '#869565'; g.fillRect(0, fb, w, h - fb); }
+    if (floorCol) {   /* 역 땅 색: 앞층 맨 아래 풀 띠를 그 색으로 부드럽게 덮고(12px) 그 아래를 채움(12-12 총괄 신주쿠 '옆 띠 아래 저녁 색') */
+      const gr = g.createLinearGradient(0, fb - 12, 0, fb + 1);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, floorCol);
+      g.fillStyle = gr; g.fillRect(0, fb - 12, w, 13);
+      if (fb < h) { g.fillStyle = floorCol; g.fillRect(0, fb, w, h - fb); }
+    } else if (fb < h) { g.fillStyle = bottomColor(I.front); g.fillRect(0, fb, w, h - fb); }
     /* 승객(먼 것부터) */
     if (BK.paxReady) {
       qHead = Math.min(PL - 2, camX + (w - sx) / mpp - 1.8);   /* 줄 맨 앞 = 창 오른쪽 끝 조금 안 */
@@ -363,6 +390,8 @@ export function createWindow() {
     get roofY() { return roofY; },
     set skyFx(f) { skyFx = f; },
     set birdsFx(f) { birdsFx = f; },
+    set hazeFx(f) { hazeFx = f; },
+    set floor(c) { floorCol = c || null; },
     set snowFx(f) { snowFx = f; },
     set wind(f) { windFn = f; },
     seams() { return PX ? { order: PX.names, seams: checkSeams(PX) } : null; },

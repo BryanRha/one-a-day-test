@@ -1,7 +1,7 @@
 /* 궤도 스위치 — 여정(다음 역으로) · 노선도 화면 · 역명판 글(DOM)
    첫 노선 '고원에서 도쿄로': 노베야마 → 고부치자와(갈아탐 · 판 없음) → 오쓰키 → 후지산(후지큐선 들렀다 감 · 막다른 역) → 신주쿠(준비 중)
    실제 노선 순서(고우미선 → 고부치자와 → 주오선 → 신주쿠)를 따름. 진행은 store.js(railswitch_v1) */
-import { load } from './store.js?v=601224d9ef';
+import { load } from './store.js?v=a67f6ff4ac';
 
 export const LINE = { name: '고원에서 도쿄로', code: 'I', color: '#1DB48C' };
 export const STOPS = [
@@ -14,8 +14,8 @@ export const STOPS = [
   { pass: true, name: '후지큐하이랜드', note: '놀이공원 앞' },
   { key: 'kawaguchiko', no: '04', name: '가와구치코', local: '河口湖', roman: 'Kawaguchiko', prev: '후지큐하이랜드', next: '(끝역)', alt: '해발 857m', ready: false, note: '후지큐선 끝역 · 회송은 유치선으로 · 봄' },
   { key: 'takao', no: '05', name: '다카오', local: '高尾', roman: 'Takao', prev: '사가미코', next: '니시하치오지', alt: '도쿄도 하치오지시', ready: false, note: '산과 도시 사이 · 통과선 · 초여름 장마' },
-  { key: 'haijima', no: '06', name: '하이지마', local: '拝島', roman: 'Haijima', ready: false, note: '기관차 바꿔 달기 · 한여름' },
-  { key: 'mitaka', no: '07', name: '미타카', local: '三鷹', roman: 'Mitaka', ready: false, note: '쾌속 · 각역 · 막차 뒤 기지 · 늦가을 밤' },
+  { key: 'haijima', no: '06', name: '하이지마', local: '拝島', roman: 'Haijima', prev: '히가시나카가미', next: '우시하마', alt: '도쿄도 아키시마시', ready: false, note: '기관차 바꿔 달기 · 한여름' },
+  { key: 'mitaka', no: '07', name: '미타카', local: '三鷹', roman: 'Mitaka', prev: '기치조지', next: '무사시사카이', alt: '도쿄도 미타카시', ready: false, note: '쾌속 · 각역 · 막차 뒤 기지 · 늦가을 밤' },
   { key: 'shinjuku', no: '08', name: '신주쿠', local: '新宿', roman: 'Shinjuku', ready: false, note: '거대 터미널 · 겨울 저녁 러시' },
 ];
 export const stopOf = (key) => STOPS.find((s) => s.key === key) || null;
@@ -34,7 +34,7 @@ export function signHTML(S, big) {
 }
 
 /* 노선도: 깬 역은 불 켜짐 + 별 · 다음 역은 '출발' · 앞 역 별이 없으면 잠김 · 판 없는 역은 '준비 중' */
-export function renderJourney(el, here, go) {
+export function renderJourney(el, here, go, onChapter) {
   const d = load();
   let open = true;
   const rows = STOPS.map((S) => {
@@ -52,9 +52,11 @@ export function renderJourney(el, here, go) {
       + `<span class="js">${[0, 1, 2].map((k) => `<i class="${k < stars ? 'on' : ''}">★</i>`).join('')}</span>${right}</li>`;
   }).join('');
   el.innerHTML = `<div class="card journey"><div class="jh"><span class="jl" style="background:${LINE.color}"></span><b>${LINE.name}</b><small>노선도</small></div>`
-    + `<ol class="jlist" style="--lc:${LINE.color}">${rows}</ol><button class="ghost" data-close>닫기</button></div>`;
+    + `<ol class="jlist" style="--lc:${LINE.color}">${rows}</ol>`
+    + `${onChapter && (d.chapters || {})[1] ? '<button class="ghost" data-chapter>1장 완주 다시 보기</button>' : ''}<button class="ghost" data-close>닫기</button></div>`;
   el.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go)));
   el.querySelector('[data-close]').onclick = () => el.classList.add('hidden');
+  const ch = el.querySelector('[data-chapter]'); if (ch) ch.onclick = onChapter;   /* 1장 완주 장면 다시(12-12) */
   el.classList.remove('hidden');
 }
 

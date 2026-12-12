@@ -1,9 +1,9 @@
 /* 궤도 스위치 — 정리 모드(무리 · 웨이브) 생성기 + 진행기 (대표 12-10 방향 전환)
    tools/sim/rs_waves.py 와 한 줄씩 같다(같은 씨앗 + 같은 입력 → 같은 결과 · tools/bot/sim_compare.mjs).
    엔진 규칙(틱 · 합류 · 블록)은 engine.js 그대로 · 사고는 crashMode 'continue'(두 열차 빠짐) + 그 무리 치움 · 3번이면 판 끝 */
-import { Mulberry32 } from './rng.js?v=601224d9ef';
-import { COLORS, routeOffsets, thruOffsets } from './board.js?v=601224d9ef';
-import { plan } from './predict.js?v=601224d9ef';
+import { Mulberry32 } from './rng.js?v=a67f6ff4ac';
+import { COLORS, routeOffsets, thruOffsets } from './board.js?v=a67f6ff4ac';
+import { plan } from './predict.js?v=a67f6ff4ac';
 
 export const REST = 20;          /* 무리 사이 쉼 2.4초 */
 export const FIRST = 24;         /* 첫 무리 전 미리 보기 */
@@ -67,7 +67,7 @@ export function genWaves(seed, n = N_WAVES, board = null) {
      따로 쓰는 난수(씨앗 + 15485863) — rs_waves.py 와 같음 */
   /* 회송 열차(12-11 가와구치코): 판 자료 waves.kidx[i] = 그 무리에서 회송(K · 유치선행)으로 바꿀 열차 순번 — 난수 안 씀(다른 역 순서 그대로) */
   const ki = R ? R.waves.kidx : null;
-  if (ki) waves.forEach((w, i) => { for (const j of ki[i] || []) if (j < w.trains.length) w.trains[j].color = 'K'; });
+  if (ki) waves.forEach((w, i) => { for (const j of ki[i] || []) if (j < w.trains.length) { w.trains[j].color = 'K'; if (R.waves.kgate) w.trains[j].gate = R.waves.kgate; } });   /* kgate = 막차 회송 입구(12-12 미타카 급행선 → 기지) */
   const rp = R ? R.waves.rpair : null;
   if (rp) {
     const [lo, hi] = R.waves.rgap, dwell = R.reverse.dwell, longC = R.longColor, rr = new Mulberry32(seed + 15485863);
@@ -88,6 +88,9 @@ export function genWaves(seed, n = N_WAVES, board = null) {
   /* 통과 열차(12-11 다카오): 판 자료 waves.widx[i] = 그 무리에서 통과 열차(through.pass 색 · 급행 X)로 바꿀 순번 — 난수 안 씀 */
   const wi = R ? R.waves.widx : null;
   if (wi) waves.forEach((w, i) => { for (const j of wi[i] || []) if (j < w.trains.length) { w.trains[j].color = R.through.pass; w.trains[j].kind = 'X'; } });
+  /* 화물(12-12 하이지마): 판 자료 waves.fidx[i] = 그 무리에서 화물(T · 느림 H · 입구 freightGate)로 바꿀 순번 — 난수 안 씀 */
+  const fi = R ? R.waves.fidx : null;
+  if (fi) waves.forEach((w, i) => { for (const j of fi[i] || []) if (j < w.trains.length) Object.assign(w.trains[j], { color: 'T', kind: 'H', gate: R.freightGate }); });
   /* 통과 무리(12-11 다카오): 판 자료 waves.tpair[i] 가 1 인 무리는 '바로 앞이 서는 열차인 통과 열차'의 간격을
      그 둘이 처음 만나는 합류 지점에 같은 때 닿게 맞춤(앞 열차 = 승강장 도착 + 서 있는 시간 + 합류까지 · 통과 열차 = 서지 않고 빠르게) + tgap 난수
      따로 쓰는 난수(씨앗 + 32452843) — rs_waves.py 와 같음 */
@@ -103,6 +106,59 @@ export function genWaves(seed, n = N_WAVES, board = null) {
         const [m, off] = thruOffsets(board, board.gates.get(t.gate), t.color, t.kind).find(([n]) => board.isMerge(n) && ra.has(n));
         t.gap = ra.get(m) - off + tr.randint(lo, hi);
         t.tpair = true;
+      }
+    });
+  }
+  /* 화물 무리(12-12 하이지마): 판 자료 waves.fpair[i] 가 1 인 무리는 '바로 앞이 화물인 손님 열차'의 간격을
+     그 둘이 처음 만나는 합류 지점에 같은 때 닿게 맞춤(화물 = 측선 도착 + 바꿔 다는 시간 + 합류까지 · 느림) + fgap 난수 · 만나는 합류가 없으면 그대로
+     따로 쓰는 난수(씨앗 + 49979687) — rs_waves.py 와 같음 */
+  const fp = R ? R.waves.fpair : null;
+  if (fp) {
+    const [lo, hi] = R.waves.fgap, fr = new Mulberry32(seed + 49979687);
+    waves.forEach((w, i) => {
+      if (!fp[i]) return;
+      for (let j = 1; j < w.trains.length; j++) {
+        const a = w.trains[j - 1], t = w.trains[j];
+        if (a.color !== 'T' || t.color === 'T') continue;
+        if (R.waves.ffollow) Object.assign(t, { color: R.waves.ffollow, gate: R.freightGate });   /* 화물 뒤를 따라오는 손님(같은 입구 · 같은 측 승강장) */
+        const ra = new Map(thruOffsets(board, board.gates.get(a.gate), a.color, a.kind).map(([n, off]) => [n, off]));
+        const hit = thruOffsets(board, board.gates.get(t.gate), t.color, t.kind).find(([n]) => board.isMerge(n) && ra.has(n));
+        if (!hit) continue;
+        t.gap = ra.get(hit[0]) - hit[1] + fr.randint(lo, hi);
+        t.fpair = true;
+      }
+    });
+  }
+  /* 접속 쌍(12-12 미타카): 판 자료 waves.cidx[i] = 그 무리에서 쌍으로 묶을 앞 순번 j(j · j+1 · 입구 connGate 의 색 · 보통 열차)
+     짝(j+1) 간격 = 서 있는 시간(dwell) + cgap[i] 난수 — 같은 입구 · 같은 길이라 승강장 도착 차 = 간격 · 따로 쓰는 난수(씨앗 + 86028121) — rs_waves.py 와 같음 */
+  const ci = R ? R.waves.cidx : null;
+  if (ci) {
+    const cg = R.connGate, cc = [...board.colorsOf(cg)].sort()[0], cr = new Mulberry32(seed + 86028121);
+    waves.forEach((w, i) => {
+      const [lo, hi] = R.waves.cgap[i];
+      for (const j of ci[i] || []) {
+        if (j + 1 >= w.trains.length) continue;
+        const p = i * 10 + j + 1;
+        Object.assign(w.trains[j], { color: cc, gate: cg, kind: 'F', pair: p });
+        Object.assign(w.trains[j + 1], { color: cc, gate: cg, kind: 'F', pair: p, gap: R.through.dwell + cr.randint(lo, hi) });
+      }
+    });
+  }
+  /* 완행 무리(12-12 미타카): waves.midx[i] = 완행(입구 mgate 의 색)으로 바꿀 순번 k · 바로 앞 열차와 처음 만나는 합류에 같은 때 닿게 + mgap
+     따로 쓰는 난수(씨앗 + 67867967) — rs_waves.py 와 같음 */
+  const mi = R ? R.waves.midx : null;
+  if (mi) {
+    const [lo, hi] = R.waves.mgap, mg = R.waves.mgate, mc = [...board.colorsOf(mg)].sort()[0], mr = new Mulberry32(seed + 67867967);
+    waves.forEach((w, i) => {
+      for (const k of mi[i] || []) {
+        if (k < 1 || k >= w.trains.length) continue;
+        const a = w.trains[k - 1], t = w.trains[k];
+        Object.assign(t, { color: mc, gate: mg, kind: 'F' });
+        const ra = new Map(thruOffsets(board, board.gates.get(a.gate), a.color, a.kind).map(([n, off]) => [n, off]));
+        const hit = thruOffsets(board, board.gates.get(t.gate), t.color, t.kind).find(([n]) => board.isMerge(n) && ra.has(n));
+        if (!hit) continue;
+        t.gap = ra.get(hit[0]) - hit[1] + mr.randint(lo, hi);
+        t.mpair = true;
       }
     });
   }
@@ -163,6 +219,7 @@ export function unfair(sim, gate, color, T, kind = 'F') {
   return false;
 }
 
+const FLOW_WAIT = 6;                 /* 착착: 승강장 앞에서 이 틱(0.7초) 넘게 기다리면 '바로'가 아님 (rs_waves FLOW_WAIT 와 같음) */
 export class WaveCtl {
   constructor(waves, rest = REST, sig = false, road = null) {
     this.road = road;
@@ -181,6 +238,31 @@ export class WaveCtl {
     this.xJust = 0; this.xStops = 0; this.xWaits = 0;
     /* 되돌아 나가기 판: 나가는 길(분기기)을 오래 안 맞춰 준 열차 — 지연(한 대 한 번) · 저절로 맞춤(막힘 0) */
     this.depLate = 0; this.depLateIds = new Set(); this.depAuto = 0;
+    /* 접속(12-12 미타카): 이룬 쌍 · 놓친 쌍 · 첫째가 닿은 쌍 */
+    this.conn = 0; this.connMiss = 0; this.pairSeen = new Set();
+    /* 러시(12-12 신주쿠 · 판 자료 waves.rush = 틱): 앞이 잡혀 막혀 선 채 rush 틱 넘은 열차 — 막힘 지연(한 대 한 번) */
+    this.jamLate = 0; this.jamIds = new Set();
+    /* 착착(12-12 총괄 '벌보다 보너스'): 승강장 앞에서 FLOW_WAIT 틱 넘게 기다리지 않고 바로 들어온 열차 — 연속 n 번째면 +10 × min(n, 10) · 기다림 · 막힘 · 잘못 도착이면 연속 0 */
+    this.waitIds = new Set(); this.flow = 0; this.flowRun = 0; this.flowBest = 0;
+  }
+  /* 착착 판정(rs_waves WaveCtl._flow 와 같음) */
+  _flow(d) {
+    if (!d.ok || this.waitIds.has(d.id)) { this.flowRun = 0; return; }
+    this.flowRun++; this.flowBest = Math.max(this.flowBest, this.flowRun);
+    const add = 10 * Math.min(this.flowRun, 10);
+    this.flow += add;
+    this.events.push({ type: 'flow', id: d.id, run: this.flowRun, add });
+  }
+  /* 접속 판정(rs_waves WaveCtl._conn 과 같음): 쌍의 둘째가 승강장에 닿을 때 짝이 같은 섬 다른 쪽 승강장에 서 있으면 접속 · 아니면 놓침(실패 아님) */
+  _conn(sim, d) {
+    const t = sim.trains.find((x) => x.id === d.id);
+    if (!t || !t.pair) return;
+    const p = t.pair;
+    if (!this.pairSeen.has(p)) { this.pairSeen.add(p); this.events.push({ type: 'conn-first', id: t.id, node: t.node, pair: p }); return; }
+    const isl = sim.b.island.get(t.node);
+    const u = isl === undefined ? null : sim.trains.find((x) => x.pair === p && x.id !== t.id && x.state === 'node' && x.node !== t.node && sim.b.island.get(x.node) === isl);
+    if (d.ok && u) { this.conn++; this.events.push({ type: 'connect', a: u.id, b: t.id, node: t.node, other: u.node }); }
+    else { this.connMiss++; this.events.push({ type: 'conn-miss', id: t.id, node: t.node }); }
   }
   /* 차단기 톡: 내림(down) · 올림 */
   setBarrier(down, T) {
@@ -228,7 +310,7 @@ export class WaveCtl {
         const on = sim.trains.filter((t) => t.state !== 'gone').length + this.queued(sim);
         const tr = w.trains[this.j];
         if (on < w.cap && T - this.lastRel >= tr.gap && !unfair(sim, tr.gate, tr.color, T, tr.kind)) {
-          sim.queue.get(tr.gate).push({ tick: T, gate: tr.gate, color: tr.color, kind: tr.kind || 'F' });
+          sim.queue.get(tr.gate).push({ tick: T, gate: tr.gate, color: tr.color, kind: tr.kind || 'F', pair: tr.pair || 0 });
           this.fifo[tr.gate].push(this.i);
           this.j++;
           this.lastRel = T;
@@ -243,6 +325,8 @@ export class WaveCtl {
     this.known = sim.trains.length;
     for (const d of sim.deliveries.slice(this.delSeen)) {
       if (this.waveOf.get(d.id) === this.i) { if (d.ok) this.curOk++; else this.curMis++; }
+      this._conn(sim, d);
+      if (sim.b.real && sim.b.real.waves.rush) this._flow(d);
     }
     this.delSeen = sim.deliveries.length;
     if (sim.crashes.length > this.crashSeen) {
@@ -293,6 +377,24 @@ export class WaveCtl {
           sim.holds.delete(t.node); this.sigAuto++;
           this.events.push({ type: 'sig-auto', id: t.id, node: t.node });
         }
+      }
+    }
+    /* 러시(신주쿠): 앞 자리가 잡혀 막혀 선 열차(승강장 앞 · 합류 앞) — waves.rush 틱 넘으면 막힘 지연 (rs_waves 와 같음) */
+    if (sim.b.real && sim.b.real.waves.rush) {
+      const J = sim.b.real.waves.rush;   /* 막힘 지연 틱 */
+      for (const t of sim.trains) {
+        if (t.state === 'gone' || this.jamIds.has(t.id)) continue;
+        /* 막힘 = 바로 앞 승강장이 다른 열차로 잡혀 기다림(간선 끝에 선 blocked · 또는 승강장 앞 마디에서 빨강 신호 없이) — 그 뒤에 줄 선 열차 · 신호로 세운 열차는 안 셈 */
+        let wait = 0;
+        if (t.state === 'blocked' && sim.b.kind.get(t.to) === 'dock') wait = sim.tick - t.blockedSince;
+        else if (t.state === 'node' && sim.b.kind.get(t.node) !== 'dock' && !sim.holds.has(t.node)) {
+          const outs = sim.b.out.get(t.node) || [], nx = sim.b.isSwitch(t.node) ? outs[sim.sw.get(t.node)] : outs[0];
+          if (nx !== undefined && sim.b.kind.get(nx) === 'dock' && sim.occupiedByOther(nx, t)) wait = sim.tick - t.enterTick;
+        }
+        if (wait >= FLOW_WAIT) this.waitIds.add(t.id);
+        if (wait < J) continue;
+        this.jamIds.add(t.id); this.jamLate++; this.flowRun = 0;
+        this.events.push({ type: 'jam-late', id: t.id, node: t.to });
       }
     }
     /* 되돌아 나가기: 서 있는 시간이 끝났는데 나가는 길 분기기가 안 맞아 기다린 열차 — SIG_LATE 지연 · SIG_AUTO 저절로 맞춤 (rs_waves 와 같음) */
@@ -350,5 +452,5 @@ export function waveScore(sim, ctl) {
   let s = 0;
   for (const d of sim.deliveries) s += d.ok ? 100 : -50;
   for (const r of ctl.results) if (!r.failed && r.mis === 0) s += 100 * r.size;
-  return s + 300 * sim.oneTick.length + 50 * sim.twoTick.length + 100 * (ctl.xJust || 0) - 100 * (ctl.xStops || 0) - 20 * (ctl.xWaits || 0) - 50 * (ctl.sigLate || 0) - 50 * (ctl.depLate || 0);
+  return s + 300 * sim.oneTick.length + 50 * sim.twoTick.length + 100 * (ctl.xJust || 0) - 100 * (ctl.xStops || 0) - 20 * (ctl.xWaits || 0) - 50 * (ctl.sigLate || 0) - 50 * (ctl.depLate || 0) + 200 * (ctl.conn || 0) + (ctl.flow || 0);   /* 접속 +200(12-12 미타카) · 착착(신주쿠 · 막힘은 점수를 깎지 않고 별 3 조건만) */
 }

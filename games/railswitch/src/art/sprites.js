@@ -3,7 +3,7 @@
    앞(진행 방향) = 그림 오른쪽. 위 그림은 판에서 곡선 접선 방향으로 돌려 그린다.
    차종: F = 시골 1량 디젤 동차(양 끝 운전석 — 앞뒤는 등 색으로) · X = 급행(쐐기 코 = 앞) */
 
-export const KIND_ART = { F: 'railcar', X: 'express' };
+export const KIND_ART = { F: 'railcar', X: 'express', H: 'freight' };   /* H = 화물(하이지마 · 디젤 기관차 + 탱크차 · freight_<top|side>_T · 크기는 freight_top_R 로 잼) */
 export const TOP_W = 27;                 /* 판 위 열차 폭(가상 단위) — 길이는 그림 비율대로 */
 const BODY_W_M = 2.9;                    /* 실제 차폭(m) */
 

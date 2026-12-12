@@ -4,7 +4,7 @@
    섞음 순위: 조작음 > 성공/실패 알림 > 가까운 열차 > 배경음 > 환경음 — 중요한 소리 때 배경음 · 환경음만 잠깐 낮춤
    갈래 셋(배경음 · 효과음 · 환경음) 크기를 따로 저장(설정) · 전체 음량 · 끄기는 gamekit kit 값(setVolume · setMuted)을 따름
    ?sound=old 면 이 파일은 쉼(예전 소리) */
-import { SFX, loadSound, getVolume } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=601224d9ef';
+import { SFX, loadSound, getVolume } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=a67f6ff4ac';
 
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
 export const ON = QS.get('sound') !== 'old';
@@ -298,6 +298,12 @@ export const COVER = {
   crash: ['audio crash → crash', ['crash', 'brake']],
   exit: ['ev → leave', ['leave']],
   shunt: ['ev → shunt', ['shunt']],
+  swap: ['ev → swap(하이지마 측선 기관차 바꿔 달기 시작 · 12-12 — 소리 담당이 채움)', ['swap']],
+  connect: ['ev → connect(미타카 접속 · 갈아탐 · 12-12 — 소리 담당이 채움)', ['connect']],
+  'conn-miss': ['ev → conn-miss(미타카 접속 놓침 · 12-12 — 소리 담당이 채움)', ['conn-miss']],
+  'conn-first': ['ev → conn-first(미타카 쌍의 첫째 도착 · 12-12 — 소리 담당이 채움)', ['conn-first']],
+  'jam-late': ['ev → jam-late(신주쿠 러시 막힘 · 12-12 — 소리 담당이 채움)', ['jam-late']],
+  flow: ['ev → flow(신주쿠 착착 · 이어질수록 음 높게 · 12-12 — 소리 담당이 채움)', ['flow']],
   /* 판 사건 — 웨이브 · 신호 · 건널목 */
   'wave-start': ['main → screen', ['wave_start']],
   'wave-end': ['main → cadence(모두 도착) · screen(웨이브 끝)', ['allclear', 'wave_end']],
@@ -340,6 +346,8 @@ export function ev(e, h = {}) {
   const t = e.type;
   if (t === 'exit') fx('leave', { vol: 1, pan: h.pan || 0 });
   else if (t === 'shunt') fx('shunt', { vol: 1, pan: h.pan || 0 });
+  else if (t === 'swap') fx('swap', { vol: 1, pan: h.pan || 0 });
+  else if (t === 'connect' || t === 'conn-miss' || t === 'conn-first' || t === 'jam-late' || t === 'flow') fx(t, { vol: 1, pan: h.pan || 0 });   /* 접속(미타카) — 소리 칸은 소리 담당이 채움(없으면 조용) */   /* 기관차 바꿔 달기(하이지마) — 소리 'swap' 은 소리 담당이 채움(없으면 조용) */
   else if (t === 'wave-fail') { duck(-5, 0.6); fx('wave_fail', { vol: 1, delay: 0.5 }); }
   else if (t === 'sig-late' || t === 'dep-late' || t === 'x-estop') { duck(-4, 0.4); fx('warn', { vol: 1 }); }
   else if (t === 'car-wait') fx('warn', { vol: 0.5 });

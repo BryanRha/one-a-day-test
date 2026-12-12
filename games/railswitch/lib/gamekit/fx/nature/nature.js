@@ -16,6 +16,11 @@
    내리는 것(0.9.6): 눈발과 같은 틀에 꽃잎 · 비 — opt.petalFall · opt.rainFall(0~1) · opt.petalColors · opt.rainColor('r,g,b') · setFall('snow'|'petal'|'rain', v) · setPetalFall · setRainFall
      꽃잎: 나무(setTrees) 꼭대기에서 60% · 크게 나풀거리며 돌고 뒤집힘 · 돌풍 때 더 · 땅에 닿으면 잠깐 앉았다 옅어짐 / 비: 빠른 가는 줄 · 땅에 닿으면 작은 고리
      옆 띠는 drawSideFall(g, w, h, keep) 하나가 세 종류를 다 그림(drawSideSnow 는 같은 함수의 예전 이름)
+   구름 그림자(0.9.9): opt.cloudShadow(기본 0.3 · 밤 판 0) · setCloudShadow(v)
+   풀 물결 세기(0.9.10): opt.grassWave(0~1 · 기본 1 = 예전 그대로) · setGrassWave(v) — 밤 · 저녁 판은 0.2 쯤(밝은 띠가 판 위로 흐르면 비처럼 보임)
+   아지랑이(0.9.8 · 한여름 하이지마): opt.heatHaze(0~1 · 기본 0) · setHeatHaze(v) · setHazeRects([[x, y, w, h], …] 세상 사각형 — 뜨거운 자갈 마당)
+     판: 그 사각형 안에 아주 옅은 흔들리는 빛 줄(판정 사각형 안 X · 품질 1 이상) / 옆 띠: drawSideHaze(g, y0, y1, amp) — 이미 그린 띠 그림의 y0 ~ y1(CSS px) 줄을
+     좌우로 몇 px 흔들어 다시 그림(아래로 갈수록 셈 · 땅 위 뜨거운 공기) — 띠를 다 그린 뒤 · 열차 · 글자 전에 부름
    새 그림(0.9.2): setBirds({ kinds: { sparrow: { img, shadow, json, drawScale, pivot }, crow: {…} }, crow: 0.25 }) — gk-birds 시트(위에서 본 그림 · 머리 = 아래)
      앉음 = 쪼기(가끔 멈춤) · 날아오름(한 번) → 날갯짓 ⇄ 활공 · 진행 방향 θ 로 rotate(θ − 90°) · 높이 h 만큼 그림자는 해 쪽 반대로 1.11 h · 새는 화면 위로 0.208 h(12° 기울기)
      크기는 화면 기준: setBirdScale(세상 단위 / CSS px) · 화면 위 방향 setLift([x, y]) (가로로 돌린 판은 [1, 0]) · 그림 없으면 예전 V 선
@@ -88,6 +93,7 @@ export function createNature(opt = {}) {
   const fAccB = { snow: 0, petal: 0, rain: 0 }, fAccS = { snow: 0, petal: 0, rain: 0 };
   const petalCols = opt.petalColors || ['#f6b9cc', '#f0a0ba', '#fbd6e2', '#e98aa9', '#fff4f7'];   /* 하늘 · 흰 눈 산 앞에서도 보이게 분홍을 조금 짙게 */
   const rainCol = opt.rainColor || '205,218,235';
+  let cloudA = opt.cloudShadow ?? 0.3, grassA = opt.grassWave ?? 1; let heat = opt.heatHaze ?? 0, hazeRects = [];      /* 아지랑이(0.9.8) */
   const flakes = [], sideFlakes = [], rests = [];   /* rests: 땅에 앉은 꽃잎(잠깐 · 옅어짐) · 빗방울 튐 고리 */
   let t = 0;
   const cloud = cloudTile(512, seed + 3), wave = waveTile(256, seed + 9);
@@ -366,7 +372,7 @@ export function createNature(opt = {}) {
     const [bx, by, bw, bh] = [bounds.x0, bounds.y0, bounds.x1 - bounds.x0, bounds.y1 - bounds.y0];
     drawTrees(g);
     /* 풀 물결(밝은 띠가 바람 따라 흐름) */
-    if (veg && quality === 2) {
+    if (veg && quality === 2 && grassA > 0) {
       const { og, off, mask, rect } = veg;
       const sx = off.width / rect[2], sy = off.height / rect[3];
       if (!veg.wp) veg.wp = og.createPattern(wave, 'repeat');
@@ -377,7 +383,7 @@ export function createNature(opt = {}) {
       og.fillStyle = veg.wp; og.globalAlpha = 1; og.fillRect(0, 0, off.width, off.height);
       og.globalCompositeOperation = 'destination-in'; og.drawImage(mask, 0, 0);
       og.globalCompositeOperation = 'source-over';
-      g.globalAlpha = 0.16 + 0.22 * W.gust;
+      g.globalAlpha = (0.16 + 0.22 * W.gust) * Math.min(1, grassA);
       g.drawImage(off, rect[0], rect[1], rect[2], rect[3]);
       g.globalAlpha = 1;
     }
@@ -388,12 +394,26 @@ export function createNature(opt = {}) {
       g.fillStyle = `rgba(28,44,20,${a})`; g.beginPath(); g.ellipse(0, 0, k.len * 0.6, k.w * (1 - e * 0.5), 0, 0, TAU); g.fill();
       g.restore();
     }
+    /* 아지랑이(판): 뜨거운 자갈 위 아주 옅은 흔들리는 빛 줄 — 가로 물결선이 천천히 위로 흐르고 깜빡임 */
+    if (heat > 0 && quality >= 1 && hazeRects.length) {
+      g.lineWidth = 0.5 * unit; g.lineCap = 'round';
+      for (const [hx, hy, hw, hh] of hazeRects) {
+        const gap = 9 * unit, n = Math.ceil(hh / gap);
+        for (let i = 0; i < n; i++) {
+          const y = hy + ((i * gap - t * 2.2 * unit) % hh + hh) % hh, a = (0.03 + 0.03 * Math.sin(t * 2.1 + i * 1.7)) * heat;
+          if (a <= 0.004) continue;
+          g.strokeStyle = `rgba(255,250,236,${a.toFixed(3)})`; g.beginPath();
+          for (let x = hx; x <= hx + hw; x += 6 * unit) { const yy = y + Math.sin(x / (7 * unit) + t * 3.1 + i) * 0.9 * unit; if (x === hx) g.moveTo(x, yy); else g.lineTo(x, yy); }
+          g.stroke();
+        }
+      }
+    }
     /* 구름 그림자: 바람 따라 천천히 */
     const cs = 0.85 * unit;                         /* 타일 512 → 판 위 구름 하나 약 40~100 m */
     const m = new DOMMatrix().translate(W.x * t * 6 * unit, W.y * t * 6 * unit).scale(cs, cs);
     cloudPat.setTransform(m);
-    g.globalAlpha = 0.3;
-    g.fillStyle = cloudPat; g.fillRect(bx - 200, by - 200, bw + 400, bh + 400);
+    g.globalAlpha = cloudA;                         /* 밤 판(미타카)은 0 — 달빛엔 구름 그림자 없음 */
+    if (cloudA > 0) { g.fillStyle = cloudPat; g.fillRect(bx - 200, by - 200, bw + 400, bh + 400); }
     g.globalAlpha = 1;
     g.restore();
   }
@@ -542,6 +562,23 @@ export function createNature(opt = {}) {
     g.restore();
   }
 
+  /* 옆 띠 아지랑이: 이미 그린 그림의 y0 ~ y1(CSS px) 줄을 좌우로 살짝 흔들어 다시 그림(기기 px 줄 단위 · 아래로 갈수록 셈) */
+  function drawSideHaze(g, y0, y1, amp = 1.2) {
+    if (!(heat > 0) || quality < 1) return;
+    const cv = g.canvas, m = g.getTransform(), sy = m.d || 1, ty = m.f;
+    const Y0 = Math.max(0, Math.floor(y0 * sy + ty)), Y1 = Math.min(cv.height, Math.ceil(y1 * sy + ty));
+    if (Y1 - Y0 < 2) return;
+    const step = Math.max(2, Math.round(2 * sy));
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    for (let y = Y0; y < Y1; y += step) {
+      const e = (y - Y0) / (Y1 - Y0), dx = Math.sin(t * 5.3 + y * 0.21) * Math.sin(t * 1.7 + y * 0.05) * amp * heat * sy * (0.3 + 0.7 * e);
+      if (Math.abs(dx) < 0.2) continue;
+      const hh = Math.min(step, Y1 - y);
+      g.drawImage(cv, 0, y, cv.width, hh, dx, y, cv.width, hh);
+    }
+    g.restore();
+  }
+
   /* 옆 띠 하늘: 먼 산 위 구름 흐름(화면 px · 바람의 좌우 성분으로) */
   const sky = Array.from({ length: 6 }, (_, i) => ({ x: r(), y: 0.08 + r() * 0.3, s: 0.6 + r() * 0.8, k: 0.4 + r() * 0.6, i }));
   function drawSky(g, w, h, horizon) {
@@ -570,7 +607,11 @@ export function createNature(opt = {}) {
     },
     setBirdScale(k) { birdPx = k; },
     setLift(v) { liftDir = v; },
-    drawSideBirds, drawSideFall, drawSideSnow: drawSideFall,
+    drawSideBirds, drawSideFall, drawSideSnow: drawSideFall, drawSideHaze,
+    setCloudShadow(v) { cloudA = Math.max(0, Math.min(1, +v || 0)); },   /* 구름 그림자 세기(기본 0.3 · 밤 0) */
+    setGrassWave(v) { grassA = Math.max(0, Math.min(1, +v || 0)); },   /* 풀 물결 밝은 띠 세기(기본 1 · 밤 · 저녁 0.2) */
+    setHeatHaze(v) { heat = Math.max(0, Math.min(1, +v || 0)); },
+    setHazeRects(list) { hazeRects = list || []; },
     /* 내리는 것 양(0~1) — 0 이면 그 종류를 바로 지움 */
     setFall(kind, v) {
       if (!(kind in fall)) return;
@@ -585,6 +626,6 @@ export function createNature(opt = {}) {
     keepOut(list) { keep = list || []; for (const f of flocks) if (f.state === 'sit' && inKeep(f.x, f.y, 6 * unit)) seatFlock(f); },
     on(ev, fn) { on[ev] = fn; },
     get quality() { return quality; }, set quality(v) { quality = v; },
-    stats() { return { quality, dust: dust.length, leaves: leaves.length, snow: flakes.filter((p) => p.kind === 'snow').length, sideSnow: sideFlakes.filter((p) => p.kind === 'snow').length, petals: flakes.filter((p) => p.kind === 'petal').length, sidePetals: sideFlakes.filter((p) => p.kind === 'petal').length, petalsLanded: rests.filter((q) => q.kind === 'petal').length, rain: flakes.filter((p) => p.kind === 'rain').length, sideRain: sideFlakes.filter((p) => p.kind === 'rain').length, smoke: smoke.length, lines: lines.length, marks: marks.length, flying: flocks.filter((f) => f.state === 'fly').length, sitting: flocks.filter((f) => f.state === 'sit').length, gust: +W.gust.toFixed(2), dir: +W.dir.toFixed(2), birdArt: !!birdArt, sideBirds: sideBirds.length, trees: trees ? trees.items.length : 0, treeSway: trees ? +(trees.maxD / unit).toFixed(2) : 0 }; },
+    stats() { return { quality, dust: dust.length, leaves: leaves.length, snow: flakes.filter((p) => p.kind === 'snow').length, sideSnow: sideFlakes.filter((p) => p.kind === 'snow').length, petals: flakes.filter((p) => p.kind === 'petal').length, sidePetals: sideFlakes.filter((p) => p.kind === 'petal').length, petalsLanded: rests.filter((q) => q.kind === 'petal').length, rain: flakes.filter((p) => p.kind === 'rain').length, sideRain: sideFlakes.filter((p) => p.kind === 'rain').length, smoke: smoke.length, lines: lines.length, marks: marks.length, flying: flocks.filter((f) => f.state === 'fly').length, sitting: flocks.filter((f) => f.state === 'sit').length, gust: +W.gust.toFixed(2), dir: +W.dir.toFixed(2), birdArt: !!birdArt, sideBirds: sideBirds.length, heat, hazeRects: hazeRects.length, cloud: cloudA, grassWave: grassA, trees: trees ? trees.items.length : 0, treeSway: trees ? +(trees.maxD / unit).toFixed(2) : 0 }; },
   };
 }

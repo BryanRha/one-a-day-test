@@ -3,9 +3,9 @@
    그림은 새로 만들지 않음: 게임의 구운 판(board_static) · 열차(train_top12 · 목적지 색 곱함) · 분기기 조각 · 신호기 그림을 잘라 씀
    장면 자료(경로 · 자리) = assets/howto/howto.json (tools/howto/make_howto.mjs 가 게임 곡선에서 뽑음 — 그림 = 판정과 같은 길)
    한 번 본 사람은 1장 요약만(+ '설명 다시 보기') — 본 기록은 main 이 localStorage 에 둠 */
-import { DEST, SHAPE, shapePath } from './board_art.js?v=601224d9ef';
-import { tint } from './baked.js?v=601224d9ef';
-import { drawTop, trainsReady } from './sprites.js?v=601224d9ef';
+import { DEST, SHAPE, shapePath } from './board_art.js?v=a67f6ff4ac';
+import { tint } from './baked.js?v=a67f6ff4ac';
+import { drawTop, trainsReady } from './sprites.js?v=a67f6ff4ac';
 
 const SIGV = 'D';
 let DATA = null, dataP = null;
@@ -46,7 +46,7 @@ function kit(st, scenes) {
   const jobs = [img(base + 'board_static.jpg').then((im) => { K.board = im; }), img(base + 'train_top12.png').then((im) => { K.train = im; })];
   for (const c of ['red', 'green']) jobs.push(img(base + `sig_${SIGV}_${c}.png`).then((im) => { K.sig[c] = im; }));
   jobs.push(fetch(base + 'signals.json').then((r) => r.json()).then((j) => { K.sigJ = j; }).catch(() => {}));
-  for (const s of scenes) if (s.station === st && s.sw) for (const [k, f] of Object.entries(s.sw.img)) jobs.push(img(base + f).then((im) => { K.sw[s.sw.node + k] = im; }));
+  for (const s of scenes) if (s.station === st && s.sw && s.sw.img) for (const [k, f] of Object.entries(s.sw.img)) jobs.push(img(base + f).then((im) => { K.sw[s.sw.node + k] = im; }));
   K.p = Promise.all(jobs).then(() => {
     if (K.train) for (const [c, hex] of Object.entries(DEST)) K.trains[c] = tint(K.train, hex, false, true);
     K.ready = !!(K.board && K.train);
@@ -120,6 +120,10 @@ function grayBoard(g, K, crop) {
   g.fillStyle = '#16181c'; g.fillRect(cx, cy, cw, ch);
   g.lineCap = 'round'; g.strokeStyle = '#3b4048'; g.lineWidth = 7;
   for (const pts of G.rails) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
+  /* 가선 없는 선(하이지마): 화물색 점선 — 게임 회색 판과 같음 */
+  g.strokeStyle = DEST.T; g.lineWidth = 3; g.setLineDash([12, 10]);
+  for (const pts of G.nowire || []) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
+  g.setLineDash([]);
   for (const [x, y, col, pass] of G.docks) {
     if (pass) { g.strokeStyle = DEST[col] + '88'; g.lineWidth = 3; g.setLineDash([10, 8]); g.strokeRect(x - 20, y - 46, 40, 92); g.setLineDash([]); }
     else { g.fillStyle = DEST[col] + '33'; g.fillRect(x - 30, y - 46, 60, 92); g.fillStyle = DEST[col]; g.fillRect(x - 30, y + 42, 60, 7); }
@@ -135,6 +139,81 @@ function lamp(g, x, y, red, k) {
 
 /* 장면마다 한 프레임: t = 이 카드를 본 지 초 · 반환 = 화면에 띄울 글(판 px 자리 · 글 · 색) */
 const SCRIPTS = {
+  /* 접속(미타카): 깃발 짝 — 첫째가 3번선에 섬(흰 고리) → 출발 신호기 빨강 → 짝이 같은 섬 건너편(4번선)에 닿음 '접속! 갈아탐' → 파랑 · 첫째 출발 → 짝도 차례로 */
+  connect(g, s, K, k, t) {
+    const T = 7.6; t %= T;
+    const A = s._p.P, B = s._p.Q, u = k / 0.76, dA0 = A.near(s.dock), dB0 = B.near(s.dockQ);
+    const tInA = 1.2, tRed = 1.6, tInB = 3.4, tGo = 4.6, tGoB = 5.6;
+    const dA = t < tInA ? dA0 - 200 * u * (1 - easeOut(t / tInA)) : t < tGo ? dA0 : dA0 + 180 * u * easeIn((t - tGo) / 1.4) * 1.4;
+    const dB = t < 2.0 ? null : t < tInB ? dB0 - 200 * u * (1 - easeOut((t - 2.0) / (tInB - 2.0))) : t < tGoB ? dB0 : dB0 + 180 * u * easeIn((t - tGoB) / 1.4) * 1.4;
+    const fade = (t0) => clamp(Math.min((t - t0) / 0.2, (T - t) / 0.3));
+    const out = [];
+    /* 섬 승강장 판(두 선 사이) */
+    const [ax, ay] = s.dock, [bx] = s.dockQ;
+    g.save(); g.fillStyle = 'rgba(214,218,224,0.16)'; g.fillRect(Math.min(ax, bx) + 32, ay - 52, Math.abs(bx - ax) - 64, 104); g.restore();
+    const flag = (q, a) => { g.save(); g.globalAlpha = a; g.translate(q.x + 22 * k, q.y - 40 * k); g.fillStyle = '#f4f1e8'; g.strokeStyle = 'rgba(16,18,21,0.9)'; g.lineWidth = 2 * k;
+      g.scale(1.5, 1.5); g.beginPath(); g.moveTo(0, 12 * k); g.lineTo(0, -12 * k); g.lineTo(18 * k, -6 * k); g.lineTo(0, 0); g.closePath(); g.stroke(); g.fill(); g.restore(); };
+    const qA = A.at(dA);
+    train(g, K, k, s.color, qA, { alpha: fade(0) }); flag(qA, fade(0));
+    if (dB !== null) { const qB = B.at(dB); train(g, K, k, s.color, qB, { alpha: fade(2.0) }); flag(qB, fade(2.0)); }
+    if (t >= tInA && t < tGo) {
+      const w = clamp((t - tInA) / (tGo - tInA));
+      g.save(); g.lineWidth = 4 * k; g.strokeStyle = 'rgba(240,241,244,0.95)'; g.beginPath(); g.arc(qA.x, qA.y, 36 * k, -Math.PI / 2, -Math.PI / 2 + w * Math.PI * 2); g.stroke(); g.restore();
+    }
+    const red = t > tRed && t < tGo;
+    lamp(g, s.sig[0], s.sig[1], red, k);
+    tap(g, s.sig[0], s.sig[1], (t - tRed + 0.3) / 0.6, 30 * k); tap(g, s.sig[0], s.sig[1], (t - tGo + 0.3) / 0.6, 30 * k);
+    if (t > tInB && t < tGoB) out.push({ x: (ax + bx) / 2, y: ay - 80 * k, txt: '접속! 갈아탐', col: '#ffd257' });
+    else if (t > tRed && t < tInB) out.push({ x: qA.x, y: qA.y - 70 * k, txt: '짝 기다림', col: '#e8e9ec' });
+    return out;
+  },
+  /* 러시(신주쿠): 첫째 빨강이 4번선에 서 있음(흰 고리 차오름) → 둘째 빨강이 내려옴 → 분기기 톡(띠가 5번선 쪽으로) → 둘째가 빈 5번선에 섬 '빈 승강장 — 착착!' */
+  rush(g, s, K, k, t) {
+    const T = 7.0; t %= T;
+    const A = s._p.P, B = s._p.Q, u = k / 0.76, dA = A.near(s.dock), dB0 = B.near(s.dockQ), swAt = 2.4, tIn = 1.2, tB0 = 0.9, tB1 = 4.0;
+    const dB = t < tB0 ? null : t < tB1 ? dB0 - 260 * u * (1 - easeOut((t - tB0) / (tB1 - tB0))) : dB0;
+    const fade = (t0) => clamp(Math.min((t - t0) / 0.2, (T - t) / 0.3)), out = [];
+    const qA = A.at(t < tIn ? dA - 160 * u * (1 - easeOut(t / tIn)) : dA);
+    train(g, K, k, s.color, qA, { alpha: fade(0) });
+    if (t >= tIn) {
+      const w = clamp((t - tIn) / (T - tIn));
+      g.save(); g.lineWidth = 4 * k; g.strokeStyle = 'rgba(240,241,244,0.95)'; g.beginPath(); g.arc(qA.x, qA.y, 36 * k, -Math.PI / 2, -Math.PI / 2 + w * Math.PI * 2); g.stroke(); g.restore();
+      if (t < tB1) out.push({ x: qA.x, y: qA.y - 66 * k, txt: '서 있는 중', col: '#e8e9ec' });   /* 둘째가 닿으면 둘째 글만(겹침 막음) */
+    }
+    if (dB !== null) train(g, K, k, s.color, B.at(dB), { alpha: fade(tB0) });
+    /* 분기기: 톡 전 = 4번선(왼쪽) · 톡 뒤 = 5번선(오른쪽) */
+    const [sx, sy] = s.sw, on = t > swAt;
+    g.save(); g.lineCap = 'round'; g.lineWidth = 7 * k; g.strokeStyle = on ? DEST[s.color] : '#e8e9ec';
+    g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + (on ? 30 : -30) * k, sy + 34 * k); g.stroke();
+    g.fillStyle = '#20242b'; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2.5 * k; g.beginPath(); g.arc(sx, sy, 16 * k, 0, 7); g.fill(); g.stroke(); g.restore();
+    tap(g, sx, sy, (t - swAt + 0.3) / 0.6, 30 * k);
+    if (t > tB1 + 0.1) out.push({ x: s.dockQ[0], y: s.dockQ[1] - 70 * k, txt: '빈 승강장 — 착착!', col: '#ffd257' });
+    return out;
+  },
+  /* 화물 기관차 바꿔 달기(하이지마): 탱크차가 측선에 섬(흰 고리 · '기관차 바꿔 달기') → 가선 없는 선 분기기 톡 → 왼쪽 아래 가선 없는 화물선으로 */
+  swap(g, s, K, k, t) {
+    const T = 7.2; t %= T;
+    const A = s._p.frt, u = k / 0.76, stopD = A.near(s.dock), tIn = 1.4, tGo = 4.3, swAt = 3.5;
+    let d;
+    if (t < tIn) d = stopD - 200 * u * (1 - easeOut(t / tIn));
+    else if (t < tGo) d = stopD;
+    else d = stopD + 200 * u * easeIn(Math.min(1, (t - tGo) / 2.2)) * 2.1;
+    const a = clamp(Math.min(t / 0.2, (T - t) / 0.3)), q = A.at(d), out = [];
+    train(g, K, k, s.color, q, { alpha: a });
+    if (t >= tIn && t < tGo) {
+      const w = clamp((t - tIn) / (tGo - tIn));
+      g.save(); g.lineWidth = 4 * k; g.strokeStyle = 'rgba(240,241,244,0.95)'; g.beginPath(); g.arc(q.x, q.y, 40 * k, -Math.PI / 2, -Math.PI / 2 + w * Math.PI * 2); g.stroke(); g.restore();
+      out.push({ x: q.x, y: q.y - 66 * k, txt: '기관차 바꿔 달기', col: '#e8e9ec' });
+    }
+    /* 가선 없는 선 분기기: 톡 → 왼쪽(가선 없음)으로 */
+    const [sx, sy] = s.sw, on = t > swAt;
+    g.save(); g.lineCap = 'round'; g.lineWidth = 7 * k; g.strokeStyle = on ? DEST.T : '#e8e9ec';
+    g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + (on ? -34 : 30) * k, sy + 34 * k); g.stroke();
+    g.fillStyle = '#20242b'; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2.5 * k; g.beginPath(); g.arc(sx, sy, 16 * k, 0, 7); g.fill(); g.stroke(); g.restore();
+    tap(g, sx, sy, (t - swAt + 0.3) / 0.6, 30 * k);
+    if (t > tGo + 0.6) out.push({ x: s.exitN[0] + 190 * k, y: s.exitN[1] - 10 * k, txt: '가선 없는 선 — 디젤만', col: '#ffd257' });
+    return out;
+  },
   /* 지나가는 역(다카오): 서는 열차는 승강장에 서 있고(흰 고리) · 통과 열차는 가운데 통과선을 서지 않고 빠르게 → 출발 신호기 빨강으로 통과 열차를 먼저 보낸 뒤 출발 */
   pass(g, s, K, k, t) {
     const T = 6.8; t %= T;

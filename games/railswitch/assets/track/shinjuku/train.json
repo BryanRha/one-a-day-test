@@ -1,0 +1,36 @@
+{
+ "format": "gk-trackbake-train",
+ "v": 1,
+ "ppm": 4.204,
+ "length": 20.0,
+ "width": 3.7,
+ "front": "down(남쪽)",
+ "rot": 0,
+ "tint": "지붕 · 창 아래 띠가 회색(#C8C8C8) — 게임에서 목적지 색을 곱해 입힘(도형판은 게임이 그림 · 반지름 0.34×폭)",
+ "sprites": {
+  "train_top": {
+   "image": "train_top.png",
+   "normal": "train_top_n.png",
+   "size": [
+    22,
+    97
+   ],
+   "center": [
+    11.0,
+    48.5
+   ]
+  },
+  "train_top12": {
+   "image": "train_top12.png",
+   "normal": "train_top12_n.png",
+   "size": [
+    22,
+    97
+   ],
+   "center": [
+    11.0,
+    48.5
+   ]
+  }
+ }
+}

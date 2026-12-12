@@ -2,13 +2,13 @@
    위계(아트 방향 2장): 1 열차(목적지 색 · 그림자 · 등) → 2 진로 표시등 · 승강장 목적지 띠 → 3 선로(자갈 · 침목 · 레일) → 4 땅 · 소품
    땅 · 소품은 채도 · 명도를 눌러 둔다(열차가 흑백에서도 갈리게). 캔버스에 글자는 그리지 않는다(번선 숫자는 DOM).
    정적인 것은 한 번 굽고(bakeStatic) · 움직이는 것(텅레일 · 진로등 · 건널목 · 열차)은 매 프레임 */
-import { along } from './geom.js?v=601224d9ef';
-import { drawTop, topSize } from './sprites.js?v=601224d9ef';
-import { formation, carSpots, drawEmu } from './emu.js?v=601224d9ef';
-import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=601224d9ef';
+import { along } from './geom.js?v=a67f6ff4ac';
+import { drawTop, topSize } from './sprites.js?v=a67f6ff4ac';
+import { formation, carSpots, drawEmu } from './emu.js?v=a67f6ff4ac';
+import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=a67f6ff4ac';
 
-export const DEST = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C', K: '#9BA3AD', W: '#EEF1F5' };   /* K = 회송(불 꺼진 회색) · W = 통과 열차(다카오) */
-export const SHAPE = { B: 'circle', Y: 'tri', R: 'square', G: 'diamond', K: 'bar', W: 'chev' };
+export const DEST = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C', K: '#9BA3AD', W: '#EEF1F5', T: '#C98A4B' };   /* K = 회송(불 꺼진 회색) · W = 통과 열차(다카오) */
+export const SHAPE = { B: 'circle', Y: 'tri', R: 'square', G: 'diamond', K: 'bar', W: 'chev', T: 'hex' };   /* T = 화물(하이지마 · 눕힌 육각) */
 const GAUGE = 8.5;            /* 레일 반 간격(가상) */
 const RING = 50;              /* 분기기 누름 고리 반지름(가상) */
 
@@ -24,6 +24,11 @@ export function shapePath(g, kind, x, y, r) {
   else if (kind === 'chev') for (const dx of [-0.55, 0.45]) {   /* 통과: 겹 갈매기(») — main.js chevPath 와 같은 꼴 */
     const cx = x + dx * r;
     g.moveTo(cx - r * 0.55, y - r); g.lineTo(cx - r * 0.05, y - r); g.lineTo(cx + r * 0.6, y); g.lineTo(cx - r * 0.05, y + r); g.lineTo(cx - r * 0.55, y + r); g.lineTo(cx + r * 0.1, y); g.closePath();
+  }
+  else if (kind === 'hex') for (let i = 0; i < 6; i++) {   /* 화물: 눕힌 육각 — main.js hexPath 와 같은 꼴 */
+    const a = Math.PI / 6 + (i * Math.PI) / 3, px = x + Math.cos(a) * r * 1.1, py = y + Math.sin(a) * r * 1.1;
+    if (i) g.lineTo(px, py); else g.moveTo(px, py);
+    if (i === 5) g.closePath();
   }
   else { g.moveTo(x, y - r * 1.15); g.lineTo(x + r * 1.15, y); g.lineTo(x, y + r * 1.15); g.lineTo(x - r * 1.15, y); g.closePath(); }
 }

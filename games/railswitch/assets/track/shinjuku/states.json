@@ -1,0 +1,231 @@
+{
+ "format": "gk-trackbake",
+ "v": 1,
+ "name": "shinjuku",
+ "ppm": 4.204,
+ "tilt": 12.000000000000002,
+ "view": {
+  "x0": -173.1818,
+  "x1": 173.1818,
+  "y0": -429.5455,
+  "y1": 280.0
+ },
+ "sun": {
+  "el": 40,
+  "az": 135,
+  "strength": 4.2,
+  "angle": 1.2,
+  "color": "#F2F0EC"
+ },
+ "toPx": "px = (x - view.x0) * ppm · py = (view.y1 - y) * ppm   (x, y = 판 json 미터)",
+ "lit": true,
+ "bridges": [],
+ "crossings": [],
+ "roadCrossings": [],
+ "size": [
+  1456,
+  2983
+ ],
+ "moving": {
+  "sw6": {
+   "kind": "switch",
+   "node": 6,
+   "routes": {
+    "A": 7,
+    "B": 100004
+   },
+   "states": {
+    "A": {
+     "image": "sw6_A.png",
+     "normal": "sw6_A_n.png",
+     "box": [
+      368,
+      1309,
+      29,
+      21
+     ]
+    },
+    "M": {
+     "image": "sw6_M.png",
+     "normal": "sw6_M_n.png",
+     "box": [
+      368,
+      1309,
+      29,
+      21
+     ]
+    },
+    "B": {
+     "image": "sw6_B.png",
+     "normal": "sw6_B_n.png",
+     "box": [
+      368,
+      1309,
+      29,
+      21
+     ]
+    }
+   }
+  },
+  "sw7": {
+   "kind": "switch",
+   "node": 7,
+   "routes": {
+    "A": 100002,
+    "B": 100003
+   },
+   "states": {
+    "A": {
+     "image": "sw7_A.png",
+     "normal": "sw7_A_n.png",
+     "box": [
+      302,
+      1448,
+      34,
+      23
+     ]
+    },
+    "M": {
+     "image": "sw7_M.png",
+     "normal": "sw7_M_n.png",
+     "box": [
+      302,
+      1448,
+      34,
+      23
+     ]
+    },
+    "B": {
+     "image": "sw7_B.png",
+     "normal": "sw7_B_n.png",
+     "box": [
+      302,
+      1448,
+      34,
+      23
+     ]
+    }
+   }
+  },
+  "sw8": {
+   "kind": "switch",
+   "node": 8,
+   "routes": {
+    "A": 9,
+    "B": 100010
+   },
+   "states": {
+    "A": {
+     "image": "sw8_A.png",
+     "normal": "sw8_A_n.png",
+     "box": [
+      781,
+      1309,
+      30,
+      21
+     ]
+    },
+    "M": {
+     "image": "sw8_M.png",
+     "normal": "sw8_M_n.png",
+     "box": [
+      781,
+      1309,
+      30,
+      21
+     ]
+    },
+    "B": {
+     "image": "sw8_B.png",
+     "normal": "sw8_B_n.png",
+     "box": [
+      781,
+      1309,
+      30,
+      21
+     ]
+    }
+   }
+  },
+  "sw9": {
+   "kind": "switch",
+   "node": 9,
+   "routes": {
+    "A": 100008,
+    "B": 100009
+   },
+   "states": {
+    "A": {
+     "image": "sw9_A.png",
+     "normal": "sw9_A_n.png",
+     "box": [
+      715,
+      1448,
+      34,
+      23
+     ]
+    },
+    "M": {
+     "image": "sw9_M.png",
+     "normal": "sw9_M_n.png",
+     "box": [
+      715,
+      1448,
+      34,
+      23
+     ]
+    },
+    "B": {
+     "image": "sw9_B.png",
+     "normal": "sw9_B_n.png",
+     "box": [
+      715,
+      1448,
+      34,
+      23
+     ]
+    }
+   }
+  },
+  "sw10": {
+   "kind": "switch",
+   "node": 10,
+   "routes": {
+    "A": 100014,
+    "B": 100015
+   },
+   "states": {
+    "A": {
+     "image": "sw10_A.png",
+     "normal": "sw10_A_n.png",
+     "box": [
+      1109,
+      1433,
+      30,
+      20
+     ]
+    },
+    "M": {
+     "image": "sw10_M.png",
+     "normal": "sw10_M_n.png",
+     "box": [
+      1109,
+      1433,
+      30,
+      20
+     ]
+    },
+    "B": {
+     "image": "sw10_B.png",
+     "normal": "sw10_B_n.png",
+     "box": [
+      1109,
+      1433,
+      30,
+      20
+     ]
+    }
+   }
+  }
+ }
+}

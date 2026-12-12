@@ -4,8 +4,8 @@
    바닥에 구운 판정 그림(목적지 색 띠 · 목적지 판 · 번선 표지)은 keepOut 으로 잘라냄
    식생 가림 그림: 아트 채널 board_veg.png(tools/track · 12-10) · 없으면 구운 판 색에서 풀색만 골라 임시로
    끄기 ?nature=0 · 품질 ?nature=1(가볍게) · 기본은 auto(느리면 저절로 줄임) */
-import { createNature } from '../../lib/gamekit/fx/nature/nature.js?v=601224d9ef';
-import { BK } from './baked.js?v=601224d9ef';
+import { createNature } from '../../lib/gamekit/fx/nature/nature.js?v=a67f6ff4ac';
+import { BK } from './baked.js?v=a67f6ff4ac';
 
 const K = 5.5;
 let N = null, smokeAt = new Map(), lastNow = 0, frameMs = 16;
@@ -47,7 +47,7 @@ export function natureMode(qs) {
 let ELECTRIC = false;
 export const setElectric = (v) => { ELECTRIC = !!v; };
 
-export function initNature({ mode, keepRects, trackPts, sound, leafFall = 0, snowFall = 0, petalFall = 0, rainFall = 0, avoid = [], px = 1 }) {
+export function initNature({ mode, keepRects, trackPts, sound, leafFall = 0, snowFall = 0, petalFall = 0, rainFall = 0, heatHaze = 0, cloudShadow = 0.3, grassWave = 1, avoid = [], px = 1 }) {
   if (mode === 'off' || !BK.ready) { N = null; return null; }
   const [bx, by, bw, bh] = BK.board.rect;
   const veg = BK.veg ? vegFromChannel(BK.veg) : vegFromBoard(BK.board.img);
@@ -57,7 +57,7 @@ export function initNature({ mode, keepRects, trackPts, sound, leafFall = 0, sno
   const offJudge = (x, y) => avoid.every(([ax, ay, ar]) => (x - ax) ** 2 + (y - ay) ** 2 > ar * ar);
   const nearTrack = (x, y) => { let m = 1e9; for (const [tx, ty] of trackPts) { const d = (tx - x) ** 2 + (ty - y) ** 2; if (d < m) m = d; } return Math.sqrt(m) / K; };
   N = createNature({
-    bounds: { x0: bx, y0: by, x1: bx + bw, y1: by + bh }, unit: K, windDir: -0.35, quality: mode, seed: 11, flocks: 4, leafFall, snowFall, petalFall, rainFall,   /* 가을 역: 나무 꼭대기 잎 날림(gamekit 0.9.1) · 초겨울 역: 가벼운 눈발(0.9.4) · 봄 꽃잎 · 장마 비(0.9.6) */
+    bounds: { x0: bx, y0: by, x1: bx + bw, y1: by + bh }, unit: K, windDir: -0.35, quality: mode, seed: 11, flocks: 4, leafFall, snowFall, petalFall, rainFall, heatHaze, cloudShadow, grassWave,   /* 풀 물결 세기(gamekit 0.9.10 · 밤 · 저녁 판 0.2) */   /* 가을 역: 나무 꼭대기 잎 날림(gamekit 0.9.1) · 초겨울 역: 가벼운 눈발(0.9.4) · 봄 꽃잎 · 장마 비(0.9.6) */
     perch: (x, y) => { if (!isGrass(x, y) || !offJudge(x, y)) return false; const d = nearTrack(x, y); return d > 6 && d < 30; },
   });
   N.keepOut(keepRects);

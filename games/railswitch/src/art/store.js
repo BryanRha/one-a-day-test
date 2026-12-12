@@ -14,6 +14,9 @@ export function record(station, stars, score) {
   d.stations[station] = s; save(d);
   return s;
 }
+/* 장 완주 장면을 본 적 있나 · 봤다고 기록(12-12 1장 끝판) */
+export function chapterSeen(n) { return !!(load().chapters || {})[n]; }
+export function markChapter(n) { const d = load(); d.chapters = { ...(d.chapters || {}), [n]: new Date().toISOString().slice(0, 10) }; save(d); }
 /* 처음 만난 차면 true(그리고 기록) */
 export function firstSeen(kind) {
   const d = load();

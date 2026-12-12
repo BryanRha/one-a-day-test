@@ -23,7 +23,7 @@ export function plan(sim, t) {
     if (k === 'dock' && !((rev || t.dest) && guard === 0)) {
       if (!b.through) { steps.push([n, eta, null]); break; }
       /* 지나가는 역: 승강장에 서 있다가 나가는 곳으로 (sim rs_plan 과 같음) */
-      depart = eta + b.stopTicks(n, color); color = 'O';
+      depart = eta + b.stopTicks(n, color); color = b.afterDock(n);
     }
     const nxt = b.nextHop(n, color, t.kind);
     if (nxt === null) { steps.push([n, eta, null]); break; }

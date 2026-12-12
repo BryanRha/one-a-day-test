@@ -2,7 +2,7 @@
    틱 처리 순서(고정): ① 이동 ② 도착(움직이던 2대 동시 = 충돌 · 서 있던 열차가 먼저) ③ (루프 없음) ④ 출발(잡힌 분기기면 서기) ⑤ 게이트 투입
    화면 · 소리를 모른다. 같은 스크립트 + 같은 입력이면 파이썬 sim 과 결과가 같아야 한다(tools/bot/sim_compare.mjs). */
 
-import { EXPRESS } from './board.js?v=601224d9ef';
+import { EXPRESS, FREIGHT } from './board.js?v=a67f6ff4ac';
 
 export const RUN_TICKS = 750;   /* 90초 */
 /* 평면 교차(다이아몬드): 열차 앞머리가 교차 자리 ± XWIN(간선 길이 비율) 안이면 '교차 위' — 두 선로에서 동시에 교차 위 = 사고 (sim rs_engine XWIN) */
@@ -19,6 +19,7 @@ export class Train {
     this.dest = null;           /* 되돌아 나갈 때 'O'(나가는 곳) — 길 찾기는 dest 또는 color */
     this.dwellUntil = 0;        /* 이 틱부터 거꾸로 출발 가능 */
     this.alignWait = 0;         /* 나가는 길 분기기가 안 맞아 기다린 틱(합) */
+    this.pair = 0;              /* 접속 쌍 번호(12-12 미타카 · 0 = 없음 · 판정은 무리 진행기 WaveCtl._conn) */
   }
   copy() {
     const u = Object.create(Train.prototype);
@@ -153,7 +154,8 @@ export class Sim {
         t.rev = true; t.dest = 'O'; t.dwellUntil = this.tick + this.b.reverse.dwell;
       } else if (this.b.through) {
         /* 지나가는 역(12-11 다카오): 승강장에서 서 있다가(그동안 선 잡힘) 앞으로 나가는 곳까지 · 통과 열차 · 통과선은 서지 않음 */
-        t.dest = 'O'; t.dwellUntil = this.tick + this.b.stopTicks(n, t.color);
+        t.dest = this.b.afterDock(n); t.dwellUntil = this.tick + this.b.stopTicks(n, t.color);
+        if (ok && this.b.through.after && this.b.through.after[t.color]) this._ev({ type: 'swap', node: n, id: t.id, until: t.dwellUntil });   /* 기관차 바꿔 달기 시작(하이지마 측선) */
       } else {
         this._free(t);
         t.state = 'gone';
@@ -166,7 +168,9 @@ export class Sim {
       } else this._misEnd(t, n, 'S');
     } else if (this.b.kind.get(n) === 'exit') {
       /* 회송이 나가는 곳으로 나감 = 잘못 도착(유치선에 못 넣음) · 승강장에 잘못 들어갔다 나가는 회송(dest 'O')은 이미 셈 */
-      if (t.color === 'K' && t.dest !== 'O') { this._misEnd(t, n, 'O'); return; }
+      if (t.color === 'K' && this.b.reverse && t.dest !== 'O') { this._misEnd(t, n, 'O'); return; }   /* 가와구치코(되돌아 판)만 · 미타카 회송은 기지 나가는 곳 'D' 판정(아래) */
+      /* 나가는 곳 색이 다름(12-12 하이지마): 전동차가 가선 없는 선 'N' · 바꿔 단 화물이 본선 'O' = 잘못 도착 · 승강장에서 이미 잘못 도착한 열차는 그 승강장 뒤 길(dest)대로라 여기 안 걸림 */
+      if (this.b.exitColor.size && t.dest && this.b.exitOf(n) !== t.dest) { this._misEnd(t, n, this.b.exitOf(n)); return; }
       this.exits.push([this.tick, t.id]);
       this._ev({ type: 'exit', node: n, id: t.id });
       this._free(t);
@@ -210,7 +214,7 @@ export class Sim {
     if (this.b.isSwitch(n)) this.switchPasses.push([this.tick, n, this.sw.get(n), t.id]);
     t.edge = key; t.from = n; t.to = nxt;
     t.state = 'moving';
-    t.left = t.kind === 'X' ? EXPRESS : this.b.edges.get(key);
+    t.left = t.kind === 'X' ? EXPRESS : t.kind === 'H' ? FREIGHT : this.b.edges.get(key);
     t.total = t.left;
     t.departTick = this.tick;
     const keep = [];
@@ -221,7 +225,7 @@ export class Sim {
   /* 열차 t 가 간선 key 위 교차 자리(비율 f) 근처인가 — 움직이는 열차만(막혀 선 열차는 간선 끝 = 교차 밖) */
   onXing(t, key, f) {
     if (t.state !== 'moving' || t.edge !== key) return false;
-    const total = t.kind === 'X' ? EXPRESS : this.b.edges.get(key);
+    const total = t.kind === 'X' ? EXPRESS : t.kind === 'H' ? FREIGHT : this.b.edges.get(key);
     return Math.abs((total - t.left) / total - f) <= XWIN;
   }
 
@@ -302,6 +306,7 @@ export class Sim {
       if (q.length && !this.nodeOwner.has(gn)) {
         const s = q.shift();
         const t = new Train(this.nextId++, s.color, s.kind, g, gn, T);
+        t.pair = s.pair || 0;
         this.trains.push(t);
         this.nodeOwner.set(gn, t.id);
         this.spawned++;

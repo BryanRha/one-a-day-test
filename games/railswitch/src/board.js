@@ -1,7 +1,7 @@
 /* 궤도 스위치 — 핵심 판 지도(map-core: 분기기 7 + 합류 7)
    sim/rs_board.py build_core() 와 노드 번호 · 간선 순서 · 최단 거리표가 같다(봇이 대조함). */
 
-import { REAL } from './realboards.js?v=601224d9ef';
+import { REAL } from './realboards.js?v=a67f6ff4ac';
 
 export const W = 9;
 export const nid = (c, r) => r * W + c;
@@ -11,6 +11,7 @@ export const COLORS = ['R', 'B', 'Y', 'G'];
 export const GATE_IDS = [1, 3, 5, 7];
 export const EDGE = 5;
 export const EXPRESS = 4;      /* 급행: 어느 간선이든 4틱(sim rs_board EXPRESS) */
+export const FREIGHT = 6;      /* 화물(H · 기관차 견인 탱크차 · 12-12 하이지마): 어느 간선이든 6틱(sim rs_board FREIGHT) — 길 찾기 표는 보통 열차 것(간선이 모두 같은 틱이라 고르는 길이 같음) */
 
 /* 핵심 판: 루프 · 터널 · 가속 · 신호를 걷어 낸 map01 */
 const PATCH = {
@@ -48,17 +49,27 @@ export class Board {
     this.sigNodes = new Set();  /* 분기기가 아닌 신호기 자리(목 앞) */
     this.twinSet = new Set();   /* 나가는 길 쌍둥이(그림에서 안 그림) */
     this.stable = new Set();    /* 유치선 끝(회송 K 가 닿으면 끝 · 되돌아 나가지 않음 · 12-11 가와구치코) */
-    this.through = null;        /* { dwell, pass } — 지나가는 역(12-11 다카오): 승강장에 서 있다가 앞으로 나가는 곳까지 · pass 색은 서지 않음 */
+    this.through = null;        /* { dwell, pass, dwellBy?, after? } — 지나가는 역(12-11 다카오): 승강장에 서 있다가 앞으로 나가는 곳까지 · pass 색은 서지 않음
+                                   dwellBy = 승강장 색별 서 있는 틱(하이지마 측선 T = 기관차 바꿔 달기) · after = 승강장 색별 나가는 곳 색(T → 'N' 가선 없는 선) */
+    this.island = new Map();    /* 승강장 -> 섬 번호(12-12 미타카 · 같은 섬 양쪽 = 접속 자리) */
+    this.exitColor = new Map(); /* 나가는 곳 -> 색(없으면 'O' · 12-12 하이지마 가선 없는 화물선 'N') */
   }
+  exitOf(n) { return this.exitColor.get(n) || 'O'; }
+  /* 지나가는 역: 승강장 n 에서 서 있다 나간 열차가 갈 나가는 곳 색 (sim rs_board after_dock 와 같음) */
+  afterDock(n) { const a = this.through && this.through.after; return (a && a[this.docks.get(n)]) || 'O'; }
   /* 지나가는 역: 승강장 n 에 color 열차가 서 있는 틱 — 통과 열차 · 통과선은 0 (sim rs_board stop_ticks 와 같음) */
-  stopTicks(n, color) { const th = this.through; return color === th.pass || this.docks.get(n) === th.pass ? 0 : th.dwell; }
+  stopTicks(n, color) {
+    const th = this.through, dc = this.docks.get(n);
+    if (th.pass && (color === th.pass || dc === th.pass)) return 0;
+    return th.dwellBy && dc in th.dwellBy ? th.dwellBy[dc] : th.dwell;
+  }
   colorsOf(g) { return this.gateColors ? this.gateColors[g] : COLORS; }
   add(n, k) { this.kind.set(n, k); this.inn.set(n, []); this.out.set(n, []); }
   link(a, b, t = EDGE) { this.edges.set(a + '>' + b, t); this.out.get(a).push(b); this.inn.get(b).push(a); }
   isSwitch(n) { return this.kind.get(n) === 'diverge'; }
   _twOr(n) { const m = this.twin.get(n); return m === undefined ? n : m; }
   isMerge(n) { return this.kind.get(n) === 'merge'; }
-  cost(a, b, kind = 'F') { return kind === 'X' ? EXPRESS : this.edges.get(a + '>' + b); }
+  cost(a, b, kind = 'F') { return kind === 'X' ? EXPRESS : kind === 'H' ? FREIGHT : this.edges.get(a + '>' + b); }
   get switches() { return [...this.kind.keys()].filter((n) => this.isSwitch(n)).sort((a, b) => a - b); }
   get merges() { return [...this.kind.keys()].filter((n) => this.isMerge(n)).sort((a, b) => a - b); }
 
@@ -69,7 +80,7 @@ export class Board {
     const d = new Map();
     const pq = [];
     for (const [n, col] of this.docks) { d.set(n + col, 0); pq.push([0, n, col]); }
-    for (const e of [...this.exits].sort((x, y) => x - y)) { d.set(e + 'O', 0); pq.push([0, e, 'O']); }
+    for (const e of [...this.exits].sort((x, y) => x - y)) { const c = this.exitOf(e); d.set(e + c, 0); pq.push([0, e, c]); }
     while (pq.length) {
       let bi = 0;
       for (let i = 1; i < pq.length; i++) {
@@ -162,6 +173,8 @@ export function buildRealFrom(R) {
     for (const n of R.exits) b.exits.add(n);
     for (const n of R.sigNodes || []) b.sigNodes.add(n);
     b.through = R.through;
+    for (const [n, c] of Object.entries(R.exitColors || {})) b.exitColor.set(+n, c);
+    for (const [n, c] of Object.entries(R.islands || {})) b.island.set(+n, c);
   }
   /* 평면 교차(대표 12-10 '평면으로 바꿔') — 다리(flyover)는 판정 없음 · 자리는 pos 에 같이 넣어 P() 로 그림(사고 자리 · 예고) */
   for (const X of R.crossings || []) {
@@ -180,8 +193,9 @@ export function thruOffsets(b, gateNode, color, kind = 'F') {
   if (!out || !b.through) return out;
   let [n, off] = out[out.length - 1];
   off += b.stopTicks(n, color);
+  const to = b.afterDock(n);
   while (b.kind.get(n) !== 'exit') {
-    const nxt = b.nextHop(n, 'O', kind);
+    const nxt = b.nextHop(n, to, kind);
     if (nxt === null) return null;
     off += b.cost(n, nxt, kind);
     out.push([nxt, off, n]);

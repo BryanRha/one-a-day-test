@@ -350,3 +350,31 @@ body.art.lay-land #score { order: 2; flex: none; margin-left: auto; }
 .vols .birds button { width: auto; flex: 0 0 auto; min-width: 88px; height: 44px; margin: 0; }
 .vols .birds span { white-space: nowrap; }
 .vols b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0.8; }
+
+/* 장 완주 장면(12-12 · art/chapter.js): 노선도와 같은 말 — 노선 색 세로줄이 위에서부터 차오르며 역이 차례로 불 켜짐 · 끝나면 합계 · 2장 예고 */
+#chapter { z-index: 45; background: rgba(8, 9, 11, 0.86); }
+.card.chapter { background: #15181c; max-width: 360px; width: 100%; padding: 22px 20px 16px; text-align: center; animation: chIn 0.5s ease-out both; }
+@keyframes chIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.chapter .ch-k { font-size: 12px; letter-spacing: 0.18em; color: var(--lc); font-weight: 800; }
+.chapter h2 { margin: 4px 0 14px; font-size: 22px; letter-spacing: -0.01em; }
+.clist { list-style: none; margin: 0 auto 12px; padding: 0; position: relative; width: 236px; text-align: left; }
+.clist .cline { position: absolute; left: 13px; top: 12px; bottom: 12px; width: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); }
+.clist .cline::after { content: ''; position: absolute; inset: 0 0 auto 0; height: calc(var(--fill, 0) * 100%); background: var(--lc); border-radius: 3px; box-shadow: 0 0 10px var(--lc); transition: height 0.36s ease-out; }
+.chapter { --fill: 0; }
+.cp { position: relative; display: flex; align-items: center; gap: 10px; padding: 4px 0; opacity: 0.32; transition: opacity 0.3s; }
+.cp .ek-no { position: relative; z-index: 1; filter: grayscale(1); transition: filter 0.3s, box-shadow 0.3s; }
+.cp .cn { flex: 1; font-size: 14px; }
+.cp .cn small { margin-left: 6px; color: #8a909a; font-size: 11px; }
+.cp .cs i { font-style: normal; font-size: 11px; color: #3a3f47; }
+.cp .cs i.on { color: #ffd257; }
+.cp.lit { opacity: 1; }
+.cp.lit .ek-no { filter: none; box-shadow: 0 0 12px var(--lc); animation: chPop 0.36s ease-out; }
+@keyframes chPop { 50% { transform: scale(1.18); } }
+.chapter .ch-sum, .chapter .ch-next, .chapter .ch-btn { opacity: 0; transform: translateY(6px); transition: opacity 0.5s, transform 0.5s; }
+.chapter.done .ch-sum, .chapter.done .ch-next, .chapter.done .ch-btn { opacity: 1; transform: none; }
+.chapter.done .ch-next { transition-delay: 0.35s; }
+.chapter.done .ch-btn { transition-delay: 0.6s; }
+.chapter .ch-sum { font-size: 13px; color: #c9ccd2; }
+.chapter .ch-sum b { color: #ffd257; font-size: 15px; }
+.chapter .ch-next { margin: 10px 0 14px; font-size: 13px; color: var(--lc); font-weight: 700; }
+.chapter .ch-btn { display: flex; flex-direction: column; gap: 8px; }

@@ -5,13 +5,15 @@
   "B": "#55B8F0",
   "Y": "#F3D93F",
   "G": "#1DB48C",
-  "W": "#EEF1F5"
+  "W": "#EEF1F5",
+  "T": "#C98A4B"
  },
  "sidePpm": 24,
  "topPpm": 13.5,
  "lenTop": {
   "railcar": 0.42,
-  "express": 0.47
+  "express": 0.47,
+  "freight": 0.33
  },
  "railUp": 0.2,
  "items": {
@@ -213,6 +215,46 @@
    "span": [
     -18.5,
     10.8
+   ]
+  },
+  "freight_top_T": {
+   "file": "freight_top_T.png",
+   "w": 171,
+   "h": 49,
+   "ppm": 13.5,
+   "span": [
+    -8.58,
+    4.109
+   ]
+  },
+  "freight_top_R": {
+   "file": "freight_top_T.png",
+   "w": 171,
+   "h": 49,
+   "ppm": 13.5,
+   "span": [
+    -8.58,
+    4.109
+   ]
+  },
+  "freight_side_T": {
+   "file": "freight_side_T.png",
+   "w": 923,
+   "h": 108,
+   "ppm": 24,
+   "span": [
+    -26.0,
+    12.45
+   ]
+  },
+  "freight_side_R": {
+   "file": "freight_side_T.png",
+   "w": 923,
+   "h": 108,
+   "ppm": 24,
+   "span": [
+    -26.0,
+    12.45
    ]
   }
  }
