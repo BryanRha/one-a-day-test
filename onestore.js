@@ -54,7 +54,9 @@ function frames(fn, arg) {
 }
 function onPause(e) { paused = true; frames('pause', e && e.reason); try { H.pause && H.pause(e || {}); } catch { /* */ } }
 function onResume(e) {
-  if (e && typeof e.ringerSilent === 'boolean') { silent = e.ringerSilent; frames('mute', RINGER_MUTE && silent); }
+  /* 무음 모드는 '처음 상태'로만 씀 (원스토어 가이드: BGM 초기 상태) — 12-15 소리 끊김 제보: 예전에는 재개 신호마다 무음 모드면 게임 도중 소리를 끄고 엔진 켜기까지 막아,
+     화면 끔/켬 · 알림 창 · 다른 앱을 거친 뒤 소리가 사라지고 게임 안 소리 설정으로도 못 켬 → 재개 때는 풀기만(무음 모드를 끄면 소리 켬) · 새로 끄지 않음 */
+  if (e && typeof e.ringerSilent === 'boolean') { const was = silent; silent = e.ringerSilent; if (!silent && was) { window.OAD_OS_MUTE = false; frames('mute', false); } }
   paused = false; frames('resume'); try { H.resume && H.resume(e || {}); } catch { /* */ }
 }
 function onExit() { frames('save'); try { H.exit && H.exit(); } catch { /* */ } }   /* 0.5초 안 · 동기만 (네트워크 기다리지 않음) */

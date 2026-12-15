@@ -16,7 +16,7 @@
   ['AudioContext', 'webkitAudioContext'].forEach(function (n) {
     var A = window[n]; if (!A || A.__os) return;
     var W = class extends A {
-      constructor(o) { super(o); ctxs.push(this); }
+      constructor(o) { super(o); ctxs.push(this); if (paused || muted) { try { this.suspend(); } catch (e) { /* */ } } }   /* 12-15: 무음 · 멈춤 중에 새로 만든 엔진도 멈춤 (자동 재생이 허용된 웹뷰는 '켜짐'으로 태어남) */
       resume() { if (paused || muted) return Promise.resolve(); return super.resume(); }
     };
     W.__os = 1; window[n] = W;
@@ -24,11 +24,20 @@
   var play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () { if (media.indexOf(this) < 0) media.push(this); if (paused || muted) { this.__osWant = true; return Promise.resolve(); } return play.apply(this, arguments); };
   var hid = false;
+  /* 12-15: 보임으로 되돌릴 때 흉내 값을 지움 — 예전에는 한 번 멈춤 · 재개(또는 save)를 거치면 document.hidden 이 영영 '보임'으로 덮여,
+     원스토어가 멈춤을 안 보낸 숨김(화면 끔 등)에서 게임 스스로의 소리 정지 · 재개(Phaser: 보임 때 엔진 끊었다 켬)가 돌지 않았음 */
   function vis(h) {
     hid = h;
     try { Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return hid; } }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: function () { return hid ? 'hidden' : 'visible'; } }); } catch (e) { /* */ }
     try { document.dispatchEvent(new Event('visibilitychange')); } catch (e) { /* */ }
     try { window.dispatchEvent(new Event(h ? 'blur' : 'focus')); } catch (e) { /* */ }
+    if (!h) { try { delete document.hidden; delete document.visibilityState; } catch (e) { /* */ } }
+  }
+  /* 소리 되살리기 손잡이(sndguard.js — 빌드가 이 손잡이 앞에 심음)로 켜진 엔진까지 끊었다 다시 켬 · 없으면 예전 방식 */
+  function revive(why) {
+    var G = window.__oadSnd; if (G && G.kick) { G.kick(why, true); return; }
+    ctxs.forEach(function (c) { try { var R = Object.getPrototypeOf(Object.getPrototypeOf(c)).resume; if (c.state === 'running') c.suspend().then(function () { setTimeout(function () { if (!paused && !muted) R.call(c); }, 150); }); else if (c.state !== 'closed') R.call(c); } catch (e) { /* */ } });
+    media.forEach(function (m) { try { if (!m.paused) { m.pause(); setTimeout(function () { if (!paused && !muted) play.call(m).catch(function () {}); }, 150); } } catch (e) { /* */ } });
   }
   function hush() {
     ctxs.forEach(function (c) { try { if (c.state === 'running') c.suspend(); } catch (e) { /* */ } });
@@ -41,15 +50,12 @@
   }
   window.__oadOS = {
     pause: function () { if (paused) return; paused = true; hush(); vis(true); },
-    resume: function () { if (!paused) return; paused = false; vis(false); var h = held; held = []; h.forEach(function (cb) { if (cb) raf(cb); }); wake(); },
-    mute: function (on) { muted = !!on; if (muted) hush(); else wake(); },
+    /* 재개 · 무음 풀림 뒤에도 소리 길을 새로 엶 (12-15: 예전에는 멈춘 엔진만 켜서, 다른 앱에 소리를 뺏겼다 온 '켜짐인데 무음'은 광고 뒤에만 고쳐졌음) */
+    resume: function () { if (!paused) return; paused = false; vis(false); var h = held; held = []; h.forEach(function (cb) { if (cb) raf(cb); }); wake(); setTimeout(function () { if (!paused && !muted) revive('os_resume'); }, 450); },
+    mute: function (on) { var was = muted; muted = !!on; if (muted) hush(); else { wake(); if (was) setTimeout(function () { if (!paused && !muted) revive('os_unmute'); }, 300); } if (was !== muted) { try { if (P.__oadSndNote) P.__oadSndNote(muted ? 'os_mute' : 'os_unmute', ctxs.length); } catch (e) { /* */ } } },
     /* 광고 뒤 소리 되살리기 (대표 11-28 룬다이스 「보상광고 보고 오면 소리가 안 나요」): 원스토어 광고가 소리를 가져갔다 돌려주면 안드로이드 웹뷰는
        소리 엔진이 '켜짐'인데도 무음으로 남음 → 켜진 엔진을 직접 끊었다 다시 켜야 소리를 되찾음 · 게임 안 방식(Phaser · 직접 만든 소리)과 상관없이 */
-    kick: function () {
-      if (paused || muted) return;
-      ctxs.forEach(function (c) { try { var R = Object.getPrototypeOf(Object.getPrototypeOf(c)).resume; if (c.state === 'running') c.suspend().then(function () { setTimeout(function () { if (!paused && !muted) R.call(c); }, 150); }); else if (c.state !== 'closed') R.call(c); } catch (e) { /* */ } });
-      media.forEach(function (m) { try { if (!m.paused) { m.pause(); setTimeout(function () { if (!paused && !muted) play.call(m).catch(function () {}); }, 150); } } catch (e) { /* */ } });
-    },
+    kick: function () { if (paused || muted) return; revive('shell'); },
     save: function () {
       try { window.dispatchEvent(new Event('oad:save')); } catch (e) { /* */ }
       if (!hid) { vis(true); vis(false); }
