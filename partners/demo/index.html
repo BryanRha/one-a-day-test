@@ -14,19 +14,20 @@ S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&
 </head>
 <!-- 화이트라벨 데모 (2026-12-02 · 기획서 6장) — 가상 파트너가 자기 앱 안에 게임관을 넣은 모습
      포인트 → 골드 → 게임 열기 한 바퀴를 '모의'로만: 서버 · 진짜 포인트 · 결제 0 (상태는 이 탭의 sessionStorage) · 꾸미기는 partners.js
-     ?auto=1 : 제안 페이지 첫 화면 폰 틀 안에서 저절로 한 바퀴 도는 모드(누를 수 없음 · 기록 안 함) · ?pt=<키> : 다른 파트너 꾸미기 -->
+     ?auto=1 : 제안 페이지 첫 화면 폰 틀 안에서 저절로 한 바퀴 도는 모드(누를 수 없음 · 기록 안 함) · ?pt=<키> : 다른 파트너 꾸미기
+     ?lang=<언어> : 언어 고르기가 켜진 파트너(partners.js langs · 지금은 hanpass)에서 화면 글 언어 · 글 표는 i18n.js -->
 <body data-pitch="demo">
 <div id="app">
-  <div class="ribbon" role="note"><b>DEMO</b> 가상 파트너 예시 · 실제 포인트 · 결제 없음</div>
+  <div class="ribbon" role="note"><b>DEMO</b> <span id="rbt">가상 파트너 예시 · 실제 포인트 · 결제 없음</span></div>
   <header class="bar">
     <span class="brand"><i class="logo" id="logo"></i><b id="pname">파트너</b></span>
-    <button class="pts" id="pts" type="button" aria-label="내 포인트"><span id="ptv">0</span></button>
+    <span class="br"><button class="lng" id="lng" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5s1.2-6.2 3.6-8.5"/></svg><span id="lngv">KO</span></button><button class="pts" id="pts" type="button" aria-label="내 포인트"><span id="ptv">0</span></button></span>
   </header>
   <main id="view"></main>
   <nav class="tabs" id="tabs"></nav>
 </div>
 <div id="sheet" hidden><div class="dim" data-x></div><div class="panel" role="dialog" aria-modal="true"></div></div>
-<div id="player" hidden><div class="pbar"><button type="button" data-pclose>‹ 게임관</button><span id="ptitle"></span><span class="pdemo">DEMO</span></div><iframe id="frame" title="게임" allow="autoplay; fullscreen"></iframe></div>
+<div id="player" hidden><div class="pbar"><button type="button" data-pclose id="pback">‹ 게임관</button><span id="ptitle"></span><span class="pdemo">DEMO</span></div><p class="pnote" id="pnote" hidden></p><iframe id="frame" title="게임" allow="autoplay; fullscreen"></iframe></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <i id="finger" aria-hidden="true"></i>
 <script type="module" src="demo.js"></script>
