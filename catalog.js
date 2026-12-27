@@ -121,6 +121,12 @@ export const GAMES = {
     desc: '전 세계 150개국 앱스토어 1위, 모바일 디펜스 게임의 시초 \'판타지 디펜스\'가 돌아왔어요! 전사 · 궁수 · 마법사 · 챔피언을 길목에 세워 몰려오는 몬스터 웨이브를 막아요. 병사를 강화하고 전직시키며, 영웅의 필살기 칼춤으로 위기를 뒤집으세요. 50개 스테이지와 무한 · 성문 부수기 모드가 기다려요.',
     path: 'games/fdefense/', cover: 'covers/fdefense.png', icon: 'covers/fdefense_icon.png', time: '8~15분', level: '보통',
   },
+  fdknights: {   /* 2026-12-28 대표: 기존 fdefense 와 겹치지 않는 새 게임 · 테스트만(PROD_LIVE 에 없음) · 이름은 가칭 */
+    title: '판타지 디펜스: 동물 기사단', en: 'Fantasy Defense: Beast Knights', genre: '합성 디펜스', color: '#D8432E',
+    tagline: '운으로 뽑고, 자리로 이긴다',
+    desc: '투구를 눌러쓴 동물 기사들을 뽑아 길목에 세우고, 같은 병사끼리 합성해 등급을 올려요. 3등급이 되면 전직을 고르고, 전직한 둘을 합치면 용 · 불사조 · 현무 · 기린 영웅이 나와요. 영웅의 필살기는 내 손으로! 맵 12장에서 열두 번의 공격을 막아 내세요.',
+    path: 'games/fdknights/', cover: 'covers/fdknights.png', icon: 'covers/fdknights_icon.png', time: '3~5분', level: '보통',
+  },
   hanson: {
     title: '오랜상회', en: 'Olden & Co.', genre: '감정 · 이야기', color: '#B2452E',
     tagline: '골목 끝 감정소, 오늘은 어떤 손님이 올까요',
@@ -174,7 +180,7 @@ export const START = ['blocks', 'witch', 'ocean', 'racer', 'diary'];
 export const SAVES = {
   witch: ['witch_whiskers_v1'], ocean: ['dessertpop_save_v1'], racer: ['honk_rush_v1'], blocks: ['panda_blocks_v1'],
   dice: ['rune_dice_v1'], war: ['front_tactics_v1', 'front_tactics_maps', 'front_tactics_resume'], seek: ['his_secret_v1'],
-  beauty: ['kbeauty_v1'], farm: ['thefarm_v1', 'thefarm_puzzle_v1'], blade: ['ashblade_v1'], ohaeng: ['ohaeng.v1'], stamp: ['stamp.v1'], raccoon: ['raccoon.v1'],
+  beauty: ['kbeauty_v1'], farm: ['thefarm_v1', 'thefarm_puzzle_v1'], blade: ['ashblade_v1'], ohaeng: ['ohaeng.v1'], stamp: ['stamp.v1'], raccoon: ['raccoon.v1'], fdknights: ['fd.round.1'],
   bagel: ['marumi_v4', 'marumi_v3', 'marumi_v2', 'marumi_v1', 'marumi_slot_*'],   /* 2026-11-12 마루미 0.5.0 저장 v4 (v3 · v2 · v1 은 게임이 처음 열 때 v4 로 옮김 · 옛 키는 되돌리기용으로 같이 올림) */
   gamsung: ['gamsung_v2', 'gamsung_v1', 'gamsung_slot_*'],   /* 2026-11-10 감성커피 0.2.0 저장 v2 (v1 은 처음 열 때 v2 로 옮김 · 되돌리기용으로 같이 올림) */ pae: ['oad_pae_v1'], camp: ['camp_v1'], diary: ['oad_diary_v1'], fdefense: ['fdefense_v1', 'fdefense_resume_v1'],
   hanson: ['hanson_v1'], rhythm: ['onetrack_v1'],
@@ -187,7 +193,7 @@ export const SAVES_ALWAYS = { beauty: ['kbeauty_receipts_v1'], dice: ['rune_dice
 //   DAILY = 오늘의 게임으로 하루씩 돌아가며 공개 (컬렉션 번호 #1… 는 이 순서, 바뀌지 않음) — 브랜드 게임도 같은 규칙 (2026-10-28 대표)
 //   BRAND = 브랜드 콜라보 표시 + 라이브러리 '브랜드관'에 늘 노출 · 골드 규칙은 일반 게임과 같음(2026-11-09 대표 · 전체 소장에는 안 넣음 — 브랜드 매출 따로 집계)
 //   ORDER = 지금 목록에 올라 있는 게임 전부 · 여기 없는 게임(내린 게임)은 라이브러리 · 컬렉션에서 숨김(소장했으면 '잠시 쉬는 중')
-export const DAILY = ['witch', 'ocean', 'racer', 'blocks', 'dice', 'war', 'seek', 'beauty', 'farm', 'bagel', 'gamsung', 'pae', 'camp', 'diary', 'fdefense', 'hanson', 'salvage', 'rhythm', 'flipside', 'ohaeng', 'stamp', 'raccoon'];   /* 2026-12-08 raccoon(너구리 몰래 야식 털기) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-07 stamp(결재 쾅) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-06 ohaeng(오늘의 오행 머지) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-11-29 flipside 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림 → 실서버 순환 · #번호 그대로) · 2026-11-05 salvage 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-29 camp 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-28 대표: 애쉬 블레이드(blade)는 게임성 보강 전까지 목록에서 빼고 보관 → RETIRED */
+export const DAILY = ['witch', 'ocean', 'racer', 'blocks', 'dice', 'war', 'seek', 'beauty', 'farm', 'bagel', 'gamsung', 'pae', 'camp', 'diary', 'fdefense', 'hanson', 'salvage', 'rhythm', 'flipside', 'ohaeng', 'stamp', 'raccoon', 'fdknights'];   /* 2026-12-28 fdknights(판타지 디펜스: 동물 기사단) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-08 raccoon(너구리 몰래 야식 털기) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-07 stamp(결재 쾅) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-06 ohaeng(오늘의 오행 머지) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-11-29 flipside 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림 → 실서버 순환 · #번호 그대로) · 2026-11-05 salvage 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-29 camp 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-28 대표: 애쉬 블레이드(blade)는 게임성 보강 전까지 목록에서 빼고 보관 → RETIRED */
 export const BRAND = ['bagel', 'gamsung'];
 export const ORDER = DAILY.slice();
 // 게임은 한 번 서비스하면 목록에서 내리지 않음 (2026-10-28 대표). 꼭 내려야 하면 DAILY 에서 빼고 여기에 넣음:
@@ -235,6 +241,7 @@ export const TEASE = {
   rhythm: '방송 3초 전, 캐스트가 무대 위에서 신호를 기다려요',
   flipside: '반쯤 돌다 멈춘 타일 한 장, 뒷면에는 뭐가 있을까요',
   raccoon: '불 꺼진 부엌, 냉장고 쪽에서 작은 발소리가 나요',
+  fdknights: '투구를 눌러쓴 동물 기사들이 성문 앞에 모이고 있어요',
 };
 
 // 그날 점쟁이가 오늘의 게임을 한 줄로 소개 (메인 B · 2026-10-28 사업 안 A) — 점쟁이 말투(반말 · 짧게) · “오늘은 ○○의 날.” 뒤에 붙음 · 새 게임을 올리면 한 줄 추가
@@ -260,4 +267,5 @@ export const PICK = {
   rhythm: '박자는 거짓말을 안 해. 귀를 믿고 눌러.',
   flipside: '앞만 보지 마. 뒤집으면 짝이 보인다.',
   raccoon: '발소리를 줄여. 들키는 건 늘 욕심낸 다음이다.',
+  fdknights: '뽑기는 운이지. 어디 세우느냐는 네 몫이고.',
 };

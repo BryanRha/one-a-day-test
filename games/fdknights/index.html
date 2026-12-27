@@ -1,0 +1,224 @@
+<!doctype html><html lang="ko"><head><!--oad:test--><script>/* 테스트 환경: localStorage 키 앞에 test: 를 붙여 서비스와 분리 */(function(){var P='test:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k=S.key;if(S.__t)return;S.__t=1;
+S.getItem=function(x){return g.call(this,P+x)};S.setItem=function(x,v){return s.call(this,P+x,v)};S.removeItem=function(x){return r.call(this,P+x)};
+S.key=function(i){var a=[];for(var j=0;j<this.length;j++){var y=k.call(this,j);if(y&&y.indexOf(P)===0)a.push(y.slice(P.length))}return a[i]===undefined?null:a[i]};
+S.clear=function(){for(var j=this.length-1;j>=0;j--){var y=k.call(this,j);if(y&&y.indexOf(P)===0)r.call(this,y)}};})();</script><!--/oad:test--><!--oad:env--><script>window.OAD_ENV='test'</script><script>/* 게임 소리 되살리기 손잡이 (2026-12-15 운영 · 제보: 갤럭시 S25+ 안드로이드 17 에서 룬다이스 · 블록 · 마녀 · 판타지 디펜스 소리가 중간에 끊기고 앱을 나갔다 와야 돌아옴)
+   빌드(tools/build.mjs)가 게임 html(games/ · 너랑) <head> 맨 앞에 원스토어 손잡이(oshook.js)보다 먼저 심음 · 원스토어 앱 · 웹 · 단독 링크 어디서나 켜짐 · 게임 코드는 고치지 않음
+   왜: 안드로이드 웹뷰는 다른 앱(알림음 · 전화 · 음악 · 음성 비서)이 소리를 가져갔다 돌려주거나 이어폰 · 블루투스가 바뀌면, 소리 엔진(AudioContext)이 '켜짐(running)'인데
+       실제로는 무음이거나 시간이 멈춘 채 남음. 이때 게임에는 아무 신호도 오지 않음(화면이 가려지지 않으니 visibilitychange 도 없음) → 게임은 모름
+       앱을 나갔다 오면 고쳐지는 것 = 숨김 → 보임 때 게임(Phaser 등)이 엔진을 끊었다(suspend) 다시 켜서(resume) 소리 길을 새로 엶 — 같은 일을 이 손잡이가 앱을 나가지 않고 해 줌
+   하는 일: 게임이 만든 소리 엔진 · audio/video 를 기억하고, 게임이 '켜 둔' 것만(게임이 스스로 끈 것 · 원스토어가 멈춘 것은 건드리지 않음)
+     · 가벼운 되살리기(켜기만): 엔진이 '멈춤(suspended)' · '끊김(interrupted)' 으로 바뀌었는데 게임은 켜 둔 때 · 그 뒤 첫 터치
+     · 다시 열기(끊었다 켜기 · 0.08초): 화면이 다시 보일 때 · 창 포커스가 돌아올 때 · 소리 장치가 바뀔 때(이어폰 · 블루투스) · 엔진 시간이 멈춘 때(1.5초마다 확인) ·
+       한동안(12초) 손을 안 대다 처음 누를 때(알림음 뒤 무음을 알아챈 사람이 화면을 누르는 때) · 셸이 부를 때(광고 뒤 · 원스토어 재개)
+   window.__oadSnd: kick(까닭, 다시열기) · state() (시험용) · 실제로 되살린 까닭은 셸(window.parent.__oadSndNote)에 알려 운영실 기록(snd_revive)으로 남김 */
+(function () {
+  if (window.__oadSnd) return;
+  var ctxs = [], media = [], kicking = 0, lastTouch = Date.now(), lastHard = 0, IDLE = 12000, GAP = 80, log = [];
+  var noop = function () {};
+  /* 원스토어 손잡이가 멈춤 · 무음 중이면 되살리지 않음 (oshook 이 나중에 직접 켬) */
+  function blocked() { try { var o = window.__oadOS; if (o && o.state) { var s = o.state(); return !!(s.paused || s.muted); } } catch (e) { /* */ } return false; }
+  function hidden() { try { return document.visibilityState === 'hidden'; } catch (e) { return false; } }
+  function note(why, n) {
+    log.push(why + ':' + n); if (log.length > 40) log.shift();
+    try { var P = window.parent; if (P !== window && P.__oadSndNote) P.__oadSndNote(why, n); } catch (e) { /* 다른 주소 */ }
+  }
+  ['AudioContext', 'webkitAudioContext'].forEach(function (k) {
+    var A = window[k]; if (!A || A.__sg) return;
+    var W = class extends A {
+      constructor(o) { super(o); this.__want = true; this.__t = -1; this.__stall = 0; ctxs.push(this); var c = this; try { this.addEventListener('statechange', function () { onState(c); }); } catch (e) { /* */ } }
+      /* 게임이 부른 켜기 · 끄기만 '게임의 뜻'으로 기억 (이 손잡이가 되살리며 부른 것은 빼고) */
+      resume() { if (!kicking) this.__want = true; return super.resume(); }
+      suspend() { if (!kicking) this.__want = false; return super.suspend(); }
+      close() { this.__want = false; return super.close(); }
+    };
+    W.__sg = 1; window[k] = W;
+  });
+  var M = window.HTMLMediaElement && HTMLMediaElement.prototype, mPlay = M && M.play, mPause = M && M.pause;
+  if (M && !M.__sg) {
+    M.play = function () { if (media.indexOf(this) < 0) media.push(this); if (!kicking) this.__sgWant = true; return mPlay.apply(this, arguments); };
+    M.pause = function () { if (!kicking) this.__sgWant = false; return mPause.apply(this, arguments); };
+    M.__sg = 1;
+  }
+  /* 켜기 · 끄기는 맨 바깥 메서드로 부름 → 원스토어 손잡이의 멈춤 검사도 그대로 거침 */
+  function on(c) { kicking++; try { var p = c.resume(); if (p && p.catch) p.catch(noop); } catch (e) { /* */ } kicking--; }
+  function off(c) { kicking++; var p; try { p = c.suspend(); } catch (e) { p = null; } kicking--; return p; }
+  /* hard = 켜진 엔진도 끊었다 다시 켬 (소리 길을 새로 엶) · 돌려줌: 손댄 엔진 · 소리 수 */
+  function kick(why, hard) {
+    if (blocked() || hidden()) return 0;
+    var n = 0;
+    if (hard) lastHard = Date.now();
+    ctxs.forEach(function (c) {
+      if (!c.__want || c.state === 'closed') return;
+      if (c.state !== 'running') { on(c); n++; return; }
+      if (!hard) return;
+      var p = off(c); n++; c.__stall = 0;
+      var back = function () { setTimeout(function () { if (c.__want && c.state !== 'closed' && c.state !== 'running' && !blocked()) on(c); }, GAP); };
+      if (p && p.then) p.then(back, back); else back();
+    });
+    media.forEach(function (m) {
+      if (!m.__sgWant || m.ended) return;
+      try {
+        if (m.paused) { kicking++; var q = mPlay.call(m); kicking--; if (q && q.catch) q.catch(noop); n++; }
+        else if (hard) { kicking++; mPause.call(m); kicking--; n++; setTimeout(function () { if (m.__sgWant && m.paused && !blocked()) { kicking++; var r = mPlay.call(m); kicking--; if (r && r.catch) r.catch(noop); } }, GAP); }
+      } catch (e) { kicking = 0; }
+    });
+    if (n) note(why, n);
+    return n;
+  }
+  /* 엔진이 스스로 멈춤 · 끊김으로 바뀜(다른 앱이 소리를 가져감 등) — 게임이 켜 둔 것이면 바로 켜 봄 · 안 되면 다음 터치에서 */
+  function onState(c) {
+    if (c.__want && (c.state === 'suspended' || c.state === 'interrupted')) setTimeout(function () { if (c.__want && c.state !== 'running' && c.state !== 'closed') kick('state', false); }, 200);
+  }
+  var softT = 0;
+  function later(why, ms, hard) { setTimeout(function () { if (hard && Date.now() - lastHard < 2500) { kick(why, false); return; } kick(why, hard); }, ms); }
+  /* 게임 자신의 되살리기(Phaser 는 보임 0.1초 뒤 끊었다 켬)가 끝난 뒤에 한 번 더 확인 */
+  document.addEventListener('visibilitychange', function () { if (!hidden()) later('visible', 450, true); });
+  window.addEventListener('pageshow', function (e) { if (e && e.persisted) later('pageshow', 450, true); });
+  window.addEventListener('focus', function () { later('focus', 350, true); });
+  try { if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', function () { later('device', 300, true); }); } catch (e) { /* */ }
+  /* 터치: 한동안 손을 안 댔으면 다시 열기 · 아니면 꺼진 엔진만 켬 (자동 재생 규칙상 터치 안에서 켜야 하는 때도 있음) */
+  function touch() {
+    var now = Date.now(), idle = now - lastTouch >= IDLE; lastTouch = now;
+    if (idle && now - lastHard >= 2500) kick('idle_touch', true);
+    else if (now - softT > 300) { softT = now; kick('touch', false); }
+  }
+  ['pointerdown', 'touchstart', 'keydown'].forEach(function (k) { window.addEventListener(k, touch, { capture: true, passive: true }); });
+  /* 엔진 시간이 멈춤: '켜짐'인데 1.5초씩 두 번 연속 시간이 안 감 → 소리 길이 끊긴 것 → 다시 열기 */
+  setInterval(function () {
+    if (hidden() || blocked()) return;
+    var stuck = false;
+    ctxs.forEach(function (c) {
+      if (!c.__want || c.state !== 'running') { c.__t = -1; c.__stall = 0; return; }
+      var t = c.currentTime;
+      if (c.__t >= 0 && t - c.__t < 0.05) { if (++c.__stall >= 2) stuck = true; } else c.__stall = 0;
+      c.__t = t;
+    });
+    if (stuck) kick('stall', true);
+  }, 1500);
+  window.__oadSnd = {
+    kick: function (why, hard) { return kick(why || 'shell', hard !== false); },
+    state: function () { return { ctx: ctxs.map(function (c) { return c.state + (c.__want ? '' : '(off)'); }), media: media.filter(function (m) { return !m.paused; }).length, log: log.slice() }; },
+    /* 시험용: 마지막 터치 시각을 옛날로 돌려 '한동안 안 누름'을 흉내 */
+    _idle: function () { lastTouch = 0; lastHard = 0; },
+    _ctx: function () { return ctxs.slice(); },
+  };
+})();
+</script><script>/* 원스토어 안 게임 화면 손잡이 (2026-11-24 운영) — 빌드(tools/build.mjs)가 게임 html <head> 맨 앞에 그대로 심음 · 게임 코드는 고치지 않음
+   켜지는 때: 이 화면을 감싼 같은 주소 페이지가 원스토어 SDK 를 초기화했을 때만(window.parent.OAD_HOST === 'onestore') — 원어데이 앱 · 단독 링크 · 개발 서버에서는 아무것도 안 함
+   하는 일 (부모 onestore.js 가 __oadOS 로 부름)
+   · pause(): 게임 루프(requestAnimationFrame) 멈춤 · 소리(AudioContext · audio/video) 멈춤 · 화면이 숨은 것처럼 알림(visibilitychange — Phaser 등 게임의 자체 정지 · 저장도 같이 돎)
+   · resume(): 되돌림 · mute(on): 무음 모드 · save(): 0.5초 안 동기 저장 기회 — 'oad:save' 이벤트 + 숨김 · pagehide 알림 (게임은 대부분 바뀔 때마다 localStorage 에 바로 씀)
+   · 저장 공간은 손대지 않음 (원스토어 WebView 의 이 기기 저장 · 계정 기준 저장은 서버: 원스토어 playerId → 골드 · 소장 · 소장 게임 클라우드 저장) */
+(function () {
+  var P = null; try { if (window.parent !== window && window.parent.OAD_HOST === 'onestore') P = window.parent; } catch (e) { P = null; }
+  if (!P || window.__oadOS) return;
+  var paused = false, muted = false, held = [], ctxs = [], media = [];
+  var raf = window.requestAnimationFrame && window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame && window.cancelAnimationFrame.bind(window);
+  if (raf) {
+    window.requestAnimationFrame = function (cb) { if (!paused) return raf(cb); held.push(cb); return -held.length; };
+    window.cancelAnimationFrame = function (id) { if (id < 0) { held[-id - 1] = null; return; } return caf(id); };
+  }
+  ['AudioContext', 'webkitAudioContext'].forEach(function (n) {
+    var A = window[n]; if (!A || A.__os) return;
+    var W = class extends A {
+      constructor(o) { super(o); ctxs.push(this); if (paused || muted) { try { this.suspend(); } catch (e) { /* */ } } }   /* 12-15: 무음 · 멈춤 중에 새로 만든 엔진도 멈춤 (자동 재생이 허용된 웹뷰는 '켜짐'으로 태어남) */
+      resume() { if (paused || muted) return Promise.resolve(); return super.resume(); }
+    };
+    W.__os = 1; window[n] = W;
+  });
+  var play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () { if (media.indexOf(this) < 0) media.push(this); if (paused || muted) { this.__osWant = true; return Promise.resolve(); } return play.apply(this, arguments); };
+  var hid = false;
+  /* 12-15: 보임으로 되돌릴 때 흉내 값을 지움 — 예전에는 한 번 멈춤 · 재개(또는 save)를 거치면 document.hidden 이 영영 '보임'으로 덮여,
+     원스토어가 멈춤을 안 보낸 숨김(화면 끔 등)에서 게임 스스로의 소리 정지 · 재개(Phaser: 보임 때 엔진 끊었다 켬)가 돌지 않았음 */
+  function vis(h) {
+    hid = h;
+    try { Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return hid; } }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: function () { return hid ? 'hidden' : 'visible'; } }); } catch (e) { /* */ }
+    try { document.dispatchEvent(new Event('visibilitychange')); } catch (e) { /* */ }
+    try { window.dispatchEvent(new Event(h ? 'blur' : 'focus')); } catch (e) { /* */ }
+    if (!h) { try { delete document.hidden; delete document.visibilityState; } catch (e) { /* */ } }
+  }
+  /* 소리 되살리기 손잡이(sndguard.js — 빌드가 이 손잡이 앞에 심음)로 켜진 엔진까지 끊었다 다시 켬 · 없으면 예전 방식 */
+  function revive(why) {
+    var G = window.__oadSnd; if (G && G.kick) { G.kick(why, true); return; }
+    ctxs.forEach(function (c) { try { var R = Object.getPrototypeOf(Object.getPrototypeOf(c)).resume; if (c.state === 'running') c.suspend().then(function () { setTimeout(function () { if (!paused && !muted) R.call(c); }, 150); }); else if (c.state !== 'closed') R.call(c); } catch (e) { /* */ } });
+    media.forEach(function (m) { try { if (!m.paused) { m.pause(); setTimeout(function () { if (!paused && !muted) play.call(m).catch(function () {}); }, 150); } } catch (e) { /* */ } });
+  }
+  function hush() {
+    ctxs.forEach(function (c) { try { if (c.state === 'running') c.suspend(); } catch (e) { /* */ } });
+    media.forEach(function (m) { try { if (!m.paused) { m.__osWant = true; m.pause(); } } catch (e) { /* */ } });
+  }
+  function wake() {
+    if (paused || muted) return;
+    ctxs.forEach(function (c) { try { if (c.state === 'suspended') Object.getPrototypeOf(Object.getPrototypeOf(c)).resume.call(c); } catch (e) { /* */ } });
+    media.forEach(function (m) { try { if (m.__osWant) { m.__osWant = false; play.call(m).catch(function () {}); } } catch (e) { /* */ } });
+  }
+  window.__oadOS = {
+    pause: function () { if (paused) return; paused = true; hush(); vis(true); },
+    /* 재개 · 무음 풀림 뒤에도 소리 길을 새로 엶 (12-15: 예전에는 멈춘 엔진만 켜서, 다른 앱에 소리를 뺏겼다 온 '켜짐인데 무음'은 광고 뒤에만 고쳐졌음) */
+    resume: function () { if (!paused) return; paused = false; vis(false); var h = held; held = []; h.forEach(function (cb) { if (cb) raf(cb); }); wake(); setTimeout(function () { if (!paused && !muted) revive('os_resume'); }, 450); },
+    mute: function (on) { var was = muted; muted = !!on; if (muted) hush(); else { wake(); if (was) setTimeout(function () { if (!paused && !muted) revive('os_unmute'); }, 300); } if (was !== muted) { try { if (P.__oadSndNote) P.__oadSndNote(muted ? 'os_mute' : 'os_unmute', ctxs.length); } catch (e) { /* */ } } },
+    /* 광고 뒤 소리 되살리기 (대표 11-28 룬다이스 「보상광고 보고 오면 소리가 안 나요」): 원스토어 광고가 소리를 가져갔다 돌려주면 안드로이드 웹뷰는
+       소리 엔진이 '켜짐'인데도 무음으로 남음 → 켜진 엔진을 직접 끊었다 다시 켜야 소리를 되찾음 · 게임 안 방식(Phaser · 직접 만든 소리)과 상관없이 */
+    kick: function () { if (paused || muted) return; revive('shell'); },
+    save: function () {
+      try { window.dispatchEvent(new Event('oad:save')); } catch (e) { /* */ }
+      if (!hid) { vis(true); vis(false); }
+      try { window.dispatchEvent(new Event('pagehide')); } catch (e) { /* */ }
+    },
+    state: function () { return { paused: paused, muted: muted, ctx: ctxs.map(function (c) { return c.state; }), media: media.filter(function (m) { return !m.paused; }).length, held: held.length }; },
+  };
+  try { if (P.OAD_OS_MUTE) window.__oadOS.mute(true); } catch (e) { /* */ }
+})();
+</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>판타지 디펜스: 동물 기사단</title>
+<style>
+@font-face{font-family:P;src:url(Pretendard-ExtraBold.woff2) format('woff2');font-weight:100 900}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;background:#15101f;overflow:hidden;touch-action:none;font-family:P,-apple-system,sans-serif;color:#fff}
+:root{--ink:#22142e}
+#a{position:relative;height:100dvh;margin:auto;overflow:hidden}@media (hover:hover) and (pointer:fine){#a{max-width:560px}}
+canvas#c{position:absolute;inset:0;width:100%;height:100%}
+.st{text-shadow:-1.5px -1.5px 0 var(--ink),1.5px -1.5px 0 var(--ink),-1.5px 1.5px 0 var(--ink),1.5px 1.5px 0 var(--ink),0 3px 0 var(--ink)}
+#top{position:absolute;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 10px 0;display:flex;align-items:center;gap:7px;pointer-events:none}
+.pill{height:36px;border-radius:12px;border:2px solid var(--ink);background:#3a2b57ee;box-shadow:inset 0 2px 0 #fff2,0 2px 0 var(--ink);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:16px}
+#wave{flex:1;position:relative;overflow:hidden;justify-content:center;font-size:15px;white-space:nowrap}#wave i{position:absolute;left:0;top:0;bottom:0;background:#7a56c9;width:0}#wave span{position:relative}
+.ic{pointer-events:auto;width:44px;height:40px;padding:0;border:2px solid var(--ink);border-radius:12px;background:linear-gradient(#6b56a0,#4a3a78);box-shadow:inset 0 2px 0 #fff3,0 3px 0 var(--ink);color:#fff;font:800 15px P;display:grid;place-items:center}.ic.on{background:linear-gradient(#ffe27a,#f5a623);color:#3a2412}.ic:active{transform:translateY(2px)}
+#next{position:absolute;left:10px;right:10px;top:calc(54px + env(safe-area-inset-top));height:44px;display:flex;align-items:center;gap:6px;padding:0 5px 0 11px;border:2px solid var(--ink);border-radius:13px;background:#2c2145e8;box-shadow:inset 0 2px 0 #fff2;font-size:13px;color:#d9cdf5;white-space:nowrap}
+#next .m{display:flex;gap:4px;flex:1;min-width:0}#next .m span{display:flex;align-items:center;gap:3px;color:#fff;font-size:12.500px}#next canvas{width:32px;height:32px;border-radius:9px;border:1.500px solid var(--ink)}#next.many .m span{font-size:0}#next.many .m{gap:0}#next.many canvas{width:27px;height:27px;border-radius:8px}#next .B{color:#ff8a7a}
+#next button{border:2px solid var(--ink);border-radius:10px;height:34px;padding:0 9px;font:800 13px P;color:#3a2412;background:linear-gradient(#fff2c4,#ffc94d);box-shadow:inset 0 2px 0 #fff9;display:flex;align-items:center;gap:4px}#next button[disabled]{filter:grayscale(1);opacity:.45}#next .coin{width:14px;height:14px}
+#bot{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#3b2c5c,#241a3b);border-top:3px solid var(--ink);box-shadow:inset 0 2px 0 #fff2;display:flex;flex-direction:column;gap:10px}
+.ln{display:flex;align-items:center;gap:9px}
+#ups{height:70px;gap:7px}#ups button{flex:1;min-width:0;height:70px;display:flex;align-items:center;gap:6px;padding:0 7px;border:2.500px solid var(--ink);border-radius:15px;font-family:P;color:#fff;text-align:left;background:linear-gradient(#5d4a8f,#423269);box-shadow:inset 0 2px 0 #fff3,0 3px 0 var(--ink)}#ups button:active{transform:translateY(2px)}#ups canvas{width:42px;height:42px;border-radius:11px;border:2px solid var(--ink);flex:none}#ups b{display:block;white-space:nowrap;font-size:13px;color:#ffe27a}#ups em{font-style:normal;font-size:16px;display:flex;align-items:center;gap:3px;margin-top:4px}#ups .coin{width:15px;height:15px}#ups .no{opacity:.62}
+#gold{min-width:62px;font-size:20px;display:flex;align-items:center;gap:6px}.coin{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink);background:radial-gradient(circle at 35% 30%,#fff2b0 0 22%,#ffc93a 24%);flex:none;display:inline-block}
+#sum{flex:1;height:66px;border:3px solid var(--ink);border-radius:18px;font:800 22px P;color:#fff;background:linear-gradient(#8be04e,#3fa52c);box-shadow:inset 0 3px 0 #fff7,inset 0 -5px 0 #0002,0 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .06s}#sum:active{transform:translateY(3px) scale(.985)}#sum.no{background:linear-gradient(#8d86a0,#625a78);color:#ffffffb0}#sum em{font-style:normal;font-size:18px;display:flex;align-items:center;gap:4px}
+#sell{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:8px;font-size:20px;background:linear-gradient(#a33b4a,#6d2133);border-top:3px solid var(--ink)}#bot.sell #sell{display:flex}#bot.sell.hot #sell{background:linear-gradient(#ff6a6a,#c02c44)}
+#mrg{position:relative;width:112px;height:66px;flex:none;border:3px solid var(--ink);border-radius:18px;font:800 18px P;color:#fff;background:linear-gradient(#5ab6ff,#2a6fd0);box-shadow:inset 0 3px 0 #fff7,inset 0 -5px 0 #0002,0 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;gap:7px;padding:0}#mrg:active{transform:translateY(3px) scale(.985)}#mrg canvas{width:40px;height:40px;border-radius:11px;border:3px solid #fff;background:#0003}#mrg.no{background:linear-gradient(#8d86a0,#625a78);color:#ffffffa0}#mrg.no canvas{visibility:hidden;width:0;border:0;margin-left:-7px}#mrg u{position:absolute;right:-5px;top:-9px;min-width:25px;height:25px;border-radius:13px;background:#ff4f5e;border:2.500px solid var(--ink);font-size:14px;line-height:20px;text-decoration:none}#mrg.no u{display:none}#info i{display:inline-block;min-width:21px;height:21px;border-radius:11px;font-style:normal;font-size:14px;line-height:21px;text-align:center}
+#cards{position:absolute;left:12px;top:calc(106px + env(safe-area-inset-top));display:flex;gap:4px;pointer-events:none}#cards canvas{width:25px;height:25px;border-radius:7px;border:1.5px solid var(--ink)}
+#info{display:none;height:70px;gap:9px;align-items:center;padding:0 9px;border:2.500px solid var(--ink);border-radius:15px;background:#1d1433;box-shadow:inset 0 2px 0 #0004}#bot.info #info{display:flex}#bot.info #ups{display:none}#info canvas{width:50px;height:50px;border-radius:12px;border:2px solid var(--ink);flex:none}#info div{flex:1;min-width:0;font-size:15px;line-height:1.300}#info p{font-size:12.500px;color:#d9cdf5;word-break:keep-all}#info button{height:46px;border:2px solid var(--ink);border-radius:12px;padding:0 10px;font:800 14px P;white-space:nowrap;color:#fff;background:linear-gradient(#e0677a,#b13a52);box-shadow:inset 0 2px 0 #fff4,0 3px 0 var(--ink)}
+#stop{overflow:auto;justify-content:flex-start;padding-top:40px}#maps{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:min(92%,400px)}#maps button{padding:4px 4px 6px;border:2px solid var(--ink);border-radius:12px;background:#4a3a78;color:#fff;font:800 12px P;white-space:nowrap}#maps canvas{width:100%;display:block;border-radius:8px;margin-bottom:4px}#maps .on{background:#ffd43a;color:#2a1a08}
+.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#130c20c9;padding:20px 12px}.ov.show{display:flex}
+#deck{background:#130c20}@media (max-width:372px){#ups button{padding:0 5px;gap:5px}#ups canvas{width:34px;height:34px}#ups b{font-size:12px}}#dkn{font-size:22px;color:#ffe27a}#dkn.no{color:#ff7a7a}#dkn.go{animation:pop .3s}#dks{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:min(94%,380px)}#dks button{position:relative;padding:7px 4px 8px;border:3px solid var(--ink);border-radius:16px;background:#4a3a78;color:#fff;font:800 14px P;opacity:.55}#dks canvas{display:block;width:74px;height:74px;margin:0 auto 6px;border-radius:14px;border:2px solid var(--ink)}#dks .on{opacity:1;background:linear-gradient(#ffe99a,#f7ae2e);color:#2a1a08}#dks u{position:absolute;left:6px;top:6px;text-decoration:none;font-size:12px;color:#fff;border-radius:8px;padding:2px 7px;border:2px solid var(--ink)}#dks .tank{background:#3a7ad8}#dks .deal{background:#d84a4a}#dks .heal{background:#2f9a4a}#dkgo[disabled]{filter:grayscale(1);opacity:.5}
+.ov h2{font-size:27px;text-align:center}.ov h3{font-size:16px;color:#e4d8ff;font-weight:800;text-align:center}
+#three{display:flex;gap:9px;width:100%;max-width:460px;justify-content:center}
+.cd{flex:1;max-width:150px;min-height:212px;border:3px solid var(--ink);border-radius:18px;padding:12px 8px;font-family:P;color:#2b1a3d;background:linear-gradient(#fffaf0,#f0dfc0);box-shadow:inset 0 3px 0 #fff,0 5px 0 var(--ink);display:flex;flex-direction:column;align-items:center;gap:9px;animation:pop .32s cubic-bezier(.2,1.6,.4,1) both}.cd:nth-child(2){animation-delay:.07s}.cd:nth-child(3){animation-delay:.14s}.cd:active{transform:translateY(3px)}.cd canvas{width:78px;height:78px;border-radius:16px;border:2.5px solid var(--ink)}.cd b{font-size:17px}.cd p{font-size:14px;line-height:1.4;word-break:keep-all;color:#5b4470}.cd u{text-decoration:none;font-size:12px;color:#fff;background:#d2543f;border-radius:8px;padding:2px 8px}
+@keyframes pop{from{transform:scale(.6) translateY(40px);opacity:0}}
+.bt{border:3px solid var(--ink);border-radius:18px;min-height:58px;padding:0 30px;font:800 20px P;color:#3a2412;background:linear-gradient(#ffe99a,#f7ae2e);box-shadow:inset 0 3px 0 #fff9,0 5px 0 var(--ink)}.bt:active{transform:translateY(3px)}.bt.g{background:linear-gradient(#7d6ab0,#54437f);color:#fff;font-size:16px;min-height:48px;padding:0 20px}
+#res .box{width:100%;max-width:380px;border:3px solid var(--ink);border-radius:22px;background:linear-gradient(#4a3a78,#2d2150);box-shadow:inset 0 3px 0 #fff3,0 6px 0 var(--ink);padding:18px 16px;display:flex;flex-direction:column;gap:9px}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:16px;color:#d9cdf5}.row b{color:#fff;font-size:19px}.bar{display:flex;align-items:center;gap:8px;font-size:14px}.bar canvas{width:34px;height:34px;border-radius:9px;border:2px solid var(--ink)}.bar s{flex:1;height:14px;border-radius:7px;background:#1b1230;overflow:hidden;text-decoration:none}.bar s i{display:block;height:100%;border-radius:7px}
+#toast{position:absolute;left:0;right:0;top:19%;text-align:center;font-size:34px;pointer-events:none;opacity:0}#toast.go{animation:toast 1.5s both}@keyframes toast{0%{opacity:0;transform:scale(2)}14%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}#toast small{display:block;font-size:16px;margin-top:4px}
+#ults{position:absolute;left:10px;bottom:calc(100% + 10px);display:flex;gap:8px}#bot.sell #ults,#bot.sell #hcall{visibility:hidden}
+#ults button{position:relative;width:62px;height:62px;padding:0;border:3px solid var(--ink);border-radius:50%;background:none;box-shadow:0 3px 0 var(--ink);font-family:P;color:#fff}#ults canvas{width:100%;height:100%;border-radius:50%;display:block}#ults i{position:absolute;inset:0;border-radius:50%}#ults b{position:absolute;left:-4px;right:-4px;top:16px;font-size:22px;text-shadow:0 0 4px #000,0 2px 0 #000}#ults .ok{box-shadow:0 0 0 3px #ffd84a,0 0 18px 5px #ffb02a;animation:beat .8s infinite alternate}#ults .ok i{display:none}#ults .ok b{top:auto;bottom:-8px;font-size:12px;background:#e0322a;border:2px solid var(--ink);border-radius:9px;line-height:17px;text-shadow:none}#ults button:active{transform:scale(.93)}
+@keyframes beat{to{box-shadow:0 0 0 4px #fff2a0,0 0 26px 9px #ff8a2a}}
+#hcall{position:absolute;right:10px;bottom:calc(100% + 10px);height:62px;padding:0 16px 0 6px;display:flex;align-items:center;gap:9px;border:3px solid var(--ink);border-radius:20px;font:800 18px P;color:#fff;text-align:left;background:linear-gradient(#ff7a4a,#c01a2a);box-shadow:inset 0 3px 0 #fff6,0 0 0 3px #ffd84a,0 0 18px 5px #ffb02a;animation:beat2 .55s infinite alternate}#hcall canvas{width:48px;height:48px;border-radius:14px;border:2px solid var(--ink)}#hcall small{display:block;font-size:13px;color:#ffe9a0}@keyframes beat2{to{transform:scale(1.045)}}
+.cd .hr{display:flex;align-items:center;gap:4px;background:#b0201a;margin-top:auto;padding:3px 7px 3px 3px;white-space:nowrap}.cd .hr canvas{width:24px;height:24px;border-radius:7px;border:1.500px solid var(--ink)}
+#dkh{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:min(94%,380px)}#dkh div{border:2px solid var(--ink);border-radius:13px;background:#33264f;padding:6px 2px 7px;text-align:center;opacity:.5;filter:grayscale(.7)}#dkh .on{opacity:1;filter:none;background:linear-gradient(#8a2430,#4a1430);box-shadow:0 0 0 2px #ffd84a}#dkh canvas{width:48px;height:48px;border-radius:12px;border:2px solid var(--ink)}#dkh b{display:block;font-size:12.500px;margin:3px 0 2px;white-space:nowrap}#dkh p{font-size:11.500px;line-height:1.300;color:#e4d8ff;white-space:nowrap}#deck{gap:10px}
+</style></head><body><div id="a"><canvas id="c"></canvas>
+<div id="top"><div class="pill" id="life"></div><div class="pill" id="wave"><i></i><span></span></div><button class="ic" id="spd" aria-label="배속">×1</button><button class="ic" id="snd" aria-label="소리"></button><button class="ic" id="pau" aria-label="멈춤"></button></div>
+<div id="next"><span></span><div class="m"></div><button>바로 부르기 <span class="coin"></span>+15</button></div>
+<div id="cards"></div><div id="bot"><div id="ults"></div><button id="hcall" style="display:none"><canvas></canvas><span class="st"></span></button><div class="ln" id="ups"></div><div id="info"></div><div class="ln"><div id="gold" class="st"><span class="coin"></span><span></span></div><button id="sum"><span class="st">소환</span><em class="st"><span class="coin"></span><span></span></em></button><button id="mrg"><canvas width="9" height="9"></canvas>합성<u></u></button></div><div id="sell" class="st"></div></div>
+<div id="toast" class="st"></div>
+<div class="ov" id="pick"><h2 class="st"></h2><h3></h3><div id="three"></div><button class="bt g" id="re">다시 뽑기</button></div>
+<div class="ov" id="stop"><h2 class="st">잠깐 멈춤</h2><button class="bt" id="go">이어서 하기</button><button class="bt g" id="again">처음부터</button><button class="bt g" id="dkb">출전 병사 바꾸기</button><button class="bt g" id="out" style="display:none">원어데이로 나가기</button><h3>맵 고르기</h3><div id="maps"></div></div>
+<div class="ov" id="res"></div>
+<div class="ov" id="deck"><h2 class="st">출전 병사</h2><div id="dkn" class="st"></div><div id="dks"></div><h3>둘을 모두 전직시키면 부르는 영웅</h3><div id="dkh"></div><button class="bt" id="dkgo"></button></div>
+</div><script type="module" src="src/boot.js?v=93ee83a4ea"></script></body></html>
