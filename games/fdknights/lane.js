@@ -1,12 +1,12 @@
 // 다섯 줄 모드: 몹이 다섯 줄로 곧장 내려옴 · 병사를 골라서 원하는 칸에 놓음 — 좌표는 폰 390 폭 시안 px(ring.js 와 같음)
-import * as MP from './map.js?v=4dddbdc306';
-import {X,Y,U} from './ring.js?v=4dddbdc306';
-import {castle} from './maze.js?v=4dddbdc306';
+import * as MP from './map.js?v=0aee3c994d';
+import {X,Y,U} from './ring.js?v=0aee3c994d';
+import {castle} from './maze.js?v=0aee3c994d';
 export const N=5,ROWS=5,GX=15,W=72,GY=334,C=60,TOP=140,END=664;
 export const VIEW={top:88,h:624};
 /* inc = 1초에 들어오는 골드 · form = 대열(한 줄에 탱 · 딜 · 힐) 피해 배수 · soft = 탱이 아닌 병사의 체력 비율 */
 export const LANE={life:5,waves:12,len:20,gold:200,wage:0,rng:1.55,bow:2.1,v:.95,loot:1,bossHp:.6,inc:8,incUp:.7,form:1.4,soft:.32,down:9,pick:[3,6,9],shine:3,up:.1,rest:1};
-export const PRICE={cb:75,lion:120,bull:110,eagle:100,bear:50,stag:75,turtle:50,fox:125,rabbit:75};
+export const PRICE={cb:75,lion:120,bull:110,eagle:100,bear:50,stag:75,turtle:50,fox:125,rabbit:75,rhino:70,cobra:110};
 export const THEMES=['meadow','desert','snow','lava'],HP=[48,1.24,.014];
 const cx=i=>GX+(i+.5)*W;
 export const pads=()=>Array.from({length:N*ROWS},(_,i)=>({i,o:0,x:X(cx(i%N)),y:Y(GY+Math.floor(i/N)*C+42)}));

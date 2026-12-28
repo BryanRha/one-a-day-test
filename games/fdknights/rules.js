@@ -8,7 +8,9 @@ export const KIND={
  stag:{n:'사슴 사제',d:[0,60],rng:185,say:'탱을 회복시키고 옆 병사의 피해를 올립니다.',c:'#5fbf6a'},
  turtle:{n:'방패 거북',d:[0,20],rng:70,say:'길로 나가 몹을 둘까지 막습니다. 맞을수록 단단해집니다.',c:'#5a9a4a'},
  fox:{n:'여우 술사',d:[0,34],rng:150,say:'불덩이를 던져 넓은 곳을 한꺼번에 때립니다.',c:'#f08a3a'},
- rabbit:{n:'토끼 종지기',d:[0,0],rng:170,say:'종을 쳐서 옆 병사를 빠르게 하고 저주를 풉니다.',c:'#3aa8a8'}};
+ rabbit:{n:'토끼 종지기',d:[0,0],rng:170,say:'종을 쳐서 옆 병사를 빠르게 하고 저주를 풉니다.',c:'#3aa8a8'},
+ rhino:{n:'코뿔소 돌격병',d:[0,30],rng:60,say:'길로 나가 막던 몹을 들이받아 뒤로 밀쳐 냅니다.',c:'#c89a6a'},
+ cobra:{n:'코브라 석궁병',d:[0,28],rng:160,say:'독화살을 쏩니다. 독은 다섯 겹까지 쌓이고 방패도 뚫습니다.',c:'#3a9a7a'}};
 /* 한 판에 나오는 병사는 여섯: 종류가 너무 많으면 짝이 안 맞아 합성이 안 됨 */
 export const DECK=['cb','lion','eagle','fox','bear','stag'],DECKN=6;
 export const KS=Object.keys(KIND);
@@ -19,13 +21,15 @@ export const HERO={
  tortoise:{n:'현무 수호자',from:['fort','frost'],d:[0,40],rng:50,c:'#9a5aff',say:'길로 나가 몹을 여섯까지 막습니다.',u:'현무의 벽',ud:'길 하나를 통째로 막아요',cd:24,t:6},
  kirin:{n:'기린 심판관',from:['storm','judge'],d:[0,58],rng:140,c:'#4ab8ff',say:'벼락 검으로 베고 번개가 둘에게 더 튑니다.',u:'하늘의 심판',ud:'화면 전체에 번개를 내려요',cd:28,ud1:62}};
 export const HK=Object.keys(HERO),ALL=KS.concat(HK);for(const k of HK)KIND[k]=HERO[k];
-export const ROLE={cb:'deal',lion:'deal',bull:'deal',eagle:'deal',bear:'tank',stag:'heal',turtle:'tank',fox:'deal',rabbit:'heal',dragon:'deal',phoenix:'heal',tortoise:'tank',kirin:'deal'};
-export const RATE={cb:18,lion:18,bull:18,eagle:18,bear:15,stag:13,turtle:15,fox:18,rabbit:13};                      /* 소환에서 나올 비율(%) */
+export const ROLE={cb:'deal',lion:'deal',bull:'deal',eagle:'deal',bear:'tank',stag:'heal',turtle:'tank',fox:'deal',rabbit:'heal',rhino:'tank',cobra:'deal',dragon:'deal',phoenix:'heal',tortoise:'tank',kirin:'deal'};
+export const RATE={cb:18,lion:18,bull:18,eagle:18,bear:15,stag:13,turtle:15,fox:18,rabbit:13,rhino:15,cobra:18};                      /* 소환에서 나올 비율(%) */
 export const UPS={tank:{n:'탱',k:'bear',c:25,a:15,p:.30},deal:{n:'딜',k:'eagle',c:40,a:26,p:.24},heal:{n:'힐',k:'stag',c:25,a:15,p:.30}};
 /* 탱: 체력 · 막는 수 · 쓰러진 뒤 다시 서는 시간 / 몹이 탱을 때리는 힘 / 힐: 회복량 · 피해 증가 */
 export const TANK={keep:12,keepBoss:9,hp:170,mul:[0,1,1.9,3.6,6.8,12.5],cap:3,down:6,rest:.05};
 export const BITE={dog:3,fast:2.4,iron:5,boss:22,boar:6,crow:2.5,grow:1.12};
 export const TURT={hp:1.1,cap:2,hard:.05,max:.5,frost:92};                          /* 거북: 한 대 맞을 때마다 받는 피해 -5%, 절반까지 */
+/* 코뿔소: 한 번에 미는 거리 · 맞는 수 / 코브라: 한 겹이 1초에 주는 피해 · 이어지는 시간 · 겹 */
+export const SHOVE={v:46,n:4,r:52,steel:1.6,stun:.35},VEN={v:9,t:5,max:5,king:10,boss:2,spread:88};
 export const BELL={cd:1.9,v:.28,star:.05,t:3.8,max:5};                              /* 토끼: 공격 속도 */
 export const BOAR={up:5,max:2.2,crash:2.6,hit:6,brk:2,life:2};                                 /* 멧돼지: 다 빨라지는 데 걸리는 시간 · 더해지는 빠르기 · 부딪힌 뒤 기절 · 부딪힘 피해 */
 export const CURSE={cd:4.2,r:190,t:5};                                              /* 저주 술사: 병사를 멈춤 */
@@ -51,7 +55,11 @@ export const JOB={
  flame:{k:'fox',n:'불꽃 여우',d:'불덩이가 터진 바닥이 3초 동안 불탑니다'},
  snow:{k:'fox',n:'눈꽃 여우',d:'맞은 몹이 1초 동안 얼어붙습니다'},
  march:{k:'rabbit',n:'행진 토끼',d:'종소리를 들은 병사의 피해도 30% 오릅니다'},
- clock:{k:'rabbit',n:'시계 토끼',d:'종을 칠 때마다 둘레의 몹이 3초 동안 느려집니다'}};
+ clock:{k:'rabbit',n:'시계 토끼',d:'종을 칠 때마다 둘레의 몹이 3초 동안 느려집니다'},
+ steel:{k:'rhino',n:'강철 코뿔소',d:'여덟까지 한꺼번에, 1.6배 멀리 밀칩니다'},
+ lava:{k:'rhino',n:'용암 코뿔소',d:'들이받은 자리가 3초 동안 불탑니다'},
+ venom:{k:'cobra',n:'맹독 코브라',d:'독이 열 겹까지 쌓이고 보스에게 독 피해 2배'},
+ plague:{k:'cobra',n:'역병 코브라',d:'독에 걸린 몹이 쓰러지면 독이 옆으로 번집니다'}};
 // 중간 카드. one = 한 번만
 export const CARD={
  tiger:{n:'질풍 칼날',d:'백호 공격 속도 +40%',k:'cb',one:1},
@@ -63,6 +71,8 @@ export const CARD={
  turtle:{n:'겹겹 등껍질',d:'거북이 둘째 대부터 받는 피해가 절반',k:'turtle',one:1},
  fox:{n:'커다란 불씨',d:'여우의 불덩이가 터지는 범위 +40%',k:'fox',one:1},
  rabbit:{n:'맑은 종소리',d:'토끼가 올려 주는 공격 속도 1.5배',k:'rabbit',one:1},
+ rhino:{n:'무거운 뿔',d:'코뿔소가 두 배 멀리 밀칩니다',k:'rhino',one:1},
+ cobra:{n:'진한 독',d:'독 피해 +60%',k:'cobra',one:1},
  weak:{n:'약점 노리기',d:'기절한 적에게 주는 피해 +70%',i:'star',one:1},
  boom:{n:'연쇄 폭발',d:'쓰러진 적이 터져 주변도 다칩니다',i:'boom',one:1},
  boss:{n:'대장 사냥',d:'보스에게 주는 피해 +60%',i:'skull',one:1},
