@@ -1,15 +1,15 @@
 // 판타지 디펜스 한 판: 소환은 운, 자리와 합성은 내 판단
-import * as A from './art.js?v=36952786ed';
-import * as MP from './map.js?v=36952786ed';
-import * as O from './oad.js?v=36952786ed';
-import * as RG from './ring.js?v=36952786ed';
-import * as DU from './duel.js?v=36952786ed';
-import * as MZ from './maze.js?v=36952786ed';
-import * as LN from './lane.js?v=36952786ed';
-import * as WA from './wall.js?v=36952786ed';
-import * as M from './meta.js?v=36952786ed';
-import * as HB from './hub.js?v=36952786ed';
-import {KIND,KS,MUL,MAX,RULE,JOB,CARD,PICK_AT,MOB,wave,ROLE,RATE,UPS,TANK,BITE,HEAL,TURT,BELL,BOAR,CURSE,DECK,DECKN,HERO,HK,ALL} from './rules.js?v=36952786ed';
+import * as A from './art.js?v=4dddbdc306';
+import * as MP from './map.js?v=4dddbdc306';
+import * as O from './oad.js?v=4dddbdc306';
+import * as RG from './ring.js?v=4dddbdc306';
+import * as DU from './duel.js?v=4dddbdc306';
+import * as MZ from './maze.js?v=4dddbdc306';
+import * as LN from './lane.js?v=4dddbdc306';
+import * as WA from './wall.js?v=4dddbdc306';
+import * as M from './meta.js?v=4dddbdc306';
+import * as HB from './hub.js?v=4dddbdc306';
+import {KIND,KS,MUL,MAX,RULE,JOB,CARD,PICK_AT,MOB,wave,ROLE,RATE,UPS,TANK,BITE,HEAL,TURT,BELL,BOAR,CURSE,DECK,DECKN,HERO,HK,ALL} from './rules.js?v=4dddbdc306';
 const {clamp,lerp,out,rnd,D,KIT,SEQ,drawFx,text,man,mob,pose,look,aim,turnMob,moveFx,spark,dust,bits,chk,clock}=A;
 const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search),cv=$('c'),g=cv.getContext('2d');A.setCtx(g);
 const SAVE='fd.round.1';let save={lv:1,best:0,snd:1,spd:1};try{Object.assign(save,JSON.parse(localStorage.getItem(SAVE)||'{}'))}catch(e){}
@@ -19,7 +19,7 @@ const keep=()=>{try{localStorage.setItem(SAVE,JSON.stringify(save))}catch(e){}};
 /* ── 소리 ── */
 let SFX=null;const last={};
 const SN=['swing','sword-hit','hit-heavy','summon','merge','coin','level-up','boss-intro','victory','game-over','card-deal','select','deny','shockwave','jackpot','round-start','hurt','explosion-small','swap','trash','land'];
-async function sndOn(){if(SFX||Q.has('cap'))return;SFX=1;const m=await import('./lib/gamekit/sfx/plinkfx/kit.js?v=36952786ed');m.startSfx({preload:SN,volume:.7});SFX=m.SFX}
+async function sndOn(){if(SFX||Q.has('cap'))return;SFX=1;const m=await import('./lib/gamekit/sfx/plinkfx/kit.js?v=4dddbdc306');m.startSfx({preload:SN,volume:.7});SFX=m.SFX}
 const play=(n,v=1,gap=.05)=>{const t=performance.now()/1000;if(!save.snd||!SFX||!SFX.play||t-(last[n]||0)<gap)return;last[n]=t;try{SFX.play(n,{volume:v})}catch(e){}};
 
 /* ── 길과 받침 (지도 600×900 기준) ── */

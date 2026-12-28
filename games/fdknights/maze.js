@@ -1,6 +1,6 @@
 // 미로 모드: 빈 땅 7×10 에 돌담을 쌓아 길을 돌림 · 병사는 돌담 위에 섬 — 좌표는 폰 390 폭 시안 px(ring.js 와 같음)
-import * as MP from './map.js?v=36952786ed';
-import {X,Y,U} from './ring.js?v=36952786ed';
+import * as MP from './map.js?v=4dddbdc306';
+import {X,Y,U} from './ring.js?v=4dddbdc306';
 export const N=7,H=10,C=48,GX=27,GY=122,IN=3,OUT=(H-1)*N+3,CELL=C*U;
 export const VIEW={top:92,h:606};
 /* prep = 웨이브 사이 쌓는 시간(먼저 시작하면 남은 초만큼 골드) · road = 웨이브가 끝나면 길 한 칸마다 받는 골드 */

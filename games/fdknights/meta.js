@@ -1,11 +1,11 @@
 // 판 밖 규칙: 원정길 · 병사 레벨 · 상 · 매일 할 것 (화면 없음 · 숫자는 여기서만 고침)
-import {KS,HK,ROLE} from './rules.js?v=36952786ed';
-/* 레벨마다 +6% · 특성은 15레벨 */
-export const STEP=.06,TRAIT_AT=15,TOP=60,power=l=>1+STEP*(l-1);
+import {KS,HK,ROLE} from './rules.js?v=4dddbdc306';
+/* 레벨마다 +6% · 특성은 10레벨 */
+export const STEP=.06,TRAIT_AT=10,TOP=60,power=l=>1+STEP*(l-1);
 /* m 모드 · w 웨이브 수 · e 이 칸만의 세기 · r 권장 레벨 · map 길목에서 쓰는 맵 */
 export const NODES=[
  {m:'road',map:0,w:4,e:.75,r:1},{m:'road',map:1,w:8,e:1.05,r:1},{m:'lane',w:10,gold:2,e:.4,r:2},{m:'road',map:2,w:8,e:1.9,r:3},{m:'ring',w:10,e:1.7,r:3},
- {m:'maze',w:10,e:.85,r:4},{m:'wall',w:8,e:.95,r:4},{m:'duel',e:1,r:5},{m:'road',map:4,w:12,e:1.45,r:5},{m:'ring',w:20,e:1.7,r:6},
+ {m:'maze',w:10,e:.85,r:4},{m:'wall',w:8,e:.95,r:4},{m:'duel',e:1,r:5},{m:'road',map:4,w:12,e:1.45,r:5},{m:'ring',w:20,e:1.05,r:6},
  {m:'lane',w:12,gold:2,e:.5,r:6},{m:'maze',w:15,e:.86,r:7},{m:'duel',lv:4,e:1,r:7},{m:'wall',w:12,e:.8,r:8},{m:'road',map:1,w:12,e:2.2,r:8}];
 export const ZONE='초원',NAME={road:'길목',ring:'순환',duel:'대전',maze:'미로',lane:'다섯 줄',wall:'성벽'};
 export const REC={road:'best',ring:'rbest',duel:'dbest',maze:'mbest',lane:'lbest',wall:'wbest'};
@@ -32,19 +32,19 @@ export const stars=s=>s.mt.st.reduce((a,b)=>a+(b||0),0),cleared=s=>{let i=0;whil
 export const next=s=>{const c=cleared(s);if(c<NODES.length)return c;const i=NODES.findIndex((n,i)=>s.mt.st[i]<3);return i};
 export const openAt=m=>NODES.findIndex(n=>n.m==m),isOpen=(s,m)=>cleared(s)>=openAt(m)||(s[REC[m]]||0)>0;
 /* 상: i 번째 칸의 온전한 상 */
-export function prize(i){const m=NODES[i].m,r={g:160+40*i,tk:2+(i>>2),dl:5+(i>>1),hl:2+(i>>2),he:0},k=GIFT[m];if(k=='he')r.he=2+(i>9?2:0);else r[k]+=4+(i>>1);if(i%5==4)r.he+=2;return r}
+export function prize(i){const m=NODES[i].m,r={g:160+40*i,tk:2+(i>>2),dl:5+(i>>1),hl:2+(i>>2),he:0},k=GIFT[m];if(k=='he')r.he=6+(i>9?2:0);else r[k]+=4+(i>>1);if(i%5==4)r.he+=2;return r}
 const mul=(r,q)=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,Math.floor(v*q)]));
 /* 판이 끝났을 때 줄 상. c = {node, daily, mode, win, part(0~1), stars, lv, kill} */
 export function award(s,c){const m=s.mt,d=today(s);let r,q,first=0;d.kill+=c.kill;if(c.win)d.win++;
  if(c.node!=null){first=c.win&&!(m.st[c.node]>0)?1:0;const old=m.st[c.node]||0;r=mul(prize(c.node),first?1:c.win?.4:.3*c.part);if(c.win&&c.stars>old){r.g+=60*(c.stars-old);m.st[c.node]=c.stars}}
- else{const i=Math.max(0,Math.min(NODES.length,cleared(s))-1),b=prize(i),k=GIFT[c.mode];const z={g:b.g,tk:b.tk,dl:b.dl,hl:b.hl,he:0};if(NODES[i].m!=c.mode){const k0=GIFT[NODES[i].m];if(k0!='he')z[k0]-=4+(i>>1);if(k!='he')z[k]+=4+(i>>1)}if(k=='he')z.he=2;
+ else{const i=Math.max(0,Math.min(NODES.length,cleared(s))-1),b=prize(i),k=GIFT[c.mode];const z={g:b.g,tk:b.tk,dl:b.dl,hl:b.hl,he:0};if(NODES[i].m!=c.mode){const k0=GIFT[NODES[i].m];if(k0!='he')z[k0]-=4+(i>>1);if(k!='he')z[k]+=4+(i>>1)}if(k=='he')z.he=6;
   if(c.daily){q=c.win?d.done?.4:1.5:.3*c.part;if(c.win)d.done=1}else q=c.win?.4+.02*Math.min(20,c.lv):.3*c.part;r=mul(z,q)}
  m.g+=r.g;for(const k of Object.keys(m.bk))m.bk[k]+=r[k];return{...r,first}}
 /* 오늘의 전장: 연 모드 가운데 하나 · 규칙도 날마다 */
 const DR=[['gold','시작 골드 2배'],['atk','모든 병사 피해 +20%'],['shine','빛나는 받침 둘 더'],['loot','처치 골드 +35%']];
-export function daily(s,t){const d=day(t),l=Object.keys(NAME).filter(m=>isOpen(s,m)),m=l[d*7%l.length],R=m=='wall'?['xp','능력 하나 더 고르고 시작']:m=='duel'?DR[0]:DR[d%4];return{m,k:R[0],say:R[1],done:today(s,t).done}}
+export function daily(s,t){const d=day(t),l=Object.keys(NAME).filter(m=>isOpen(s,m)),D=today(s,t),m=D.m=D.m||l[d*7%l.length],R=m=='wall'?['xp','능력 하나 더 고르고 시작']:m=='duel'?DR[0]:DR[d%4];return{m,k:R[0],say:R[1],done:D.done}}
 /* 오늘 임무 셋 */
-export const MIS=[['한 판 이기기','win',1,{g:120,dl:5}],['병사 레벨 올리기','up',1,{g:120,tk:4}],['몹 300마리 쓰러뜨리기','kill',300,{g:120,hl:4,he:1}]];
+export const MIS=[['한 판 이기기','win',1,{g:120,dl:5}],['병사 레벨 올리기','up',1,{g:120,tk:4}],['몹 300마리 쓰러뜨리기','kill',300,{g:120,hl:4,he:3}]];
 export function claim(s,i){const d=today(s),[,k,n,r]=MIS[i];if(d.got[i]||d[k]<n)return null;d.got[i]=1;s.mt.g+=r.g;for(const q of Object.keys(s.mt.bk))s.mt.bk[q]+=r[q]||0;return r}
 /* 성 금고: 자리를 비운 동안 골드 · 8시간까지 */
 export const rate=s=>30+3*stars(s),HOURS=8;export const bank=(s,t=Date.now())=>Math.floor(Math.max(0,Math.min(HOURS,(t-s.mt.t)/36e5))*rate(s));
