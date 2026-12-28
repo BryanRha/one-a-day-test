@@ -1,6 +1,6 @@
 // 그림 · 움직임 · 이펙트 (sample/main.js 표본에서 옮김) — 규칙은 game.js
 export const clock={t:0};let g=null;export const setCtx=x=>{g=x};
-/* 버전 꼬리표(?v=)를 그림 · 표에도 붙여 예전 것과 섞이지 않게 */const V=new URL(import.meta.url).search;const load=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=s+V});
+/* 버전 꼬리표(?v=)를 그림 · 표에도 붙여 예전 것과 섞이지 않게 */const V=new URL(import.meta.url).search;/* 못 받으면 두 번 더 */const load=(s,n=2)=>new Promise((r,j)=>{const i=new Image();i.onload=()=>{globalThis.LD?.();r(i)};i.onerror=e=>n?setTimeout(()=>load(s,n-1).then(r,j),700):j(e);i.src=s+V});
 const [D,hd,bn,hf,cb,lion,bull,bear,eagle,stag,turtle,fox,rabbit,rhino,cobra,boar,crow]=await Promise.all([fetch('img/data.json'+V).then(r=>r.json()),...['hsd','bsd','hsdfb','cb','lion','bull','bear','eagle','stag','turtle','fox','rabbit','rhino','cobra','boar','crow'].map(n=>load(`img/${n}.webp`))]);
 const white=i=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);return c};
 const hdW=white(hd),hfW=white(hf);

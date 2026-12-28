@@ -6,7 +6,7 @@ export const ROAD=42,THEME={
  lava:{n:'화산',edge:'#1c1420',rim:'#ddd2c4',shade:'#0c0610',fog:'#0a0408',rag:1}};
 let A=null;
 const V=new URL(import.meta.url).search;
-export async function loadPieces(){if(A)return A;const J=await fetch('img/map/pieces.json'+V).then(r=>r.json()),im={};const get=n=>new Promise(k=>{const i=new Image();i.onload=()=>{im[n]=i;k()};i.src=`img/map/${n}.webp${V}`});await Promise.all(['common',...Object.keys(THEME).flatMap(t=>[t+'_g',t+'_r',t+'_p'])].map(get));return A={J,im}}
+export async function loadPieces(){if(A)return A;const J=await fetch('img/map/pieces.json'+V).then(r=>r.json()),im={};const get=(n,c=2)=>new Promise((k,j)=>{const i=new Image();i.onload=()=>{im[n]=i;globalThis.LD?.();k()};i.onerror=e=>c?setTimeout(()=>get(n,c-1).then(k,j),700):j(e);i.src=`img/map/${n}.webp${V}`});await Promise.all(['common',...Object.keys(THEME).flatMap(t=>[t+'_g',t+'_r',t+'_p'])].map(get));return A={J,im}}
 export function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* 꺾는 점 → 모서리를 둥글린 길: 촘촘한 점 + 누적 거리 */
 export function buildPath(p,rad=52){const P=[],add=(x,y)=>{const l=P[P.length-1];if(!l||Math.hypot(l[0]-x,l[1]-y)>.5)P.push([x,y])};

@@ -1,15 +1,15 @@
 // 판타지 디펜스 한 판: 소환은 운, 자리와 합성은 내 판단
-import * as A from './art.js?v=0aee3c994d';
-import * as MP from './map.js?v=0aee3c994d';
-import * as O from './oad.js?v=0aee3c994d';
-import * as RG from './ring.js?v=0aee3c994d';
-import * as DU from './duel.js?v=0aee3c994d';
-import * as MZ from './maze.js?v=0aee3c994d';
-import * as LN from './lane.js?v=0aee3c994d';
-import * as WA from './wall.js?v=0aee3c994d';
-import * as M from './meta.js?v=0aee3c994d';
-import * as HB from './hub.js?v=0aee3c994d';
-import {KIND,KS,MUL,MAX,RULE,JOB,CARD,PICK_AT,MOB,wave,ROLE,RATE,UPS,TANK,BITE,HEAL,TURT,SHOVE,VEN,BELL,BOAR,CURSE,DECK,DECKN,HERO,HK,ALL} from './rules.js?v=0aee3c994d';
+import * as A from './art.js?v=26a27a86dc';
+import * as MP from './map.js?v=26a27a86dc';
+import * as O from './oad.js?v=26a27a86dc';
+import * as RG from './ring.js?v=26a27a86dc';
+import * as DU from './duel.js?v=26a27a86dc';
+import * as MZ from './maze.js?v=26a27a86dc';
+import * as LN from './lane.js?v=26a27a86dc';
+import * as WA from './wall.js?v=26a27a86dc';
+import * as M from './meta.js?v=26a27a86dc';
+import * as HB from './hub.js?v=26a27a86dc';
+import {KIND,KS,MUL,MAX,RULE,JOB,CARD,PICK_AT,MOB,wave,ROLE,RATE,UPS,TANK,BITE,HEAL,TURT,SHOVE,VEN,BELL,BOAR,CURSE,DECK,DECKN,HERO,HK,ALL} from './rules.js?v=26a27a86dc';
 const {clamp,lerp,out,rnd,D,KIT,SEQ,drawFx,text,man,mob,pose,look,aim,turnMob,moveFx,spark,dust,bits,chk,clock}=A;
 const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search),cv=$('c'),g=cv.getContext('2d');A.setCtx(g);
 const SAVE='fd.round.1';let save={lv:1,best:0,snd:1,spd:1};try{Object.assign(save,JSON.parse(localStorage.getItem(SAVE)||'{}'))}catch(e){}
@@ -19,7 +19,7 @@ const keep=()=>{try{localStorage.setItem(SAVE,JSON.stringify(save))}catch(e){}};
 /* ── 소리 ── */
 let SFX=null;const last={};
 const SN=['swing','sword-hit','hit-heavy','summon','merge','coin','level-up','boss-intro','victory','game-over','card-deal','select','deny','shockwave','jackpot','round-start','hurt','explosion-small','swap','trash','land'];
-async function sndOn(){if(SFX||Q.has('cap'))return;SFX=1;const m=await import('./lib/gamekit/sfx/plinkfx/kit.js?v=0aee3c994d');m.startSfx({preload:SN,volume:.7});SFX=m.SFX}
+async function sndOn(){if(SFX||Q.has('cap'))return;SFX=1;const m=await import('./lib/gamekit/sfx/plinkfx/kit.js?v=26a27a86dc');m.startSfx({preload:SN,volume:.7});SFX=m.SFX}
 const play=(n,v=1,gap=.05)=>{const t=performance.now()/1000;if(!save.snd||!SFX||!SFX.play||t-(last[n]||0)<gap)return;last[n]=t;try{SFX.play(n,{volume:v})}catch(e){}};
 
 /* ── 길과 받침 (지도 600×900 기준) ── */
@@ -468,4 +468,4 @@ MODE=Q.get('mode')||'road';if(Q.has('node')){NODE=+Q.get('node');MODE=M.NODES[NO
 let lt=0;function loop(t){const dt=Math.min(.04,(t-lt)/1000||0);lt=t;if(!paused)for(let i=0;i<save.spd;i++)step(dt);if($('home').classList.contains('show'))HUB.frame(dt);else{draw();paintUi()}requestAnimationFrame(loop)}
 if(!Q.has('cap')&&!Q.has('mode')&&!Q.has('draft')&&!Q.has('play')&&!Q.has('node')&&(save.n||save.best))home(Q.get('tab')||'home');
 const api={M,HUB,get NODE(){return NODE},FT,WA,LN,wn:()=>WN(),ui:()=>ui(),pickBuy,buy,priceOf,forms,MZ,wallCost,build,go,reroute,sendBoss,bossOk,DU,send,start,home,get mode(){return MODE},RG,get S(){return S},step,draw:()=>{draw();paintUi()},summon,drop,sell,choose,call,fresh,canMerge,canCall,upgrade,upCost,free,isTank,RATE,ROLE,autoMerge,pairs,get PADS(){return PADS},get MAP(){return MAP},MAPS,save,cost,rng,spawn,deckOpen,callHero,heroReady,ult,ultOk,HERO,HK,ALL,need:A.need};Object.defineProperty(api,"view",{get:()=>({x:OX,y:OY,k:K})});window.__g=api;
-if(Q.has('cap'))api.draw();else requestAnimationFrame(loop);window.__ok=1;
+/* 첫 장면을 두 번 그린 뒤에 시작 화면을 걷음 */if(Q.has('cap')){api.draw();globalThis.LD?.end(1)}else{requestAnimationFrame(loop);requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>globalThis.LD?.end())))}window.__ok=1;
