@@ -1,6 +1,6 @@
 // 미로 모드: 빈 땅 7×10 에 돌담을 쌓아 길을 돌림 · 병사는 돌담 위에 섬 — 좌표는 폰 390 폭 시안 px(ring.js 와 같음)
-import * as MP from './map.js?v=5e7a8dad48';
-import {X,Y,U} from './ring.js?v=5e7a8dad48';
+import * as MP from './map.js?v=52895ed65b';
+import {X,Y,U} from './ring.js?v=52895ed65b';
 export const N=7,H=10,C=48,GX=27,GY=122,IN=3,OUT=(H-1)*N+3,CELL=C*U;
 export const VIEW={top:92,h:606};
 /* prep = 웨이브 사이 쌓는 시간(먼저 시작하면 남은 초만큼 골드) · road = 웨이브가 끝나면 길 한 칸마다 받는 골드 */
@@ -29,7 +29,7 @@ export function draw(g,im,J,t,[x0,y0,x1,y1],S){const T=MP.THEME[t],p=g.createPat
  for(let i=0;i<900;i++){const x=x0+R()*(x1-x0),y=y0+R()*(y1-y0),k=[0,1,2,4][Math.floor(R()*4)],w=74*(.85+R()*.3);if(x+w/2>X(16)&&x-w/2<X(374)&&y>Y(104))continue;if(o.some(p=>Math.hypot(p[0]-x,(p[1]-y)*1.2)<(p[2]+w)*.44))continue;o.push([x,y,w,k])}
  for(const[x,y,w,k]of o.sort((a,b)=>a[1]-b[1])){g.fillStyle='#0a061440';g.beginPath();g.ellipse(x,y-3,w*.42,w*.14,0,0,7);g.fill();put(J[t+'_p'][k],x,y,w,im[t+'_p'])}}
 /* 성벽은 길 위에 덮임 */
-function castle(g,im,J,x0,x1){const f=J.common[1],w=262*U,s=w/f[2],y=Y(698),cx=X(GX+3.5*C),fw=f[2]*.29,h=f[3]*.58;const seg=x=>g.drawImage(im.common,f[0],f[1]+f[3]*.42,fw,h,x,y-h*s,fw*s,h*s);for(let x=cx+w/2-16;x<x1+80;x+=fw*s-14)seg(x);for(let x=cx-w/2+16-fw*s;x>x0-fw*s-80;x-=fw*s-14)seg(x);g.drawImage(im.common,f[0],f[1],f[2],f[3],cx-w/2,y-f[3]*s,w,f[3]*s)}
+export function castle(g,im,J,x0,x1,by=698){const f=J.common[1],w=262*U,s=w/f[2],y=Y(by),cx=X(GX+3.5*C),fw=f[2]*.29,h=f[3]*.58;const seg=x=>g.drawImage(im.common,f[0],f[1]+f[3]*.42,fw,h,x,y-h*s,fw*s,h*s);for(let x=cx+w/2-16;x<x1+80;x+=fw*s-14)seg(x);for(let x=cx-w/2+16-fw*s;x>x0-fw*s-80;x-=fw*s-14)seg(x);g.drawImage(im.common,f[0],f[1],f[2],f[3],cx-w/2,y-f[3]*s,w,f[3]*s)}
 /* 돌담 한 칸 */
 function block(g,i){const a=X(GX+i%N*C),b=Y(GY+Math.floor(i/N)*C),u=U,r=(x,y,w,h,q,c,s,l)=>{g.beginPath();g.roundRect(a+x*u,b+y*u,w*u,h*u,q*u);g.fillStyle=c;g.fill();if(s){g.strokeStyle=s;g.lineWidth=l*u;g.stroke()}};
  r(3,9,C-6,C-10,7,'#4a4458','#22142e',2.5);r(3,2,C-6,C-14,7,'#b9b4c4','#22142e',2.5);g.strokeStyle='#8d879e';g.lineWidth=2*u;g.beginPath();for(const[p,q,s,t]of[[5,18,C-5,18],[20,4,20,18],[31,18,31,34]]){g.moveTo(a+p*u,b+q*u);g.lineTo(a+s*u,b+t*u)}g.stroke();r(6,4,C-12,4,2,'#e6e2ee');g.strokeStyle='#6a6478';g.beginPath();g.moveTo(a+15*u,b+37*u);g.lineTo(a+15*u,b+45*u);g.moveTo(a+34*u,b+37*u);g.lineTo(a+34*u,b+45*u);g.stroke()}
