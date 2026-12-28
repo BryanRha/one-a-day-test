@@ -4,7 +4,7 @@
    섞음 순위: 조작음 > 성공/실패 알림 > 가까운 열차 > 배경음 > 환경음 — 중요한 소리 때 배경음 · 환경음만 잠깐 낮춤
    갈래 셋(배경음 · 효과음 · 환경음) 크기를 따로 저장(설정) · 전체 음량 · 끄기는 gamekit kit 값(setVolume · setMuted)을 따름
    ?sound=old 면 이 파일은 쉼(예전 소리) */
-import { SFX, loadSound, getVolume } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=63fb23bf49';
+import { SFX, loadSound, getVolume } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=f38f620ef9';
 
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
 export const ON = QS.get('sound') !== 'old';
@@ -228,6 +228,8 @@ export function crash() {
 /** 4 조작: 분기기(레버 두 방향 번갈아) · 신호 빨강(세움) · 파랑(출발) — 누른 순간 바로 · 가장 또렷 */
 export function tap() { if (!ON || !S.ready) return; duck(-3, 0.12, 0.3); fx('tap' + (tapN++ % 2), { vol: 1 }); }
 export function sigRed() { if (!ON || !S.ready) return; duck(-3, 0.12, 0.3); fx('sig_red', { vol: 1 }); }
+/** 신호 상황판(12-28): 세운 열차 앞이 막 비었음 — 출발음을 작고 높게 한 번 */
+export function sigClear(pan = 0) { if (ON && S.ready) fx('sig_go', { vol: 0.4, rate: 1.5, pan }); }
 export function sigGo() { if (!ON || !S.ready) return; duck(-3, 0.12, 0.3); fx('sig_go', { vol: 1 }); }
 /** 브레이크(도착 0.9 · 꾹에 걸려 막 섬 0.55 · 비상 정지 1.3) — 크기는 제곱으로(작은 건 더 작게) */
 export function brake(v, pan = 0) { if (ON && S.ready) fx('brake', { vol: Math.min(1, v * v), pan }); }

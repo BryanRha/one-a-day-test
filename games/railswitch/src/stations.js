@@ -72,7 +72,7 @@ export const STATIONS = {
     pax: { mix: { office: 5, student: 2, youth: 2.5, parentchild: 0.5, grandma: 0.5, grandpa: 0.5, hiker: 0 }, transfer: 0.6 },
   },
   /* 08 신주쿠(12-12 회색 판 · 겨울 저녁 러시 · 장 1 끝판): 새 규칙 러시(같은 색 승강장 여럿 · 막힘 지연) — 판 그림은 그림 담당 굽기 뒤 art: true */
-  shinjuku: { colW: 130,
+  shinjuku: { colW: 130, sigBoard: true,   /* 신호 상황판(12-28 대표 '신주쿠에 넣기'): 신호 = 앞이 비었나 · 다가오는 열차 길만 색으로 · ?sigboard=0 이면 예전 화면 */
     art: true, road: false, leafFall: 0, electric: true, rule: true,
     cloudShadow: 0, grassWave: 0.2, sideFloor: '#262d40',   /* 밤 · 저녁 판: 낮 구름 그림자 끔 · 풀 물결 밝은 띠 1/5 · 옆 띠 아래 = 저녁 길 색(앞층 맨 아래 청록 풀 띠를 덮음 · 12-12 총괄) */
     facts: '일본 도쿄도 신주쿠구 · 하루 약 305만 명 · 세계에서 가장 붐비는 역(기네스)<br>섬식 8면 16선 · 주오 쾌속 · 특급이 여섯 선을 함께 쓰는 러시의 끝판',

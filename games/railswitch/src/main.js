@@ -1,36 +1,37 @@
 /* 궤도 스위치 — ① 회색 시제품 (화면 · 입력 · 시계 · 소리)
    판정은 engine.js 가 120ms 틱으로만 한다. 여기는 그 결과를 그리고, 손을 엔진 입력(분기기 방향 · 잡은 분기기)으로 바꾼다.
    질문은 하나: "꾹 → 놓기 → 한 칸 차" 가 손에서 재미있나 (spec v1.1 §15 ①). */
-import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=63fb23bf49';
-import { REAL } from './realboards.js?v=63fb23bf49';
-import { STATIONS } from './stations.js?v=63fb23bf49';
-import { CONDS, parseConds } from './conditions.js?v=63fb23bf49';
-import { genV11, FIXED } from './script.js?v=63fb23bf49';
-import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=63fb23bf49';
-import { releaseOutcome, crashAhead } from './predict.js?v=63fb23bf49';
-import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=63fb23bf49';
-import './art/rec.js?v=63fb23bf49';
-import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=63fb23bf49';
-import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=63fb23bf49';
-import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=63fb23bf49';
-import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=63fb23bf49';
-import { buildGeom, along } from './art/geom.js?v=63fb23bf49';
-import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=63fb23bf49';
-import { EMU, loadEmu } from './art/emu.js?v=63fb23bf49';
-import { loadTrains, drawTop } from './art/sprites.js?v=63fb23bf49';
-import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=63fb23bf49';
-import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=63fb23bf49';
-import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet, m2vRect } from './art/baked.js?v=63fb23bf49';
-import { createWindow } from './art/window.js?v=63fb23bf49';
-import * as S4 from './art/sound4.js?v=63fb23bf49';   /* 소리 4판(대표 12-11 설계) · ?sound=old 면 예전 */
-import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell, RAIL_ONLY } from './art/audio.js?v=63fb23bf49';
-import { plan, autoRoute } from './predict.js?v=63fb23bf49';
-import { routeOffsets } from './board.js?v=63fb23bf49';
-import * as store from './art/store.js?v=63fb23bf49';
-import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=63fb23bf49';
-import { mountHowto } from './art/howto.js?v=63fb23bf49';
-import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=63fb23bf49';
-import { showChapter, CHAPTER1 } from './art/chapter.js?v=63fb23bf49';
+import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=f38f620ef9';
+import { REAL } from './realboards.js?v=f38f620ef9';
+import { STATIONS } from './stations.js?v=f38f620ef9';
+import { CONDS, parseConds } from './conditions.js?v=f38f620ef9';
+import { genV11, FIXED } from './script.js?v=f38f620ef9';
+import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=f38f620ef9';
+import { releaseOutcome, crashAhead } from './predict.js?v=f38f620ef9';
+import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=f38f620ef9';
+import './art/rec.js?v=f38f620ef9';
+import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=f38f620ef9';
+import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=f38f620ef9';
+import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=f38f620ef9';
+import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=f38f620ef9';
+import { buildGeom, along } from './art/geom.js?v=f38f620ef9';
+import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=f38f620ef9';
+import { EMU, loadEmu } from './art/emu.js?v=f38f620ef9';
+import { loadTrains, drawTop } from './art/sprites.js?v=f38f620ef9';
+import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=f38f620ef9';
+import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=f38f620ef9';
+import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet, m2vRect } from './art/baked.js?v=f38f620ef9';
+import { createWindow } from './art/window.js?v=f38f620ef9';
+import * as S4 from './art/sound4.js?v=f38f620ef9';   /* 소리 4판(대표 12-11 설계) · ?sound=old 면 예전 */
+import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell, RAIL_ONLY } from './art/audio.js?v=f38f620ef9';
+import { plan, autoRoute } from './predict.js?v=f38f620ef9';
+import { sigStates, route as wayOf, LOOK_T } from './sigboard.js?v=f38f620ef9';
+import { routeOffsets } from './board.js?v=f38f620ef9';
+import * as store from './art/store.js?v=f38f620ef9';
+import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=f38f620ef9';
+import { mountHowto } from './art/howto.js?v=f38f620ef9';
+import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=f38f620ef9';
+import { showChapter, CHAPTER1 } from './art/chapter.js?v=f38f620ef9';
 
 /* ---------------- 상수 ---------------- */
 const TICK_MS = 120;
@@ -115,6 +116,45 @@ const BARRIER_AUTO = qs.get('barrier') !== 'manual';   /* 올림 자동(기본) 
 let SIGXY = new Map();               /* 신호기 누름 자리(가상 좌표) — 화면 크기마다 다시 놓음(placeSignals) */
 let redOrder = [];                   /* 빨강으로 바꾼 순서(예상 차 · 슬로는 마지막 것) */
 const lastSig = new Map();
+/* 신호 상황판(12-28 · 신주쿠부터): 보이는 것만 바뀜 — 판정 · 점수 · 별은 그대로. 틱 · 누름마다 한 번 셈 */
+const SIGBOARD = SIGMODE && (qs.has('sigboard') ? qs.get('sigboard') !== '0' : !!STA.sigBoard);
+let sigB = { key: '', m: new Map() };
+const sigOpenAt = new Map();         /* 세운 열차 앞이 막 빈 때(번쩍 · 소리) */
+function sigBoard() {
+  const key = sim.tick + '|' + sim.flips + '|' + [...sim.holds].join();
+  if (sigB.sim !== sim) { sigB = { sim, key: '', m: new Map() }; sigOpenAt.clear(); }
+  if (sigB.key !== key) {
+    const m = sigStates(sim, SIGS);
+    for (const [S, v] of m) {
+      const was = sigB.m.get(S);
+      if (!v.open) sigOpenAt.delete(S);
+      /* 막혀 있다가 막 빈 순간만(처음부터 비어 있던 자리는 조용히) */
+      else if (was && was.st === 'held' && !was.open && was.tid === v.tid && was.ready && phase === 'play') { sigOpenAt.set(S, performance.now()); if (ART && !SV1) S4.sigClear(panOf(P(S)[0])); buzz(6); }
+      const t = v.tid === null ? null : sim.trains.find((x) => x.id === v.tid);
+      v.ready = !!(t && t.state === 'node' && t.node === S && sim.tick >= t.dwellUntil);
+    }
+    sigB = { sim, key, m };
+  }
+  return sigB.m;
+}
+/* 다가오는 열차 길: 다음 신호까지 LOOK_T 틱 안인 열차 · 가까운 열차가 위 */
+function drawWays(g, alpha) {
+  const L = [];
+  for (const t of sim.active) {
+    if (t.state === 'node' && (sim.holds.has(t.node) || sim.tick < t.dwellUntil - 8)) continue;   /* 서 있는 열차는 빨강 표시가 말함 · 승강장에서는 떠나기 1초 전부터 */
+    const r = wayOf(sim, t, true), keys = [];
+    let p0 = 0;
+    if (t.state === 'moving') { keys.push(t.from + '>' + t.to); p0 = motionP(t, alpha); }
+    const past = !!t.dest;
+    for (const [n, , nxt] of r) { if (nxt === null || (!past && board.kind.get(n) === 'dock')) break; keys.push(n + '>' + nxt); }
+    const s = r.find((q) => SIGXY.has(q[0]) && board.isSwitch(q[0]));
+    const d = past ? 0 : s ? s[1] - sim.tick : 0;
+    if (!keys.length || d > LOOK_T) continue;
+    L.push({ t, keys, p0, d, past });
+  }
+  L.sort((x, y) => y.past - x.past || y.d - x.d);
+  for (const q of L) ARTB.drawTrainWay(g, q.keys, q.p0, COL[q.t.color], q.past ? 0.7 : 1 - 0.4 * Math.max(0, q.d) / LOOK_T);
+}
 const sigRedAt = new Map();          /* 신호기가 빨강이 된 때(처음 1초 깜빡임) */
 const STOPANG = new Map();           /* 정지 막대 자리: 구운 정지 자리에 가장 가까운, 그 분기기로 들어오는 선로(PRED_IN → S)의 게임 곡선 점 [x, y, 방향] */
 function stopAt(S) {
@@ -1788,7 +1828,8 @@ function renderArt(now) {
       g.fillRect(ex - 14, ARTB.dockY - 112, 28, 136);
     }
     for (const p of ptrs.values()) if (p.first && !p.engaged && !p.done && dev.gesture === '1') p.charge = Math.min(1, (now - p.down) / ENGAGE_MS); else p.charge = undefined;
-    ARTB.drawSwitches(g, sim, now, ptrs, holdPtr && holdPtr.S, 1 / view.s, hotOf);
+    ARTB.drawSwitches(g, sim, now, ptrs, holdPtr && holdPtr.S, 1 / view.s, hotOf, SIGBOARD);
+    if (SIGBOARD) drawWays(g, alpha);
     drawPend(g);
     const poses = new Map();
     for (const t of sim.trains) if (t.state !== 'gone') poses.set(t.id, ARTB.trainPose(t, null, t.state === 'moving' ? motionP(t, alpha) : 0));
@@ -2060,7 +2101,9 @@ function drawDiamond(g, x, y, X, u, busy, danger) {
 function drawSigs(g, now, posOf) {
   if (!SIGMODE || !sim) return;
   const u = 1 / view.s;
+  const SB = SIGBOARD ? sigBoard() : null;
   for (const [S, q] of SIGINFO) {
+    const sb = SB && SB.get(S);
     const red = sim.holds.has(S);
     const t = red ? heldTrainAt(S) : null;
     const lt = lastSig.get(S);
@@ -2071,7 +2114,9 @@ function drawSigs(g, now, posOf) {
       drawSignalShade(g, S, SIGV, q.foot, !!view.rot, u);
       if (red) drawStopBar(g, stopAt(S), u);
       drawSignalPiece(g, S, SIGV, red, q.foot, !!view.rot);
-      drawSignalBoost(g, S, SIGV, red, q.foot, !!view.rot, { u, redFor: red ? now - sigRedAt.get(S) : 1e9, hot: red || (lt && now - lt < 900) ? 1 : hotOf(S) });
+      drawSignalBoost(g, S, SIGV, red, q.foot, !!view.rot, { u, redFor: red ? now - sigRedAt.get(S) : 1e9, hot: red || (lt && now - lt < 900) ? 1 : hotOf(S), st: sb ? sb.st : undefined, open: !!(sb && sb.open), now });
+      const oa = sigOpenAt.get(S);
+      if (oa !== undefined && now - oa < 420) { const k = (now - oa) / 420; g.strokeStyle = `rgba(120,255,214,${1 - k})`; g.lineWidth = (5 - 3 * k) * u; g.beginPath(); g.arc(q.hx, q.hy, (14 + 26 * k) * u, 0, 7); g.stroke(); }   /* 막 비었음 = 놓을 때 */
       const wt = t && t.kind !== 'X' ? Math.min(1, t.held / SIG_LATE) : 0;
       if (wt > 0) { g.strokeStyle = wt >= 1 ? '#ff5a48' : 'rgba(255,214,90,0.95)'; g.lineWidth = 4 * u; g.beginPath(); g.arc(q.hx, q.hy, 20 * u, -Math.PI / 2, -Math.PI / 2 + wt * Math.PI * 2); g.stroke(); }
       const fl = lt ? Math.max(0, 1 - (now - lt) / 220) : 0;
@@ -2424,6 +2469,7 @@ window.__rs = {
   },
   barScreen() { return BARS.map(([x, y]) => { const [a, b] = toScreen(x, y); return { x: a, y: b, down: !!(ctl && ctl.road && ctl.road.down) }; }); },
   tapBar() { toggleBar(); },
+  sigBoard() { return SIGBOARD && sim ? Object.fromEntries(sigBoard()) : null; },
   tapSignal(S) { if (sim && SIGXY.has(S)) toggleSig(S); },
   start: () => newRun(),
   log: () => JSON.parse(localStorage.getItem(LOG_KEY) || '[]'),
@@ -2450,7 +2496,7 @@ window.__rs = {
 
 /* 신호기 방식 안내 문구(?stop=hold 면 예전 꾹 문구 그대로) */
 if (SIGMODE) {
-  $('hint').textContent = XING ? '톡: 분기기 · 신호기(빨강/파랑) · 차단기' : '톡: 분기기 = 길 · 신호기 = 정지/진행';
+  $('hint').textContent = XING ? '톡: 분기기 · 신호기(빨강/파랑) · 차단기' : SIGBOARD ? '톡: 분기기 · 신호기 — 노랑 = 앞이 막힘' : '톡: 분기기 = 길 · 신호기 = 정지/진행';
   for (const el of document.querySelectorAll('.howto')) el.innerHTML = '<span><b>분기기 톡</b> 길 바꾸기</span><span><b>신호기 톡</b> 빨강 = 정지 · 파랑 = 진행</span>';
   const tcs = document.querySelectorAll('.tc small');
   if (tcs[0]) tcs[0].textContent = '빨강 신호 앞에서 섭니다';

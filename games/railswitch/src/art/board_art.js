@@ -2,10 +2,10 @@
    위계(아트 방향 2장): 1 열차(목적지 색 · 그림자 · 등) → 2 진로 표시등 · 승강장 목적지 띠 → 3 선로(자갈 · 침목 · 레일) → 4 땅 · 소품
    땅 · 소품은 채도 · 명도를 눌러 둔다(열차가 흑백에서도 갈리게). 캔버스에 글자는 그리지 않는다(번선 숫자는 DOM).
    정적인 것은 한 번 굽고(bakeStatic) · 움직이는 것(텅레일 · 진로등 · 건널목 · 열차)은 매 프레임 */
-import { along } from './geom.js?v=63fb23bf49';
-import { drawTop, topSize } from './sprites.js?v=63fb23bf49';
-import { formation, carSpots, drawEmu } from './emu.js?v=63fb23bf49';
-import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=63fb23bf49';
+import { along } from './geom.js?v=f38f620ef9';
+import { drawTop, topSize } from './sprites.js?v=f38f620ef9';
+import { formation, carSpots, drawEmu } from './emu.js?v=f38f620ef9';
+import { BK, drawBoardStatic, drawSwitchPiece, drawCrossingPiece, drawTrainTop, roofSpot } from './baked.js?v=f38f620ef9';
 
 export const DEST = { R: '#EE6A3C', B: '#55B8F0', Y: '#F3D93F', G: '#1DB48C', K: '#9BA3AD', W: '#EEF1F5', T: '#C98A4B' };   /* K = 회송(불 꺼진 회색) · W = 통과 열차(다카오) */
 export const SHAPE = { B: 'circle', Y: 'tri', R: 'square', G: 'diamond', K: 'bar', W: 'chev', T: 'hex' };   /* T = 화물(하이지마 · 눕힌 육각) */
@@ -416,11 +416,28 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true, e
   }
 
   /* ---------- 움직이는 그림 ---------- */
+  /* 다가오는 열차가 갈 길(12-28 신호 상황판): 열차 앞에서 끝까지 그 열차 색 띠 — keys = 지날 간선들 · p0 = 첫 간선에서 이미 지난 비율 */
+  function drawTrainWay(g, keys, p0, color, a) {
+    const pts = [];
+    keys.forEach((k, i) => {
+      const c = geom.curves.get(k);
+      if (!c) return;
+      const n = c.pts.length, i0 = i === 0 && p0 > 0 ? Math.min(n - 1, Math.floor(p0 * (n - 1))) : 0;
+      if (i === 0 && p0 > 0) { const q = along(c, Math.min(1, p0)); pts.push([q.x, q.y]); }
+      for (let j = i0 + (p0 > 0 && i === 0 ? 1 : 0); j < n; j++) pts.push(c.pts[j]);
+    });
+    if (pts.length < 2) return;
+    const line = () => { g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); };
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.globalAlpha = 0.34 * a; g.strokeStyle = '#0c1016'; g.lineWidth = 25; line();
+    g.globalAlpha = 0.62 * a; g.strokeStyle = color; g.lineWidth = 17; line();
+    g.restore();
+  }
   const flip = new Map();            /* 분기기 -> 바뀐 시각(텅레일 미끄러짐 120ms) */
   const prevSw = new Map();
   function noteSwitch(S, v, now) { if (prevSw.has(S) && prevSw.get(S) !== v) flip.set(S, now); prevSw.set(S, v); }
 
-  function drawSwitches(g, sim, now, ptrs, holdS, u = 1, hotOf = null) {
+  function drawSwitches(g, sim, now, ptrs, holdS, u = 1, hotOf = null, quiet = false) {
     for (const S of board.switches) {
       const [x, y] = P(S);
       const outs = board.out.get(S);
@@ -435,7 +452,7 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true, e
       for (let k = 0; k < 6 && b !== undefined; k++) {
         const c = geom.curves.get(a + '>' + b);
         if (!c) break;
-        g.strokeStyle = held ? 'rgba(255,96,76,0.5)' : 'rgba(255,236,160,0.5)'; g.lineWidth = 19;
+        g.strokeStyle = held ? 'rgba(255,96,76,0.5)' : quiet ? 'rgba(255,240,200,0.13)' : 'rgba(255,236,160,0.5)'; g.lineWidth = 19;   /* quiet = 상황판 역: 열린 길은 옅게 · 진한 건 다가오는 열차 길(drawTrainWay) */
         g.beginPath(); c.pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke();
         if (board.isSwitch(b) || !board.out.get(b) || !board.out.get(b).length) break;
         a = b; b = board.out.get(b)[0];
@@ -601,5 +618,5 @@ export function createBoardArt({ board, P, geom, bounds, road: hasRoad = true, e
     }
   }
 
-  return { keepRects, bakeStatic, drawSwitches, drawCrossing, drawGateSignals, trainPose, drawTrain, drawUpcoming, platforms, ROAD_Y: hasRoad ? ROAD_Y : undefined, dockY, RING, roadCross };
+  return { keepRects, bakeStatic, drawTrainWay, drawSwitches, drawCrossing, drawGateSignals, trainPose, drawTrain, drawUpcoming, platforms, ROAD_Y: hasRoad ? ROAD_Y : undefined, dockY, RING, roadCross };
 }

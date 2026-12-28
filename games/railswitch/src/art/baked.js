@@ -4,7 +4,7 @@
      vx = 540 + x · 5.5 · vy = 330 − y · 5.5 · 판 그림 px = (x − view.x0) · ppm · py = (view.y1 − y) · ppm
    여기서 그리는 것: 판 바닥(움직이는 부품 뺀 것) · 분기기 A/M/B 조각 · 건널목 차단기 조각 · 회색 열차 위 그림(목적지 색 곱함) · 신호기 시안 A~D
    실행 중에 얹는 것(그림 = 판정): 목적지 색 · 도형 · 열린 진로 띠 · 누름 고리 — board_art.js · main.js */
-import { STATIONS, PAX_MIX } from '../stations.js?v=63fb23bf49';
+import { STATIONS, PAX_MIX } from '../stations.js?v=f38f620ef9';
 
 const K = 5.5, CX = 540, Y0 = 330;
 export const TRAIN_LEN = 72, TRAIN_WID = 30;
@@ -220,21 +220,30 @@ export function drawSignalBoost(g, S, V, red, footAt, upright, o) {
   /* 누름 바닥 원(퀄리티 12-11 A-1): 머리 둘레 화면 지름 44px — 그림은 작아도 누르는 곳이 보이게 */
   { const k = o.hot ?? 1, R = Math.max(ex, ey, 22 * u); g.beginPath(); g.arc(hx, hy, R, 0, Math.PI * 2); g.fillStyle = red ? 'rgba(120,20,14,0.22)' : `rgba(16,20,24,${0.07 + 0.13 * k})`; g.fill(); g.lineWidth = (0.9 + 0.7 * k) * u; g.strokeStyle = `rgba(255,255,255,${0.18 + 0.37 * k})`; g.stroke(); }   /* 고리 세기 o.hot(12-12 · 평소 옅게 · 열차가 다가오면 진하게) */
   /* 머리 판: 어두운 판 + 바깥 검은 테 + 안쪽 밝은 가는 테(어떤 바닥에서도 떨어져 보이게) */
+  /* 신호 상황판(12-28): o.st 'busy' 앞이 막힘 = 노랑 · 'idle' 올 열차 없음 = 옅은 초록 · o.open 세운 열차를 놓아도 됨 = 빨강 옆 초록이 숨 쉼 */
+  const busy = !red && o.st === 'busy', idle = !red && o.st === 'idle';
   g.beginPath(); g.roundRect(hx - ex, hy - ey, ex * 2, ey * 2, Math.min(ex, ey));
   g.fillStyle = '#16191e'; g.fill();
   g.lineWidth = 3 * u; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.stroke();
-  g.lineWidth = 1.2 * u; g.strokeStyle = 'rgba(235,240,246,0.85)'; g.stroke();
+  g.lineWidth = (busy ? 1.8 : 1.2) * u; g.strokeStyle = busy ? '#ffb629' : 'rgba(235,240,246,0.85)'; g.stroke();
   const blink = red && o.redFor < 1000 ? 0.7 + 0.3 * Math.cos(o.redFor / 1000 * Math.PI * 2 * 3) : 1;
   for (const l of lamps) {
-    const lx = hx + (l.at[0] - ax) * sc, ly = hy + (l.at[1] - ay) * sc, on = l.red === red;
-    if (on && red) {
+    const lx = hx + (l.at[0] - ax) * sc, ly = hy + (l.at[1] - ay) * sc, open = red && o.open && !l.red, on = l.red === red || open;
+    if (on && (busy || open || o.st === 'clear')) {
+      /* 불빛 번짐: 노랑 = 막힘 · 초록 = 비었음(놓아도 됨이면 숨 쉬듯) */
+      const k = open ? 0.55 + 0.35 * Math.sin((o.now || 0) / 130) : busy ? 0.6 : 0.4, R = lr * (open ? 5 : 3.6), c = busy ? '255,182,41' : '40,232,180';
+      const gr = g.createRadialGradient(lx, ly, lr * 0.6, lx, ly, R);
+      gr.addColorStop(0, `rgba(${c},${k})`); gr.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = gr; g.beginPath(); g.arc(lx, ly, R, 0, Math.PI * 2); g.fill();
+    }
+    if (on && red && l.red) {
       /* 빨간 빛 번짐 */
       const gr = g.createRadialGradient(lx, ly, lr * 0.6, lx, ly, lr * 4.2);
       gr.addColorStop(0, `rgba(255,70,50,${0.6 * blink})`); gr.addColorStop(1, 'rgba(255,70,50,0)');
       g.fillStyle = gr; g.beginPath(); g.arc(lx, ly, lr * 4.2, 0, Math.PI * 2); g.fill();
     }
     g.beginPath(); g.arc(lx, ly, lr, 0, Math.PI * 2);
-    g.fillStyle = on ? (l.red ? `rgba(255,${Math.round(60 + 40 * (1 - blink))},45,1)` : '#19d3b0') : (l.red ? '#4a1d1a' : '#173a35');
+    g.fillStyle = on ? (l.red ? `rgba(255,${Math.round(60 + 40 * (1 - blink))},45,1)` : busy ? '#ffb629' : idle ? '#12836f' : '#19d3b0') : (l.red ? '#4a1d1a' : '#173a35');
     g.fill();
     if (on) { g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(lx - lr * 0.3, ly - lr * 0.3, lr * 0.35, 0, Math.PI * 2); g.fill(); }
   }
