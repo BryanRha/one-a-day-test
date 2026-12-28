@@ -35,7 +35,7 @@ export function moveFx(fx,dt){for(const f of fx){f.t+=dt;if(f.t<0)continue;if(f.
 export const bits=[];export function spark(x,y,n,pow,c){if(bits.length>160)return;for(let i=0;i<n;i++){const a=rnd(0,6.3),v=rnd(.3,1)*pow;bits.push({t:0,l:rnd(.18,.4),x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7,c,s:rnd(1.2,2.6)})}}
 export function dust(fx,x,y,n,d){for(let i=0;i<n;i++)fx.push({k:'dust',t:0,l:rnd(.3,.55),x:x+rnd(-8,8),y:y+rnd(-2,3),vx:rnd(6,34)*d,vy:rnd(-14,-3),s:rnd(3,6)})}
 // 뛰어드는 방향과 거리: 적 바로 앞까지
-export function aim(s,k){const dx=k.x-s.x,dy=k.y-s.y,d=Math.hypot(dx,dy)||1,q=clamp((d-30)/29,.35,1.9)*(s.at<.31?1:1);s.ux=dx/d*q;s.uy=dy/d*q}
+export const reach={max:1.9};export function aim(s,k){const dx=k.x-s.x,dy=k.y-s.y,d=Math.hypot(dx,dy)||1,q=clamp((d-30)/29,.35,reach.max)*(s.at<.31?1:1);s.ux=dx/d*q;s.uy=dy/d*q}
 // 몹 바라보기: 좌우 · 앞뒤 네 방향. 경계에서 떨지 않게 여유를 둠. 바뀔 때 0.14초 동안 몸을 돌림
 export function look(s,k){const dx=k.x-s.x,dy=(k.y-s.y)*1.15;let f=s.face,b=s.fy;if(dx*f<-9)f=-f;if(dy*b<-9)b=-b;if((f!=s.face||b!=s.fy)&&s.tn>=1){s.of=s.face;s.ob=s.fy;s.face=f;s.fy=b;s.tn=0}}
 function poseBig(s,F){const c=KIT[s.sk],a=s.at,k=(p,q)=>clamp((a-p)/(q-p)),b=s.sk=='bull'||s.sk=='tortoise';
