@@ -1,7 +1,7 @@
 // 다섯 줄 모드: 몹이 다섯 줄로 곧장 내려옴 · 병사를 골라서 원하는 칸에 놓음 — 좌표는 폰 390 폭 시안 px(ring.js 와 같음)
-import * as MP from './map.js?v=84c364a394';
-import {X,Y,U} from './ring.js?v=84c364a394';
-import {castle} from './maze.js?v=84c364a394';
+import * as MP from './map.js?v=36952786ed';
+import {X,Y,U} from './ring.js?v=36952786ed';
+import {castle} from './maze.js?v=36952786ed';
 export const N=5,ROWS=5,GX=15,W=72,GY=334,C=60,TOP=140,END=664;
 export const VIEW={top:88,h:624};
 /* inc = 1초에 들어오는 골드 · form = 대열(한 줄에 탱 · 딜 · 힐) 피해 배수 · soft = 탱이 아닌 병사의 체력 비율 */
