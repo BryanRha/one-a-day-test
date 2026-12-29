@@ -1,6 +1,6 @@
 // 대전 모드: 마주 본 판 두 개(위 = 상대, 아래 = 나) · 잡은 몹이 상대 길로 넘어감 — 좌표는 폰 390 폭 시안 px(ring.js 와 같음)
-import * as MP from './map.js?v=b97155cdff';
-import {X,Y,U,draw as scene} from './ring.js?v=b97155cdff';
+import * as MP from './map.js?v=3f2b3bb991';
+import {X,Y,U,draw as scene} from './ring.js?v=3f2b3bb991';
 const L=30,R=360,CW=56.4,CH=62;export const CELL={x:28.4*U,y:45*U,w:(CW-4)*U,h:(CH-4)*U};
 export const VIEW={top:110,h:578},MID=393;
 /* 하트 3 · 3분 뒤 연장전 · 보스 보내기 값은 보낼 때마다 오름 */
