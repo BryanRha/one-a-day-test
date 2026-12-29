@@ -1,5 +1,5 @@
 // 판 밖 화면: 성 · 원정길 · 기사단 · 모드 · 이긴 뒤. 규칙은 meta.js, 여기는 보여 주기와 누르기만
-import {KS,HK,KIND,ROLE,HERO} from './rules.js?v=4980493024';
+import {KS,HK,KIND,ROLE,HERO} from './rules.js?v=4837b8bf91';
 const INK='#22142e',$=i=>document.getElementById(i),el=(h)=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstChild};
 const COIN='<span class="coin"></span>',coin=w=>`<span class="coin" style="width:${w}px;height:${w}px"></span>`;
 const BC={tk:['#4f9bff','#1f58b8','M12 7l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V9z'],dl:['#ff6a5a','#b02a30','M17 6l-1 4-6 6-2-2 6-6zM7 14l3 3-2 2-3-3z'],hl:['#6ad86a','#2a8038','M17 7c0 7-3 10-8 10 0-6 3-9 8-10zM7 19l4-6'],he:['#c08aff']};

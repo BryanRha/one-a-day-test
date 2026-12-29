@@ -1,5 +1,5 @@
 // 판 밖 규칙: 원정길 · 병사 레벨 · 상 · 매일 할 것 (화면 없음 · 숫자는 여기서만 고침)
-import {KS,HK,ROLE} from './rules.js?v=4980493024';
+import {KS,HK,ROLE} from './rules.js?v=4837b8bf91';
 /* 레벨마다 +6% · 특성은 10레벨 */
 /* 특성은 10레벨에 하나 고르고, 20레벨부터 둘 다 */
 export const STEP=.06,TRAIT_AT=10,TRAIT2=20,TOP=60,power=l=>1+STEP*(l-1);

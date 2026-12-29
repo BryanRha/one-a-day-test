@@ -1,5 +1,5 @@
 // 순환 모드: 8자로 도는 길 · 판 두 개(위 = 짝, 아래 = 나) · 가운데 길목 두 칸 — 좌표는 폰 390 폭 시안 px, U 를 곱하면 전장 단위
-import * as MP from './map.js?v=4980493024';
+import * as MP from './map.js?v=4837b8bf91';
 export const KU=.568,U=1/KU,X=x=>396+(x-195)*U,Y=y=>y*U;
 const L=27,Rr=363,T=139,M=393,B=647,CW=57.2,CH=70;/* 병사 발밑에서 칸 왼쪽 위까지 · 칸 크기 */export const CELL={x:26.6*U,y:54*U,w:(CW-4)*U,h:(CH-4)*U};
 export const VIEW={top:112,h:560};                                                  /* 화면에 꼭 들어와야 하는 높이 */

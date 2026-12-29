@@ -92,6 +92,23 @@ export const CARD={
  range:{n:'긴 팔',d:'모든 병사 사거리 +15%',i:'range',one:1},
  life:{n:'성문 수리',d:'목숨 +5',i:'heart'}};
 export const PICK_AT=[2,5,8,10];
+/* 길목 · 순환에서만 나오는 카드(r): 숫자 대신 싸우는 모습이 바뀜 → 그 병사의 숫자 카드(NUM)는 빠짐 */
+Object.assign(CARD,{
+ dash:{n:'몰아 베기',d:'백호가 몹을 쓰러뜨리면 바로 다시 벱니다',k:'cb',one:1,r:1},
+ whirl:{n:'회전 대검',d:'사자가 세 번째마다 한 바퀴 크게 벱니다',k:'lion',one:1,r:1},
+ after:{n:'여진',d:'황소가 친 땅이 한 번 더 울립니다',k:'bull',one:1,r:1},
+ pierce:{n:'꿰뚫는 화살',d:'독수리의 화살이 뒤의 몹까지 맞힙니다',k:'eagle',one:1,r:1},
+ slam:{n:'방패 밀치기',d:'곰이 네 번째마다 앞의 몹을 밀쳐 냅니다',k:'bear',one:1,r:1},
+ ward:{n:'빛의 가호',d:'사슴이 치료한 탱은 2초 동안 다치지 않습니다',k:'stag',one:1,r:1},
+ split:{n:'쪼개지는 불',d:'여우의 불덩이가 셋으로 갈라져 또 터집니다',k:'fox',one:1,r:1},
+ cheer:{n:'재촉하는 종',d:'토끼가 종을 칠 때마다 필살기가 빨리 찹니다',k:'rabbit',one:1,r:1},
+ pool:{n:'독 웅덩이',d:'독 걸린 몹이 쓰러진 자리에 독이 고입니다',k:'cobra',one:1,r:1},
+ pass:{n:'옮는 별빛',d:'표식 붙은 몹이 쓰러지면 표식이 옆으로 옮겨 갑니다',k:'owl',one:1,r:1},
+ aid:{n:'지원군',d:'',i:'star',r:1}});
+export const NUM=['tiger','lion','bull','eagle','bear','stag','fox','rabbit','cobra','owl'];
+/* 길목 · 순환의 판: 카드를 일찍 자주 · 작은 몹은 셋으로 나눠 나옴(체력 · 골드 · 무는 힘도 나눔) */
+export const RICH={life:20,wage:30,small:new Set(['dog','fast','vult']),road:[1,3,5,8,10,12],ring:[1,3,6,9,12,15],half:.4,bite:.5,hold:.45,hp:{road:2.1,ring:1.6},gold:{road:1.9,ring:1.8},grow:{road:1.075,ring:1.02}};
+export function dense(q,w,ring){const l=[];if(ring){const n=Math.max(0,9-w)*2;let k=0;for(const m of q.list){l.push(m);if(k<n&&m!='boss'){l.push('dog');k++}}}else for(const m of q.list){l.push(m);if(RICH.small.has(m)){l.push(m,m)}}return{...q,list:l,kinds:[...new Set(l)]}}
 // 몹 종류
 export const MOB={dog:{hp:1,v:44,sc:1,g:1,n:'사냥개'},fast:{hp:.62,v:80,sc:.86,g:1,n:'빠른 개'},iron:{hp:1.9,v:36,sc:1.16,g:1.6,n:'방패 개'},boar:{hp:3.1,v:32,sc:1.12,g:2,n:'돌진 멧돼지',tip:'점점 빨라져요. 탱으로 막으면 기절해요'},crow:{hp:1.5,v:36,sc:1.1,g:2,n:'저주 술사',tip:'병사를 멈춰요. 힐이 저주를 풀어요'},scorp:{hp:2.7,v:36,sc:1.05,g:2,n:'뼈 전갈',tip:'땅속에 숨으면 안 맞아요. 탱에 걸리면 튀어나와 기절해요'},vult:{hp:1.05,v:56,sc:1,g:1.4,n:'뼈 독수리',tip:'탱을 넘어 날아가요. 활과 마법에 약해요'},boss:{hp:15,v:25,sc:2.05,g:14,n:'보스'}};
 const W=['d','d','df','dB','ddb','ffdc','dibd','dfcdB','bffd','iidc','fbdc','dibcdB'],M={b:'boar',c:'crow',d:'dog',f:'fast',i:'iron',B:'boss'};
