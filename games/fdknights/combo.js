@@ -1,5 +1,5 @@
 // 합동 기술 · 행동이 바뀌는 카드 · 목표 영웅 · 현상범 · 큰 보스: 여섯 모드가 같이 씀 · 모드마다 다른 점은 X.mode() 로 가름(성벽의 합동 기술 몸짓은 wall.js 의 duet)
-import {KIND,JOB,HERO,HK,ROLE,CARD} from './rules.js?v=3f2b3bb991';
+import {KIND,JOB,HERO,HK,ROLE,CARD} from './rules.js?v=bd8f2a4169';
 /* 두 병사가 모두 2등급이 되면 켜지고 그 판 끝까지 감 · 병사마다 짝이 둘 */
 export const COMBO={
  fang:{k:['cb','lion'],n:'쌍아 베기',d:'사자가 벤 자리를 백호 그림자가 또 벱니다',c:'#7ac8ff'},
