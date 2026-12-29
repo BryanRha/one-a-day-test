@@ -1,8 +1,8 @@
 // 성벽 모드: 떼가 넓은 땅으로 몰려옴 · 성벽 위 다섯이 저절로 쏨 · 잡으면 능력 고르기 · 필살기는 직접 누름 — 좌표는 폰 390 폭 시안 px
-import * as MP from './map.js?v=f8b2b4da5f';
-import {X,Y,U} from './ring.js?v=f8b2b4da5f';
-import {castle} from './maze.js?v=f8b2b4da5f';
-import {clamp,rnd,lerp,crescent} from './art.js?v=f8b2b4da5f';
+import * as MP from './map.js?v=b97155cdff';
+import {X,Y,U} from './ring.js?v=b97155cdff';
+import {castle} from './maze.js?v=b97155cdff';
+import {clamp,rnd,lerp,crescent} from './art.js?v=b97155cdff';
 export const VIEW={top:90,h:596},GATE=[95,195,295],TOP=150,END=560,BASE=655;
 /* hp = 성벽 체력 · need = 다음 능력까지 필요한 경험치(처음 · 한 번마다 더) · cap = 한 화면에 나오는 몹의 끝 */
 const NOLAST=new URLSearchParams(location.search).has('nolast');
@@ -69,6 +69,9 @@ export function make(G){const S=()=>G.S,live=()=>S().mobs.filter(m=>!m.dead&&m.d
  const ally=k=>S().men.find(m=>m&&m.sk==k)||S().men.find(m=>m&&m.hero&&G.CB.kindsOf(m.sk).includes(k)),toward=(a,k)=>Math.atan2(k.y-(a.y-30),k.x-a.x);
  function duet(s,k){const c=S().card,on=G.CB.on,did=G.CB.used,l=seen();
   if(s.sk=='lion'){if(on('fang')){const a=ally('cb');later(.12,()=>{for(const i of[-1,1])shot(a,'cb',toward(a,k)+i*.1,{big:1.3})});did('fang')}if(c.whirl&&(s.wh=(s.wh||0)+1)%3==0)shot(s,'lion',toward(s,k),{big:1.7,d:1.3})}
+  if(s.sk=='cb'&&on('ember')&&(s.eb=(s.eb||0)+1)%3==0){const a=ally('fox');fx({k:'ball',t:0,l:.4,x:a.x,y:a.y-34,m:k,s:a,tx:k.x,ty:k.y-10});did('ember')}
+  if(s.sk=='bear'&&on('pack')&&(s.pk=(s.pk||0)+1)%2==0){const a=ally('lion');later(.18,()=>shot(a,'lion',toward(a,k),{big:1.3}));did('pack')}
+  if(s.sk=='stag'&&on('ray')){const a=ally('eagle'),m=l.slice().sort((a,b)=>b.hp-a.hp)[0];if(m)for(const i of[-1,1])fx({k:'arrow',x2:1,t:-.08-i*.05,l:.26,x:a.x,y:a.y-40,m,s:a,tx:m.x,ty:m.y-20});did('ray')}
   if(s.sk=='eagle')G.CB.shoot(s,k,s.x+s.face*14,s.y-40,.3);
   if(s.sk=='rhino'){if(on('bowl')){later(.4,()=>{fx({k:'ring',t:0,l:.4,x:k.x,y:k.y,R:120,w:9,c:'#ffe2b8'});blast(k.x,k.y,104,s,26,{big:1,stun:1})});did('bowl')}if(on('hunt')){const a=ally('lion');later(.22,()=>shot(a,'lion',toward(a,k),{d:1.1}));did('hunt')}}
   if(s.sk=='bull'){if(c.after)later(.5,()=>{fx({k:'crack',t:0,l:.8,x:k.x,y:k.y+3,a:rnd(0,6)},{k:'ring',t:0,l:.42,x:k.x,y:k.y+3,R:100,w:9,c:'#ffb070'});blast(k.x,k.y,84,s,24,{stun:.4})});if(on('quake')){const a=ally('bear');later(.2,()=>{fx({k:'ring',t:0,l:.5,x:a.x,y:a.y-40,R:190,w:14,c:'#ffb070'});for(const m of l)if(m.d>m.stop-150&&Math.abs(m.x-a.x)<190)G.hurt(m,s,24,false,{stun:.7})});did('quake')}}

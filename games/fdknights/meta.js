@@ -1,5 +1,5 @@
 // 판 밖 규칙: 원정길 · 병사 레벨 · 상 · 매일 할 것 (화면 없음 · 숫자는 여기서만 고침)
-import {KS,HK,ROLE} from './rules.js?v=f8b2b4da5f';
+import {KS,HK,ROLE} from './rules.js?v=b97155cdff';
 /* 레벨마다 +6% · 특성은 10레벨 */
 /* 특성은 10레벨에 하나 고르고, 20레벨부터 둘 다 */
 export const STEP=.06,TRAIT_AT=10,TRAIT2=20,TOP=60,power=l=>1+STEP*(l-1);
@@ -7,11 +7,11 @@ export const STEP=.06,TRAIT_AT=10,TRAIT2=20,TOP=60,power=l=>1+STEP*(l-1);
 export const NODES=[
  {m:'road',map:0,w:4,e:.75,r:1},{m:'road',map:1,w:8,e:1.05,r:1},{m:'lane',w:10,gold:1.7,e:.3,r:2,lv:0},{m:'road',map:2,w:8,e:1.9,r:3},{m:'ring',w:10,e:1.7,r:3},
  {m:'maze',w:10,e:.98,r:4},{m:'wall',w:8,e:.95,r:4},{m:'duel',e:1,r:5},{m:'road',map:4,w:12,e:1.65,r:5},{m:'ring',w:20,e:1.05,r:6},
- {m:'lane',w:12,gold:2,e:.56,r:6},{m:'maze',w:15,e:.99,r:7},{m:'duel',lv:4,e:1,r:7},{m:'wall',w:12,e:.94,r:8},{m:'road',map:1,w:12,e:2.7,r:8},
+ {m:'lane',w:12,gold:2,e:.56,r:6},{m:'maze',w:15,e:.99,r:7},{m:'duel',lv:4,e:1,r:7},{m:'wall',w:12,e:.94,r:8},{m:'road',map:1,w:12,e:3,r:8},
  /* 정예 원정: 눈 덮인 초원 · tw = 이 칸만의 규칙 */
  {m:'road',map:3,w:12,e:2.1,r:9,tw:'shield'},{m:'maze',w:15,e:1.06,r:10,tw:'swift'},{m:'ring',w:15,e:1.9,r:10,tw:'regen'},{m:'lane',w:12,gold:2.6,e:.40,r:11,tw:'horde'},{m:'wall',w:12,e:.94,r:11,tw:'boss'},
  {m:'road',map:5,w:12,e:2.8,r:12,tw:'horde'},{m:'duel',lv:10,e:1,r:12},{m:'maze',w:18,e:.92,r:13,tw:'regen'},{m:'ring',w:20,e:1,r:14,tw:'swift'},{m:'lane',w:15,gold:2.6,e:.40,r:14,tw:'shield'},
- {m:'road',map:6,w:14,e:1.65,r:15,tw:'swift'},{m:'wall',w:14,e:.88,r:15,tw:'horde'},{m:'duel',lv:14,e:1,r:16},{m:'ring',w:20,e:.64,r:17,tw:'boss'},{m:'road',map:7,w:14,e:1.85,r:18,tw:'boss'},
+ {m:'road',map:6,w:14,e:1.65,r:15,tw:'swift'},{m:'wall',w:14,e:1.25,r:15,tw:'horde'},{m:'duel',lv:14,e:1,r:16},{m:'ring',w:20,e:.64,r:17,tw:'boss'},{m:'road',map:7,w:14,e:1.85,r:18,tw:'boss'},
  /* 사막: 땅속으로 숨는 전갈 · 탱을 넘는 독수리 · 모래 파라오 */
  {m:'road',map:4,w:10,e:3.6,r:18},{m:'ring',w:15,e:2.5,r:18},{m:'lane',w:10,gold:2.4,e:.50,r:19},{m:'wall',w:10,e:1.69,r:19},{m:'road',map:3,w:12,e:2.85,r:20},
  {m:'maze',w:15,e:1.55,r:20},{m:'duel',lv:15,e:1,r:21},{m:'road',map:5,w:12,e:2.6,r:21,tw:'swift'},{m:'ring',w:20,e:1.3,r:22},{m:'lane',w:12,gold:2.6,e:.47,r:22,tw:'shield'},
@@ -84,3 +84,14 @@ export function collect(s,t=Date.now()){const g=bank(s,t);if(g<=0)return 0;s.mt.
 /* 지금 키우면 가장 좋은 병사: 출전 병사 먼저, 레벨 낮은 순 */
 export function best(s,deck){const l=KS.concat(HK).filter(k=>canUp(s,k));return l.sort((a,b)=>deck.includes(b)-deck.includes(a)||lv(s,a)-lv(s,b))[0]||null}
 export const anyUp=s=>KS.concat(HK).some(k=>canUp(s,k)),anyGift=s=>mis(s).some((q,i)=>!s.mt.d.got[i]&&(today(s)[q[1]]||0)>=q[2])||WEEK.some((q,i)=>!s.mt.w.got[i]&&s.mt.w.c>=q[0]);
+/* 합동 기술 도감: 싸움터에서 처음 켜면 1 · 상을 받으면 2 */
+export const FIND={g:200,he:1};export const anyFind=s=>Object.values(s.cm||{}).includes(1);
+export function claimFind(s,c){if(!s.cm||s.cm[c]!=1)return null;s.cm[c]=2;return give(s,FIND)}
+/* 이번 주 끝없는 도전: 주마다 모드 하나(대전은 상대가 있어 뺌) · 버틴 웨이브마다 상자 · 월요일에 새로 */
+const ENDR=[{g:300,dl:4},{g:500,tk:6,hl:4},{g:800,dl:10,he:6},{g:1200,tk:10,hl:8,he:10},{g:2000,dl:18,he:18}],ENDW={road:[8,13,18,24,32],ring:[10,15,20,25,30],maze:[8,12,16,20,25],lane:[8,14,20,28,36],wall:[4,7,10,14,20]};
+export const ends=s=>ENDW[weekly(s).m].map((n,i)=>[n,ENDR[i]]);
+/* 시작 세기: 14레벨쯤이면 12웨이브 안팎 */export const WK={road:3.6,ring:2.3,maze:1.9,lane:2,wall:1.8};
+export function weekly(s){today(s);const w=s.mt.w,l=Object.keys(NAME).filter(m=>m!='duel'&&isOpen(s,m));if(!l.includes(w.m))w.m=l[w.n*3%l.length];return{m:w.m,n:w.n,best:w.e||0,got:w.eg||(w.eg=[]),top:s.eb||0}}
+export function weekEnd(s,v){const q=weekly(s),up=v>q.best;if(up)s.mt.w.e=v;s.eb=Math.max(s.eb||0,v);return up}
+export const endOk=(s,i)=>{const q=weekly(s);return q.best>=ends(s)[i][0]&&!q.got[i]},anyEnd=s=>ENDR.some((_,i)=>endOk(s,i));
+export function claimEnd(s,i){if(!endOk(s,i))return null;s.mt.w.eg[i]=1;return give(s,ENDR[i])}
