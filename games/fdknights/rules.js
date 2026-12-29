@@ -10,7 +10,8 @@ export const KIND={
  fox:{n:'여우 술사',d:[0,34],rng:150,say:'불덩이를 던져 넓은 곳을 한꺼번에 때립니다.',c:'#f08a3a'},
  rabbit:{n:'토끼 종지기',d:[0,0],rng:170,say:'종을 쳐서 옆 병사를 빠르게 하고 저주를 풉니다.',c:'#3aa8a8'},
  rhino:{n:'코뿔소 돌격병',d:[0,30],rng:60,say:'길로 나가 막던 몹을 들이받아 뒤로 밀쳐 냅니다.',c:'#c89a6a'},
- cobra:{n:'코브라 석궁병',d:[0,28],rng:160,say:'독화살을 쏩니다. 독은 다섯 겹까지 쌓이고 방패도 뚫습니다.',c:'#3a9a7a'}};
+ cobra:{n:'코브라 석궁병',d:[0,28],rng:160,say:'독화살을 쏩니다. 독은 다섯 겹까지 쌓이고 방패도 뚫습니다.',c:'#3a9a7a'},
+ owl:{n:'올빼미 점술사',d:[0,26],rng:190,say:'몹에게 별 표식을 남깁니다. 표식이 붙은 몹은 모두에게 더 아프게 맞습니다.',c:'#6a7ae0'}};
 /* 한 판에 나오는 병사는 여섯: 종류가 너무 많으면 짝이 안 맞아 합성이 안 됨 */
 export const DECK=['cb','lion','eagle','fox','bear','stag'],DECKN=6;
 export const KS=Object.keys(KIND);
@@ -21,15 +22,19 @@ export const HERO={
  tortoise:{n:'현무 수호자',from:['fort','frost'],d:[0,40],rng:50,c:'#9a5aff',say:'길로 나가 몹을 여섯까지 막습니다.',u:'현무의 벽',ud:'길 하나를 통째로 막아요',cd:24,t:6},
  kirin:{n:'기린 심판관',from:['storm','judge'],d:[0,58],rng:140,c:'#4ab8ff',say:'벼락 검으로 베고 번개가 둘에게 더 튑니다.',u:'하늘의 심판',ud:'화면 전체에 번개를 내려요',cd:28,ud1:62}};
 export const HK=Object.keys(HERO),ALL=KS.concat(HK);for(const k of HK)KIND[k]=HERO[k];
-export const ROLE={cb:'deal',lion:'deal',bull:'deal',eagle:'deal',bear:'tank',stag:'heal',turtle:'tank',fox:'deal',rabbit:'heal',rhino:'tank',cobra:'deal',dragon:'deal',phoenix:'heal',tortoise:'tank',kirin:'deal'};
-export const RATE={cb:18,lion:18,bull:18,eagle:18,bear:15,stag:13,turtle:15,fox:18,rabbit:13,rhino:15,cobra:18};                      /* 소환에서 나올 비율(%) */
+export const ROLE={cb:'deal',lion:'deal',bull:'deal',eagle:'deal',bear:'tank',stag:'heal',turtle:'tank',fox:'deal',rabbit:'heal',rhino:'tank',cobra:'deal',owl:'heal',dragon:'deal',phoenix:'heal',tortoise:'tank',kirin:'deal'};
+export const RATE={cb:18,lion:18,bull:18,eagle:18,bear:15,stag:13,turtle:15,fox:18,rabbit:13,rhino:15,cobra:18,owl:13};                      /* 소환에서 나올 비율(%) */
 export const UPS={tank:{n:'탱',k:'bear',c:25,a:15,p:.30},deal:{n:'딜',k:'eagle',c:40,a:26,p:.24},heal:{n:'힐',k:'stag',c:25,a:15,p:.30}};
 /* 탱: 체력 · 막는 수 · 쓰러진 뒤 다시 서는 시간 / 몹이 탱을 때리는 힘 / 힐: 회복량 · 피해 증가 */
 export const TANK={keep:12,keepBoss:9,hp:170,mul:[0,1,1.9,3.6,6.8,12.5],cap:3,down:6,rest:.05};
-export const BITE={dog:3,fast:2.4,iron:5,boss:22,boar:6,crow:2.5,grow:1.12};
+export const BITE={dog:3,fast:2.4,iron:5,boss:22,boar:6,crow:2.5,scorp:5,vult:2.5,grow:1.12};
 export const TURT={hp:1.1,cap:2,hard:.05,max:.5,frost:92};                          /* 거북: 한 대 맞을 때마다 받는 피해 -5%, 절반까지 */
 /* 코뿔소: 한 번에 미는 거리 · 맞는 수 / 코브라: 한 겹이 1초에 주는 피해 · 이어지는 시간 · 겹 */
 export const SHOVE={v:46,n:4,r:52,steel:1.6,stun:.35},VEN={v:9,t:5,max:5,king:10,boss:2,spread:88};
+/* 올빼미: 표식이 이어지는 시간 · 더 받는 피해 · 별마다 · 한 번에 붙이는 수(달 올빼미) · 새벽 올빼미가 탱을 고치는 비율 */
+export const OMEN={t:5.5,v:.4,star:.07,moon:3,dawn:.07};
+/* 전갈: 땅 위 · 땅속에 있는 시간 · 탱에 걸려 튀어나왔을 때 기절 / 독수리: 활과 마법에 더 받는 피해 / 파라오: 부르는 간격 · 수 */
+export const DIG={up:2.6,down:1.9,stun:2.4},FLY={weak:1.7,lift:26},PHAR={cd:7,n:2};
 export const BELL={cd:1.9,v:.28,star:.05,t:3.8,max:5};                              /* 토끼: 공격 속도 */
 export const BOAR={up:5,max:2.2,crash:2.6,hit:6,brk:2,life:2};                                 /* 멧돼지: 다 빨라지는 데 걸리는 시간 · 더해지는 빠르기 · 부딪힌 뒤 기절 · 부딪힘 피해 */
 export const CURSE={cd:4.2,r:190,t:5};                                              /* 저주 술사: 병사를 멈춤 */
@@ -59,7 +64,9 @@ export const JOB={
  steel:{k:'rhino',n:'강철 코뿔소',d:'여덟까지 한꺼번에, 1.6배 멀리 밀칩니다'},
  lava:{k:'rhino',n:'용암 코뿔소',d:'들이받은 자리가 3초 동안 불탑니다'},
  venom:{k:'cobra',n:'맹독 코브라',d:'독이 열 겹까지 쌓이고 보스에게 독 피해 2배'},
- plague:{k:'cobra',n:'역병 코브라',d:'독에 걸린 몹이 쓰러지면 독이 옆으로 번집니다'}};
+ plague:{k:'cobra',n:'역병 코브라',d:'독에 걸린 몹이 쓰러지면 독이 옆으로 번집니다'},
+ moon:{k:'owl',n:'달 올빼미',d:'표식을 한 번에 셋에게 남깁니다'},
+ dawn:{k:'owl',n:'새벽 올빼미',d:'표식이 붙은 몹이 쓰러질 때마다 탱이 회복합니다'}};
 // 중간 카드. one = 한 번만
 export const CARD={
  tiger:{n:'질풍 칼날',d:'백호 공격 속도 +40%',k:'cb',one:1},
@@ -73,6 +80,7 @@ export const CARD={
  rabbit:{n:'맑은 종소리',d:'토끼가 올려 주는 공격 속도 1.5배',k:'rabbit',one:1},
  rhino:{n:'무거운 뿔',d:'코뿔소가 두 배 멀리 밀칩니다',k:'rhino',one:1},
  cobra:{n:'진한 독',d:'독 피해 +60%',k:'cobra',one:1},
+ owl:{n:'또렷한 별빛',d:'표식이 붙은 몹이 받는 추가 피해 1.5배',k:'owl',one:1},
  weak:{n:'약점 노리기',d:'기절한 적에게 주는 피해 +70%',i:'star',one:1},
  boom:{n:'연쇄 폭발',d:'쓰러진 적이 터져 주변도 다칩니다',i:'boom',one:1},
  boss:{n:'대장 사냥',d:'보스에게 주는 피해 +60%',i:'skull',one:1},
@@ -85,8 +93,11 @@ export const CARD={
  life:{n:'성문 수리',d:'목숨 +5',i:'heart'}};
 export const PICK_AT=[2,5,8,10];
 // 몹 종류
-export const MOB={dog:{hp:1,v:44,sc:1,g:1,n:'사냥개'},fast:{hp:.62,v:80,sc:.86,g:1,n:'빠른 개'},iron:{hp:1.9,v:36,sc:1.16,g:1.6,n:'방패 개'},boar:{hp:3.1,v:32,sc:1.12,g:2,n:'돌진 멧돼지',tip:'점점 빨라져요. 탱으로 막으면 기절해요'},crow:{hp:1.5,v:36,sc:1.1,g:2,n:'저주 술사',tip:'병사를 멈춰요. 힐이 저주를 풀어요'},boss:{hp:15,v:25,sc:2.05,g:14,n:'보스'}};
+export const MOB={dog:{hp:1,v:44,sc:1,g:1,n:'사냥개'},fast:{hp:.62,v:80,sc:.86,g:1,n:'빠른 개'},iron:{hp:1.9,v:36,sc:1.16,g:1.6,n:'방패 개'},boar:{hp:3.1,v:32,sc:1.12,g:2,n:'돌진 멧돼지',tip:'점점 빨라져요. 탱으로 막으면 기절해요'},crow:{hp:1.5,v:36,sc:1.1,g:2,n:'저주 술사',tip:'병사를 멈춰요. 힐이 저주를 풀어요'},scorp:{hp:2.7,v:36,sc:1.05,g:2,n:'뼈 전갈',tip:'땅속에 숨으면 안 맞아요. 탱에 걸리면 튀어나와 기절해요'},vult:{hp:1.05,v:56,sc:1,g:1.4,n:'뼈 독수리',tip:'탱을 넘어 날아가요. 활과 마법에 약해요'},boss:{hp:15,v:25,sc:2.05,g:14,n:'보스'}};
 const W=['d','d','df','dB','ddb','ffdc','dibd','dfcdB','bffd','iidc','fbdc','dibcdB'],M={b:'boar',c:'crow',d:'dog',f:'fast',i:'iron',B:'boss'};
 export function wave(w){const s=W[Math.min(w,12)-1]&&w<=12?W[w-1]:w%4==0?'dibcBB':['bfdi','iidc','fbdc'][w%3],bs=[...s].filter(c=>c=='B').length,base=[...s].filter(c=>c!='B'),n=Math.min(26,Math.round(7+w*1.15)-bs*2),l=[];
  for(let i=0;i<n;i++)l.push(M[base[Math.floor(i/n*base.length*(base.length>1?2:1))%base.length]]);for(let i=0;i<bs;i++)l.splice(Math.floor(l.length*(.35+.5*i)),0,'boss');
  return{list:l,kinds:[...new Set(l)],hp:69*1.27**(w-1)}}
+
+/* 사막: 빠른 개 자리에 독수리, 멧돼지 자리에 전갈(가끔은 원래 몹도 섞임) */
+export const sand=(q,w)=>{const list=q.list.map(k=>k=='fast'&&w%3?'vult':k=='boar'&&w%4!=3?'scorp':k);return{...q,list,kinds:[...new Set(list)]}};

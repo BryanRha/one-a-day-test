@@ -1,5 +1,5 @@
 // 판 밖 규칙: 원정길 · 병사 레벨 · 상 · 매일 할 것 (화면 없음 · 숫자는 여기서만 고침)
-import {KS,HK,ROLE} from './rules.js?v=73fe58708c';
+import {KS,HK,ROLE} from './rules.js?v=4980493024';
 /* 레벨마다 +6% · 특성은 10레벨 */
 /* 특성은 10레벨에 하나 고르고, 20레벨부터 둘 다 */
 export const STEP=.06,TRAIT_AT=10,TRAIT2=20,TOP=60,power=l=>1+STEP*(l-1);
@@ -11,14 +11,19 @@ export const NODES=[
  /* 정예 원정: 눈 덮인 초원 · tw = 이 칸만의 규칙 */
  {m:'road',map:3,w:12,e:1.8,r:9,tw:'shield'},{m:'maze',w:15,e:.92,r:10,tw:'swift'},{m:'ring',w:15,e:1.9,r:10,tw:'regen'},{m:'lane',w:12,gold:2.6,e:.36,r:11,tw:'horde'},{m:'wall',w:12,e:.8,r:11,tw:'boss'},
  {m:'road',map:5,w:12,e:2.2,r:12,tw:'horde'},{m:'duel',lv:10,e:1,r:12},{m:'maze',w:18,e:.8,r:13,tw:'regen'},{m:'ring',w:20,e:1,r:14,tw:'swift'},{m:'lane',w:15,gold:2.6,e:.36,r:14,tw:'shield'},
- {m:'road',map:6,w:14,e:2.1,r:15,tw:'swift'},{m:'wall',w:14,e:.75,r:15,tw:'horde'},{m:'duel',lv:14,e:1,r:16},{m:'ring',w:20,e:.64,r:17,tw:'boss'},{m:'road',map:7,w:14,e:2.1,r:18,tw:'boss'}];
-export const EL=15,label=i=>i>=EL?`정예 ${i-EL+1}`:`${ZONE} ${i+1}`;
+ {m:'road',map:6,w:14,e:2.1,r:15,tw:'swift'},{m:'wall',w:14,e:.75,r:15,tw:'horde'},{m:'duel',lv:14,e:1,r:16},{m:'ring',w:20,e:.64,r:17,tw:'boss'},{m:'road',map:7,w:14,e:2.1,r:18,tw:'boss'},
+ /* 사막: 땅속으로 숨는 전갈 · 탱을 넘는 독수리 · 모래 파라오 */
+ {m:'road',map:4,w:10,e:2.6,r:18},{m:'ring',w:15,e:2.5,r:18},{m:'lane',w:10,gold:2.4,e:.45,r:19},{m:'wall',w:10,e:1.5,r:19},{m:'road',map:3,w:12,e:2.2,r:20},
+ {m:'maze',w:15,e:1.35,r:20},{m:'duel',lv:15,e:1,r:21},{m:'road',map:5,w:12,e:2.3,r:21,tw:'swift'},{m:'ring',w:20,e:1.3,r:22},{m:'lane',w:12,gold:2.6,e:.42,r:22,tw:'shield'},
+ {m:'wall',w:12,e:1.4,r:23,tw:'horde'},{m:'maze',w:18,e:1.25,r:23,tw:'regen'},{m:'duel',lv:17,e:1,r:24},{m:'ring',w:20,e:1.15,r:24,tw:'horde'},{m:'road',map:4,w:15,e:1.9,r:25,tw:'boss'}];
+/* 지역: 첫 칸 · 이름 · 바닥 */
+export const ZONES=[[0,'초원','meadow'],[15,'정예','snow'],[30,'사막','desert']],EL=15,DS=30,zoneOf=i=>ZONES.filter(z=>i>=z[0]).pop(),noOf=i=>i-zoneOf(i)[0]+1,label=i=>`${zoneOf(i)[1]} ${noOf(i)}`;
 export const TW={shield:['철벽','사냥개가 방패를 들고 와요'],swift:['질풍','몹이 훨씬 빨라요'],regen:['재생','몹이 조금씩 회복해요. 독이 막아 줘요'],horde:['대군','몹이 절반 더 몰려와요'],boss:['거인','보스가 훨씬 단단해요'],poor:['빈손','시작 골드가 절반이에요']};
 /* 새 병사: 이 칸을 지키면 합류 */
-export const JOIN={rhino:5,cobra:15};export const own=(s,k)=>!JOIN[k]||cleared(s)>=JOIN[k];
+export const JOIN={rhino:5,cobra:15,owl:35};export const own=(s,k)=>!JOIN[k]||cleared(s)>=JOIN[k];
 /* 합류한 병사는 출전 병사의 평균 레벨로 시작 · 새로 온 병사 이름을 돌려줌 */
 export function join(s){let r=null;for(const k in JOIN)if(own(s,k)&&!s.mt.lv[k]){s.mt.lv[k]=Math.max(1,Math.floor(avg(s,s.deck||['cb'])));(s.mt.nw=s.mt.nw||[]).push(k);r=k}return r}
-export const ZONE='초원',NAME={road:'길목',ring:'순환',duel:'대전',maze:'미로',lane:'다섯 줄',wall:'성벽'};
+export const NAME={road:'길목',ring:'순환',duel:'대전',maze:'미로',lane:'다섯 줄',wall:'성벽'};
 export const REC={road:'best',ring:'rbest',duel:'dbest',maze:'mbest',lane:'lbest',wall:'wbest'};
 export const GIFT={road:'tk',maze:'tk',ring:'dl',duel:'dl',lane:'hl',wall:'he'},BOOK={tk:'방패 훈련서',dl:'칼 훈련서',hl:'잎 훈련서',he:'영웅 결정'};
 export const bookOf=k=>HK.includes(k)?'he':{tank:'tk',deal:'dl',heal:'hl'}[ROLE[k]];
@@ -27,8 +32,8 @@ export const STAR={road:['성문을 지키기','목숨 60% 남기기','목숨 90
 /* S = 끝난 판 · full = 처음 목숨 */
 export function starsOf(m,S,full){if(!S.win)return 0;const v=m=='ring'?(S.peak<=75?1:S.peak<=90?.7:0):m=='wall'?(S.wh/S.wm>=.75?1:S.wh/S.wm>=.4?.7:0):S.life/full,a=m=='lane'?.6:m=='duel'?.66:.6,b=m=='lane'||m=='duel'?1:.9;return m=='ring'||m=='wall'?v>=1?3:v>=.7?2:1:v>=b?3:v>=a?2:1}
 /* 특성: 병사마다 둘 중 하나 */
-export const TR={hp:['두꺼운 갑옷','체력 +40%'],fast:['빠른 손','공격 속도 +15%'],first:['첫 타','멀쩡한 적에게 피해 3배'],last:['마무리','체력 30% 아래인 적에게 피해 2배'],crit:['치명타','여섯에 한 번 피해 3배'],boss:['대장 사냥','보스에게 피해 +50%'],stun:['약점 노리기','기절한 적에게 피해 +60%'],far:['긴 팔','사거리 +15%'],heal:['깊은 치유','회복 +35%'],push:['센 뿔','밀치는 거리 +40%'],venom:['질긴 독','독이 1.6배 오래가요']};
-export const PAIR={bear:['hp','stun'],turtle:['hp','fast'],cb:['crit','boss'],lion:['first','far'],bull:['fast','last'],eagle:['far','crit'],fox:['last','first'],stag:['heal','far'],rabbit:['fast','far'],rhino:['hp','push'],cobra:['fast','venom'],dragon:['last','crit'],phoenix:['heal','fast'],tortoise:['hp','stun'],kirin:['boss','first']};
+export const TR={hp:['두꺼운 갑옷','체력 +40%'],fast:['빠른 손','공격 속도 +15%'],first:['첫 타','멀쩡한 적에게 피해 3배'],last:['마무리','체력 30% 아래인 적에게 피해 2배'],crit:['치명타','여섯에 한 번 피해 3배'],boss:['대장 사냥','보스에게 피해 +50%'],stun:['약점 노리기','기절한 적에게 피해 +60%'],far:['긴 팔','사거리 +15%'],heal:['깊은 치유','회복 +35%'],push:['센 뿔','밀치는 거리 +40%'],venom:['질긴 독','독이 1.6배 오래가요'],omen:['밝은 별','표식의 추가 피해 +35%']};
+export const PAIR={bear:['hp','stun'],turtle:['hp','fast'],cb:['crit','boss'],lion:['first','far'],bull:['fast','last'],eagle:['far','crit'],fox:['last','first'],stag:['heal','far'],rabbit:['fast','far'],rhino:['hp','push'],cobra:['fast','venom'],owl:['omen','fast'],dragon:['last','crit'],phoenix:['heal','fast'],tortoise:['hp','stun'],kirin:['boss','first']};
 /* 저장 */
 export const day=(t=Date.now())=>Math.floor((t+9*36e5)/864e5);
 export function init(s){const m=s.mt=s.mt||{};m.st=m.st||[];m.lv=m.lv||{};m.tr=m.tr||{};m.bk={tk:0,dl:0,hl:0,he:0,...m.bk};if(m.g==null)m.g=s.n?600:0;m.t=m.t||Date.now();m.sb=m.sb||0;today(s);if(s.n)join(s);return m}
@@ -66,7 +71,7 @@ export const WEEK=[[5,{g:400,he:4}],[10,{g:800,tk:8,dl:12,he:6}],[15,{g:1200,tk:
 const give=(s,r)=>{s.mt.g+=r.g||0;for(const q of Object.keys(s.mt.bk))s.mt.bk[q]+=r[q]||0;return r};
 export function claimWeek(s,i){today(s);const w=s.mt.w;if(w.got[i]||w.c<WEEK[i][0])return null;w.got[i]=1;return give(s,WEEK[i][1])}
 /* 별 상자 */
-export const BOX=[[15,{g:500,he:10}],[30,{g:800,dl:15,he:15}],[45,{g:1200,tk:12,dl:20,he:20}],[60,{g:1600,tk:15,dl:25,he:25}],[75,{g:2000,tk:18,dl:30,hl:15,he:30}],[90,{g:3000,tk:25,dl:40,hl:20,he:40}]];
+export const BOX=[[15,{g:500,he:10}],[30,{g:800,dl:15,he:15}],[45,{g:1200,tk:12,dl:20,he:20}],[60,{g:1600,tk:15,dl:25,he:25}],[75,{g:2000,tk:18,dl:30,hl:15,he:30}],[90,{g:3000,tk:25,dl:40,hl:20,he:40}],[105,{g:3600,tk:28,dl:44,hl:24,he:45}],[120,{g:4200,tk:32,dl:50,hl:28,he:50}],[135,{g:5000,tk:40,dl:60,hl:35,he:60}]];
 export const boxOk=s=>s.mt.sb<BOX.length&&stars(s)>=BOX[s.mt.sb][0];
 export function openBox(s){return boxOk(s)?give(s,BOX[s.mt.sb++][1]):null}
 /* 훈련서 가게: 하루 한 번 */

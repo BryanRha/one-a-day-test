@@ -1,13 +1,13 @@
 // 성벽 모드: 떼가 넓은 땅으로 몰려옴 · 성벽 위 다섯이 저절로 쏨 · 잡으면 능력 고르기 · 필살기는 직접 누름 — 좌표는 폰 390 폭 시안 px
-import * as MP from './map.js?v=73fe58708c';
-import {X,Y,U} from './ring.js?v=73fe58708c';
-import {castle} from './maze.js?v=73fe58708c';
-import {clamp,rnd,lerp,crescent} from './art.js?v=73fe58708c';
+import * as MP from './map.js?v=4980493024';
+import {X,Y,U} from './ring.js?v=4980493024';
+import {castle} from './maze.js?v=4980493024';
+import {clamp,rnd,lerp,crescent} from './art.js?v=4980493024';
 export const VIEW={top:90,h:596},GATE=[95,195,295],TOP=150,END=560,BASE=655;
 /* hp = 성벽 체력 · need = 다음 능력까지 필요한 경험치(처음 · 한 번마다 더) · cap = 한 화면에 나오는 몹의 끝 */
 const NOLAST=new URLSearchParams(location.search).has('nolast');
 export const WALL={life:1,waves:12,len:24,gold:0,wage:0,rng:1,v:1.02,loot:0,bossHp:1.15,pick:[],hp:10000,need:[20,13],cap:130,see:260,rush:20,pack:5,cool:.86};
-export const BITE={dog:95,fast:75,iron:150,boar:190,crow:60,boss:620,grow:1.09},XP={dog:1,fast:1,iron:2,boar:3,crow:2,boss:16};
+export const BITE={dog:95,fast:75,iron:150,boar:190,crow:60,scorp:170,vult:85,boss:620,grow:1.09},XP={dog:1,fast:1,iron:2,boar:3,crow:2,scorp:3,vult:1,boss:16};
 /* 성벽에서만 쓰는 기사별 세기 */
 export const DM={cb:.8,lion:.9,fox:1.7,stag:1.7,bear:1.15,phoenix:1.15};
 export const THEMES=['lava','snow','desert','meadow'],HP=[24,+(new URLSearchParams(location.search).get('hg')||1.39),.006];
@@ -28,21 +28,21 @@ export function draw(g,im,J,t,[x0,y0,x1,y1],S){const p=g.createPattern(im[t+'_g'
  castle(g,im,J,x0,x1,BASE,1.374);const q=g.createLinearGradient(0,Y(BASE),0,Y(BASE)+40);q.addColorStop(0,'#0a0614a0');q.addColorStop(1,'#0a061430');g.fillStyle=q;g.fillRect(x0,Y(BASE),x1-x0,y1-Y(BASE))}
 
 /* 필살기: 이름 · 다시 쓰기까지 */
-export const SK={cb:['칼바람',13],lion:['황금 파도',15],bull:['지진',16],eagle:['화살비',12],fox:['불비',14],stag:['수리',18],bear:['방패벽',18],turtle:['얼음 땅',16],rabbit:['종소리',16],kirin:['심판',20],dragon:['불길',18],phoenix:['불사조',22],tortoise:['현무벽',20],rhino:['돌진',17],cobra:['독안개',15]};
+export const SK={cb:['칼바람',13],lion:['황금 파도',15],bull:['지진',16],eagle:['화살비',12],fox:['불비',14],stag:['수리',18],bear:['방패벽',18],turtle:['얼음 땅',16],rabbit:['종소리',16],kirin:['심판',20],dragon:['불길',18],phoenix:['불사조',22],tortoise:['현무벽',20],rhino:['돌진',17],cobra:['독안개',15],owl:['별자리',17]};
 /* 기사마다 성벽에서 하는 일 */
-export const SAY={cb:'칼바람을 날려 줄지어 벱니다',lion:'크고 넓은 금빛 파도를 날립니다',bull:'땅을 쳐서 떼를 기절시킵니다',eagle:'성벽에 가장 가까운 몹을 빠르게 쏩니다',fox:'몹이 몰린 곳에 불덩이를 던집니다',stag:'번개를 내리고 성벽을 고칩니다',bear:'방패를 던져 떼를 밀어냅니다',turtle:'서리 등껍질을 굴려 느리게 합니다',rabbit:'종소리로 모두를 빠르게 합니다',kirin:'벼락 칼날이 옆으로 튑니다',dragon:'불창이 끝까지 꿰뚫습니다',phoenix:'불덩이를 던지고 성벽을 고칩니다',tortoise:'보랏빛 물결로 떼를 밀어냅니다',rhino:'뿔로 들이받는 바람을 날려 떼를 밀쳐 냅니다',cobra:'독화살을 쏘아 독을 쌓습니다'};
+export const SAY={cb:'칼바람을 날려 줄지어 벱니다',lion:'크고 넓은 금빛 파도를 날립니다',bull:'땅을 쳐서 떼를 기절시킵니다',eagle:'성벽에 가장 가까운 몹을 빠르게 쏩니다',fox:'몹이 몰린 곳에 불덩이를 던집니다',stag:'번개를 내리고 성벽을 고칩니다',bear:'방패를 던져 떼를 밀어냅니다',turtle:'서리 등껍질을 굴려 느리게 합니다',rabbit:'종소리로 모두를 빠르게 합니다',kirin:'벼락 칼날이 옆으로 튑니다',dragon:'불창이 끝까지 꿰뚫습니다',phoenix:'불덩이를 던지고 성벽을 고칩니다',tortoise:'보랏빛 물결로 떼를 밀어냅니다',rhino:'뿔로 들이받는 바람을 날려 떼를 밀쳐 냅니다',cobra:'독화살을 쏘아 독을 쌓습니다',owl:'별빛을 떨어뜨리고, 맞은 몹에게 표식을 남깁니다'};
 /* 성벽에서는 말이 다른 전직 */
-export const WJ={storm:'칼바람이 커지고 훨씬 많이 벱니다',sun:'파도가 지나간 자리가 불탑니다',king:'가까운 기사들의 피해가 25% 늘어납니다',fort:'성벽 최대 체력이 30% 늘어납니다',thorn:'성벽을 때리는 몹이 크게 다칩니다',life:'성벽을 두 배로 고칩니다',judge:'번개가 세 곳에 내립니다',frost:'맞은 몹이 잠깐 얼어붙습니다',rock:'방패 대신 큰 바위를 굴립니다',march:'종소리를 들은 기사의 피해도 30% 오릅니다',clock:'종을 칠 때마다 모든 몹이 느려집니다',steel:'훨씬 넓게 들이받고 더 많이 밀칩니다',lava:'들이받은 자리가 불탑니다'};
+export const WJ={storm:'칼바람이 커지고 훨씬 많이 벱니다',sun:'파도가 지나간 자리가 불탑니다',king:'가까운 기사들의 피해가 25% 늘어납니다',fort:'성벽 최대 체력이 30% 늘어납니다',thorn:'성벽을 때리는 몹이 크게 다칩니다',life:'성벽을 두 배로 고칩니다',judge:'번개가 세 곳에 내립니다',frost:'맞은 몹이 잠깐 얼어붙습니다',rock:'방패 대신 큰 바위를 굴립니다',march:'종소리를 들은 기사의 피해도 30% 오릅니다',clock:'종을 칠 때마다 모든 몹이 느려집니다',steel:'훨씬 넓게 들이받고 더 많이 밀칩니다',lava:'들이받은 자리가 불탑니다',moon:'별빛이 두 곳에 더 떨어집니다',dawn:'표식이 붙은 몹이 쓰러질 때마다 성벽을 고칩니다'};
 export const WC={atk:{n:'전군 함성',d:'모든 기사 피해 +20%',i:'sword'},haste:{n:'빠른 손',d:'모든 기사 공격 속도 +18%',i:'star'},cool:{n:'빠른 준비',d:'필살기를 14% 더 자주 써요',i:'luck',max:3},fix:{n:'성벽 보강',d:'성벽 최대 체력 +25%, 바로 40% 고침',i:'heart'},multi:{n:'한 발 더',d:'기사마다 한 번에 하나 더 날려요',i:'range',max:2},boom:{n:'연쇄 폭발',d:'쓰러진 몹이 터져 주변도 다쳐요',i:'boom',max:1},weak:{n:'약점 노리기',d:'기절한 몹에게 피해 +70%',i:'shine',max:1},boss:{n:'대장 사냥',d:'보스에게 피해 +60%',i:'skull',max:1}};
 /* 성벽에서는 말이 다른 몹 안내 */
-export const TIP={boar:'점점 빨라져 성벽을 세게 들이받아요',crow:'기사를 멈춰요. 사슴 사제가 풀어 줘요'};
+export const TIP={boar:'점점 빨라져 성벽을 세게 들이받아요',crow:'기사를 멈춰요. 사슴 사제가 풀어 줘요',scorp:'땅속에 숨어서 와요. 숨은 동안은 안 맞아요',vult:'빠르게 날아와요. 활과 마법에 약해요'};
 /* 때리는 때 · 끝나는 때 · 쉬는 때 */
-const T={cb:[.17,.70,.45],lion:[.40,.92,.8],bull:[.52,1.14,1],eagle:[.40,.86,.2],fox:[.42,.94,.7],stag:[.52,1.12,1.1],rabbit:[.46,1.06,1.5],bear:[.32,.70,.9],turtle:[.27,.60,.9],dragon:[.36,.80,.6],kirin:[.40,.88,.55],phoenix:[.52,1.12,.8],tortoise:[.40,.86,.9],rhino:[.38,.84,1],cobra:[.42,.92,.2]};
+const T={cb:[.17,.70,.45],lion:[.40,.92,.8],bull:[.52,1.14,1],eagle:[.40,.86,.2],fox:[.42,.94,.7],stag:[.52,1.12,1.1],rabbit:[.46,1.06,1.5],bear:[.32,.70,.9],turtle:[.27,.60,.9],dragon:[.36,.80,.6],kirin:[.40,.88,.55],phoenix:[.52,1.12,.8],tortoise:[.40,.86,.9],rhino:[.38,.84,1],cobra:[.42,.92,.2],owl:[.44,1.0,.9]};
 /* 날아가는 것: 빠르기 · 크기 · 꿰뚫는 수 · 피해 · 색 */
 const SH={cb:{v:720,r:44,n:5,d:26,c:['#ff2a1a','#ff7a35','#fffbe8']},lion:{v:520,r:74,n:9,d:34,c:['#ff8a12','#ffc93a','#fffbe0']},bear:{v:430,r:40,n:4,d:30,push:60,q:'disc',c:['#4a7ad8','#bcd8ff']},turtle:{v:400,r:38,n:6,d:22,slow:2.6,q:'disc',c:['#3aa8d8','#d8fbff']},dragon:{v:900,r:46,n:14,d:50,c:['#ff2a12','#ff9a2a','#fff3c0']},rhino:{v:600,r:56,n:7,d:30,push:74,c:['#ff6a1a','#ffc890','#fff6e8']},kirin:{v:760,r:52,n:6,d:44,zap:1,c:['#1a7aff','#7ae0ff','#fff']},tortoise:{v:420,r:84,n:12,d:30,push:44,c:['#6a2ad8','#c08aff','#fff']}};
 
 /* 규칙 묶음: game.js 의 함수들을 받아 씀 */
-export function make(G){const S=()=>G.S,live=()=>S().mobs.filter(m=>!m.dead&&m.d>90),seen=()=>S().mobs.filter(m=>!m.dead&&m.d>WALL.see),fx=(...f)=>S().fx.push(...f);
+export function make(G){const S=()=>G.S,live=()=>S().mobs.filter(m=>!m.dead&&m.d>90&&!(m.dig>0)),seen=()=>S().mobs.filter(m=>!m.dead&&m.d>WALL.see&&!(m.dig>0)),fx=(...f)=>S().fx.push(...f);
  const later=(t,f)=>S().later.push({t,f});
  const need=l=>Math.round(WALL.need[0]+WALL.need[1]*(l-1));
  function init(h){const s=S();s.wm=s.wh=WALL.hp;s.xp=0;s.wlv=1;s.inv=0;s.shots=[];s.later=[];s.shown=1;s.add=1;put('eagle',1);if(h)hero(h)}
@@ -60,10 +60,11 @@ export function make(G){const S=()=>G.S,live=()=>S().mobs.filter(m=>!m.dead&&m.d
   const l=seen();if(sk=='eagle'||sk=='cobra'){const hit=[k];for(let i=0;i<m+(s.star>2?1:0);i++){const o=near(s,l.filter(x=>!hit.includes(x)));if(o)hit.push(o)}for(const o of hit)fx({k:'arrow',t:0,l:clamp(Math.hypot(o.x-s.x,o.y-s.y)/1100,.08,.42),x:s.x+s.face*14,y:s.y-40,m:o,s,tx:o.x,ty:o.y-20});G.play('swing',.3,.06);return}
   if(sk=='fox'||sk=='phoenix'){for(let i=0;i<=m;i++){const o=i?crowd(l):k;if(o)fx({k:'ball',t:0,l:clamp(Math.hypot(o.x-s.x,o.y-s.y)/700,.2,.6),x:s.x,y:s.y-46,m:o,s,tx:o.x,ty:o.y-10})}if(sk=='phoenix')mend(WALL.hp*.004*G.mul(s));G.play('swing',.35,.08);return}
   if(sk=='bull'){for(let i=0;i<=m;i++){const o=i?crowd(l):k;if(!o)continue;const r=78*(s.job=='quake'?1.5:1);fx({k:'crack',t:0,l:.9,x:o.x,y:o.y+3,a:rnd(0,6)},{k:'ring',t:0,l:.42,x:o.x,y:o.y+3,R:r*1.15,w:9},{k:'boom',t:0,l:.32,x:o.x,y:o.y-4,c:['#ff5a1a','#ffc23a','#fff6cf']});blast(o.x,o.y,r,s,34,{big:1,stun:s.job=='quake'?1.2:.8})}G.play('shockwave',.35,.12);return}
+  if(sk=='owl'){for(let i=0;i<=m+(s.job=='moon'?2:0);i++){const o=i?crowd(l):k;if(!o)continue;fx({k:'omen',t:0,l:.4,x:s.x+s.face*20,y:s.y-46,m:o},{k:'ring',t:0,l:.4,x:o.x,y:o.y+3,R:80,w:7,c:'#a8c0ff'});for(const e of l)if(Math.hypot(e.x-o.x,(e.y-o.y)*1.2)<66)G.omen(e,s);blast(o.x,o.y,66,s,24)}G.play('summon',.3,.1);return}
   if(sk=='stag'){for(let i=0;i<=m+(s.job=='judge'?2:0);i++){const o=i?crowd(l):k;if(!o)continue;fx({k:'zap',t:0,l:.3,x:o.x+rnd(-30,30),y:o.y-240,tx:o.x,ty:o.y-6,sd:rnd(0,9),w:2},{k:'ring',t:0,l:.35,x:o.x,y:o.y+3,R:60,w:7});blast(o.x,o.y,50,s,46,{big:1})}mend(WALL.hp*.0045*G.mul(s)**.7*(s.job=='life'?2:1));for(const o of S().men)if(o)o.cs=0;G.play('summon',.25,.2);return}
   if(sk=='rabbit'){for(const o of S().men)if(o&&o!==s){o.hs=4.5;o.hsv=Math.max(o.hs>0?o.hsv||0:0,.22+.09*(s.star-1));if(s.job=='march')o.mr=4.5;o.cs=0}for(let i=0;i<3;i++)fx({k:'wave',t:-i*.09,l:.6,x:s.x,y:s.y-30,R:300-i*40,c:'#7af0e8'});for(const o of l)if(Math.hypot(o.x-s.x,o.y-s.y)<330){G.hurt(o,s,16,false);if(s.job=='clock')o.sl=3}else if(s.job=='clock')o.sl=3;G.play('coin',.5,.1)}}
  /* 기사 한 걸음 */
- function act(s,dt){const q=T[s.sk],v=G.spd(s)*(1+.18*(S().card.haste||0));s.cd-=dt*v;if(s.at<0){if(s.cd>0||s.tn<1)return;const l=seen();if(!l.length)return;const vl=s.sk=='cobra'?l.filter(m=>(m.ps||0)<4):l,k=['fox','bull','stag','phoenix'].includes(s.sk)?crowd(l):near(s,vl.length?vl:l);G.look(s,k);if(s.tn<1){s.cd=.01;return}s.at=0;s.k=k;s.h1=0;G.mark(s,k);const d=Math.hypot(k.x-s.x,k.y-s.y)||1;s.ux=(k.x-s.x)/d*.22;s.uy=(k.y-s.y)/d*.22;return}
+ function act(s,dt){const q=T[s.sk],v=G.spd(s)*(1+.18*(S().card.haste||0));s.cd-=dt*v;if(s.at<0){if(s.cd>0||s.tn<1)return;const l=seen();if(!l.length)return;const vl=s.sk=='cobra'?l.filter(m=>(m.ps||0)<4):l,k=['fox','bull','stag','owl','phoenix'].includes(s.sk)?crowd(l):near(s,vl.length?vl:l);G.look(s,k);if(s.tn<1){s.cd=.01;return}s.at=0;s.k=k;s.h1=0;G.mark(s,k);const d=Math.hypot(k.x-s.x,k.y-s.y)||1;s.ux=(k.x-s.x)/d*.22;s.uy=(k.y-s.y)/d*.22;return}
   s.at+=dt*v;if(!s.h1&&s.at>q[0]){s.h1=1;let k=s.k;if(k.dead)k=near(s,seen());if(k)fire(s,k)}if(s.at>q[1]){s.at=-1;s.cd=q[2];s.i=0}}
  const cool=s=>SK[s.sk][1]*WALL.cool**(S().card.cool||0),ok=s=>s&&!(s.uc>0)&&!S().over&&!S().pick&&live().length>0;
  function skill(i){const s=S().men[i],st=S();if(!s)return false;if(!ok(s)){G.play('deny');return false}const l=live(),k=s.sk;s.uc=cool(s);G.save.wsk=1;st.ult++;st.shake=Math.max(st.shake,7);G.play('boss-intro',s.hero?.8:.35);G.play('level-up',.6);fx({k:'ring',t:0,l:.6,x:s.x,y:s.y,R:130,w:12,c:G.col(k)},{k:'beam',t:0,l:.7,x:s.x,y:s.y,star:s.hero?5:3});
@@ -81,10 +82,11 @@ export function make(G){const S=()=>G.S,live=()=>S().mobs.filter(m=>!m.dead&&m.d
   if(k=='turtle'){for(const m of l){m.sl=6;m.st=Math.max(m.st,m.sk=='boss'?.5:1.5);m.ice=m.st;G.hurt(m,s,26,false)}fx({k:'ring',t:0,l:.8,x:X(195),y:Y(560),R:640,w:26,c:'#bff2ff'});G.play('shockwave',.7)}
   if(k=='rhino'){for(const m of l){push(m,130);m.st=Math.max(m.st,m.sk=='boss'?.3:.8);G.hurt(m,s,34,true)}for(let i=0;i<5;i++)later(i*.05,()=>shot(s,'rhino',-Math.PI/2+(i-2)*.3,{big:1.4,n:2}));fx({k:'ring',t:0,l:.7,x:X(195),y:Y(590),R:460,w:24,c:'#ffb070'});st.shake=13;G.play('shockwave',1)}
   if(k=='cobra'){for(const m of l)G.poison(m,s,4);for(let i=0;i<4;i++)fx({k:'wave',t:-i*.11,l:.9,x:X(195),y:Y(430),R:560-i*70,c:'#9aff5a'});G.play('summon',.6)}
+  if(k=='owl'){st.dark=1;for(const m of l){G.omen(m,s,9);G.hurt(m,s,30,true)}l.slice(0,30).forEach((m,i)=>fx({k:'omen',t:-i*.02,l:.5,x:m.x+rnd(-60,60),y:m.y-300,m}));fx({k:'ring',t:0,l:.8,x:X(195),y:Y(430),R:600,w:22,c:'#a8c0ff'});G.play('summon',.7)}
   if(k=='rabbit'){for(const o of st.men)if(o){o.hs=7;o.hsv=Math.max(o.hsv||0,.7);if(o!==s&&o.uc>0)o.uc=Math.max(.05,o.uc-4)}for(let i=0;i<5;i++)fx({k:'wave',t:-i*.1,l:.7,x:s.x,y:s.y-30,R:520-i*60,c:'#7af0e8'});G.play('round-start',.6)}
   G.ui();return true}
  function step(dt){const s=S();s.inv=Math.max(0,s.inv-dt);s.gh=Math.max(0,(s.gh||0)-dt);if(!G.save.wsk&&s.wave>0&&!s.told&&s.men.some(ok)&&s.mobs.length>6){s.told=1;G.toast('필살기가 찼어요','아래 빛나는 단추를 눌러 쓸어버려요')}for(const o of s.later)if((o.t-=dt)<=0){o.done=1;o.f()}s.later=s.later.filter(o=>!o.done);
-  for(const b of s.shots){b.t+=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.y<Y(150)||b.x<X(-30)||b.x>X(420)||b.n<=0){b.dead=1;continue}for(const m of s.mobs){if(m.dead||b.hit.has(m)||m.d<90)continue;const dx=m.x-b.x,dy=m.y-18-b.y;if(dx*dx+dy*dy>b.r*b.r)continue;b.hit.add(m);b.n--;G.hurt(m,b.s,b.d,b.r>60);if(b.q.push)push(m,b.q.push);if(b.q.slow){m.sl=b.q.slow;if(b.s.job=='frost'&&m.sk!='boss'){m.st=Math.max(m.st,.8);m.ice=m.st}}if((b.s.job=='sun'||b.s.job=='lava')&&!b.lit){b.lit=1;fx({k:'fire',t:0,l:3,x:m.x,y:m.y+3,r:52,s:b.s,tick:0})}if(b.q.zap&&b.hit.size<3){let o=null,d=170;for(const e of s.mobs)if(!e.dead&&!b.hit.has(e)){const q=Math.hypot(e.x-m.x,e.y-m.y);if(q<d){d=q;o=e}}if(o){fx({k:'zap',t:0,l:.24,x:m.x,y:m.y-20,tx:o.x,ty:o.y-20,sd:rnd(0,9)});G.hurt(o,b.s,b.d*.7,false)}}if(b.n<=0)break}}s.shots=s.shots.filter(b=>!b.dead)}
+  for(const b of s.shots){b.t+=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.y<Y(150)||b.x<X(-30)||b.x>X(420)||b.n<=0){b.dead=1;continue}for(const m of s.mobs){if(m.dead||m.dig>0||b.hit.has(m)||m.d<90)continue;const dx=m.x-b.x,dy=m.y-18-b.y;if(dx*dx+dy*dy>b.r*b.r)continue;b.hit.add(m);b.n--;G.hurt(m,b.s,b.d,b.r>60);if(b.q.push)push(m,b.q.push);if(b.q.slow){m.sl=b.q.slow;if(b.s.job=='frost'&&m.sk!='boss'){m.st=Math.max(m.st,.8);m.ice=m.st}}if((b.s.job=='sun'||b.s.job=='lava')&&!b.lit){b.lit=1;fx({k:'fire',t:0,l:3,x:m.x,y:m.y+3,r:52,s:b.s,tick:0})}if(b.q.zap&&b.hit.size<3){let o=null,d=170;for(const e of s.mobs)if(!e.dead&&!b.hit.has(e)){const q=Math.hypot(e.x-m.x,e.y-m.y);if(q<d){d=q;o=e}}if(o){fx({k:'zap',t:0,l:.24,x:m.x,y:m.y-20,tx:o.x,ty:o.y-20,sd:rnd(0,9)});G.hurt(o,b.s,b.d*.7,false)}}if(b.n<=0)break}}s.shots=s.shots.filter(b=>!b.dead)}
  /* 마지막 힘: 한 판에 한 번, 성벽이 35% 아래로 내려가면 몹을 밀어내고 필살기를 모두 채움 */
  function rally(){const s=S();s.last=1;s.wh=Math.max(s.wh,s.wm*.35);s.inv=Math.max(s.inv,3);for(const o of s.men)if(o)o.uc=0;for(const m of live()){push(m,m.sk=='boss'?520:190);m.st=Math.max(m.st,m.sk=='boss'?.6:1.2)}s.shake=14;fx({k:'ring',t:0,l:.9,x:X(195),y:Y(600),R:620,w:30,c:'#ffd36a'},{k:'ring',t:0,l:.6,x:X(195),y:Y(600),R:400,w:18,c:'#fff3c0'});G.play('boss-intro');G.play('jackpot',.7);G.toast('마지막 힘!','필살기가 모두 찼어요')}
  /* 성벽을 때림 */
@@ -104,4 +106,4 @@ export function make(G){const S=()=>G.S,live=()=>S().mobs.filter(m=>!m.dead&&m.d
    g.save();g.globalCompositeOperation='lighter';g.translate(b.x,b.y);g.rotate(b.a+Math.PI/2);const r=b.r,al=Math.min(1,b.t*12);for(const[k,c,o]of[[1,b.q.c[0],.5],[.72,b.q.c[1],.75],[.4,b.q.c[2],1]]){g.globalAlpha=al*o;g.fillStyle=c;g.beginPath();g.moveTo(-r,r*.34);g.quadraticCurveTo(0,-r*.95*k-r*.1,r,r*.34);g.quadraticCurveTo(0,-r*.95*k+r*(.25+.5*k),-r,r*.34);g.fill()}g.restore()}
   g.globalAlpha=1;if(s.inv>0){const a=Math.min(1,s.inv*2);g.save();g.globalCompositeOperation='lighter';for(let i=-9;i<=9;i++)for(let j=0;j<2;j++){const x=X(195)+i*42+(j?21:0),y=Y(566)+j*36,q=.6+.4*Math.sin(s.t*6+i+j*2);g.globalAlpha=a*.5*q;g.strokeStyle='#8ac8ff';g.fillStyle='#2a6ad860';g.lineWidth=3;g.beginPath();for(let k=0;k<6;k++){const u=k*1.0472+.5236;g.lineTo(x+Math.cos(u)*23,y+Math.sin(u)*23)}g.closePath();g.fill();g.stroke()}g.restore()}
   const p=clamp(s.wh/s.wm),x=X(70),y=Y(662),w=250*U,h=18*U;s.shown+=(p-s.shown)*.12;g.save();if(s.gh>0)g.translate(rnd(-2,2),0);g.fillStyle=INK;g.beginPath();g.roundRect(x,y,w,h,h/2);g.fill();for(const[q,c]of[[Math.max(p,s.shown),'#ffd0a0'],[p,p>.5?'#5ad04a':p>.25?'#ffb52a':'#ff4a3a']]){if(q<=0)continue;g.fillStyle=c;g.beginPath();g.roundRect(x+5,y+5,Math.max(h-10,(w-10)*q),h-10,(h-10)/2);g.fill()}text(`성벽 ${Math.ceil(s.wh).toLocaleString()} / ${Math.round(s.wm).toLocaleString()}`,X(195),y+h/2+1,20,'#fff');g.restore();if(p<.3&&!s.over)s.red=Math.max(s.red||0,(.3-p)*1.6*(.7+.3*Math.sin(s.t*7)))}
- return{init,hero,act,skill,step,gnaw,gain,ready,need,deal,info,choose,job,top,ok,cool,later}}
+ return{init,hero,mend,act,skill,step,gnaw,gain,ready,need,deal,info,choose,job,top,ok,cool,later}}
