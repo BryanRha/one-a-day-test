@@ -1,21 +1,21 @@
 // 판 밖 규칙: 원정길 · 병사 레벨 · 상 · 매일 할 것 (화면 없음 · 숫자는 여기서만 고침)
-import {KS,HK,ROLE} from './rules.js?v=4837b8bf91';
+import {KS,HK,ROLE} from './rules.js?v=f8b2b4da5f';
 /* 레벨마다 +6% · 특성은 10레벨 */
 /* 특성은 10레벨에 하나 고르고, 20레벨부터 둘 다 */
 export const STEP=.06,TRAIT_AT=10,TRAIT2=20,TOP=60,power=l=>1+STEP*(l-1);
 /* m 모드 · w 웨이브 수 · e 이 칸만의 세기 · r 권장 레벨 · map 길목에서 쓰는 맵 */
 export const NODES=[
- {m:'road',map:0,w:4,e:.75,r:1},{m:'road',map:1,w:8,e:1.05,r:1},{m:'lane',w:10,gold:2,e:0.33,r:2},{m:'road',map:2,w:8,e:1.9,r:3},{m:'ring',w:10,e:1.7,r:3},
- {m:'maze',w:10,e:.85,r:4},{m:'wall',w:8,e:.95,r:4},{m:'duel',e:1,r:5},{m:'road',map:4,w:12,e:1.45,r:5},{m:'ring',w:20,e:1.05,r:6},
- {m:'lane',w:12,gold:2,e:.5,r:6},{m:'maze',w:15,e:.86,r:7},{m:'duel',lv:4,e:1,r:7},{m:'wall',w:12,e:.8,r:8},{m:'road',map:1,w:12,e:2.2,r:8},
+ {m:'road',map:0,w:4,e:.75,r:1},{m:'road',map:1,w:8,e:1.05,r:1},{m:'lane',w:10,gold:1.7,e:.3,r:2,lv:0},{m:'road',map:2,w:8,e:1.9,r:3},{m:'ring',w:10,e:1.7,r:3},
+ {m:'maze',w:10,e:.98,r:4},{m:'wall',w:8,e:.95,r:4},{m:'duel',e:1,r:5},{m:'road',map:4,w:12,e:1.65,r:5},{m:'ring',w:20,e:1.05,r:6},
+ {m:'lane',w:12,gold:2,e:.56,r:6},{m:'maze',w:15,e:.99,r:7},{m:'duel',lv:4,e:1,r:7},{m:'wall',w:12,e:.94,r:8},{m:'road',map:1,w:12,e:2.7,r:8},
  /* 정예 원정: 눈 덮인 초원 · tw = 이 칸만의 규칙 */
- {m:'road',map:3,w:12,e:1.8,r:9,tw:'shield'},{m:'maze',w:15,e:.92,r:10,tw:'swift'},{m:'ring',w:15,e:1.9,r:10,tw:'regen'},{m:'lane',w:12,gold:2.6,e:.36,r:11,tw:'horde'},{m:'wall',w:12,e:.8,r:11,tw:'boss'},
- {m:'road',map:5,w:12,e:2.2,r:12,tw:'horde'},{m:'duel',lv:10,e:1,r:12},{m:'maze',w:18,e:.8,r:13,tw:'regen'},{m:'ring',w:20,e:1,r:14,tw:'swift'},{m:'lane',w:15,gold:2.6,e:.36,r:14,tw:'shield'},
- {m:'road',map:6,w:14,e:2.1,r:15,tw:'swift'},{m:'wall',w:14,e:.75,r:15,tw:'horde'},{m:'duel',lv:14,e:1,r:16},{m:'ring',w:20,e:.64,r:17,tw:'boss'},{m:'road',map:7,w:14,e:2.1,r:18,tw:'boss'},
+ {m:'road',map:3,w:12,e:2.1,r:9,tw:'shield'},{m:'maze',w:15,e:1.06,r:10,tw:'swift'},{m:'ring',w:15,e:1.9,r:10,tw:'regen'},{m:'lane',w:12,gold:2.6,e:.40,r:11,tw:'horde'},{m:'wall',w:12,e:.94,r:11,tw:'boss'},
+ {m:'road',map:5,w:12,e:2.8,r:12,tw:'horde'},{m:'duel',lv:10,e:1,r:12},{m:'maze',w:18,e:.92,r:13,tw:'regen'},{m:'ring',w:20,e:1,r:14,tw:'swift'},{m:'lane',w:15,gold:2.6,e:.40,r:14,tw:'shield'},
+ {m:'road',map:6,w:14,e:1.65,r:15,tw:'swift'},{m:'wall',w:14,e:.88,r:15,tw:'horde'},{m:'duel',lv:14,e:1,r:16},{m:'ring',w:20,e:.64,r:17,tw:'boss'},{m:'road',map:7,w:14,e:1.85,r:18,tw:'boss'},
  /* 사막: 땅속으로 숨는 전갈 · 탱을 넘는 독수리 · 모래 파라오 */
- {m:'road',map:4,w:10,e:2.6,r:18},{m:'ring',w:15,e:2.5,r:18},{m:'lane',w:10,gold:2.4,e:.45,r:19},{m:'wall',w:10,e:1.5,r:19},{m:'road',map:3,w:12,e:2.2,r:20},
- {m:'maze',w:15,e:1.35,r:20},{m:'duel',lv:15,e:1,r:21},{m:'road',map:5,w:12,e:2.3,r:21,tw:'swift'},{m:'ring',w:20,e:1.3,r:22},{m:'lane',w:12,gold:2.6,e:.42,r:22,tw:'shield'},
- {m:'wall',w:12,e:1.4,r:23,tw:'horde'},{m:'maze',w:18,e:1.25,r:23,tw:'regen'},{m:'duel',lv:17,e:1,r:24},{m:'ring',w:20,e:1.15,r:24,tw:'horde'},{m:'road',map:4,w:15,e:1.9,r:25,tw:'boss'}];
+ {m:'road',map:4,w:10,e:3.6,r:18},{m:'ring',w:15,e:2.5,r:18},{m:'lane',w:10,gold:2.4,e:.50,r:19},{m:'wall',w:10,e:1.69,r:19},{m:'road',map:3,w:12,e:2.85,r:20},
+ {m:'maze',w:15,e:1.55,r:20},{m:'duel',lv:15,e:1,r:21},{m:'road',map:5,w:12,e:2.6,r:21,tw:'swift'},{m:'ring',w:20,e:1.3,r:22},{m:'lane',w:12,gold:2.6,e:.47,r:22,tw:'shield'},
+ {m:'wall',w:12,e:1.95,r:23,tw:'horde'},{m:'maze',w:18,e:1.44,r:23,tw:'regen'},{m:'duel',lv:17,e:1,r:24},{m:'ring',w:20,e:1.15,r:24,tw:'horde'},{m:'road',map:4,w:15,e:1.9,r:25,tw:'boss'}];
 /* 지역: 첫 칸 · 이름 · 바닥 */
 export const ZONES=[[0,'초원','meadow'],[15,'정예','snow'],[30,'사막','desert']],EL=15,DS=30,zoneOf=i=>ZONES.filter(z=>i>=z[0]).pop(),noOf=i=>i-zoneOf(i)[0]+1,label=i=>`${zoneOf(i)[1]} ${noOf(i)}`;
 export const TW={shield:['철벽','사냥개가 방패를 들고 와요'],swift:['질풍','몹이 훨씬 빨라요'],regen:['재생','몹이 조금씩 회복해요. 독이 막아 줘요'],horde:['대군','몹이 절반 더 몰려와요'],boss:['거인','보스가 훨씬 단단해요'],poor:['빈손','시작 골드가 절반이에요']};

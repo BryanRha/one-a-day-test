@@ -1,9 +1,9 @@
 // 순환 모드: 8자로 도는 길 · 판 두 개(위 = 짝, 아래 = 나) · 가운데 길목 두 칸 — 좌표는 폰 390 폭 시안 px, U 를 곱하면 전장 단위
-import * as MP from './map.js?v=4837b8bf91';
+import * as MP from './map.js?v=f8b2b4da5f';
 export const KU=.568,U=1/KU,X=x=>396+(x-195)*U,Y=y=>y*U;
 const L=27,Rr=363,T=139,M=393,B=647,CW=57.2,CH=70;/* 병사 발밑에서 칸 왼쪽 위까지 · 칸 크기 */export const CELL={x:26.6*U,y:54*U,w:(CW-4)*U,h:(CH-4)*U};
 export const VIEW={top:112,h:560};                                                  /* 화면에 꼭 들어와야 하는 높이 */
-export const RING={waves:20,len:18,max:100,warn:70,boss:60,pick:[3,6,10,13,16],gold:180,wage:30,rng:1.6,v:1.5,loot:.62,bossHp:.5};
+export const RING={waves:20,len:18,max:100,warn:70,boss:60,boss2:30,pick:[3,6,10,13,16],gold:180,wage:30,rng:1.6,v:1.5,loot:.62,bossHp:.5};
 /* 위 고리 → 가운데 → 아래 고리 → 가운데: 가운데 길은 한 바퀴에 두 번 지남. 문은 위(짝 쪽) · 아래(내 쪽) 둘 */
 const UP=[[195,T],[L,T],[L,M],[Rr,M],[Rr,B],[L,B],[L,M],[Rr,M],[Rr,T],[195,T]],DN=[[195,B],[L,B],[L,M],[Rr,M],[Rr,T],[L,T],[L,M],[Rr,M],[Rr,B],[195,B]];
 export const path=(q=UP)=>MP.buildPath(q.map(([x,y])=>[X(x),Y(y)]),24*U);

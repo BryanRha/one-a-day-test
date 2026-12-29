@@ -1,10 +1,10 @@
 // 미로 모드: 빈 땅 7×10 에 돌담을 쌓아 길을 돌림 · 병사는 돌담 위에 섬 — 좌표는 폰 390 폭 시안 px(ring.js 와 같음)
-import * as MP from './map.js?v=4837b8bf91';
-import {X,Y,U} from './ring.js?v=4837b8bf91';
+import * as MP from './map.js?v=f8b2b4da5f';
+import {X,Y,U} from './ring.js?v=f8b2b4da5f';
 export const N=7,H=10,C=48,GX=27,GY=122,IN=3,OUT=(H-1)*N+3,CELL=C*U;
 export const VIEW={top:92,h:606};
 /* prep = 웨이브 사이 쌓는 시간(먼저 시작하면 남은 초만큼 골드) · road = 웨이브가 끝나면 길 한 칸마다 받는 골드 */
-export const MAZE={life:20,waves:15,len:1e9,gold:180,wage:5,rng:1.05,v:2,loot:1,bossHp:.8,prep:20,road:1,wall:5,wallUp:.5,pick:[3,6,9,12],shine:3};
+export const MAZE={life:20,waves:15,len:1e9,gold:180,wage:5,rng:1.05,v:2,loot:1.45,bossHp:.8,prep:20,road:1,wall:5,wallUp:.5,pick:[3,6,9,12],shine:3};
 const ROCK={desert:4,meadow:4,snow:4,lava:4};
 export const THEMES=['desert','meadow','snow','lava'],HP=[35,1.4,.018];
 const PT=['d','df','dd','fd','dB','ffd','db','cdd','ibd','dfB','bfd','iic','fbf','dcb','idB'],K={b:'boar',c:'crow',d:'dog',f:'fast',i:'iron',B:'boss'};

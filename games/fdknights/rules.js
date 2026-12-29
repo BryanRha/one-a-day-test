@@ -107,8 +107,9 @@ Object.assign(CARD,{
  aid:{n:'지원군',d:'',i:'star',r:1}});
 export const NUM=['tiger','lion','bull','eagle','bear','stag','fox','rabbit','cobra','owl'];
 /* 길목 · 순환의 판: 카드를 일찍 자주 · 작은 몹은 셋으로 나눠 나옴(체력 · 골드 · 무는 힘도 나눔) */
-export const RICH={life:20,wage:30,small:new Set(['dog','fast','vult']),road:[1,3,5,8,10,12],ring:[1,3,6,9,12,15],half:.4,bite:.5,hold:.45,hp:{road:2.1,ring:1.6},gold:{road:1.9,ring:1.8},grow:{road:1.075,ring:1.02}};
-export function dense(q,w,ring){const l=[];if(ring){const n=Math.max(0,9-w)*2;let k=0;for(const m of q.list){l.push(m);if(k<n&&m!='boss'){l.push('dog');k++}}}else for(const m of q.list){l.push(m);if(RICH.small.has(m)){l.push(m,m)}}return{...q,list:l,kinds:[...new Set(l)]}}
+/* rush: 길목의 한 떼가 다 나오는 시간(그 뒤 남는 시간이 '미리 부르기' 를 고르는 때) · call: 남은 1초의 골드 · 웨이브마다 · 이어 부르기 */
+export const RICH={mad:80,rush:9,call:[2,.3,.15],life:20,wage:30,small:new Set(['dog','fast','vult']),road:[1,3,5,8,10,12],ring:[1,3,6,9,12,15],duel:[3,7,11],maze:[1,3,6,9,12],lane:[1,3,6,9],/* 작은 몹 하나가 몇이 되고 · 하나의 체력 */pack:{road:[3,.4],maze:[3,.4],lane:[3,.4]},big:{road:2.9,ring:2.9,duel:2.5,maze:2.2,lane:2.5,wall:2.9},/* 다섯 줄: 목표 영웅의 재료 값 */sale:.8,bite:.5,hold:.45,hp:{road:2.1,ring:1.6},gold:{road:2.2,ring:1.8},grow:{road:1.075,ring:1.02}};
+export function dense(q,w,ring,n=3){const l=[],ln=q.ln&&[];if(ring){const n=Math.max(0,9-w)*2;let k=0;for(const m of q.list){l.push(m);if(k<n&&m!='boss'){l.push('dog');k++}}}else q.list.forEach((m,i)=>{for(let k=RICH.small.has(m)?n:1;k--;){l.push(m);if(ln)ln.push(q.ln[i])}});return{...q,list:l,ln,kinds:[...new Set(l)]}}
 // 몹 종류
 export const MOB={dog:{hp:1,v:44,sc:1,g:1,n:'사냥개'},fast:{hp:.62,v:80,sc:.86,g:1,n:'빠른 개'},iron:{hp:1.9,v:36,sc:1.16,g:1.6,n:'방패 개'},boar:{hp:3.1,v:32,sc:1.12,g:2,n:'돌진 멧돼지',tip:'점점 빨라져요. 탱으로 막으면 기절해요'},crow:{hp:1.5,v:36,sc:1.1,g:2,n:'저주 술사',tip:'병사를 멈춰요. 힐이 저주를 풀어요'},scorp:{hp:2.7,v:36,sc:1.05,g:2,n:'뼈 전갈',tip:'땅속에 숨으면 안 맞아요. 탱에 걸리면 튀어나와 기절해요'},vult:{hp:1.05,v:56,sc:1,g:1.4,n:'뼈 독수리',tip:'탱을 넘어 날아가요. 활과 마법에 약해요'},boss:{hp:15,v:25,sc:2.05,g:14,n:'보스'}};
 const W=['d','d','df','dB','ddb','ffdc','dibd','dfcdB','bffd','iidc','fbdc','dibcdB'],M={b:'boar',c:'crow',d:'dog',f:'fast',i:'iron',B:'boss'};
