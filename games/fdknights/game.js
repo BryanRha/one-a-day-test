@@ -1,15 +1,15 @@
 // 판타지 디펜스 한 판: 소환은 운, 자리와 합성은 내 판단
-import * as A from './art.js?v=87d5f073c3';
-import * as MP from './map.js?v=87d5f073c3';
-import * as O from './oad.js?v=87d5f073c3';
-import * as RG from './ring.js?v=87d5f073c3';
-import * as DU from './duel.js?v=87d5f073c3';
-import * as MZ from './maze.js?v=87d5f073c3';
-import * as LN from './lane.js?v=87d5f073c3';
-import * as WA from './wall.js?v=87d5f073c3';
-import * as M from './meta.js?v=87d5f073c3';
-import * as HB from './hub.js?v=87d5f073c3';
-import {KIND,KS,MUL,MAX,RULE,JOB,CARD,PICK_AT,MOB,wave,ROLE,RATE,UPS,TANK,BITE,HEAL,TURT,SHOVE,VEN,BELL,BOAR,CURSE,DECK,DECKN,HERO,HK,ALL} from './rules.js?v=87d5f073c3';
+import * as A from './art.js?v=73fe58708c';
+import * as MP from './map.js?v=73fe58708c';
+import * as O from './oad.js?v=73fe58708c';
+import * as RG from './ring.js?v=73fe58708c';
+import * as DU from './duel.js?v=73fe58708c';
+import * as MZ from './maze.js?v=73fe58708c';
+import * as LN from './lane.js?v=73fe58708c';
+import * as WA from './wall.js?v=73fe58708c';
+import * as M from './meta.js?v=73fe58708c';
+import * as HB from './hub.js?v=73fe58708c';
+import {KIND,KS,MUL,MAX,RULE,JOB,CARD,PICK_AT,MOB,wave,ROLE,RATE,UPS,TANK,BITE,HEAL,TURT,SHOVE,VEN,BELL,BOAR,CURSE,DECK,DECKN,HERO,HK,ALL} from './rules.js?v=73fe58708c';
 const {clamp,lerp,out,rnd,D,KIT,SEQ,drawFx,text,man,mob,pose,look,aim,turnMob,moveFx,spark,dust,bits,chk,clock}=A;
 const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search),cv=$('c'),g=cv.getContext('2d');A.setCtx(g);
 const SAVE='fd.round.1';let save={lv:1,best:0,snd:1,spd:1};try{Object.assign(save,JSON.parse(localStorage.getItem(SAVE)||'{}'))}catch(e){}
@@ -19,7 +19,7 @@ const keep=()=>{try{localStorage.setItem(SAVE,JSON.stringify(save))}catch(e){}};
 /* ── 소리 ── */
 let SFX=null;const last={};
 const SN=['swing','sword-hit','hit-heavy','summon','merge','coin','level-up','boss-intro','victory','game-over','card-deal','select','deny','shockwave','jackpot','round-start','hurt','explosion-small','swap','trash','land'];
-async function sndOn(){if(SFX||Q.has('cap'))return;SFX=1;const m=await import('./lib/gamekit/sfx/plinkfx/kit.js?v=87d5f073c3');m.startSfx({preload:SN,volume:.7});SFX=m.SFX}
+async function sndOn(){if(SFX||Q.has('cap'))return;SFX=1;const m=await import('./lib/gamekit/sfx/plinkfx/kit.js?v=73fe58708c');m.startSfx({preload:SN,volume:.7});SFX=m.SFX}
 const play=(n,v=1,gap=.05)=>{const t=performance.now()/1000;if(!save.snd||!SFX||!SFX.play||t-(last[n]||0)<gap)return;last[n]=t;try{SFX.play(n,{volume:v})}catch(e){}};
 
 /* ── 길과 받침 (지도 600×900 기준) ── */
@@ -343,7 +343,7 @@ function draw(){g.setTransform(R,0,0,R,0,0);const sx=rnd(-1,1)*S.shake*.6,sy=rnd
  /* 합성 단추가 합칠 다음 짝: 받침이 하얗게 빛남 */
  if(!S.over&&!sel){const q=pair();if(q)for(const s of q){g.strokeStyle='#fff';g.globalAlpha=.55+.45*Math.sin(S.t*6);g.lineWidth=4;g.beginPath();g.ellipse(s.x,s.y+1,34,18,0,0,7);g.stroke();g.globalAlpha=1}}
  for(const n of S.nums){const p=n.t/.75,s=(n.crit?29:n.big?21:16)*(n.t<.12?lerp(1.6,1,n.t/.12):1);g.globalAlpha=1-clamp((p-.6)/.4);text(n.v,n.x,n.y-24*out(p),s,n.heal?'#8bff9a':n.crit?'#ff6a5a':n.big?'#ffd43a':'#fff');g.globalAlpha=1}
- if(ring())tags();if(duel())band();if(isl())myTag();if(lane())laneTop();if(fort())FT.top(g,text,INK);if(maze()){mazeTip();mazeTired()}hint();if(dr){const t=S.drag;g.save();const x=dr.x,y=dr.y,a=dr.at,f=dr.fall;dr.x=t.x;dr.y=t.y+10;dr.at=-1;dr.fall=0;man(dr);dr.hero?crown(dr.x,dr.y):badge(dr.x,dr.y,dr.star);dr.x=x;dr.y=y;dr.at=a;dr.fall=f;g.restore()}
+ if(ring())tags();if(duel())band();if(ring()||duel())myTag();if(lane())laneTop();if(fort())FT.top(g,text,INK);if(maze()){mazeTip();mazeTired()}hint();if(dr){const t=S.drag;g.save();const x=dr.x,y=dr.y,a=dr.at,f=dr.fall;dr.x=t.x;dr.y=t.y+10;dr.at=-1;dr.fall=0;man(dr);dr.hero?crown(dr.x,dr.y):badge(dr.x,dr.y,dr.star);dr.x=x;dr.y=y;dr.at=a;dr.fall=f;g.restore()}
  g.restore();if(S.flash>0){g.globalAlpha=S.flash*.45;g.fillStyle='#fff6d0';g.fillRect(0,0,W,H);g.globalAlpha=1}
  if(S.red>0){const q=g.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.62);q.addColorStop(0,'#ff203000');q.addColorStop(1,'#ff2030');g.globalAlpha=S.red*.7;g.fillStyle=q;g.fillRect(0,0,W,H);g.globalAlpha=1}cutIn()}
 /* 다섯 줄: 대열이 선 줄은 금빛 · 놓을 수 있는 칸 */
