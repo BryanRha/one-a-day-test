@@ -260,7 +260,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%}
 #ld .t{position:absolute;z-index:1;left:0;right:0;top:15%;text-align:center;font-size:19px;color:#ffe27a}#ld .t b{display:block;font-size:46px;line-height:1.15;color:#fff}
 #ld .b{position:absolute;z-index:1;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));width:min(74%,320px);height:20px;transform:translateX(-50%);border:3px solid var(--ink);border-radius:12px;background:#1d1433;overflow:hidden}#ld .b i{position:absolute;inset:0;transform-origin:0 0;transform:scaleX(.04);background:linear-gradient(#ffe27a,#f5a623);transition:transform .25s}
 #ld .bt{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(46px + env(safe-area-inset-bottom));display:none}#ld.bad .b{display:none}#ld.bad .bt{display:block}
-</style></head><body><div id="a"><div id="ld"><img src="img/start.webp" alt="" onload="this.className='in'"><div class="t st">판타지 디펜스<b>동물 기사단</b></div><div class="b"><i></i></div><button class="bt" onclick="location.reload()">다시 받기</button></div>
+/* 왕국에서 연 싸움: 소환 · 합성만 남김 */#a.cr #goal,#a.cr #want,#a.cr #hcall,#a.cr #ups,#a.cr #dkb,#a.cr #maph,#a.cr #maps{display:none!important}</style></head><body><div id="a"><div id="ld"><img src="img/start.webp" alt="" onload="this.className='in'"><div class="t st">판타지 디펜스<b>동물 기사단</b></div><div class="b"><i></i></div><button class="bt" onclick="location.reload()">다시 받기</button></div>
 <script>/* 받은 그림 수만큼 막대를 채움 · 오류가 나거나 20초 동안 하나도 못 받으면 다시 받기 단추 */
 (function(){var L=document.getElementById('ld'),n=0,T=30,w,done=0,dead=0;function bad(){if(!done)L.className='bad'}function die(){dead=1;bad()}function arm(){clearTimeout(w);w=setTimeout(bad,20000)}arm();
 window.LD=function(){n++;if(!dead)L.className='';L.querySelector('i').style.transform='scaleX('+Math.min(1,n/T)+')';arm()};window.LD.n=function(){return n};
@@ -275,4 +275,4 @@ addEventListener('error',function(e){var t=e.target&&e.target.tagName;if(t&&t!='
 <div class="ov" id="res"></div>
 <div class="ov" id="home"><canvas id="hc"></canvas><div id="hv"></div><div id="ht"></div><div id="hs"></div></div>
 <div class="ov" id="deck"><h2 class="st">출전 병사</h2><div id="dkn" class="st"></div><div id="dks"></div><h3>둘을 모두 전직시키면 부르는 영웅</h3><div id="dkh"></div><h3>둘이 2등급이면 합동 기술 · 한 판에 셋까지 <b id="dkc" style="color:#ffe27a"></b></h3><div id="dkm"></div><button class="bt" id="dkgo"></button></div>
-</div><script type="module" src="src/boot.js?v=b8d98a40e7"></script></body></html>
+</div><script type="module" src="src/boot.js?v=1d7372e7bb"></script></body></html>
