@@ -50,7 +50,7 @@ function poseBig(s,F){const c=KIT[s.sk],a=s.at,k=(p,q)=>clamp((a-p)/(q-p)),b=s.s
 export function turnMob(m,dx,dy,dt){let v=m.v3||'S';const a=Math.abs(dx),b=Math.abs(dy);if(v=='S'?b>a*1.35:b<a*.8)v='S';if(b>a*(v=='S'?1.35:.8))v=dy>0?'F':'B';else v='S';if(a>b*.5||!m.tf)m.tf=Math.sign(dx)||m.tf||1;const key=v=='S'?v+m.tf:v;if(m.key===undefined){m.key=key;m.v3=v;m.vt=1;m.face=m.tf}if(key!==m.key&&m.vt>=1){m.key=key;m.ok=m.v3;m.of=m.face;m.v3=v;m.face=m.tf;m.vt=0}m.vt=Math.min(1,m.vt+dt/.13);
  if(m.vt>=1){chk.walk++;chk.views[m.key]=(chk.views[m.key]||0)+1;const bad=m.v3=='F'?dy<0:m.v3=='B'?dy>0:dx*m.face<0;if(bad&&key!==m.key)chk.walkBad++}}
 // 병사 자세: 웅크림 → 뛰어들며 베기 → 돌기 → 크게 베기 → 마무리 → 일어남
-export function pose(s){const F=D[skin(s)].frames.slice(s.fy<0?22:0);if(s.dn>0)return{f:F[16],x:0,sx:1.04,sy:.86};if(s.at<0)return{f:F[Math.floor(s.i*15)%16],x:0,sx:1,sy:1};if(SEQ[s.sk])return poseStill(s,F);if(KIT[s.sk])return poseBig(s,F);const a=s.at,k=(p,q)=>clamp((a-p)/(q-p));
+export function pose(s){const F=D[skin(s)].frames.slice(s.fy<0?22:0);if(s.dn>0)return{f:F[16],x:0,sx:1.04,sy:.86};if(s.at<0){const d=D[skin(s)];if(s.still&&d.idle)return{f:d.frames[44+(s.fy<0?d.idle:0)+Math.floor(s.i*8)%d.idle],x:0,sx:1,sy:1};return{f:F[Math.floor(s.i*15)%16],x:0,sx:1,sy:1}}if(SEQ[s.sk])return poseStill(s,F);if(KIT[s.sk])return poseBig(s,F);const a=s.at,k=(p,q)=>clamp((a-p)/(q-p));
  if(a<.17){const p=out(k(0,.12));return{f:F[16],x:-7*p,sx:1+.05*p,sy:1-.06*p}}
  if(a<.24){const p=out(k(.17,.24));return{f:F[17],x:lerp(-7,17,p),sx:1.12-.1*p,sy:.94+.06*p,gh:F[16],gx:-5,ga:.4*(1-p)}}
  if(a<.31){const p=k(.24,.31);return{f:F[18],x:lerp(17,21,p),sx:1.02,sy:1.02,gh:F[17],gx:14,ga:.35*(1-p)}}

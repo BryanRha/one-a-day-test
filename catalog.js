@@ -121,11 +121,11 @@ export const GAMES = {
     desc: '전 세계 150개국 앱스토어 1위, 모바일 디펜스 게임의 시초 \'판타지 디펜스\'가 돌아왔어요! 전사 · 궁수 · 마법사 · 챔피언을 길목에 세워 몰려오는 몬스터 웨이브를 막아요. 병사를 강화하고 전직시키며, 영웅의 필살기 칼춤으로 위기를 뒤집으세요. 50개 스테이지와 무한 · 성문 부수기 모드가 기다려요.',
     path: 'games/fdefense/', cover: 'covers/fdefense.png', icon: 'covers/fdefense_icon.png', time: '8~15분', level: '보통',
   },
-  fdknights: {   /* 2026-12-28 대표: 기존 fdefense 와 겹치지 않는 새 게임 · 테스트만(PROD_LIVE 에 없음) · 이름은 가칭 */
-    title: '판타지 디펜스: 동물 기사단', en: 'Fantasy Defense: Beast Knights', genre: '합성 디펜스', color: '#D8432E',
-    tagline: '운으로 뽑고, 자리로 이긴다',
-    desc: '투구를 눌러쓴 동물 기사들을 뽑아 길목에 세우고, 같은 병사끼리 합성해 등급을 올려요. 3등급이 되면 전직을 고르고, 전직한 둘을 합치면 용 · 불사조 · 현무 · 기린 영웅이 나와요. 영웅의 필살기는 내 손으로! 맵 12장에서 열두 번의 공격을 막아 내세요.',
-    path: 'games/fdknights/', cover: 'covers/fdknights.png', icon: 'covers/fdknights_icon.png', time: '3~5분', level: '보통',
+  fdknights: {   /* 2026-12-28 대표: 기존 fdefense 와 겹치지 않는 새 게임 · 테스트만(PROD_LIVE 에 없음) · 이름은 가칭 · 12-30 대표 "바꿔줘": 누르면 본 게임 「되찾는 왕국」(crown.html). 예전 여섯 모드는 games/fdknights/ 주소로 그대로 */
+    title: '판타지 디펜스: 되찾는 왕국', en: 'Fantasy Defense: Reclaim', genre: '액션 디펜스', color: '#D8432E',
+    tagline: '빼앗긴 왕국을 한 칸씩 되찾아라',
+    desc: '긴 사냥이 왕국을 빼앗고 동물들을 철창 수레에 실어 갔어요. 황금 사자를 끌고 달려가 수레를 부수면 구한 동물이 병사가 돼요. 1분 싸움에서 이길 때마다 땅에 색이 돌아오고, 물방앗간 · 대장간 · 병영이 다시 서요. 기사를 모아 합동 기술을 터뜨리고, 뼈다귀 야영지에서는 성벽을 지키는 공성전을 벌이세요.',
+    path: 'games/fdknights/crown.html', cover: 'covers/fdknights.png', icon: 'covers/fdknights_icon.png', time: '1~3분', level: '쉬움',
   },
   hanson: {
     title: '오랜상회', en: 'Olden & Co.', genre: '감정 · 이야기', color: '#B2452E',
@@ -180,7 +180,7 @@ export const START = ['blocks', 'witch', 'ocean', 'racer', 'diary'];
 export const SAVES = {
   witch: ['witch_whiskers_v1'], ocean: ['dessertpop_save_v1'], racer: ['honk_rush_v1'], blocks: ['panda_blocks_v1'],
   dice: ['rune_dice_v1'], war: ['front_tactics_v1', 'front_tactics_maps', 'front_tactics_resume'], seek: ['his_secret_v1'],
-  beauty: ['kbeauty_v1'], farm: ['thefarm_v1', 'thefarm_puzzle_v1'], blade: ['ashblade_v1'], ohaeng: ['ohaeng.v1'], stamp: ['stamp.v1'], raccoon: ['raccoon.v1'], fdknights: ['fd.round.1'],
+  beauty: ['kbeauty_v1'], farm: ['thefarm_v1', 'thefarm_puzzle_v1'], blade: ['ashblade_v1'], ohaeng: ['ohaeng.v1'], stamp: ['stamp.v1'], raccoon: ['raccoon.v1'], fdknights: ['fd.crown.1', 'fd.round.1'],
   bagel: ['marumi_v4', 'marumi_v3', 'marumi_v2', 'marumi_v1', 'marumi_slot_*'],   /* 2026-11-12 마루미 0.5.0 저장 v4 (v3 · v2 · v1 은 게임이 처음 열 때 v4 로 옮김 · 옛 키는 되돌리기용으로 같이 올림) */
   gamsung: ['gamsung_v2', 'gamsung_v1', 'gamsung_slot_*'],   /* 2026-11-10 감성커피 0.2.0 저장 v2 (v1 은 처음 열 때 v2 로 옮김 · 되돌리기용으로 같이 올림) */ pae: ['oad_pae_v1'], camp: ['camp_v1'], diary: ['oad_diary_v1'], fdefense: ['fdefense_v1', 'fdefense_resume_v1'],
   hanson: ['hanson_v1'], rhythm: ['onetrack_v1'],
@@ -241,7 +241,7 @@ export const TEASE = {
   rhythm: '방송 3초 전, 캐스트가 무대 위에서 신호를 기다려요',
   flipside: '반쯤 돌다 멈춘 타일 한 장, 뒷면에는 뭐가 있을까요',
   raccoon: '불 꺼진 부엌, 냉장고 쪽에서 작은 발소리가 나요',
-  fdknights: '투구를 눌러쓴 동물 기사들이 성문 앞에 모이고 있어요',
+  fdknights: '철창 수레가 다리를 건너고 있어요. 황금 사자가 뒤쫓는 중이에요',
 };
 
 // 그날 점쟁이가 오늘의 게임을 한 줄로 소개 (메인 B · 2026-10-28 사업 안 A) — 점쟁이 말투(반말 · 짧게) · “오늘은 ○○의 날.” 뒤에 붙음 · 새 게임을 올리면 한 줄 추가
@@ -267,5 +267,5 @@ export const PICK = {
   rhythm: '박자는 거짓말을 안 해. 귀를 믿고 눌러.',
   flipside: '앞만 보지 마. 뒤집으면 짝이 보인다.',
   raccoon: '발소리를 줄여. 들키는 건 늘 욕심낸 다음이다.',
-  fdknights: '뽑기는 운이지. 어디 세우느냐는 네 몫이고.',
+  fdknights: '빼앗기긴 쉽지. 되찾는 건 한 칸씩이야.',
 };
