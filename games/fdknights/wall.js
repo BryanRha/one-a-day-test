@@ -1,8 +1,8 @@
 // 성벽 모드: 떼가 넓은 땅으로 몰려옴 · 성벽 위 다섯이 저절로 쏨 · 잡으면 능력 고르기 · 필살기는 직접 누름 — 좌표는 폰 390 폭 시안 px
-import * as MP from './map.js?v=853568ceac';
-import {X,Y,U} from './ring.js?v=853568ceac';
-import {castle} from './maze.js?v=853568ceac';
-import {clamp,rnd,lerp,crescent} from './art.js?v=853568ceac';
+import * as MP from './map.js?v=69848a2740';
+import {X,Y,U} from './ring.js?v=69848a2740';
+import {castle} from './maze.js?v=69848a2740';
+import {clamp,rnd,lerp,crescent} from './art.js?v=69848a2740';
 export const VIEW={top:90,h:596},GATE=[95,195,295],TOP=150,END=560,BASE=655;
 /* hp = 성벽 체력 · need = 다음 능력까지 필요한 경험치(처음 · 한 번마다 더) · cap = 한 화면에 나오는 몹의 끝 */
 const NOLAST=new URLSearchParams(location.search).has('nolast');

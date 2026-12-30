@@ -1,6 +1,6 @@
 // 공성전(지키기) 화면: 규칙은 siege_sim.js. 왕국(crown.js)이 창구(X)를 건네고 부름
 // 끄는 손가락 = 돌격대, 아래 초상화 = 스킬, 투석기 단추는 누른 채 끌면 겨눔
-import * as R from'./siege_sim.js?v=853568ceac';
+import * as R from'./siege_sim.js?v=69848a2740';
 const PI=Math.PI,COL={lion:'#ffb02a',eagle:'#5aa8ff',bear:'#4fc46a',fox:'#ff6a3a',stag:'#8fe06a',treb:'#c79a5a'};
 export async function images(im,load){await Promise.all(['castle','treb0','treb1','rock','ram','tower','ladder'].map(async n=>{im[n]=await load(`img/bright/${n}.webp`)}))}
 export function siege(X,arg){const{W,A,g,play,pop,msg}=X,{clamp,lerp,rnd,man,text,clock,D}=A,im=W.im,add=(...f)=>{for(const q of f)X.fx().push(q)};

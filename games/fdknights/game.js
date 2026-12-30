@@ -1,30 +1,30 @@
 // 판타지 디펜스 한 판: 소환은 운, 자리와 합성은 내 판단
-import * as A from './art.js?v=853568ceac';
-import * as MP from './map.js?v=853568ceac';
-import * as O from './oad.js?v=853568ceac';
-import * as RG from './ring.js?v=853568ceac';
-import * as DU from './duel.js?v=853568ceac';
-import * as MZ from './maze.js?v=853568ceac';
-import * as LN from './lane.js?v=853568ceac';
-import * as WA from './wall.js?v=853568ceac';
-import * as M from './meta.js?v=853568ceac';
-import * as HB from './hub.js?v=853568ceac';
-import * as CO from './combo.js?v=853568ceac';
-import {NUM,RICH,dense,OMEN,DIG,FLY,PHAR,sand,KIND,KS,MUL,MAX,RULE,JOB,CARD,PICK_AT,MOB,wave,ROLE,RATE,RATE as RATE0,UPS,TANK,BITE,HEAL,TURT,SHOVE,VEN,BELL,BOAR,CURSE,DECK,DECKN,HERO,HK,ALL} from './rules.js?v=853568ceac';
+import * as A from './art.js?v=69848a2740';
+import * as MP from './map.js?v=69848a2740';
+import * as O from './oad.js?v=69848a2740';
+import * as RG from './ring.js?v=69848a2740';
+import * as DU from './duel.js?v=69848a2740';
+import * as MZ from './maze.js?v=69848a2740';
+import * as LN from './lane.js?v=69848a2740';
+import * as WA from './wall.js?v=69848a2740';
+import * as M from './meta.js?v=69848a2740';
+import * as HB from './hub.js?v=69848a2740';
+import * as CO from './combo.js?v=69848a2740';
+import {NUM,RICH,dense,OMEN,DIG,FLY,PHAR,sand,KIND,KS,MUL,MAX,RULE,JOB,CARD,PICK_AT,MOB,wave,ROLE,RATE,RATE as RATE0,UPS,TANK,BITE,HEAL,TURT,SHOVE,VEN,BELL,BOAR,CURSE,DECK,DECKN,HERO,HK,ALL} from './rules.js?v=69848a2740';
 const {clamp,lerp,out,rnd,D,KIT,SEQ,drawFx,text,man,mob,pose,look,aim,turnMob,moveFx,spark,dust,bits,chk,clock}=A;
 const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search),cv=$('c'),g=cv.getContext('2d');A.setCtx(g);
 /* CR = 「되찾는 왕국」이 연 큰 싸움: {m:병사 수, h:기사, arm, wall, aid, w:웨이브, hm:세기, map}. 원정 저장은 읽지도 쓰지도 않음 */const CR=Q.has('crown')?JSON.parse(Q.get('crown')):null;
-const SAVE='fd.round.1';let save={lv:1,best:0,snd:1,spd:1};if(CR)Object.assign(save,{n:9,tip:1,mrg:1,hr:1,gate:1,deck:[...new Set(['cb','eagle','turtle',...CR.h,'bear','lion','fox'])].slice(0,6),map:CR.map??3});else try{Object.assign(save,JSON.parse(localStorage.getItem(SAVE)||'{}'))}catch(e){}
+const SAVE='fd.round.1';let save={lv:1,best:0,snd:1,spd:1};if(CR)Object.assign(save,{snd:CR.snd??1,n:9,tip:1,mrg:1,hr:1,gate:1,deck:[...new Set(['cb','eagle','turtle',...CR.h,'bear','lion','fox'])].slice(0,6),map:CR.map??3});else try{Object.assign(save,JSON.parse(localStorage.getItem(SAVE)||'{}'))}catch(e){}
 if(!Array.isArray(save.deck)||save.deck.length!=DECKN||save.deck.some(k=>!KS.includes(k)))save.deck=DECK.slice();if(save.deck.join()=='cb,lion,eagle,fox,turtle,rabbit')save.deck=DECK.slice();if(Q.has('deck'))save.deck=Q.get('deck').split(',');save.seen=save.seen||{};M.init(save);if(Q.has('lvl'))for(const k of ALL)save.mt.lv[k]=+Q.get('lvl');
 const keep=()=>{if(CR)return;try{localStorage.setItem(SAVE,JSON.stringify(save))}catch(e){}};
 
 /* ── 소리 ── */
 let SFX=null;const last={};
 const SN=['swing','sword-hit','hit-heavy','summon','merge','coin','level-up','boss-intro','victory','game-over','card-deal','select','deny','shockwave','jackpot','round-start','hurt','explosion-small','swap','trash','land'];
-const MU=await import('./music.js?v=853568ceac'+new URL(import.meta.url).search);
+const MU=await import('./music.js?v=69848a2740'+new URL(import.meta.url).search);
 /* 지금 어울리는 곡: 성 화면 · 전투 · 보스가 나와 있을 때 */
 function tune(){const h=$('home').classList.contains('show'),b=!h&&!S.over&&(S.mobs.some(m=>m.sk=='boss'&&!m.dead));MU.set(save.snd?h?'home':b?'boss':'battle':null,h?1:paused||S.over||S.pick?.45:1)}
-async function sndOn(){if(!Q.has('cap'))MU.wake();if(SFX||Q.has('cap'))return;SFX=1;const m=await import('./lib/gamekit/sfx/plinkfx/kit.js?v=853568ceac');m.startSfx({preload:SN,volume:.7});SFX=m.SFX}
+async function sndOn(){if(!Q.has('cap'))MU.wake();if(SFX||Q.has('cap'))return;SFX=1;const m=await import('./lib/gamekit/sfx/plinkfx/kit.js?v=69848a2740');m.startSfx({preload:SN,volume:.7});SFX=m.SFX}
 const play=(n,v=1,gap=.05)=>{const t=performance.now()/1000;if(!save.snd||!SFX||!SFX.play||t-(last[n]||0)<gap)return;last[n]=t;try{SFX.play(n,{volume:v})}catch(e){}};
 
 /* ── 길과 받침 (지도 600×900 기준) ── */
@@ -514,7 +514,7 @@ function wantDraw(){const m=S.wan;if(!m||m.dead)return;const y=m.y-(m.sk=='boar'
 let paused=false;const pause=v=>{paused=v;if(v&&S.drag){S.drag=null;sellUi()}$('stop').classList.toggle('show',v);if(v)mapList()};
 $('mrg').onclick=()=>{sndOn();if(!paused)autoMerge()};$('bos').onclick=()=>{sndOn();if(!paused)sendBoss()};$('sum').onclick=()=>{sndOn();if(!paused)summon()};$('next').lastChild.onclick=call;$('ups').append(...Object.keys(UPS).map(k=>{const e=document.createElement('button');e.k=k;e.append(icon(UPS[k].k));e.insertAdjacentHTML('beforeend','<div><b></b><em><span class="coin"></span><span></span></em></div>');e.L=e.querySelector('b');e.C=e.querySelector('em').lastChild;e.onclick=()=>{sndOn();if(!paused)upgrade(k)};return e}));$('re').onclick=()=>{if(S.re>0&&S.pick){S.re--;openPick('card')}};
 const spdUi=()=>{$('spd').textContent='×'+save.spd;$('spd').classList.toggle('on',save.spd>1)},sndUi=()=>{$('snd').innerHTML=svg(save.snd?'M3 9h4l5-5v16l-5-5H3zM15 8c3 2 3 6 0 8v-2c1-1 1-3 0-4zM15 4c7 3 7 13 0 16v-2c4-3 4-9 0-12z':'M3 9h4l5-5v16l-5-5H3zM15 9l2-1.500 2 2 2-2 1.500 2-2 2 2 2-1.500 2-2-2-2 2-2-2 2-2z')};
-$('wal').onclick=()=>{sndOn();if(paused)return;if(S.fight){play('deny');return}S.bld=S.bld?0:1;play('select');toast(S.bld?'빈 칸을 누르면 돌담':'돌담 놓기 끔',S.bld?'돌담을 다시 누르면 치워요':'',1)};$('stt').onclick=()=>{sndOn();if(!paused)go()};$('tag').onclick=()=>{sndOn();if(!paused&&isl()&&canCall()){call();ui()}};$('hcall').onclick=()=>{sndOn();if(!paused)callHero()};$('spd').onclick=()=>{save.spd=save.spd==1?2:1;keep();spdUi()};$('snd').onclick=()=>{save.snd=save.snd?0:1;keep();sndUi();sndOn()};$('pau').innerHTML=svg('M5 4h5v16H5zM14 4h5v16h-5z');$('pau').onclick=()=>{if(!S.over&&!S.pick)pause(true)};$('go').onclick=()=>pause(false);$('again').onclick=CR?()=>location.reload():()=>{pause(false);fresh(S.mi,S.daily?{daily:1}:S.week?{week:1}:{});ui()};
+$('wal').onclick=()=>{sndOn();if(paused)return;if(S.fight){play('deny');return}S.bld=S.bld?0:1;play('select');toast(S.bld?'빈 칸을 누르면 돌담':'돌담 놓기 끔',S.bld?'돌담을 다시 누르면 치워요':'',1)};$('stt').onclick=()=>{sndOn();if(!paused)go()};$('tag').onclick=()=>{sndOn();if(!paused&&isl()&&canCall()){call();ui()}};$('hcall').onclick=()=>{sndOn();if(!paused)callHero()};$('spd').onclick=()=>{save.spd=save.spd==1?2:1;keep();spdUi()};$('snd').onclick=()=>{save.snd=save.snd?0:1;keep();if(CR)parent.postMessage({type:'crown:snd',on:save.snd},location.origin);sndUi();sndOn()};$('pau').innerHTML=svg('M5 4h5v16H5zM14 4h5v16h-5z');$('pau').onclick=()=>{if(!S.over&&!S.pick)pause(true)};$('go').onclick=()=>pause(false);$('again').onclick=CR?()=>location.reload():()=>{pause(false);fresh(S.mi,S.daily?{daily:1}:S.week?{week:1}:{});ui()};
 /* 출전 병사 고르기: 여섯 */
 let dk=[];const same=()=>dk.length==DECKN&&dk.every(k=>S.deck.includes(k));
 function deckOpen(){dk=S.deck.slice();$('deck').classList.add('show');deckUi()}
@@ -531,7 +531,7 @@ HUB.home=home;$('hm').onclick=()=>{if(CR){parent.postMessage({type:'crown:end',w
 function mapList(){$('maps').style.display=$('maph').style.display=isl()||nd()?'none':'';if($('maps').n===MAPS.length){for(const b of $('maps').children)b.className=b.i==S.mi?'on':'';return}$('maps').n=MAPS.length;$('maps').replaceChildren(...MAPS.map((q,i)=>{const b=document.createElement('button'),c=document.createElement('canvas'),k=.26;c.width=140;c.height=196;const x=c.getContext('2d');x.setTransform(k,0,0,k,-30*k,-60*k);MP.drawMap(x,q,[30,60,570,815],k);b.i=i;b.append(c,q.name);b.className=i==S.mi?'on':'';b.onclick=()=>{save.map=i;keep();pause(false);fresh(i);ui()};return b}))}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&!S.over&&!S.pick&&S.wave)pause(true)});
 /* 뒤로가기: 출전 화면 닫기 → 판 멈춤 → 앱이 게임을 닫음 */
-O.installBack(()=>{if($('deck').classList.contains('show')){$('deck').classList.remove('show');return true}if($('home').classList.contains('show'))return HUB.back();if(paused||S.over||!S.wave){$('res').classList.remove('show');home();return true}if(!S.pick)pause(true);return!!paused});
+const BK=()=>{if($('deck').classList.contains('show')){$('deck').classList.remove('show');return true}if($('home').classList.contains('show'))return HUB.back();if(paused||S.over||!S.wave&&!CR){/* 왕국의 산길은 첫 적이 오기 전에도 먼저 멈춤 */$('res').classList.remove('show');home();return true}if(!S.pick)pause(true);return!!paused};O.installBack(BK);/* 왕국 안에서 열렸을 때: 바깥(crown.js)이 바로 물어봄 */if(CR)window.__back=BK;
 if(O.inFrame&&!CR){$('out').style.display='';$('out').onclick=O.exit}
 MODE=Q.get('mode')||'road';if(Q.has('node')){NODE=+Q.get('node');MODE=M.NODES[NODE].m}else if(!Q.has('mode')&&!Q.has('cap')&&!Q.has('draft')&&!Q.has('play')){NODE=Math.max(0,M.next(save));MODE=M.NODES[NODE].m}fresh();crownArmy();if(CR)$('a').classList.add('cr');spdUi();sndUi();await document.fonts.load('800 16px P').catch(()=>{});size();new ResizeObserver(size).observe($('a'));
 let lt=0;function loop(t){const dt=Math.min(.04,(t-lt)/1000||0);lt=t;if(!paused)for(let i=0;i<save.spd;i++)step(dt);if($('home').classList.contains('show'))HUB.frame(dt);else{draw();paintUi()}tune();requestAnimationFrame(loop)}
