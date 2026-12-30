@@ -1,7 +1,8 @@
 // 그림 · 움직임 · 이펙트 (sample/main.js 표본에서 옮김) — 규칙은 game.js
 export const clock={t:0};let g=null;export const setCtx=x=>{g=x};
 /* 버전 꼬리표(?v=)를 그림 · 표에도 붙여 예전 것과 섞이지 않게 */const V=new URL(import.meta.url).search;/* 못 받으면 두 번 더 */const load=(s,n=2)=>new Promise((r,j)=>{const i=new Image();i.onload=()=>{globalThis.LD?.();r(i)};i.onerror=e=>n?setTimeout(()=>load(s,n-1).then(r,j),700):j(e);i.src=s+V});
-const [D,hd,bn,hf,cb,lion,bull,bear,eagle,stag,turtle,fox,rabbit,rhino,cobra,owl,boar,crow,scorp,vult,phar]=await Promise.all([fetch('img/data.json'+V).then(r=>r.json()),...['hsd','bsd','hsdfb','cb','lion','bull','bear','eagle','stag','turtle','fox','rabbit','rhino','cobra','owl','boar','crow','scorp','vult','phar'].map(n=>load(`img/${n}.webp`))]);
+/* 되찾는 왕국은 새 캐릭터 그림(img/sd)을 쓰므로 예전 기사 그림은 받지 않음 */const NEW=/crown/.test(globalThis.location?.pathname||'');
+const [D,hd,bn,hf,cb,lion,bull,bear,eagle,stag,turtle,fox,rabbit,rhino,cobra,owl,boar,crow,scorp,vult,phar]=await Promise.all([fetch('img/data.json'+V).then(r=>r.json()),...['hsd','bsd','hsdfb','cb','lion','bull','bear','eagle','stag','turtle','fox','rabbit','rhino','cobra','owl','boar','crow','scorp','vult','phar'].map((n,i)=>i>2&&i<15&&NEW?null:load(`img/${n}.webp`))]);
 const white=i=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);return c};
 const hdW=white(hd),hfW=white(hf);
 // 몹 종류별 색: 같은 뼈대에 색만 곱함

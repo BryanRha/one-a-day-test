@@ -1,12 +1,12 @@
 // 공성전(지키기) 규칙 · 그림 없음, 시험 도구와 같이 씀. 가로 u = -1..1, 깊이 z = 0(성벽) .. 1.3(먼 곳)
 // 내가 끄는 돌격대(앞장 영웅 + 전사) · 스스로 싸우는 수비대(성탑 영웅 둘 · 성벽 위 궁수 · 성문 앞 방패병 · 투석기)
-import{field,ROLE,RS,COMBO,CK}from'./crown_sim.js?v=deaef2a733';
+import{field,ROLE,RS,COMBO,CK}from'./crown_sim.js?v=6513e34373';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,hy=Math.hypot;
 /* 적: 체력 · 빠르기 · 한 번 때리는 힘. eng = 공성 무기(화살이 잘 안 박힘) */
 export const FOE={dog:{hp:6,v:.085,d:1.6,sc:1},fast:{hp:5,v:.13,d:1.3,sc:.92},iron:{hp:20,v:.062,d:2.6,sc:1.12},boar:{hp:46,v:.075,d:5,sc:1.1},
  ladder:{hp:100,v:.092,d:0,eng:1,r:.12},ram:{hp:300,v:.040,d:34,eng:1,r:.15},tower:{hp:420,v:.034,d:0,eng:1,r:.16},boss:{hp:1500,v:.05,d:30,r:.2},/* 함락전: 망루 · 길막이 말뚝 */watch:{hp:430,v:0,d:9,eng:1,r:.14},stake:{hp:130,v:0,d:0,eng:1,r:.13}};
 /* 앞장 영웅마다 손맛: 달리는 빠르기 · 때리는 간격 · 힘 · 닿는 거리 · 버티는 힘 */
-export const LEAD={lion:{v:1.05,cd:.62,d:9,reach:.24,w:.20,n:5,hp:130},bear:{v:.68,cd:1.15,d:10,reach:.24,w:.24,n:7,hp:260,kb:.09},eagle:{v:1.2,cd:.42,d:9.5,reach:.52,w:0,n:0,hp:105,shot:1},fox:{v:1,cd:.95,d:9,reach:.55,w:.15,n:6,hp:90,shot:1,fire:1},stag:{v:1,cd:.8,d:6,reach:.45,w:0,n:0,hp:110,shot:1,heal:1}};
+export const LEAD={lion:{v:1.05,cd:.62,d:10.5,reach:.24,w:.20,n:5,hp:150},bear:{v:.68,cd:1.15,d:10,reach:.24,w:.24,n:4,hp:200,kb:.06},eagle:{v:1.2,cd:.42,d:9.5,reach:.52,w:.05,n:0,hp:130,shot:1},fox:{v:1,cd:.95,d:9,reach:.55,w:.15,n:6,hp:90,shot:1,fire:1},stag:{v:1,cd:.8,d:6,reach:.45,w:0,n:0,hp:110,shot:1,heal:1}};
 /* 스킬: 다시 차는 시간. 초상화를 누르면 씀 · 수비대는 다 찬 뒤 5초 안 누르면 저절로 */
 export const SK={lion:{n:'함성',cd:14},eagle:{n:'일제 사격',cd:15},bear:{n:'방패벽',cd:16},fox:{n:'불바다',cd:15},stag:{n:'치유의 숲',cd:18},treb:{n:'투석',cd:13}};
 export const POST=[{u:-.94,z:-.02},{u:.94,z:-.02},/* 넷째 기사는 성문 위 */{u:0,z:-.02}],GATE=.19,TZ=.13,/* 함락전 지원대 영웅 자리(우리 진영) */SPOST=[{u:-.36,z:-.04},{u:.36,z:-.04},{u:0,z:-.05}];
@@ -23,7 +23,7 @@ export const STAGE={
  pass:{treb:1,gold:120,hm:3.9,gate:460,rocks:[[-1,.40],[1,.62]],w:[
  [.4,'dog',0,8],[2,'cage',1,4,'w',.30],[5,'dog',.5,9],[8,'fast',-.5,9],[11,'cage',-1,4,'a',.5],[12,'dog',0,12],[16,'ladder',-.62,1],[16.3,'dog',-.5,9],[20,'iron',.2,7],[23,'crate',1,'rate',0,.52],[24.5,'fast',.4,11],[28,'ram',0,1],[28.4,'dog',-.4,10],[32,'cage',1,5,'t',.5],[33,'ladder',.62,1],[33.3,'dog',.5,10],[37,'boar',-.3,4],[41,'dog',0,13],[44,'cage',-1,5,'w',.52],[46,'ladder',-.62,1],[46.2,'ladder',.62,1],[46.5,'fast',0,12],[51,'iron',-.2,8],[54,'crate',-1,'fire',0,.52],[56,'boss','phar',1],[57,'dog',.5,11],[61,'fast',-.5,11],[65,'ram',0,1],[65.4,'dog',.4,11],[69,'cage',1,5,'a',.5],[71,'iron',.2,8],[75,'dog',-.3,13]]},
  /* 함락전: gate = 우리 파성추, eg = 적 성문. 때는 지키기와 같은 표 · 규칙은 storm_sim.js */
- keep:{storm:1,treb:1,gold:90,hm:1.75,gate:460,eg:420,w:[
+ keep:{storm:1,treb:1,gold:90,hm:2.3,gate:460,eg:420,w:[
  [.6,'dog',0,7],[2.5,'cage',1,4,'t',.40],[5,'dog',.5,8],[9,'fast',-.5,8],[12,'crate',-1,'rate',0,.46],[14,'dog',0,10],[18,'iron',.2,5],[21,'cage',-1,5,'w',.42],[23,'fast',.6,10],[28,'dog',-.3,11],[31,'boar',.3,3],[34,'cage',1,5,'a',.5],[36,'dog',.4,11],[40,'iron',-.2,6],[43,'crate',1,'fire',0,.5],[45,'fast',0,11],[50,'dog',-.4,12],[53,'cage',-1,5,'t',.45],[55,'boar',0,4],[60,'dog',.4,12],[64,'iron',0,7],[68,'fast',-.4,12],[73,'dog',.2,13]]}};
 /* 침공: 부를 때마다 적 · 공성 무기 · 대장이 달라짐(같은 번호는 늘 같은 판) */
 export function raid(n){let z=n*7919+17;const R=()=>(z=z*16807%2147483647,(z&65535)/65536),pick=a=>a[Math.floor(R()*a.length)],mix=[['dog','fast','iron'],['dog','boar','fast'],['dog','iron','boar']][n%3],num={dog:[9,13],fast:[9,13],iron:[6,8],boar:[3,5]},w=[],put=(t,k,u)=>{const[a,b]=num[k];w.push([t,k,u,Math.round(a+(b-a)*Math.min(1,t/50)*(.6+R()*.4))])};
@@ -37,7 +37,7 @@ export const MAXW=16;
 export const ROLL={v:1.7,r:.15,d:62,cd:13,n:4,u:1.2};
 /* 세기 조절판: 궁수 한 발 · 궁수 사거리 · 성탑 힘 · 투석기 저절로 · 적 수 */
 export const TUNE={a:1.5,ar:.72,tw:.6,tb:9,n:1.35};
-/* 별 하나마다 적이 튼튼해지고 떼가 커짐 */const HARD={bridge:[4.5,7,10],forest:[3.6,4.6,5.6],camp:[2.8,3.2,3.6],keep:[2.1,2.4,2.7],pass:[4.2,4.7,5.2]};
+/* 별 하나마다 적이 튼튼해지고 떼가 커짐 */const HARD={bridge:[4.5,7,10],forest:[3.6,4.6,5.6],camp:[2.8,3.2,3.6],keep:[2.9,3.4,3.9],pass:[4.2,4.7,5.2]};
 export function make(id,A={},rnd=Math.random){let d=A.stage||STAGE[id];const st=A.star||0;if(st)d={...d,hm:HARD[id][st-1],w:d.w.map(q=>FOE[q[1]]&&!FOE[q[1]].eng&&q[1]!='boss'?[q[0],q[1],q[2],Math.round(q[3]*(1+.1*st))]:q)};
  /* 물방앗간 보급 수레: 가장 모자란 역할이 실려 옴 */if(A.sup){const m={w:1,a:2,t:0,...A.men},l=RS.slice().sort((a,b)=>m[a]-m[b])[0];d={...d,w:[...d.w,[4,'cage',-(d.w.find(q=>q[1]=='cage')||[0,0,1])[2],A.sup,l,.52]].sort((a,b)=>a[0]-b[0])}}
  const M0={w:2,a:4,t:2,...A.men},/* 성문 앞 방패병은 적어도 셋 */fm=field({...M0,t:Math.max(3,M0.t)}),h=(A.hero||['lion']).slice(0,4),L=LEAD[h[0]],G=Math.round(d.gate*(1+(A.wall||0)/100));
