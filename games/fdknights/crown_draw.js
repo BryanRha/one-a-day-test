@@ -1,5 +1,5 @@
 // 되찾는 왕국 · 싸움 화면 그리기: 원근 있는 길(한 번 그려 둠) 위에 적 · 수레 · 부대를 깊이 순서로
-import * as A from './art.js?v=5d82210621';import{lane,slotA,slotW,slotT,hslot,half,cover,FZ,BG,RS}from'./crown_sim.js?v=5d82210621';
+import * as A from './art.js?v=3ea373cf16';import{lane,slotA,slotW,slotT,hslot,half,cover,FZ,BG,RS}from'./crown_sim.js?v=3ea373cf16';
 const{clamp,lerp,rnd,D,man,mob,text,clock,shadow}=A,PI=Math.PI;
 export const load=s=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=s+new URL(import.meta.url).search});
 export const im={};const L1=['blaze','cage','crate','bell','c_flag','c_gate','c_tent','c_totem','c_fire','c_stake'],L2=['wall2','ruin','barr'],L3=['meadow_g','meadow_p','meadow_r','lava_p','lava_r','desert_g','desert_r','desert_p','snow_g','snow_r'],BR=new Set('cage crate bell cot0 cot1 mill0 mill1 forge0 forge1 barr barr0 k1 k2 k3 wall2 ruin c_flag c_gate c_tent c_totem c_fire c_stake blaze f0 f1 f2 f3 g0 g1 g2 g3'.split(' '))/* 12-30 밝은 그림 */;

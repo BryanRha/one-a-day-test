@@ -1,7 +1,7 @@
 // 마을(언덕 왕국): 승인 시안 그림 위에 구역마다 색이 돌아오고, 병사 · 기사 · 주민 · 물 · 불 · 연기가 움직임. 좌표는 모두 시안 그림의 px(864×1536)
-import * as A from './art.js?v=5d82210621';
+import * as A from './art.js?v=3ea373cf16';
 const{clamp,lerp,D,man,IM}=A,PI=Math.PI,W=864,H=1536;let I={},J=null;
-export async function images(load){await Promise.all(['live','dead','zone','folk','prop'].map(async n=>{I[n]=await load(`img/village/${n}.webp`)}).concat(fetch('img/village/data.json'+new URL(import.meta.url).search).then(r=>r.json()).then(d=>{J=d})))}
+export async function images(load){await Promise.all(['live','dead','zone','folk','prop','g_forge','g_barr','g_mill'].map(async n=>{I[n]=await load(`img/village/${n}.webp`)}).concat(fetch('img/village/data.json'+new URL(import.meta.url).search).then(r=>r.json()).then(d=>{J=d})))}
 /* 자리: 싸움터 여덟 + 내 성문(8). h = 표시를 띄울 높이 */
 export const SPOT=[[235,1430,95],[588,800,165],[250,745,80],[205,505,150],[570,585,95],[556,498,105],[430,300,75],[716,400,85],[395,1250,120]];
 /* 수레가 오르는 길: 성문 → 장터 → 밭 → 계단 → 성 */
@@ -12,7 +12,7 @@ const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;r
 export function layers(f,dpr){const w=Math.min(W,Math.round(f.w*dpr)),h=Math.round(w*H/W),[c,x]=mk(w,h),[m,y]=mk(W/4,H/4),[t,u]=mk(W/4,H/4);return{c,x,m,y,t,u}}
 /* 되찾은 구역만 살아난 그림: B = [{i:구역, p:0~1 번진 정도}] */
 export function compose(L,B){const zw=W/4,zh=H/4,{x,y,u}=L;y.globalCompositeOperation='source-over';y.clearRect(0,0,zw,zh);for(const b of B){if(b.p<=0)continue;if(b.p>=1){y.globalCompositeOperation='lighter';y.drawImage(I.zone,b.i*zw,0,zw,zh,0,0,zw,zh);continue}
-  const s=SPOT[b.i],X=s[0]/4,Y=s[1]/4,r=b.p*(b.i?95:170);u.globalCompositeOperation='copy';u.drawImage(I.zone,b.i*zw,0,zw,zh,0,0,zw,zh);u.globalCompositeOperation='destination-in';const q=u.createRadialGradient(X,Y,r*.72,X,Y,r+2);q.addColorStop(0,'#fff');q.addColorStop(1,'#fff0');u.fillStyle=q;u.fillRect(0,0,zw,zh);y.globalCompositeOperation='lighter';y.drawImage(L.t,0,0)}
+  const s=SPOT[b.i],X=s[0]/4,Y=s[1]/4,r=b.p*(b.i==7?225:b.i?95:170);u.globalCompositeOperation='copy';u.drawImage(I.zone,b.i*zw,0,zw,zh,0,0,zw,zh);u.globalCompositeOperation='destination-in';const q=u.createRadialGradient(X,Y,r*.72,X,Y,r+2);q.addColorStop(0,'#fff');q.addColorStop(1,'#fff0');u.fillStyle=q;u.fillRect(0,0,zw,zh);y.globalCompositeOperation='lighter';y.drawImage(L.t,0,0)}
  x.globalCompositeOperation='copy';x.drawImage(L.m,0,0,L.c.width,L.c.height);x.globalCompositeOperation='source-in';x.drawImage(I.live,0,0,L.c.width,L.c.height);x.globalCompositeOperation='source-over'}
 /* 바탕 두 장. 아래판이 비켜 있을 때 보이는 곳은 강물을 뒤집어 이어 줌 */
 export function back(g,f,L,below){g.drawImage(I.dead,f.x0,0,f.w,f.h);g.drawImage(L.c,f.x0,0,f.w,f.h);if(below>0){const n=below/f.k;for(const i of[I.dead,L.c]){const q=i.height/H;g.save();g.translate(0,f.h*2);g.scale(1,-1);g.drawImage(i,0,(H-n)*q,i.width,n*q,f.x0,f.h-below,f.w,below);g.restore()}g.fillStyle='#1c13264d';g.fillRect(0,f.h,f.w,below)}}
@@ -28,9 +28,12 @@ export function alive(g,t,on){
  if(on(2))smoke(g,204,578,t+5,4,'#fff');
  if(on(0)){/* 분수 */for(let i=0;i<10;i++){const p=(t*.8+i/10)%1,s=i%2?1:-1;g.globalAlpha=.8*(1-p*.6);g.fillStyle='#dff8ff';g.beginPath();g.arc(243+s*(8+p*24),978-Math.sin(p*PI)*13+p*20,2.2,0,7);g.fill()}g.globalAlpha=1;/* 강물 반짝임 */for(let i=0;i<16;i++){const x=[20,70,130,180,60,150,480,540,620,690,430,560,650,520,460,30][i],y=[1345,1385,1372,1392,1440,1420,1470,1500,1492,1520,1510,1525,1512,1480,1530,1410][i],p=(t*.35+i*.37)%1;g.globalAlpha=.75*Math.sin(p*PI);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x+p*10,y);g.lineTo(x+p*10+12+i%3*5,y);g.stroke()}g.globalAlpha=1}
  if(on(6))for(const[x,y]of[[430,265],[240,175],[600,178]])glow(g,x,y,46,'#ffdc80',.16+.05*Math.sin(t*2+x))}
+/* ── 크게 키운 건물(레벨 4부터): 원래 건물을 덮어 그림. [가운데 x, 밑 y] ── */
+export const BIG=4;const GR={forge:[198,524],barr:[560,524],mill:[508,812]};
+export function grand(g,k,s,t){const i=I['g_'+k],[x,y]=GR[k],w=i.width,h=i.height*s;g.drawImage(i,x-w/2,y-h,w,h);if(k=='forge'&&s==1){const f=.75+.18*Math.sin(t*9)+.10*Math.sin(t*23);glow(g,200,496,84,'#ff9a30',.42*f);for(const[a,b,o]of[[123,314,0],[176,314,1.4],[214,316,2.6],[247,334,3.7]])smoke(g,a,b,t+o*3,5,'#efe6f2')}}
 /* 되찾기 전: 성에 걸린 저주 불빛 + 구역마다 도는 안개 */
 export function curse(g,t,on,cloud,nx){if(!on(6)){const b=.5+.5*Math.sin(t*1.6);glow(g,430,265,150,'#ff3a28',.34+.22*b);for(const[x,y]of[[296,118],[348,132],[452,76],[404,102],[530,140],[236,186],[370,232],[495,232],[600,218]])glow(g,x,y,17,'#ff4a30',.75+.2*Math.sin(t*3+x))}
- [[200,440,3],[90,900,0],[330,1010,0],[230,980,0],[620,790,1],[550,460,5],[560,590,4],[250,730,2],[400,700,2],[430,200,6],[250,240,6],[600,250,6],[770,330,7],[770,620,7],[160,1450,0],[560,1480,0]].forEach(([x,y,z],i)=>{if(z!=7&&on(z)||z==nx)return;g.globalAlpha=(z==7?.26:.30)+.08*Math.sin(t*.6+i);g.drawImage(cloud,x-140+Math.sin(t*.22+i*1.9)*34,y-62+Math.sin(t*.4+i)*5,280,140)});g.globalAlpha=1}
+ [[200,440,3],[90,900,0],[330,1010,0],[230,980,0],[620,790,1],[550,460,5],[560,590,4],[250,730,2],[400,700,2],[430,200,6],[250,240,6],[600,250,6],[770,330,7],[770,620,7],[160,1450,0],[560,1480,0]].forEach(([x,y,z],i)=>{if(on(z)||z==nx)return;g.globalAlpha=(z==7?.26:.30)+.08*Math.sin(t*.6+i);g.drawImage(cloud,x-140+Math.sin(t*.22+i*1.9)*34,y-62+Math.sin(t*.4+i)*5,280,140)});g.globalAlpha=1}
 /* ── 사람들 ── */
 const YARD=[[424,552],[476,546],[528,546],[580,552],[400,580],[452,578],[504,576],[556,578],[424,608],[476,608],[528,608],[580,608]],GATE=[[386,1130],[418,1136],[450,1142],[402,1112],[434,1116],[466,1120]],PLAZA=[[384,1094],[418,1092],[452,1090],[366,1062],[400,1062],[434,1060],[350,1032],[446,1032]];
 const HS={eagle:[455,1146],bear:[322,690],fox:[176,1078],stag:[432,398]};

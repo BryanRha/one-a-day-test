@@ -1,12 +1,12 @@
 // 공성전(지키기) 규칙 · 그림 없음, 시험 도구와 같이 씀. 가로 u = -1..1, 깊이 z = 0(성벽) .. 1.3(먼 곳)
 // 내가 끄는 돌격대(앞장 영웅 + 전사) · 스스로 싸우는 수비대(성탑 영웅 둘 · 성벽 위 궁수 · 성문 앞 방패병 · 투석기)
-import{field,ROLE,RS,COMBO,CK}from'./crown_sim.js?v=5d82210621';
+import{field,ROLE,RS,COMBO,CK}from'./crown_sim.js?v=3ea373cf16';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,hy=Math.hypot;
 /* 적: 체력 · 빠르기 · 한 번 때리는 힘. eng = 공성 무기(화살이 잘 안 박힘) */
 export const FOE={dog:{hp:6,v:.085,d:1.6,sc:1},fast:{hp:5,v:.13,d:1.3,sc:.92},iron:{hp:20,v:.062,d:2.6,sc:1.12},boar:{hp:46,v:.075,d:5,sc:1.1},
  ladder:{hp:100,v:.092,d:0,eng:1,r:.12},ram:{hp:300,v:.040,d:34,eng:1,r:.15},tower:{hp:420,v:.034,d:0,eng:1,r:.16},boss:{hp:1500,v:.05,d:30,r:.2},/* 함락전: 망루 · 길막이 말뚝 */watch:{hp:430,v:0,d:9,eng:1,r:.14},stake:{hp:130,v:0,d:0,eng:1,r:.13}};
 /* 앞장 영웅마다 손맛: 달리는 빠르기 · 때리는 간격 · 힘 · 닿는 거리 · 버티는 힘 */
-export const LEAD={lion:{v:1.05,cd:.62,d:11,reach:.24,w:.20,n:5,hp:165},bear:{v:.68,cd:1.15,d:10,reach:.24,w:.24,n:4,hp:200,kb:.06},eagle:{v:1.2,cd:.42,d:9.5,reach:.52,w:.05,n:0,hp:130,shot:1},fox:{v:1,cd:.95,d:9,reach:.55,w:.15,n:6,hp:90,shot:1,fire:1},stag:{v:1,cd:.8,d:6,reach:.45,w:0,n:0,hp:110,shot:1,heal:1}};
+export const LEAD={lion:{v:1.05,cd:.62,d:11,reach:.24,w:.20,n:5,hp:165},bear:{v:.68,cd:1.15,d:10,reach:.24,w:.24,n:4,hp:200,kb:.06},eagle:{v:1.2,cd:.42,d:9.5,reach:.52,w:.05,n:0,hp:190,shot:1},fox:{v:1,cd:.95,d:12,reach:.42,w:.13,n:6,hp:210,shot:1,fire:1},stag:{v:1,cd:.8,d:8,reach:.45,w:0,n:0,hp:180,shot:1,heal:1}};
 /* 스킬: 다시 차는 시간. 초상화를 누르면 씀 · 수비대는 다 찬 뒤 5초 안 누르면 저절로 */
 export const SK={lion:{n:'함성',cd:14},eagle:{n:'일제 사격',cd:15},bear:{n:'방패벽',cd:16},fox:{n:'불바다',cd:15},stag:{n:'치유의 숲',cd:18},treb:{n:'투석',cd:13}};
 export const POST=[{u:-.94,z:-.02},{u:.94,z:-.02},/* 넷째 기사는 성문 위 */{u:0,z:-.02}],GATE=.19,TZ=.13,/* 함락전 지원대 영웅 자리(우리 진영) */SPOST=[{u:-.36,z:-.04},{u:.36,z:-.04},{u:0,z:-.05}];
@@ -20,7 +20,7 @@ export const STAGE={
  camp:{treb:1,gold:60,hm:2.1,gate:420,w:[
  [.4,'dog',0,8],[2,'cage',-1,3,'w',.42],[5,'dog',-.6,9],[8,'ladder',.62,1],[8.3,'dog',.6,8],[11,'crate',1,'rate',0,.60],[12.5,'dog',0,12],[16,'ram',0,1],[16.4,'dog',-.4,9],[19,'cage',1,4,'t',.5],[21,'fast',.7,10],[24,'ladder',-.62,1],[24.2,'dog',-.6,10],[25,'ladder',.62,1],[25.2,'dog',.6,10],[29,'cage',-1,5,'w',.62],[30,'iron',0,7],[33,'tower',.5,1],[33.6,'dog',.1,12],[34.5,'ladder',-.66,1],[37,'fast',-.6,10],[39,'cage',1,4,'a',.5],[40,'boar',-.4,4],[44,'boss','boar',1],[45,'dog',-.6,12],[49,'ladder',-.62,1],[49.2,'dog',-.6,9],[50,'ladder',.62,1],[50.2,'dog',.6,9],[52,'crate',-1,'fire',0,.55],[54,'fast',.4,12],[58,'iron',-.3,8]]},
  /* 산길: 양쪽 벼랑에 받침목으로 괴어 둔 바위(rocks = [가로, 깊이]). 돌격대를 붙이면 굴러 그 줄을 쓸어버림 */
- pass:{treb:1,gold:120,hm:3.9,gate:460,rocks:[[-1,.40],[1,.62]],w:[
+ pass:{treb:1,gold:120,hm:4.2,gate:460,rocks:[[-1,.40],[1,.62]],w:[
  [.4,'dog',0,8],[2,'cage',1,4,'w',.30],[5,'dog',.5,9],[8,'fast',-.5,9],[11,'cage',-1,4,'a',.5],[12,'dog',0,12],[16,'ladder',-.62,1],[16.3,'dog',-.5,9],[20,'iron',.2,7],[23,'crate',1,'rate',0,.52],[24.5,'fast',.4,11],[28,'ram',0,1],[28.4,'dog',-.4,10],[32,'cage',1,5,'t',.5],[33,'ladder',.62,1],[33.3,'dog',.5,10],[37,'boar',-.3,4],[41,'dog',0,13],[44,'cage',-1,5,'w',.52],[46,'ladder',-.62,1],[46.2,'ladder',.62,1],[46.5,'fast',0,12],[51,'iron',-.2,8],[54,'crate',-1,'fire',0,.52],[56,'boss','phar',1],[57,'dog',.5,11],[61,'fast',-.5,11],[65,'ram',0,1],[65.4,'dog',.4,11],[69,'cage',1,5,'a',.5],[71,'iron',.2,8],[75,'dog',-.3,13]]},
  /* 함락전: gate = 우리 파성추, eg = 적 성문. 때는 지키기와 같은 표 · 규칙은 storm_sim.js */
  keep:{storm:1,treb:1,gold:90,hm:2.3,gate:460,eg:420,w:[
@@ -37,7 +37,7 @@ export const MAXW=16;
 export const ROLL={v:1.7,r:.15,d:62,cd:13,n:4,u:1.2};
 /* 세기 조절판: 궁수 한 발 · 궁수 사거리 · 성탑 힘 · 투석기 저절로 · 적 수 */
 export const TUNE={a:1.5,ar:.72,tw:.6,tb:9,n:1.35};
-/* 별 하나마다 적이 튼튼해지고 떼가 커짐 */const HARD={bridge:[4.5,7,10],forest:[3.6,4.6,5.6],camp:[2.8,3.2,3.6],keep:[2.9,3.2,3.5],pass:[4.2,4.7,5.2]};
+/* 별 하나마다 적이 튼튼해지고 떼가 커짐 */const HARD={bridge:[4.5,7,10],forest:[3.6,4.4,5.0],camp:[2.8,3.0,3.2],keep:[2.8,3.0,3.2],pass:[4.3,4.4,4.5]};
 export function make(id,A={},rnd=Math.random){let d=A.stage||STAGE[id];const st=A.star||0;if(st)d={...d,hm:HARD[id][st-1],w:d.w.map(q=>FOE[q[1]]&&!FOE[q[1]].eng&&q[1]!='boss'?[q[0],q[1],q[2],Math.round(q[3]*(1+.1*st))]:q)};
  /* 물방앗간 보급 수레: 가장 모자란 역할이 실려 옴 */if(A.sup){const m={w:1,a:2,t:0,...A.men},l=RS.slice().sort((a,b)=>m[a]-m[b])[0];d={...d,w:[...d.w,[4,'cage',-(d.w.find(q=>q[1]=='cage')||[0,0,1])[2],A.sup,l,.52]].sort((a,b)=>a[0]-b[0])}}
  const M0={w:2,a:4,t:2,...A.men},/* 성문 앞 방패병은 적어도 셋 */fm=field({...M0,t:Math.max(3,M0.t)}),h=(A.hero||['lion']).slice(0,4),L=LEAD[h[0]],G=Math.round(d.gate*(1+(A.wall||0)/100));
@@ -100,7 +100,7 @@ export function troops(S,dt){const R=S.rnd;
   /* 성문 곁에서는 숨을 돌림 */if(S.storm?hy(S.x,S.z-S.ram.z)<.24:S.z<.17)S.hp=Math.min(S.mhp,S.hp+S.mhp*.09*dt);
   const h=S.hero[0];h.cd-=dt;if(h.cd<=0){const p=cart(S,S.x,S.z,L.reach*(L.shot?.8:1)),t=near(S,S.x,S.z,L.reach);
    if(p&&(!t||hy(t.u-S.x,t.z-S.z)>.13)){h.cd=L.cd*rt;hitCart(S,p,L.d*pw*1.25);say(S,{k:'slash',who:'h',u:p.u,z:p.z})}
-   else if(t){h.cd=L.cd*rt;if(L.shot){S.sh.push({h:S.lk,u:S.x,z:S.z,to:t,v:1.9,d:L.d*pw,by:L.fire?'fire':'lead',s:L.w});say(S,{k:'shoot',who:'h'})}
+   else if(t){h.cd=L.cd*rt;if(L.shot){S.sh.push({h:S.lk,u:S.x,z:S.z,to:t,v:1.9,d:L.d*pw,by:'lead',s:L.w});say(S,{k:'shoot',who:'h'})}
     else{say(S,{k:'slash',who:'h',u:t.u,z:t.on?.05:t.z,big:1});let n=0;for(const m of S.mob)if(m.hp>0&&(m==t||n<L.n&&hy(m.u-t.u,(m.on?.06:m.z)-(t.on?.06:t.z))<L.w)){if(m!=t)n++;hurt(S,m,L.d*pw*(m==t?1:.75),'lead',1);if(L.kb&&!isEng(m)&&m.k!='boss')m.kb=L.kb}}}else h.cd=.06}
   if(L.heal&&(S.ht=(S.ht||0)-dt)<=0){S.ht=1;mend(S,4);S.hp=Math.min(S.mhp,S.hp+5)}}
  /* 전사: 자리에서 가까운 적에게 뛰어들어 벰 */for(let i=0;i<S.m.w;i++){const q=wslot(i),w=S.wp[i]||(S.wp[i]={u:S.x+q.u,z:S.z+q.z}),k=Math.min(1,dt*(7-Math.min(3,i*.25)));w.u+=(cl(S.x+q.u,-1.05,1.05)-w.u)*k;w.z+=(Math.max(.05,S.z+q.z)-w.z)*k;S.cdw[i]=(S.cdw[i]??R()*.6)-dt;if(S.cdw[i]>0)continue;const p=cart(S,w.u,w.z,.17),t=near(S,w.u,w.z,.19);if(t&&(!p||i%3)){S.cdw[i]=.8*rt*(.9+R()*.2);say(S,{k:'slash',who:'w'+i,u:t.u,z:t.on?.05:t.z});hurt(S,t,3.6*pw*(1+.25*S.w.fire),'w')}else if(p){S.cdw[i]=.8*rt;say(S,{k:'slash',who:'w'+i,u:p.u,z:p.z});hitCart(S,p,3.6*pw)}else S.cdw[i]=.08+R()*.05}
