@@ -1,6 +1,6 @@
 // 공성전(지키기) 규칙 · 그림 없음, 시험 도구와 같이 씀. 가로 u = -1..1, 깊이 z = 0(성벽) .. 1.3(먼 곳)
 // 내가 끄는 돌격대(앞장 영웅 + 전사) · 스스로 싸우는 수비대(성탑 영웅 둘 · 성벽 위 궁수 · 성문 앞 방패병 · 투석기)
-import{field,ROLE}from'./crown_sim.js?v=2d48a4c338';
+import{field,ROLE}from'./crown_sim.js?v=853568ceac';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,hy=Math.hypot;
 /* 적: 체력 · 빠르기 · 한 번 때리는 힘. eng = 공성 무기(화살이 잘 안 박힘) */
 export const FOE={dog:{hp:6,v:.085,d:1.6,sc:1},fast:{hp:5,v:.13,d:1.3,sc:.92},iron:{hp:20,v:.062,d:2.6,sc:1.12},boar:{hp:46,v:.075,d:5,sc:1.1},
