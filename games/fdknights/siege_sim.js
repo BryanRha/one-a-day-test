@@ -1,6 +1,6 @@
 // 공성전(지키기) 규칙 · 그림 없음, 시험 도구와 같이 씀. 가로 u = -1..1, 깊이 z = 0(성벽) .. 1.3(먼 곳)
 // 내가 끄는 돌격대(앞장 영웅 + 전사) · 스스로 싸우는 수비대(성탑 영웅 둘 · 성벽 위 궁수 · 성문 앞 방패병 · 투석기)
-import{field,ROLE,RS,COMBO,CK}from'./crown_sim.js?v=99252f377c';
+import{field,ROLE,RS,COMBO,CK}from'./crown_sim.js?v=77b4510120';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,hy=Math.hypot;
 /* 적: 체력 · 빠르기 · 한 번 때리는 힘. eng = 공성 무기(화살이 잘 안 박힘) */
 export const FOE={dog:{hp:6,v:.085,d:1.6,sc:1},fast:{hp:5,v:.13,d:1.3,sc:.92},iron:{hp:20,v:.062,d:2.6,sc:1.12},boar:{hp:46,v:.075,d:5,sc:1.1},
@@ -15,16 +15,26 @@ export const POST=[{u:-.94,z:-.02},{u:.94,z:-.02},/* 넷째 기사는 성문 위
 export const STAGE={
  bridge:{gold:30,hm:1.6,gate:300,w:[
  [.3,'cage',-1,3,'a',.36],[1,'dog',.1,5],[6,'dog',-.5,6],[9,'cage',1,3,'w',.40],[11,'dog',.3,8],[16,'ladder',.62,1],[16.3,'dog',.6,6],[20,'cage',-1,4,'a',.44],[22,'dog',-.4,10],[27,'crate',1,'rate',0,.46],[28,'fast',.5,8],[32,'dog',-.1,11],[35,'cage',-1,4,'w',.46],[38,'fast',-.5,9],[40,'dog',.4,11]]},
+ forest:{gold:45,hm:1.9,gate:380,w:[
+ [.3,'cage',1,3,'w',.38],[1,'dog',0,8],[6,'dog',.5,8],[9,'cage',-1,4,'a',.46],[10,'dog',-.3,9],[14,'ladder',-.62,1],[14.3,'dog',-.6,8],[19,'ram',0,1],[19.4,'dog',.3,9],[23,'crate',1,'rate',0,.52],[25,'fast',-.6,10],[29,'cage',1,4,'t',.46],[31,'ladder',.62,1],[31.2,'dog',.6,10],[35,'boar',-.3,3],[37,'cage',-1,4,'w',.52],[39,'dog',.2,12],[43,'ladder',-.62,1],[43.2,'fast',-.6,10],[47,'dog',.4,12],[51,'fast',0,12]]},
  camp:{treb:1,gold:60,hm:2.1,gate:420,w:[
- [.4,'dog',0,8],[2,'cage',-1,3,'w',.42],[5,'dog',-.6,9],[8,'ladder',.62,1],[8.3,'dog',.6,8],[11,'crate',1,'rate',0,.60],[12.5,'dog',0,12],[16,'ram',0,1],[16.4,'dog',-.4,9],[19,'cage',1,4,'t',.5],[21,'fast',.7,10],[24,'ladder',-.62,1],[24.2,'dog',-.6,10],[25,'ladder',.62,1],[25.2,'dog',.6,10],[29,'cage',-1,5,'w',.62],[30,'iron',0,7],[33,'tower',.5,1],[33.6,'dog',.1,12],[34.5,'ladder',-.66,1],[37,'fast',-.6,10],[39,'cage',1,4,'a',.5],[40,'boar',-.4,4],[44,'boss','boar',1],[45,'dog',-.6,12],[49,'ladder',-.62,1],[49.2,'dog',-.6,9],[50,'ladder',.62,1],[50.2,'dog',.6,9],[52,'crate',-1,'fire',0,.55],[54,'fast',.4,12],[58,'iron',-.3,8]]}};
+ [.4,'dog',0,8],[2,'cage',-1,3,'w',.42],[5,'dog',-.6,9],[8,'ladder',.62,1],[8.3,'dog',.6,8],[11,'crate',1,'rate',0,.60],[12.5,'dog',0,12],[16,'ram',0,1],[16.4,'dog',-.4,9],[19,'cage',1,4,'t',.5],[21,'fast',.7,10],[24,'ladder',-.62,1],[24.2,'dog',-.6,10],[25,'ladder',.62,1],[25.2,'dog',.6,10],[29,'cage',-1,5,'w',.62],[30,'iron',0,7],[33,'tower',.5,1],[33.6,'dog',.1,12],[34.5,'ladder',-.66,1],[37,'fast',-.6,10],[39,'cage',1,4,'a',.5],[40,'boar',-.4,4],[44,'boss','boar',1],[45,'dog',-.6,12],[49,'ladder',-.62,1],[49.2,'dog',-.6,9],[50,'ladder',.62,1],[50.2,'dog',.6,9],[52,'crate',-1,'fire',0,.55],[54,'fast',.4,12],[58,'iron',-.3,8]]},
+ keep:{treb:1,gold:90,hm:2.1,gate:460,w:[
+ [.4,'dog',0,9],[2,'cage',1,4,'t',.42],[5,'fast',.6,10],[8,'ladder',-.62,1],[8.3,'dog',-.6,10],[11,'crate',-1,'rate',0,.6],[13,'iron',.2,6],[16,'ram',0,1],[16.4,'dog',.4,10],[20,'cage',-1,5,'w',.5],[22,'boar',-.5,4],[25,'tower',-.5,1],[25.6,'dog',-.2,11],[28,'ladder',.62,1],[28.2,'fast',.6,10],[31,'cage',1,5,'a',.6],[33,'iron',0,8],[36,'boss','phar',1],[37,'dog',.5,12],[41,'ladder',.62,1],[41.2,'dog',.6,10],[42,'ladder',-.62,1],[42.2,'dog',-.6,10],[45,'crate',1,'fire',0,.55],[47,'ram',0,1],[47.4,'fast',-.3,12],[52,'cage',-1,5,'t',.5],[54,'tower',.5,1],[54.6,'dog',0,12],[59,'boar',.3,5],[62,'fast',-.5,12],[66,'iron',.2,8]]}};
+/* 침공: 부를 때마다 적 · 공성 무기 · 대장이 달라짐(같은 번호는 늘 같은 판) */
+export function raid(n){let z=n*7919+17;const R=()=>(z=z*16807%2147483647,(z&65535)/65536),pick=a=>a[Math.floor(R()*a.length)],mix=[['dog','fast','iron'],['dog','boar','fast'],['dog','iron','boar']][n%3],num={dog:[9,13],fast:[9,13],iron:[6,8],boar:[3,5]},w=[],put=(t,k,u)=>{const[a,b]=num[k];w.push([t,k,u,Math.round(a+(b-a)*Math.min(1,t/50)*(.6+R()*.4))])};
+ let sd=R()<.5?-1:1;/* 떼: 4초마다 */for(let t=.4,i=0;t<66;t+=4.2,i++)put(t,i%3==0?'dog':pick(mix),(R()-.5)*1.3);
+ /* 공성 무기: 8초마다, 옆자리는 번갈아 */const E=['ladder',pick(['ram','ladder']),'tower','ladder',pick(['ram','tower']),'ladder'];E.forEach((k,i)=>{const t=8+i*8.6+R()*2;sd=-sd;w.push([t,k,k=='ram'?0:sd*(k=='tower'?.5:.62),1]);put(t+.3,'dog',k=='ram'?.4*sd:sd*.6)});if(n>2)w.push([33,'ladder',sd*.62,1],[33.4,'ladder',-sd*.62,1]);
+ /* 수레 */[['cage',4,'t'],['crate','rate',0],['cage',5,'w'],['cage',4,'a'],['crate','fire',0],['cage',5,'t']].forEach((q,i)=>w.push([2+i*9.5,q[0],i%2?1:-1,q[1],q[2],.42+R()*.2]));
+ w.push([36+R()*4,'boss',n%2?'phar':'boar',1]);w.sort((a,b)=>a[0]-b[0]);return{treb:1,gid:n%2?'camp':'keep',hm:2.1*1.08**(n-1),gate:460,gold:50+n*15,w}}
 export const sum=m=>m.w+m.a+m.t;
 export const MAXW=16;
 /* 세기 조절판: 궁수 한 발 · 궁수 사거리 · 성탑 힘 · 투석기 저절로 · 적 수 */
 export const TUNE={a:1.5,ar:.72,tw:.6,tb:9,n:1.35};
-/* 별 하나마다 적이 튼튼해지고 떼가 커짐 */export const HARD=[1,1.3,1.65,2.1];
-export function make(id,A={},rnd=Math.random){let d=A.stage||STAGE[id];const st=A.star||0;if(st)d={...d,hm:d.hm*HARD[st],w:d.w.map(q=>FOE[q[1]]&&!FOE[q[1]].eng&&q[1]!='boss'?[q[0],q[1],q[2],Math.round(q[3]*(1+.1*st))]:q)};
- /* 물방앗간 보급 수레: 가장 모자란 역할이 실려 옴 */if(A.sup){const m={w:1,a:2,t:0,...A.men},l=RS.slice().sort((a,b)=>m[a]-m[b])[0];d={...d,w:[...d.w,[4,'cage',rnd()<.5?-1:1,A.sup,l,.52]].sort((a,b)=>a[0]-b[0])}}
- const M0={w:2,a:4,t:2,...A.men},/* 성문 앞 방패병은 적어도 셋 */fm=field({...M0,t:Math.max(3,M0.t)}),h=(A.hero||['lion']).slice(0,4),L=LEAD[h[0]],G=d.gate+(A.wall||0)*2;
+/* 별 하나마다 적이 튼튼해지고 떼가 커짐 */const HARD={bridge:[4.5,7,10],forest:[3.6,4.6,5.6],camp:[2.8,3.2,3.6],keep:[2.5,2.8,3.1]};
+export function make(id,A={},rnd=Math.random){let d=A.stage||STAGE[id];const st=A.star||0;if(st)d={...d,hm:HARD[id][st-1],w:d.w.map(q=>FOE[q[1]]&&!FOE[q[1]].eng&&q[1]!='boss'?[q[0],q[1],q[2],Math.round(q[3]*(1+.1*st))]:q)};
+ /* 물방앗간 보급 수레: 가장 모자란 역할이 실려 옴 */if(A.sup){const m={w:1,a:2,t:0,...A.men},l=RS.slice().sort((a,b)=>m[a]-m[b])[0];d={...d,w:[...d.w,[4,'cage',-(d.w.find(q=>q[1]=='cage')||[0,0,1])[2],A.sup,l,.52]].sort((a,b)=>a[0]-b[0])}}
+ const M0={w:2,a:4,t:2,...A.men},/* 성문 앞 방패병은 적어도 셋 */fm=field({...M0,t:Math.max(3,M0.t)}),h=(A.hero||['lion']).slice(0,4),L=LEAD[h[0]],G=Math.round(d.gate*(1+(A.wall||0)/100));
  return{id,d,siege:1,t:0,rnd,wi:0,m:{...fm.m},get men(){return sum(this.m)},arm:(A.arm||0)+fm.arm,x:0,z:.4,tx:0,tz:.4,hp:L.hp,mhp:L.hp,down:0,lk:h[0],
   hero:h.map((k,i)=>({k,cd:.4,sk:i?5+i*2:3,mx:SK[k].cd,full:0,post:i-1})),treb:{on:d.treb?1:0,cn:A.cannon||0,cd:3,sk:8,mx:SK.treb.cd,arm:0},gate:G,gmx:G,hm:A.hm??d.hm,mob:[],pz:[],sh:[],fire:[],ev:[],cdw:[],cda:[],wp:[],buff:0,shield:0,rain:null,td:0,wd:0,w:{rate:0,fire:0,pierce:0,...A.w},over:0,kill:0,got:0,lost:0,miss:0,id2:0,wall:[1],wmx:1,L:1,by:{lead:0,w:0,a:0,t:0,tower:0,treb:0},casts:0,star:st}}
 const say=(S,e)=>S.ev.push(e);
