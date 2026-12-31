@@ -127,6 +127,12 @@ export const GAMES = {
     desc: '긴 사냥이 왕국을 빼앗고 동물들을 철창 수레에 실어 갔어요. 황금 사자를 끌고 달려가 수레를 부수면 구한 동물이 병사가 돼요. 1분 싸움에서 이길 때마다 땅에 색이 돌아오고, 물방앗간 · 대장간 · 병영이 다시 서요. 기사를 모아 합동 기술을 터뜨리고, 뼈다귀 야영지에서는 성벽을 지키는 공성전을 벌이세요.',
     path: 'games/fdknights/crown.html', cover: 'covers/fdknights.png', icon: 'covers/fdknights_icon.png', time: '1~3분', level: '쉬움',
   },
+  castle: {   /* 2026-12-31 대표 "빼앗은 성은 안 보이는데?" → 목록에도 넣음 · 테스트만(PROD_LIVE 에 없음) · 판타지 디펜스 묶음(games/fdknights) 안 castle/ 폴더 */
+    title: '빼앗은 성', en: 'The Taken Castle', genre: '액션 디펜스', color: '#1F6F6B',
+    tagline: '땅을 접어 적을 날려라',
+    desc: '신전을 헐어 성을 세운 왕이 되어 네 땅을 정복하세요. 몰려오는 적은 땅을 통째로 접어 날려 버리고, 얼음 창과 땅 묶기로 성문을 지켜요. 쳐들어갈 때는 적의 탑을 뽑아 성문에 던져요. 이길 때마다 내 성이 자라고, 새 힘과 탑이 열려요.',
+    path: 'games/fdknights/castle/index.html', cover: 'covers/castle.png', icon: 'covers/castle_icon.png', time: '1~3분', level: '보통',
+  },
   skinclinic: {   /* 2026-12-31 대표 "원어데이 테스트서버에 올려줘" · 테스트만(PROD_LIVE 에 없음) · 이름은 가칭 */
     title: '내 피부과', en: 'My Skin Clinic', genre: '손맛 · 경영', color: '#1746C9',
     tagline: '별난 손님, 손으로 고쳐요',
@@ -186,7 +192,7 @@ export const START = ['blocks', 'witch', 'ocean', 'racer', 'diary'];
 export const SAVES = {
   witch: ['witch_whiskers_v1'], ocean: ['dessertpop_save_v1'], racer: ['honk_rush_v1'], blocks: ['panda_blocks_v1'],
   dice: ['rune_dice_v1'], war: ['front_tactics_v1', 'front_tactics_maps', 'front_tactics_resume'], seek: ['his_secret_v1'],
-  beauty: ['kbeauty_v1'], farm: ['thefarm_v1', 'thefarm_puzzle_v1'], blade: ['ashblade_v1'], ohaeng: ['ohaeng.v1'], stamp: ['stamp.v1'], raccoon: ['raccoon.v1'], fdknights: ['fd.crown.1', 'fd.round.1'], skinclinic: ['skc_save'],
+  beauty: ['kbeauty_v1'], farm: ['thefarm_v1', 'thefarm_puzzle_v1'], blade: ['ashblade_v1'], ohaeng: ['ohaeng.v1'], stamp: ['stamp.v1'], raccoon: ['raccoon.v1'], fdknights: ['fd.crown.1', 'fd.round.1'], skinclinic: ['skc_save'], castle: ['fd.c2', 'fd.pw'],
   bagel: ['marumi_v4', 'marumi_v3', 'marumi_v2', 'marumi_v1', 'marumi_slot_*'],   /* 2026-11-12 마루미 0.5.0 저장 v4 (v3 · v2 · v1 은 게임이 처음 열 때 v4 로 옮김 · 옛 키는 되돌리기용으로 같이 올림) */
   gamsung: ['gamsung_v2', 'gamsung_v1', 'gamsung_slot_*'],   /* 2026-11-10 감성커피 0.2.0 저장 v2 (v1 은 처음 열 때 v2 로 옮김 · 되돌리기용으로 같이 올림) */ pae: ['oad_pae_v1'], camp: ['camp_v1'], diary: ['oad_diary_v1'], fdefense: ['fdefense_v1', 'fdefense_resume_v1'],
   hanson: ['hanson_v1'], rhythm: ['onetrack_v1'],
@@ -199,7 +205,7 @@ export const SAVES_ALWAYS = { beauty: ['kbeauty_receipts_v1'], dice: ['rune_dice
 //   DAILY = 오늘의 게임으로 하루씩 돌아가며 공개 (컬렉션 번호 #1… 는 이 순서, 바뀌지 않음) — 브랜드 게임도 같은 규칙 (2026-10-28 대표)
 //   BRAND = 브랜드 콜라보 표시 + 라이브러리 '브랜드관'에 늘 노출 · 골드 규칙은 일반 게임과 같음(2026-11-09 대표 · 전체 소장에는 안 넣음 — 브랜드 매출 따로 집계)
 //   ORDER = 지금 목록에 올라 있는 게임 전부 · 여기 없는 게임(내린 게임)은 라이브러리 · 컬렉션에서 숨김(소장했으면 '잠시 쉬는 중')
-export const DAILY = ['witch', 'ocean', 'racer', 'blocks', 'dice', 'war', 'seek', 'beauty', 'farm', 'bagel', 'gamsung', 'pae', 'camp', 'diary', 'fdefense', 'hanson', 'salvage', 'rhythm', 'flipside', 'ohaeng', 'stamp', 'raccoon', 'fdknights', 'skinclinic'];   /* 2026-12-31 skinclinic(내 피부과) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-28 fdknights(판타지 디펜스: 동물 기사단) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-08 raccoon(너구리 몰래 야식 털기) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-07 stamp(결재 쾅) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-06 ohaeng(오늘의 오행 머지) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-11-29 flipside 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림 → 실서버 순환 · #번호 그대로) · 2026-11-05 salvage 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-29 camp 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-28 대표: 애쉬 블레이드(blade)는 게임성 보강 전까지 목록에서 빼고 보관 → RETIRED */
+export const DAILY = ['witch', 'ocean', 'racer', 'blocks', 'dice', 'war', 'seek', 'beauty', 'farm', 'bagel', 'gamsung', 'pae', 'camp', 'diary', 'fdefense', 'hanson', 'salvage', 'rhythm', 'flipside', 'ohaeng', 'stamp', 'raccoon', 'fdknights', 'skinclinic', 'castle'];   /* 2026-12-31 castle(빼앗은 성) 맨 뒤 추가(테스트만) · 2026-12-31 skinclinic(내 피부과) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-28 fdknights(판타지 디펜스: 동물 기사단) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-08 raccoon(너구리 몰래 야식 털기) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-07 stamp(결재 쾅) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-12-06 ohaeng(오늘의 오행 머지) 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림) · 2026-11-29 flipside 맨 뒤 추가(테스트만 · 실서버는 PROD_LIVE 로 가림 → 실서버 순환 · #번호 그대로) · 2026-11-05 salvage 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-29 camp 추가(테스트 · 실서버는 RATING 으로 가림) · 2026-10-28 대표: 애쉬 블레이드(blade)는 게임성 보강 전까지 목록에서 빼고 보관 → RETIRED */
 export const BRAND = ['bagel', 'gamsung'];
 export const ORDER = DAILY.slice();
 // 게임은 한 번 서비스하면 목록에서 내리지 않음 (2026-10-28 대표). 꼭 내려야 하면 DAILY 에서 빼고 여기에 넣음:
@@ -248,6 +254,7 @@ export const TEASE = {
   flipside: '반쯤 돌다 멈춘 타일 한 장, 뒷면에는 뭐가 있을까요',
   raccoon: '불 꺼진 부엌, 냉장고 쪽에서 작은 발소리가 나요',
   fdknights: '철창 수레가 다리를 건너고 있어요. 황금 사자가 뒤쫓는 중이에요',
+  castle: '무너진 신전 돌로 쌓은 성벽 위에서 북소리가 들려요',
   skinclinic: '새로 문 연 피부과 앞에 콧수염 손님이 두리번거리고 있어요',
 };
 
@@ -275,5 +282,6 @@ export const PICK = {
   flipside: '앞만 보지 마. 뒤집으면 짝이 보인다.',
   raccoon: '발소리를 줄여. 들키는 건 늘 욕심낸 다음이다.',
   fdknights: '빼앗기긴 쉽지. 되찾는 건 한 칸씩이야.',
+  castle: '빼앗은 건 지키는 게 더 어렵다.',
   skinclinic: '남의 얼굴은 잘 보이지. 손이나 떨지 마.',
 };

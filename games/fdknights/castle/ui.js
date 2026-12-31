@@ -1,11 +1,11 @@
 // 싸움 밖 화면: 정복 지도 · 성장(영웅/성) · 카드 고르기 · 결과 · 선물 · 새 적 소개
-import*as K from'./camp.js?v=d540ba0d';import{EN}from'./sim.js?v=d540ba0d';import{PWK}from'./power.js?v=d540ba0d';import{PI4,PN}from'./powerview.js?v=d540ba0d';
+import*as K from'./camp.js?v=c50b6e9e';import{EN}from'./sim.js?v=c50b6e9e';import{PWK}from'./power.js?v=c50b6e9e';import{PI4,PN}from'./powerview.js?v=c50b6e9e';
 /* 지도 그림(1024×1536) 속 길 위의 자리 */
 const POS=[[330,1398],[438,1358],[508,1300],[606,1280],[684,1222],[702,1156],[642,1100],[756,1068],[855,972],
 [556,1078],[444,1050],[356,996],[392,938],[492,896],[600,826],[600,742],[448,668],[252,604],
 [440,610],[520,572],[612,550],[702,520],[730,474],[664,440],[596,408],[712,404],[846,402],
 [490,384],[472,346],[556,326],[600,306],[520,276],[474,250],[566,216],[490,168],[520,134]];
-import UI2 from'./ui2.js?v=d540ba0d';import ST from'./story.js?v=d540ba0d';
+import UI2 from'./ui2.js?v=c50b6e9e';import ST from'./story.js?v=c50b6e9e';
 export default function(X){const{g,I,txt,rr,glow,fr,snd,buzz,HR,HK,face,cl,lp,castle,PI}=X,W=390,G=X.G;let B=[],t0=0,mode='map',sel=G.i,cam=null,drag=null,back=null,Q=[],gt=0,pk=null,pkT=0,news=null,endT=0,res=null,flash={},msg='',msgT=0;
 const now=()=>X.T,hit=(x,y,w,h,f,o={})=>B.push({x:x-w/2,y:y-h/2,w,h,f,...o});
 const IC=(k,x,y,z)=>g.drawImage(I.cards,k%6*128,Math.floor(k/6)*128,128,128,x-z/2,y-z/2,z,z);
