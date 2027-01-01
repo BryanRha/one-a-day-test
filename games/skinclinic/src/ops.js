@@ -1,9 +1,9 @@
 /* 시술 엔진: 피부 화면 하나에서 열세 가지 손동작을 돌림. run(시술, 상황) 으로 시작하고 끝나면 ctx.end() 를 부름 */
-import { makeGL, WW, WH, C, MW, MH } from './gl.js?v=7244d3d19b';
-import * as S from './sfx.js?v=7244d3d19b';
-import { VIEW, PAT, QUIRK, askOf } from './data.js?v=7244d3d19b';
-import { CASE, caseOf, cinfo, cut, pips } from './cases.js?v=7244d3d19b';
-import { makeSebum } from './sebum.js?v=7244d3d19b';
+import { makeGL, WW, WH, C, MW, MH } from './gl.js?v=407b911c7c';
+import * as S from './sfx.js?v=407b911c7c';
+import { VIEW, PAT, QUIRK, askOf } from './data.js?v=407b911c7c';
+import { CASE, caseOf, cinfo, cut, pips } from './cases.js?v=407b911c7c';
+import { makeSebum } from './sebum.js?v=407b911c7c';
 
 export const $ = (i) => document.getElementById(i), R = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => v < a ? a : v > b ? b : v;
 const app = $('app'), cg = $('gl'), cf = $('fx'), x = cf.getContext('2d');

@@ -1,5 +1,5 @@
 // 영토 시험판: 낮에 성과 땅을 키우고, 밤에 바로 그 자리에서 막는 짧은 판(밤 다섯). 본 게임 파일은 그림 · 움직임(art.js)만 빌려 씀
-import * as A from './art.js?v=9a9dc4386b';
+import * as A from './art.js?v=1f58d2d4ec';
 const {clamp,lerp,rnd,D,KIT,SEQ,drawFx,man,mob,look,aim,turnMob,moveFx,spark,dust,bits,text,clock}=A,Q=new URLSearchParams(location.search),CAP=Q.has('cap'),$=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');A.setCtx(g);
 const load=s=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=s}),NM=['wall1','wall2','ruin','tw1','tw2','barr','farm','mine','camp','k1','k2','k3'],im={};
 await Promise.all([...NM.map(async n=>{im[n]=await load(`img/realm/${n}.webp`)}),(async()=>{im.g=await load('img/map/meadow_g.webp');im.p=await load('img/map/meadow_p.webp');im.r=await load('img/map/meadow_r.webp')})(),document.fonts.load('800 20px P')]);
@@ -7,9 +7,9 @@ const PJ=await fetch('img/map/pieces.json').then(r=>r.json());
 
 /* ── 소리 ── */
 let SFX=null;const last={},SN=['swing','sword-hit','hit-heavy','summon','merge','coin','level-up','boss-intro','victory','game-over','card-deal','select','deny','shockwave','jackpot','round-start','hurt','explosion-small','land'];
-async function snd(){if(SFX||CAP)return;SFX=1;const m=await import('./lib/gamekit/sfx/plinkfx/kit.js?v=9a9dc4386b');m.startSfx({preload:SN,volume:.7});SFX=m.SFX}
+async function snd(){if(SFX||CAP)return;SFX=1;const m=await import('./lib/gamekit/sfx/plinkfx/kit.js?v=1f58d2d4ec');m.startSfx({preload:SN,volume:.7});SFX=m.SFX}
 const play=(n,v=1,gap=.06)=>{const t=performance.now()/1000;if(!SFX||!SFX.play||t-(last[n]||0)<gap)return;last[n]=t;try{SFX.play(n,{volume:v})}catch(e){}};
-const MU=CAP?null:await import('./music.js?v=9a9dc4386b');
+const MU=CAP?null:await import('./music.js?v=1f58d2d4ec');
 
 /* ── 땅과 길 (세계 620 × 1240, 아래 190 은 손 단추 자리) ── */
 const WW=620,WH=1240,KEEP={x:310,y:1015},REST={x:310,y:800};

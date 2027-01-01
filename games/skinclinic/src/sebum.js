@@ -1,7 +1,7 @@
 /* 피지 제거: 피지마다 맞는 도구가 다르고 손동작도 다름
    f 자잘함 → 흡입기(대고 옮겨 다니기) · c 굳음 → 긁개(버티는 걸 천천히 밀기) · d 깊음 → 핀셋(끊기지 않게 뽑기)
    s 막힘 → 압출기(누르다 알맞을 때 떼기) · m 피지막 → 코팩(바르고 굳었을 때 떼기) · h 파고든 털 → 핀셋 */
-import * as S from './sfx.js?v=7244d3d19b';
+import * as S from './sfx.js?v=407b911c7c';
 export const TOOLS = { vac: ['흡입기', 'f'], scr: ['긁개', 'c'], pin: ['핀셋', 'dhr'], loop: ['압출기', 's'], pack: ['코팩', 'm'] };
 const TI = {
   vac: '<path d="M4 4l6 2 1 5-5-1z" fill="#8fd0f0"/><path d="M9.500 9.500L20 20" stroke-width="5.500" stroke="#1746c9"/>', scr: '<path d="M4 6h16l-3 6H7z" fill="#dfe3ee"/><path d="M12 12v9" stroke-width="4.500" stroke="#1746c9"/>',

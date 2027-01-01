@@ -1,10 +1,10 @@
 /* 의원: 접수 → 세안 → 진찰 → 상담 → 결제 → 마취 → 시술 → 진정 → 처방 → 홈케어 · 예약 이 한 화면에서 동시에 돌아감 */
-import { $, R, cl, IM, V, run, stop as opStop, busy as opBusy, compare, ctx2d as x, canvas, size } from './ops.js?v=7244d3d19b';
-import * as S from './sfx.js?v=7244d3d19b';
-import * as K from './desk.js?v=7244d3d19b';
-import { PAT, OP, EQ, CON, COS, TAPE, planOf } from './data.js?v=7244d3d19b';
-import { IC, svg } from './icons.js?v=7244d3d19b';
-import { CASE, rollCase, homeOf, cinfo, pips } from './cases.js?v=7244d3d19b';
+import { $, R, cl, IM, V, run, stop as opStop, busy as opBusy, compare, ctx2d as x, canvas, size } from './ops.js?v=407b911c7c';
+import * as S from './sfx.js?v=407b911c7c';
+import * as K from './desk.js?v=407b911c7c';
+import { PAT, OP, EQ, CON, COS, TAPE, planOf } from './data.js?v=407b911c7c';
+import { IC, svg } from './icons.js?v=407b911c7c';
+import { CASE, rollCase, homeOf, cinfo, pips } from './cases.js?v=407b911c7c';
 
 const busy = () => opBusy() || K.live(), stop = () => { K.stop(); opStop(); };
 /* ── 저장 ── */
@@ -214,7 +214,7 @@ const MD = [[0, 0, 99, 222], [105, 0, 87, 222]];
 function doll(m, i) {
   const nw = i >= 40, ma = i >= 30 && !nw, im = nw ? IM.dolls3 : ma ? IM.dolls2 : IM.dolls, pose = m.pose, staff = ma || (i >= 12 && i < 16), a = nw ? AT3[i - 40 + (pose === 1 ? 8 : 0)] : ma ? MD[i - 30] : ATL[!staff && pose === 1 ? i + (i < 6 ? 6 : 4) : i], k = .52 * s * (staff ? 1 : 1), w = a[2] * k, h = a[3] * k, hop = Math.abs(Math.sin(m.wk)) * 7 * s; x.save(); x.globalAlpha = cl(m.al, 0, 1); x.translate(X(m.x), Y(m.y));
   if (pose < 2) { x.fillStyle = 'rgba(70,40,10,.22)'; x.beginPath(); x.ellipse(0, 0, w * .42, 5 * s, 0, 0, 7); x.fill(); x.translate(0, -hop); x.rotate(Math.sin(m.wk) * .07); x.drawImage(im, ...a, -w / 2, -h, w, h); }
-  else { const d = pose === 3 ? -1 : 1; x.rotate(d * (Math.PI / 2 - .36)); const br = 1 + Math.sin(clock * 2 + m.x) * .012; x.scale(br, 1); x.drawImage(im, ...a, -w / 2, -h / 2, w, h); x.fillStyle = '#fdfaf3'; x.beginPath(); x.roundRect(-w * .56, h * .02, w * 1.12, h * .44, 8 * s); x.fill(); x.fillStyle = '#1746c9'; x.fillRect(-w * .56, h * .02, w * 1.12, 6 * s); }
+  else { const d = pose === 3 ? -1 : 1; x.rotate(d * (Math.PI / 2 - .36)); /* 덩치 큰 손님은 침대에 맞춰 줄이고, 이불 폭은 모두 비슷하게 */ const br = 1 + Math.sin(clock * 2 + m.x) * .012, z = Math.min(1, 122 / a[2]), bw = Math.min(w * z * 1.12, 108 * k); x.scale(br * z, z); x.drawImage(im, ...a, -w / 2, -h / 2, w, h); x.scale(1 / z, 1 / z); const H = h * z; x.fillStyle = '#fdfaf3'; x.beginPath(); x.roundRect(-bw / 2, H * .02, bw, H * .46, [4 * s, 4 * s, 16 * s, 16 * s]); x.fill(); x.fillStyle = '#1746c9'; x.fillRect(-bw / 2, H * .02, bw, 6 * s); }
   x.restore();
 }
 function tag(r, t, o = {}) {
