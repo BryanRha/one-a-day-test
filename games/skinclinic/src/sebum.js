@@ -1,8 +1,8 @@
 /* 피지 제거: 피지마다 맞는 도구가 다르고 손동작도 다름
    f 자잘함 → 흡입기(대고 옮겨 다니기) · c 굳음 → 긁개(버티는 걸 천천히 밀기) · d 깊음 → 핀셋(끊기지 않게 뽑기)
    s 막힘 → 압출기(누르다 알맞을 때 떼기) · m 피지막 → 코팩(바르고 굳었을 때 떼기) · h 파고든 털 → 핀셋 */
-import * as S from './sfx.js?v=b7bece93ec';
-import { makeRush } from './rush.js?v=b7bece93ec';
+import * as S from './sfx.js?v=a9151aa07b';
+import { makeRush } from './rush.js?v=a9151aa07b';
 export const TOOLS = { vac: ['흡입기', 'f'], scr: ['긁개', 'c'], pin: ['핀셋', 'dhr'], loop: ['압출기', 's'], pack: ['코팩', 'm'] };
 const TI = {
   vac: '<path d="M4 4l6 2 1 5-5-1z" fill="#8fd0f0"/><path d="M9.500 9.500L20 20" stroke-width="5.500" stroke="#1746c9"/>', scr: '<path d="M4 6h16l-3 6H7z" fill="#dfe3ee"/><path d="M12 12v9" stroke-width="4.500" stroke="#1746c9"/>',
@@ -113,5 +113,5 @@ export function makeSebum(U) {
   }
   /* 봇: 지금 할 일 */
   const peek = () => { if (!on) return null; const ru = RU.live() ? RU.peek() : {}; if (ru.boss || ru.wait || !left().length) return { ...ru, need: 'vac', tl, pts: [[0, 0, 0, 'f']], n: 0 }; const k = tl && left(TOOLS[tl][1]).length ? tl : toolFor((left()[0] || { k: 'f' }).k); return { ...ru, need: k, tl, inz: !!(q0 && tl === 'loop' && q0.z > zone(q0)[0] + .04), n: left().length, pts: left(TOOLS[k][1]).filter((q) => !RU.ripe(q)).map((q) => [q.x, q.y, q.len - q.e, q.k]) }; };
-  return { init, hairs, roots, flakes: (n, s, l) => only('c', n, s, l), shuts: (n, s, l) => only('s', n, s, l), juice: (n, s, l) => only('f', n, s, l), start, set, down, up, tick, under, over, packOut, peek, hide, count, time: (dt) => RU.time(dt), rush: RU, reset() { RU.reset(); fin = 0; on = false; P = []; q0 = null; hide(); }, live: () => on, tl: () => tl, long: () => long, any: () => P.length };
+  return { init, tweezer, hairs, roots, flakes: (n, s, l) => only('c', n, s, l), shuts: (n, s, l) => only('s', n, s, l), juice: (n, s, l) => only('f', n, s, l), start, set, down, up, tick, under, over, packOut, peek, hide, count, time: (dt) => RU.time(dt), rush: RU, reset() { RU.reset(); fin = 0; on = false; P = []; q0 = null; hide(); }, live: () => on, tl: () => tl, long: () => long, any: () => P.length };
 }

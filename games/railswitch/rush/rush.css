@@ -6,6 +6,7 @@ html, body { margin: 0; height: 100%; background: #0c1020; color: #eef1f8; overf
 button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
 #edge { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s; box-shadow: inset 0 0 70px 10px rgba(255, 196, 64, .75); }
 #edge.red { box-shadow: inset 0 0 110px 30px rgba(255, 48, 36, .85); transition: none; }
+#edge.fade { transition: opacity .3s; }
 
 #hud { position: fixed; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top) + 86px); padding: calc(env(safe-area-inset-top) + 14px) 16px 0; pointer-events: none; background: linear-gradient(#0a0e1cf2 30%, #0a0e1c00); max-width: 620px; margin: 0 auto; font-variant-numeric: tabular-nums; }
 #lives { position: absolute; left: 16px; top: calc(env(safe-area-inset-top) + 18px); display: flex; gap: 5px; }
@@ -20,8 +21,16 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 #chain i { display: block; height: 6px; margin-top: 3px; border-radius: 3px; background: #ffffff24; overflow: hidden; }
 #chain u { display: block; height: 100%; border-radius: 3px; background: #ffd24a; transform-origin: 0 50%; }
 #chain.low u { background: #ff6a4d; }
-#waves { position: absolute; left: 16px; top: calc(env(safe-area-inset-top) + 50px); display: flex; gap: 4px; }
-#waves s { width: 15px; height: 4px; border-radius: 2px; background: #ffffff2b; overflow: hidden; }
+#goal { position: absolute; left: 13px; top: calc(env(safe-area-inset-top) + 45px); display: flex; align-items: center; gap: 5px; }
+#goal em { width: 25px; height: 25px; } #goal svg, #intro svg, .why em svg, .next em svg { width: 100%; height: 100%; display: block; }
+#goal i, .why i { display: flex; gap: 3px; width: 82px; height: 9px; }
+#goal s, .why s { flex: 1; border-radius: 4px; background: #ffffff2e; overflow: hidden; }
+#goal s::before, .why s::before { content: ''; display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: #ffd24a; border-radius: 4px; transition: width .18s; }
+#goal.done s::before { background: #4fe3a0; }
+#goal.win { animation: win .6s cubic-bezier(.2, 1.5, .4, 1); transform-origin: 0 50%; } @keyframes win { 30% { transform: scale(1.35); } }
+#goal.miss { animation: miss .5s; } #goal.miss s { background: #ff4a38; } @keyframes miss { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+#waves { position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 48px); display: flex; gap: 3px; }
+#waves s { width: 11px; height: 4px; border-radius: 2px; background: #ffffff2b; overflow: hidden; }
 #waves s::before { content: ''; display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: #cfd8f2; }
 
 #own { position: fixed; left: 14px; bottom: calc(env(safe-area-inset-bottom) + 16px); display: flex; gap: 6px; pointer-events: none; }
@@ -62,3 +71,13 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .pick em { display: block; width: 62px; height: 62px; margin: 0 auto 12px; }
 .pick b { display: block; font-size: 17px; font-weight: 900; letter-spacing: -.5px; }
 .pick span { display: block; margin-top: 6px; font-size: 13px; line-height: 1.35; color: #b9c4e4; font-weight: 600; word-break: keep-all; }
+
+#intro { position: fixed; left: 50%; top: 38%; display: none; align-items: center; gap: 14px; padding: 14px 22px 14px 16px; border-radius: 24px; background: #0e142cee; border: 2px solid #ffd24a; pointer-events: none; }
+#intro.on { display: flex; animation: intro 1.7s cubic-bezier(.3, 1, .4, 1) forwards; }
+@keyframes intro { 0% { transform: translate(-50%, -50%) scale(.6); opacity: 0; } 12% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; } 18%, 72% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) translate(-28vw, -32vh) scale(.3); opacity: 0; } }
+#intro em { width: 62px; height: 62px; } #intro i { display: flex; gap: 7px; } #intro s { width: 21px; height: 21px; border-radius: 7px; background: #ffffff26; border: 2px solid #ffd24a; } #intro b { font-size: 44px; font-weight: 900; color: #ffd24a; line-height: 1; }
+.why { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 8px; padding: 10px 16px; border-radius: 16px; background: #ff4a3826; border: 1px solid #ff6a5588; }
+.why svg { width: 32px; height: 32px; } .why em { width: 34px; height: 34px; } .why i { width: 110px; height: 12px; } .why span { font-size: 15px; font-weight: 800; white-space: nowrap; }
+.pl { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; border: 3px solid var(--c); background: #0d1226; font-size: 18px; font-weight: 900; text-decoration: none; }
+.next { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 8px; } .next em { width: 50px; height: 50px; } .next .bad { color: #ff8a78; font-size: 15px; }
+.next span { display: flex; gap: 5px; } .next s { width: 20px; height: 5px; border-radius: 3px; background: #ffffff2b; } .next s.ok { background: #cfd8f2; } .next s.now { background: #ffd24a; }

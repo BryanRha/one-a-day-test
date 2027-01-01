@@ -2,9 +2,10 @@
    ① 하나를 빼면 옆 피지가 밀려 부푼다 → 꽉 부푼 것을 톡 치면 연쇄로 터진다(더 부풀려 놓을수록 크게)
    ② 이어서 빼면 콤보가 쌓이고 소리가 올라간다 → 게이지가 차면 피버: 스치기만 해도 다 터진다
    ③ 마지막은 왕피지: 걸린 곳에서 팽팽하게 버티면 뚝 풀리고, 끝까지 뽑으면 느린 장면 */
-import * as S from './sfx.js?v=b7bece93ec';
+import * as S from './sfx.js?v=a9151aa07b';
+import { drawHud } from './hud.js?v=a9151aa07b';
 export function makeRush(U, H) {
-  const { x, R, cl, jolt, big, say, step, pan, txt, disc, D, L, SN, SW, MW, C } = U, TAU = 6.2832;
+  const { x, R, cl, jolt, big, say, step, pan, txt, disc, D, L, SN, SW, MW, C } = U;
   let on = false, cb = 0, ct = 0, cbT = 0, fv = 0, ft = 0, qu = [], ch = 0, cx = 0, cy = 0, wait = 0, after = null, B = null, stop = 0, slow = 0, t = 0, wv = 0, caught = 0, had = 0, sv = 1, told = 0, best = 0, white = 0; const G = [];
   const WIN = 2.4, FEV = 5;
   const reset = () => { on = false; cb = ct = fv = ft = ch = wait = stop = slow = told = best = white = caught = had = 0; qu = []; G.length = 0; after = B = null; };
@@ -91,13 +92,7 @@ export function makeRush(U, H) {
       if (B.end) { /* 빠져나온 왕피지가 천천히 돌며 눈앞으로 */ const u = cl(B.end / 1.5, 0, 1), z = 1 + u * 1.15; x.save(); x.translate(B.x + Math.sin(B.ang) * 130 * u + 20 * u, B.y - 210 * u - 20 + 300 * Math.max(0, u - .6) ** 2 * 4); x.rotate(B.ang + u * 2.4); x.scale(z, z); x.globalAlpha = cl((1 - u) * 5, 0, 1); x.translate(0, B.len * .5); body(B.len, 20, 1); x.restore(); x.globalAlpha = 1; }
       else { U.tweezer(B.tx, B.ty - 2, B.grab ? 0 : 1); const c = B.tn > .85 ? '#ff6b4a' : B.tn > .3 ? '#7be08a' : '#ffd63a', R0 = 92; x.lineCap = 'round'; x.strokeStyle = 'rgba(18,36,94,.35)'; x.lineWidth = 15; x.beginPath(); x.arc(B.x, B.y, R0, 2.36, 7.07); x.stroke(); x.strokeStyle = 'rgba(123,224,138,.55)'; x.beginPath(); x.arc(B.x, B.y, R0, 2.36 + 4.71 * .3, 2.36 + 4.71 * .85); x.stroke(); if (B.tn > .01) { x.strokeStyle = c; x.lineWidth = 11; x.beginPath(); x.arc(B.x, B.y, R0, 2.36, 2.36 + 4.71 * cl(B.tn, .01, 1)); x.stroke(); } if (!B.grab) { const e = (t * .9) % 1; x.globalAlpha = 1 - e; x.strokeStyle = '#fff3a8'; x.lineWidth = 7; x.beginPath(); x.moveTo(B.tx, B.ty - 40 - e * 110); x.lineTo(B.tx, B.ty - 90 - e * 110); x.moveTo(B.tx - 20, B.ty - 70 - e * 110); x.lineTo(B.tx, B.ty - 92 - e * 110); x.lineTo(B.tx + 20, B.ty - 70 - e * 110); x.stroke(); x.globalAlpha = 1; } }
     }
-    /* 화면에 붙는 것: 피버 빛살 · 번쩍 · 콤보 */
-    const d2 = U.dpr(), [W, Hh] = U.scr(); x.save(); x.setTransform(d2, 0, 0, d2, 0, 0);
-    if (ft > 0) { const k = Math.min(1, ft * 2), X = W / 2, Y = Hh * .5; x.globalAlpha = .34 * k; x.fillStyle = '#ffd63a'; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + t * .8, l = Hh; x.beginPath(); x.moveTo(X + Math.cos(a) * W * .5, Y + Math.sin(a) * Hh * .33); x.lineTo(X + Math.cos(a - .1) * l, Y + Math.sin(a - .1) * l); x.lineTo(X + Math.cos(a + .1) * l, Y + Math.sin(a + .1) * l); x.fill(); } x.globalAlpha = 1; x.strokeStyle = `hsla(${44 + Math.sin(t * 12) * 9},100%,58%,${.95 * k})`; x.lineWidth = 9; x.strokeRect(4, 4, W - 8, Hh - 8); }
-    if (white > .01) { x.fillStyle = `rgba(255,252,235,${Math.min(.85, white)})`; x.fillRect(0, 0, W, Hh); }
-    if (!B) { const X = W - 16, Y = U.top() + 26, w = 104; x.textAlign = 'right'; x.lineJoin = 'round'; if (cb > 2) { const z = 1 + cbT * .28, s = Math.min(58, 36 + cb * .35); x.save(); x.translate(X, Y + 30 + s * .74); x.scale(z, z); x.font = `900 ${s}px P,sans-serif`; x.strokeStyle = '#12245e'; x.lineWidth = 9; x.strokeText(cb, 0, 0); x.fillStyle = ft ? '#fff' : cb > 40 ? '#ff8b6b' : '#ffd63a'; x.fillText(cb, 0, 0); x.restore(); x.font = '900 15px P,sans-serif'; x.strokeStyle = '#12245e'; x.lineWidth = 5; x.strokeText('콤보', X, Y + 50 + s * .74); x.fillStyle = '#fff7e6'; x.fillText('콤보', X, Y + 50 + s * .74); }
-      x.fillStyle = '#12245e'; x.beginPath(); x.roundRect(X - w, Y, w, 17, 9); x.fill(); x.fillStyle = '#3a4a86'; x.beginPath(); x.roundRect(X - w + 3, Y + 3, w - 6, 11, 6); x.fill(); const v = cl(fv, 0, 1); if (v > .02) { x.fillStyle = ft ? `hsl(${40 + Math.sin(t * 14) * 14},100%,60%)` : '#ffd63a'; x.beginPath(); x.roundRect(X - w + 3, Y + 3, Math.max(11, (w - 6) * v), 11, 6); x.fill(); } x.textAlign = 'center'; x.font = '900 11px P,sans-serif'; x.fillStyle = v > .5 ? '#12245e' : '#fff7e6'; x.fillText('피버', X - w / 2, Y + 12.5); }
-    x.restore();
+    drawHud(U, { cb, cbT, ft, fv, white, t, show: !B });
   }
   return { init, reset, hit, tap, grab, drop, tick, time, under, over, finish, ripe, live: () => on, fever: () => ft > 0, boss: () => B, best: () => best, chaining: () => qu.length > 0, peek: () => ({ ripe: H.left().filter((q) => ripe(q) && !q.qd).map((q) => [q.x, q.y]), fev: ft > 0, cb, best, boss: B ? [B.tx || B.x, B.ty || B.y, B.in >= 1 && !B.end ? 1 : 0, B.tn, B.g] : null, wait: !!after && !B }) };
 }

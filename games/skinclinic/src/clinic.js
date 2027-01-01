@@ -1,10 +1,10 @@
 /* 의원: 접수 → 세안 → 진찰 → 상담 → 결제 → 마취 → 시술 → 진정 → 처방 → 홈케어 · 예약 이 한 화면에서 동시에 돌아감 */
-import { $, R, cl, IM, V, run, stop as opStop, busy as opBusy, compare, ctx2d as x, canvas, size } from './ops.js?v=b7bece93ec';
-import * as S from './sfx.js?v=b7bece93ec';
-import * as K from './desk.js?v=b7bece93ec';
-import { PAT, OP, EQ, CON, COS, TAPE, planOf } from './data.js?v=b7bece93ec';
-import { IC, svg } from './icons.js?v=b7bece93ec';
-import { CASE, rollCase, homeOf, cinfo, pips } from './cases.js?v=b7bece93ec';
+import { $, R, cl, IM, V, run, stop as opStop, busy as opBusy, compare, ctx2d as x, canvas, size } from './ops.js?v=a9151aa07b';
+import * as S from './sfx.js?v=a9151aa07b';
+import * as K from './desk.js?v=a9151aa07b';
+import { PAT, OP, EQ, CON, COS, TAPE, planOf } from './data.js?v=a9151aa07b';
+import { IC, svg } from './icons.js?v=a9151aa07b';
+import { CASE, rollCase, homeOf, cinfo, pips } from './cases.js?v=a9151aa07b';
 
 const busy = () => opBusy() || K.live(), stop = () => { K.stop(); opStop(); };
 /* ── 저장 ── */
@@ -148,7 +148,9 @@ export function begin(v, chain) {
 const planBar = (v) => { $('pl').innerHTML = v.plan.map((o, i) => `<li class="${i < v.i ? 'ok' : i === v.i ? 'on' : ''}" title="${OP[o].n}">${svg(OP[o].ic)}</li>`).join(''); };
 const grade = (g) => g ? `<p class="gr"><span>${['', '차근차근', '좋은 손끝', '완벽한 손끝'][g]}</span>${[1, 2, 3].map((i) => `<i class="${i <= g ? 'on' : ''}">${svg('star')}</i>`).join('')}</p>` : '';
 /* 피지 제거 기록: 왕피지 길이 · 최대 연쇄. 새 기록이면 표시 */
-function record(v, o) { if (o !== 'black' || !v.king) return ''; const r = D.rec = D.rec || {}, one = (k, n, t) => { const nw = n > (r[k] || 0), had = !!r[k], f = (q) => k === 'mm' ? q.toFixed(1) + 'mm' : q + '연쇄'; if (nw) r[k] = n; return `<div class="${nw && had ? 'nw' : ''}"><small>${t}${nw && had ? ' 새 기록!' : ''}</small><b>${f(n)}</b>${!nw ? `<em>최고 ${f(r[k])}</em>` : ''}</div>`; }; const h = `<div class="sum rec">${one('mm', v.king, '왕피지')}${one('ch', v.ch || 0, '한 번에')}</div>`; save(); return h; }
+function record(v, o) {
+  const j = v.joy; if (j && j.op === o) { const a = D.rec = D.rec || {}, r = a[o] = a[o] || {}, one = (k, n, t, u) => { const had = !!r[k], nw = n > (r[k] || 0); if (nw) r[k] = n; return `<div class="${nw && had ? 'nw' : ''}"><small>${t}${nw && had ? ' 새 기록!' : ''}</small><b>${n}${u}</b>${!nw ? `<em>최고 ${r[k]}${u}</em>` : ''}</div>`; }, h = `<div class="sum rec">${one('v', j.v, j.n, j.u)}${one('cb', j.cb, '이어서', '콤보')}</div>`; v.joy = null; save(); return h; }
+  if (o !== 'black' || !v.king) return ''; const r = D.rec = D.rec || {}, one = (k, n, t) => { const nw = n > (r[k] || 0), had = !!r[k], f = (q) => k === 'mm' ? q.toFixed(1) + 'mm' : q + '연쇄'; if (nw) r[k] = n; return `<div class="${nw && had ? 'nw' : ''}"><small>${t}${nw && had ? ' 새 기록!' : ''}</small><b>${f(n)}</b>${!nw ? `<em>최고 ${f(r[k])}</em>` : ''}</div>`; }; const h = `<div class="sum rec">${one('mm', v.king, '왕피지')}${one('ch', v.ch || 0, '한 번에')}</div>`; save(); return h; }
 function done(v, msg, cmp, g) {
   const step0 = step(v);
   v.hand++; advance(v); save(); const nx = v.plan[v.i];

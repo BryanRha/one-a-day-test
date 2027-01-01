@@ -2,9 +2,9 @@
    기본판(engine.js · 120ms 틱)과 따로다. 여기서는 열차가 실제 길이를 갖고 선로 위를 달리고,
    '스침' = 합류점에서 앞 열차 꼬리와 뒤 열차 코 사이의 실제 틈(그림 = 판정). 화면 · 소리를 모른다.
    고정 걸음 1/60초 · 씨앗 난수 → 같은 입력이면 같은 결과(봇 · 예고 고리가 같은 코드를 앞서 돌림) */
-import { buildReal } from '../board.js?v=c13fcdcab5';
-import { buildGeom, bez } from '../art/geom.js?v=c13fcdcab5';
-import { Mulberry32 } from '../rng.js?v=c13fcdcab5';
+import { buildReal } from '../board.js?v=58fe8eec83';
+import { buildGeom, bez } from '../art/geom.js?v=58fe8eec83';
+import { Mulberry32 } from '../rng.js?v=58fe8eec83';
 
 export const DT = 1 / 60;
 export const LEN = 100, WID = 42;            /* 열차 길이 · 폭(가상) — 기본판 72 × 28 */
@@ -125,7 +125,7 @@ export class Rush {
   leads(e, color) { const b = this.T.nodes.get(e.b); if (!this.usable(e)) return false; if (b.kind === 'dock') return b.color === color; return b.kind === 'diverge' ? this.T.out.get(b.id).some((x) => this.leads(x, color)) : false; }
   /* 분기기 위에 열차가 걸쳐 있으면 못 바꿈 */
   swLocked(n) { return this.trains.some((t) => { const i = t.at.findIndex((a) => a.n === n); return i >= 0 && t.s >= t.at[i].s && t.s - LEN < t.at[i].s + 10; }); }
-  flip(n) { if (!this.swActive(n) || this.swLocked(n)) return false; this.sw.set(n, 1 - this.sw.get(n)); return true; }
+  flip(n) { if (!this.swActive(n) || this.swLocked(n)) return false; this.sw.set(n, 1 - this.sw.get(n)); if (this.trains.some((t) => t.x && t.state === 'in')) this.rev++; return true; }
 
   /* ----- 열차 ----- */
   spawn(gate, color, express = false) {
@@ -193,6 +193,7 @@ export class Rush {
       if (t.stop !== null) room = Math.min(room, t.stop - t.s);
       const vOK = room <= 0 ? 0 : Math.sqrt(2 * BRK * 0.8 * room);
       t.v = Math.max(0, Math.min(t.v + ACC * DT, top, vOK, t.v > vOK ? Math.max(vOK, t.v - BRK * 2 * DT) : 1e9));
+      if (t.x && t.state === 'in' && t.v < 90) t.slow = true;
       const ds = Math.min(t.v * DT, Math.max(0, room));
       t.s += ds;
       if (t.stop !== null && t.stop - t.s < 0.6) this._dock(t);
@@ -252,7 +253,7 @@ export class Rush {
       const o = this.T.out.get(n), load = (e) => { const ds = []; const go = (x) => { const b = this.T.nodes.get(x.b); if (b.kind === 'dock') { if (this.open.has(b.id) && b.color === t.color) ds.push(b.id); } else for (const y of this.T.out.get(b.id)) if (this.usable(y)) go(y); }; go(e); return ds.length ? Math.min(...ds.map((d) => this.trains.filter((u) => u.dock === d && u.state !== 'out').length)) : 99; };
       const a = load(o[0]), b = load(o[1]), cur = this.sw.get(n);
       const want = a === b ? cur : a < b ? 0 : 1;
-      if (want !== cur) { this.sw.set(n, want); this._emit({ type: 'auto', node: n }); }
+      if (want !== cur) { this.sw.set(n, want); this.rev++; this._emit({ type: 'auto', node: n }); }
     }
   }
   /* 분기기 n 에 다음으로 닿을 열차 */
@@ -268,7 +269,9 @@ const leftSide = (t) => (t.dock ? t.dock <= 13 : t.route[0].a === 1);
 function slim(sim, dock) {
   const left = dock <= 13, c = sim.clone();
   c.autoSw = false;
-  c.trains = c.trains.filter((t) => leftSide(t) === left && (t.dock === dock || ((t.state === 'out' || t.x) && !(c.T.nodes.get(t.route[t.route.length - 1].b).kind === 'exit' && t.s - LEN - t.at[t.at.length - 1].s > 160))));
+  /* 안 선 특급이 다가오면 그 앞에 선 열차까지 다 있어야 맞음(빼면 막혀 있는 특급이 그냥 지나가는 걸로 보임 → 거짓 빨강) */
+  const ex = c.trains.some((t) => t.x && t.state === 'in' && leftSide(t) === left);
+  c.trains = c.trains.filter((t) => leftSide(t) === left && (ex || t.dock === dock || ((t.state === 'out' || t.x) && !(c.T.nodes.get(t.route[t.route.length - 1].b).kind === 'exit' && t.s - LEN - t.at[t.at.length - 1].s > 160))));
   return c;
 }
 export class Forecast {
@@ -314,11 +317,33 @@ export function outcome(sim, dock, when, based = false) {
   return best || ((c.nears || 0) > n0 ? 1 : 0);
 }
 
-/* ---------- 한 판: 여섯 웨이브 · 고르기 ---------- */
+/* ---------- 한 판: 여섯 웨이브 · 고르기 ----------
+   웨이브마다 할 일이 다르다(열차가 오는 모양 + 목표 하나). 기회를 잃는 길은 셋: 부딪힘 · 줄이 입구까지 참 · 목표 못 채움
+   v 빠르기 · pat 참는 시간(준비된 뒤 이만큼 서 있으면 제멋대로 떠남) · goal 목표(kind · need) */
 export const WAVES = [
-  { n: 8, gap: 2.0, v: 240, x: 0 }, { n: 12, gap: 1.6, v: 250, x: 0 }, { n: 15, gap: 1.35, v: 262, x: 1 },
-  { n: 18, gap: 1.15, v: 275, x: 1 }, { n: 23, gap: 0.98, v: 290, x: 2 }, { n: 30, gap: 0.82, v: 305, x: 3 },
+  { key: 'near', v: 235, pat: 16, goal: { kind: 'near', need: 3 } },      /* 1 둘씩 나란히 — 스침 배우기 */
+  { key: 'chain', v: 245, pat: 14, goal: { kind: 'chain', need: 2 } },    /* 2 셋씩 몰려옴 — 이어 가기 */
+  { key: 'express', v: 258, pat: 9, goal: { kind: 'express', need: 4 } },/* 3 특급 — 길을 미리 비우기 */
+  { key: 'side', v: 265, pat: 7.5, goal: { kind: 'near', need: 5 } },      /* 4 오른쪽으로 몰림 — 승강장 나눠 쓰기 */
+  { key: 'burst', v: 277, pat: 4, goal: { kind: 'calm', need: 28 } },     /* 5 한 입구에 쏟아짐 — 급해지기 전에 보내기 */
+  { key: 'last', v: 292, pat: 7, goal: { kind: 'near', need: 10 } },      /* 6 막판 몰아치기 */
 ];
+export const URGENT = 0.45;                  /* 참는 시간이 이만큼 남으면 '급함' */
+export const JAM_S = 335;                    /* 입구: 멈춘 코가 이보다 위면 줄이 화면 위 끝까지 찬 것 */
+export const JAM = 3.5;                        /* 줄이 입구까지 찬 채 이만큼(초) 지나면 기회 하나 */
+const CHANCE = 10;
+/* 오는 순서: [입구, 색, 특급, 다음 열차까지 초] */
+function plan(key, r) {
+  const L = [], R = (gap, x) => L.push([2, 'R', x, gap]), G = (gap, x) => L.push([3, 'G', x, gap]), B = (gap, x) => L.push([1, 'B', x, gap]), Y = (gap, x) => L.push([1, 'Y', x, gap]);
+  const any = (gap, x) => [B, Y, R, R, G][Math.floor(r.next() * 5)](gap, x), left = (gap) => (r.next() < 0.62 ? B : Y)(gap);
+  if (key === 'near') { for (let i = 0; i < 6; i++) if (i % 3 === 2) { B(0.75); Y(3.4); } else { R(0.3); G(3.4); } }
+  else if (key === 'chain') { for (let i = 0; i < 6; i++) if (i % 2) { B(0.7); Y(0.7); R(2.9); } else { R(0.5); G(0.5); R(2.9); } }
+  else if (key === 'express') { for (let i = 0; i < 5; i++) { any(0.7); any(0.7); any(0.7); any(0.7); any(2.4); [R, G, B, Y, R][i](1.2, true); } }
+  else if (key === 'side') { for (let i = 0; i < 7; i++) { R(0.6); R(0.6); (i % 2 ? G : R)(0.75); if (i % 2) left(1.2); else G(1.2); } }
+  else if (key === 'burst') { for (const g of [2, 1, 3, 2, 1, 3]) { const n = g === 3 ? 4 : 6; for (let i = 0; i < n; i++) { const gap = i === n - 1 ? 1.5 : 0.45; if (g === 2) R(gap); else if (g === 3) G(gap); else left(gap); } } }
+  else { for (let i = 0; i < 40; i++) any(i % 10 === 9 ? 1.8 : 0.58, i % 10 === 5); }
+  return L;
+}
 export const CARDS = {
   p12: { dock: 12 }, p15: { dock: 15 }, p18: { dock: 18 },
   quick: {}, express: {}, auto: {}, short: {}, crowd: {}, brave: {}, long: {}, cap: {}, life: {},
@@ -337,39 +362,75 @@ export class Run {
   get hold() { return this.has('long') ? 8 : 5; }
   get mult() { return Math.max(1, Math.min(this.cap, this.chain)); }
   begin() {
-    const w = WAVES[this.wave], n = Math.round(w.n * (this.has('crowd') ? 1.4 : 1));
+    const w = WAVES[this.wave];
     this.sim = new Rush(this.T, { open: this.open, vmax: w.v, dwell: this.has('quick') ? 0.7 : 1.5, nearK: this.has('brave') ? 1.45 : 1, short: this.has('short'), autoSw: this.has('auto') });
-    const col = { 1: ['B', 'B', 'Y'], 2: ['R'], 3: ['G'] }, x = w.x + (this.has('express') ? 3 : 0);
-    /* 입구는 고르게 섞되 빨강 입구(승강장 셋)를 조금 더 */
-    this.list = [];
-    let bag = [];
-    for (let i = 0; i < n; i++) { if (!bag.length) bag = [1, 1, 2, 2, 3]; const g = bag.splice(Math.floor(this.rng.next() * bag.length), 1)[0], c = col[g]; this.list.push({ g, c: c[Math.floor(this.rng.next() * c.length)], x: false }); }
-    for (let i = 0; i < x; i++) this.list[Math.min(n - 1, 2 + Math.floor((i + 0.5) * (n - 2) / x))].x = true;
-    this.li = 0; this.next = 0.4; this.total = n; this.phase = 'play'; this.idle = 0;
+    this.list = plan(w.key, this.rng).map(([g, c, x, gap]) => ({ g, c, x: !!x, gap }));
+    /* 승객 몰림 · 특급 카드: 사이사이에 더 끼움 */
+    const col = { 1: ['B', 'B', 'Y'], 2: ['R', 'R', 'R'], 3: ['G', 'G', 'G'] }, more = (k, x) => { for (let i = 0; i < k; i++) { const g = [1, 2, 2, 3][Math.floor(this.rng.next() * 4)], c = col[g][Math.floor(this.rng.next() * 3)]; this.list.splice(2 + Math.floor((i + this.rng.next()) * (this.list.length - 2) / k), 0, { g, c, x, gap: x ? 1.4 : 0.8 }); } };
+    if (this.has('crowd')) more(Math.round(this.list.length * 0.35), false);
+    if (this.has('express')) more(3, true);
+    this.li = 0; this.next = 0.4; this.total = this.list.length; this.phase = 'play';
+    this.goal = { ...w.goal, have: 0, done: false };
+    this.jam = { 1: 0, 2: 0, 3: 0 }; this.calm = { 1: 0, 2: 0, 3: 0 };
   }
+  get pat() { return WAVES[this.wave].pat; }
+  /* 참을성 남은 몫 1 → 0 */
+  left(t) { return this.sim.ready(t) ? Math.max(0, 1 - t.wait / this.pat) : 1; }
+  urgent(t) { return this.left(t) < URGENT; }
+  /* 곧 들어올 특급(미리 알림) */
+  get soon() { const q = this.list[this.li]; return this.phase === 'play' && q && q.x && this.next < 2.6 ? q : null; }
+  _lose(why) { this.lives--; if (this.lives <= 0 && !this.why) this.why = { ...why, wave: this.wave }; this.lost = (this.lost || []).concat([{ why: why.type, wave: this.wave }]); }
   step() {
     if (this.phase !== 'play') return [];
     const s = this.sim;
     this.next -= DT;
-    if (this.li < this.list.length && this.next <= 0) { const q = this.list[this.li]; if (s.spawn(q.g, q.c, q.x)) { this.li++; this.next = WAVES[this.wave].gap / (this.has('crowd') ? 1.3 : 1); } else { /* 그 입구가 꽉 찼으면 다음 것 먼저 */ const j = this.list.findIndex((z, i) => i > this.li && z.g !== q.g); if (j > 0) { const [z] = this.list.splice(j, 1); this.list.splice(this.li, 0, z); } this.next = 0.35; } }
+    if (this.li < this.list.length && this.next <= 0) { let q = this.list[this.li];
+      /* 특급끼리는 만나지 않게: 같은 쪽에 아직 안 빠져나간 특급이 있으면 다른 열차 먼저 */
+      const meet = q.x && s.trains.some((t) => t.x && (t.route[0].a === 1) === (q.g === 1) && !t.paid);
+      if (meet) { const j = this.list.findIndex((z, i) => i > this.li && !z.x); if (j > 0) { const [z] = this.list.splice(j, 1); this.list.splice(this.li, 0, z); q = z; } }
+      if (meet && q.x) this.next = 0.35; else if (s.spawn(q.g, q.c, q.x)) { this.li++; this.next = q.gap; } else { /* 그 입구가 꽉 찼으면 다음 것 먼저 */ const j = this.list.findIndex((z, i) => i > this.li && z.g !== q.g); if (j > 0) { const [z] = this.list.splice(j, 1); this.list.splice(this.li, 0, z); } this.next = 0.35; } }
     s.step();
-    /* 너무 오래 둔 열차는 안전할 때 저절로 떠남(막힘 0) */
-    for (const t of s.trains) if (s.ready(t) && t.wait > 14 && Math.floor(t.wait * 4) !== Math.floor((t.wait - DT) * 4) && outcome(s, t.dock, s.t) >= 0) { s.send(t.dock); t.self = true; }
-    const ev = s.ev.splice(0);
+    /* 참다 못한 열차는 제멋대로 떠남 — 안전한지 안 봄(그 전에 보내는 게 플레이어 몫) */
+    const own = [];
+    /* 공평하게: 안전한 때를 CHANCE 번(0.1초씩) 만난 열차만 — 그동안 길이 계속 막혀 있었으면 더 기다려 줌 */
+    for (const t of s.trains) if (s.ready(t) && (t.chance || 0) < CHANCE && Math.floor(t.wait * 10) !== Math.floor((t.wait - DT) * 10) && outcome(s, t.dock, s.t) >= 0) t.chance = (t.chance || 0) + 1;
+    for (const t of s.trains) if (s.ready(t) && t.wait >= this.pat && t.chance >= CHANCE) { t.self = true; s.send(t.dock); own.push({ type: 'self', id: t.id, dock: t.dock }); }
+    /* 줄이 입구까지 찼나 */
+    for (const g of [1, 2, 3]) {
+      if (this.calm[g] > 0) { this.calm[g] -= DT; continue; }
+      const full = s.trains.some((t) => t.state === 'in' && t.route.length === 1 && t.route[0].a === g && t.s < JAM_S && t.v < 12);
+      this.jam[g] = Math.max(0, this.jam[g] + (full ? DT : -DT * 1.5));
+      if (this.jam[g] >= JAM) { this.jam[g] = 0; this.calm[g] = 6; this.next = Math.max(this.next, 2.5); own.push({ type: 'jam', gate: g, docks: [...new Set(s.trains.filter((t) => t.state === 'dock' && (g === 1) === (t.dock <= 13)).map((t) => t.dock))] }); }
+    }
+    const ev = s.ev.splice(0).concat(own);
     for (const e of ev) this._score(e);
     /* 이어 가기: 보낼 열차가 있는데 안 이으면 줄어듦 */
     if (this.chain > 0) { if (s.trains.some((t) => s.ready(t) || t.state === 'out')) this.timer -= DT; if (this.timer <= 0) { ev.push({ type: 'break', was: this.chain }); this.chain = 0; } }
-    if (this.lives <= 0) { this.over = true; this.phase = 'over'; ev.push({ type: 'over' }); } else if (this.li >= this.list.length && !s.trains.length) {
+    if (this.lives <= 0) { this.over = true; this.phase = 'over'; ev.push({ type: 'over' }); return ev; }
+    if (!this.goal.done && this.goal.have >= this.goal.need) { this.goal.done = true; ev.push({ type: 'goal' }); }
+    if (this.li >= this.list.length && !s.trains.length) {
+      if (!this.goal.done) { this._lose({ type: 'goal', kind: this.goal.kind, have: this.goal.have, need: this.goal.need }); ev.push({ type: 'goal-miss' });
+        /* 막판은 목표를 채워야 완주 */
+        if (this.wave === WAVES.length - 1 && !this.why) this.why = { type: 'goal', kind: this.goal.kind, have: this.goal.have, need: this.goal.need, wave: this.wave };
+        if (this.lives <= 0 || this.wave === WAVES.length - 1) { this.over = true; this.phase = 'over'; ev.push({ type: 'over' }); return ev; } }
       this.wave++;
       if (this.wave >= WAVES.length) { this.over = this.won = true; this.phase = 'over'; ev.push({ type: 'over' }); } else { this.phase = 'pick'; this.choices = this.deal(); ev.push({ type: 'wave-end' }); }
     }
     return ev;
   }
   _score(e) {
-    if (e.type === 'near') { this.chain++; this.best = Math.max(this.best, this.chain); this.timer = this.hold; this.near[e.tier]++; this.sumNear++; e.add = [0, 100, 200, 400][e.tier] * this.mult; e.chain = this.chain; this.score += e.add; }
-    if (e.type === 'exit' && e.ok) { this.exits++; e.add = (e.x ? 300 : 100) * (this.has('crowd') ? 1.5 : 1) * this.mult; this.score += e.add; }
+    const g = this.goal, T = (id) => this.sim.trains.find((t) => t.id === id);
+    if (e.type === 'near') {
+      this.chain++; this.best = Math.max(this.best, this.chain); this.timer = this.hold; this.near[e.tier]++; this.sumNear++; e.add = [0, 100, 200, 400][e.tier] * this.mult; e.chain = this.chain; this.score += e.add;
+      if (g.kind === 'near') g.have++; else if (g.kind === 'chain' && this.chain >= 2) g.have++;
+    }
+    if (e.type === 'send') { const t = T(e.id); if (t) { e.calm = !t.self && this.left(t) >= URGENT; if (g.kind === 'calm' && e.calm && t.ok) g.have++; } }
+    /* 배수는 스친 열차만 — 그냥 보낸 열차는 기본 점수, 제멋대로 떠난 열차는 0 */
+    if (e.type === 'exit' && e.ok) { const t = T(e.id); this.exits++; e.add = t && t.self ? 0 : (e.x ? 300 : 100) * (this.has('crowd') ? 1.5 : 1) * (e.near || e.x ? this.mult : 1); this.score += e.add; }
+    if (e.type === 'pass') { const t = T(e.id); e.clean = !t.slow; if (e.clean && g.kind === 'express') g.have++; }
     if (e.type === 'mis') { this.mis++; e.was = this.chain; this.chain = 0; }
-    if (e.type === 'crash') { this.crashes++; this.lives--; e.was = this.chain; this.chain = 0; }
+    if (e.type === 'crash') { this.crashes++; e.was = this.chain; this.chain = 0; this._lose({ type: 'crash', a: { dock: e.ta.dock, color: e.ta.color, x: e.ta.x }, b: { dock: e.tb.dock, color: e.tb.color, x: e.tb.x }, node: e.node, self: !!(e.ta.self || e.tb.self) }); }
+    if (e.type === 'jam') { this.jams = (this.jams || 0) + 1; this.chain = 0; this._lose({ type: 'jam', gate: e.gate, docks: e.docks }); }
   }
   deal() {
     const pool = Object.keys(CARDS).filter((k) => !this.has(k) && !(k === 'life' && this.lives >= 3) && !(k === 'auto' && !this.cards.some((c) => c[0] === 'p')));

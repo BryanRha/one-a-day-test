@@ -16,3 +16,11 @@ export const INFO = {
   cap: { name: '배수 한도 8', line: '×8 까지 커짐', icon: svg(`<path d="M7 41h9V30H7zM20 41h9V20h-9z" opacity=".5"/><path d="M33 41h9V8h-9z" fill="${Y}" stroke="${Y}"/>`) },
   life: { name: '다시 한 번', line: '기회 하나 되찾기', icon: svg(`<path d="M38 15A16 16 0 1 0 40 28"/><path d="M39 5v11H28"/><path d="M24 18v12M18 24h12" stroke="${Y}" stroke-width="4"/>`) },
 };
+
+/* 웨이브 목표 그림(글 없이) */
+export const GOAL = {
+  near: { icon: svg(`<rect x="11" y="4" width="11" height="25" rx="4.5" fill="${C.R}" stroke="none"/><rect x="26" y="19" width="11" height="25" rx="4.5" fill="${C.G}" stroke="none"/><path d="M29 5l-3 6M36 7l-5 5M12 43l3-6M5 41l5-5" stroke="${Y}"/>`) },
+  chain: { icon: svg(`<rect x="3" y="15" width="22" height="18" rx="9" stroke="${Y}" stroke-width="5"/><rect x="23" y="15" width="22" height="18" rx="9" stroke-width="5"/>`) },
+  express: { icon: svg(`<path d="M16 44V20C16 11 20 4 24 4s8 7 8 16v24z" fill="${Y}" stroke="none"/><path d="M19 18h10" stroke="#1a1400"/><path d="M8 14v14M8 35v7M40 14v14M40 35v7"/>`) },
+  calm: { icon: svg(`<circle cx="24" cy="27" r="16"/><path d="M24 17v10l7 5" stroke="${Y}" stroke-width="4.5"/><path d="M19 4h10"/>`) },
+};

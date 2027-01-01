@@ -1,12 +1,12 @@
 /* 스위치맨 · 신주쿠 러시(시험판 2027-01-01) — 화면 · 손 · 소리
    ① 큰 열차가 스치는 순간 화면이 다가가고 잠깐 느려짐 ② 스침 이어 가기 배수 ③ 웨이브 사이 셋 중 하나
    판정은 sim.js 만 한다. 그리는 자리 = 판정하는 자리(열차 꼬리와 코 사이 틈이 그대로 보임) */
-import { startSfx, setMuted } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=c13fcdcab5';
-import { DEST, SHAPE, shapePath } from '../art/board_art.js?v=c13fcdcab5';
-import { EMU, loadEmu, carSpots, drawEmu } from '../art/emu.js?v=c13fcdcab5';
-import * as S4 from '../art/sound4.js?v=c13fcdcab5';
-import { makeTrack, at, Run, Forecast, WAVES, DT, LEN, WID, CELL, CELLS, SHORT_EXIT } from './sim.js?v=c13fcdcab5';
-import { INFO } from './cards.js?v=c13fcdcab5';
+import { startSfx, setMuted } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=58fe8eec83';
+import { DEST, SHAPE, shapePath } from '../art/board_art.js?v=58fe8eec83';
+import { EMU, loadEmu, carSpots, drawEmu } from '../art/emu.js?v=58fe8eec83';
+import * as S4 from '../art/sound4.js?v=58fe8eec83';
+import { makeTrack, at, Run, Forecast, WAVES, DT, LEN, WID, CELL, CELLS, SHORT_EXIT, JAM, URGENT } from './sim.js?v=58fe8eec83';
+import { INFO, GOAL } from './cards.js?v=58fe8eec83';
 
 const qs = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const KEY = 'railswitch_rush_v1';
@@ -82,17 +82,18 @@ function bakeStill() {
 
 /* ---------- 판 ---------- */
 let run = null, F = new Forecast(), phase = 'load', acc = 0, slow = 1, slowUntil = 0, freeze = 0, last = 0, clockMs = 0;
+let cause = null;
 let parts = [], ghosts = [], rings = [], shakeDock = new Map(), flipAt = new Map(), seed = +qs.get('seed') || 0, shownScore = 0;
 const perf = { n: 0, sum: 0, max: 0, list: [] };
 
 function start() {
   run = new Run(T, seed || (Date.now() % 1e6));
-  F = new Forecast(); parts = []; ghosts = []; rings = []; acc = 0; slow = 1; freeze = 0; shownScore = 0; cam.z = cam.tz = 1; cam.sh = 0;
+  F = new Forecast(); parts = []; ghosts = []; rings = []; acc = 0; slow = 1; freeze = 0; shownScore = 0; cause = null; cam.z = cam.tz = 1; cam.sh = 0;
   if (qs.get('wave')) { run.wave = Math.min(WAVES.length, Math.max(1, +qs.get('wave'))) - 1; for (const k of (qs.get('cards') || '').split(',')) if (INFO[k]) { run.cards.push(k); if (k[0] === 'p') run.open.add(+k.slice(1)); } run.begin(); }   /* 시험용: 뒤 웨이브부터 */
   phase = 'play'; save.plays++; store();
   $('ov').className = ''; $('ov').innerHTML = '';
   S4.start('shinjuku', true); S4.screen('wave-start');
-  hud(true);
+  hud(true); intro();
 }
 /* 좌우 자리 → 소리 방향 */
 const pan = (x) => Math.max(-0.8, Math.min(0.8, (x - 540) / 480));
@@ -116,8 +117,9 @@ function onEvent(e) {
     for (const t of [e.ta, e.tb]) ghosts.push({ t, at: clockMs, dx: (Math.random() - 0.5) * 46, da: (Math.random() - 0.5) * 0.7 });
     for (let i = 0; i < 46; i++) { const a = Math.random() * 6.28, v = 90 + Math.random() * 430; parts.push({ x: n.x, y: n.y - 40, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.5 + Math.random() * 0.5, t: 0, c: i % 3 ? '#ffb347' : '#fff1cf', r: 2 + Math.random() * 5, drag: 3 }); }
     rings.push({ x: n.x, y: n.y - 40, t: 0, life: 0.5, r: 210, c: '255,90,60' });
-    cam.x = n.x; cam.y = n.y; cam.tz = 1.2; cam.until = clockMs + 520; cam.sh = 20; freeze = clockMs + 240; slow = 0.35; slowUntil = clockMs + 700;
-    S4.crash(); flash('red', 420);
+    cam.x = n.x; cam.y = n.y; cam.tz = 1.2; cam.until = clockMs + 520; cam.sh = 20; freeze = clockMs + 620; slow = 0.35; slowUntil = clockMs + 1000;
+    cause = { type: 'crash', ta: e.ta, tb: e.tb, n, at: clockMs, until: clockMs + 800 };
+    S4.crash(); flash('red', 200);
     pop(n.x, n.y - 90, '쾅!', '#ff6a55', 34);
     if (navigator.vibrate && !qs.get('mute')) try { navigator.vibrate(90); } catch (x) { /* 없으면 넘어감 */ }
     hud(true);
@@ -129,8 +131,14 @@ function onEvent(e) {
   else if (e.type === 'exit') { if (e.ok) { const left = e.color === 'B' || e.color === 'Y', n = T.nodes.get(left ? 4 : e.color === 'G' && run.sim.short ? SHORT_EXIT : 5); pop(n.x, 1610, '+' + e.add, e.x ? GOLD : '#dfe6fa', e.x ? 21 : 15); S4.one('ok' + [60, 62, 65, 67, 69][Math.min(4, run.mult - 1)], { vol: 0.5, pan: pan(n.x) }); } }
   else if (e.type === 'break') { if (e.was > 2) S4.one('tick', { vol: 0.8, rate: 0.8 }); }
   else if (e.type === 'auto') flipAt.set(e.node, clockMs);
+  else if (e.type === 'self') { const d = T.nodes.get(e.dock); S4.one('horn', { vol: 0.8, pan: pan(d.x) }); pop(d.x, d.y - 90, '못 참고 출발', '#ff9a5c', 19); }
+  else if (e.type === 'jam') {
+    cause = { type: 'jam', gate: e.gate, docks: e.docks, at: clockMs, until: clockMs + 1000 }; freeze = clockMs + 700; cam.sh = 9;
+    flash('red', 120); S4.one('deny', { vol: 1 }); S4.one('horn', { vol: 1, pan: pan(T.nodes.get(e.gate).x) }); pop(T.nodes.get(e.gate).x, 420, '줄 넘침', '#ff6a55', 30); hud(true);
+  } else if (e.type === 'goal') { S4.screen('star', 2); const b = $('goal'); b.classList.remove('win'); void b.offsetWidth; b.classList.add('win'); }
+  else if (e.type === 'goal-miss') { S4.one('deny', { vol: 1 }); flash('red', 250); $('goal').classList.add('miss'); hud(true); }
   else if (e.type === 'wave-end') { S4.screen('wave-end'); S4.rolling(0); setTimeout(showPick, 650); }
-  else if (e.type === 'over') { S4.rolling(0); S4.result(run.won ? 1.6 : 0.9); if (run.won) S4.screen('allclear'); setTimeout(showResult, run.won ? 1100 : 1400); }
+  else if (e.type === 'over') { S4.rolling(0); S4.result(run.won ? 1.6 : 0.9); if (run.won) S4.screen('allclear'); if (cause) cause.until = clockMs + 9e5; setTimeout(showResult, run.won ? 1100 : 1900); }
 }
 /* 스치는 순간: 바람 줄기 + 빛 + 불꽃 */
 function burst(n, e, tier) {
@@ -144,11 +152,15 @@ function streaks(x, y, a, n) {
   const nx = -Math.sin(a), ny = Math.cos(a);
   for (let i = 0; i < n; i++) { const o = (Math.random() - 0.5) * 150, b = (Math.random() - 0.5) * 190, v = 620 + Math.random() * 620; parts.push({ x: x + nx * o + Math.cos(a) * b, y: y + ny * o + Math.sin(a) * b, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.2 + Math.random() * 0.22, t: 0, c: '#e8f0ff', r: 1.3 + Math.random() * 1.8, drag: 1, line: 2.4, a: 0.65 }); }
 }
-function flash(k, ms) { const E = $('edge'); E.className = k; E.style.opacity = 1; setTimeout(() => { E.className = ''; E.style.opacity = 0; }, ms); }
+function flash(k, ms) { const E = $('edge'); E.className = k; E.style.opacity = 1; clearTimeout(flash.a); clearTimeout(flash.b);
+  flash.a = setTimeout(() => { E.className = k + ' fade'; E.style.opacity = 0; flash.b = setTimeout(() => { E.className = ''; delete H.e; }, 320); }, ms); }
 function pop(x, y, html, color, size) {
   const [a, b] = toScreen(x, y), d = document.createElement('div');
   d.className = 'pop'; d.style.cssText = `left:${Math.max(64, Math.min(V.w - 64, a))}px;top:${Math.max(100, b)}px;color:${color};font-size:${size}px`; d.innerHTML = html;
-  $('pops').appendChild(d); setTimeout(() => d.remove(), 950);
+  $('pops').appendChild(d);
+  /* 글자 폭을 재서 화면 안으로(커지는 연출 몫까지 여유) */
+  const half = Math.min(V.w / 2, d.offsetWidth * 0.62 + 8); d.style.left = Math.max(half, Math.min(V.w - half, a)) + 'px';
+  setTimeout(() => d.remove(), 950);
   while ($('pops').children.length > 9) $('pops').firstChild.remove();
 }
 
@@ -166,6 +178,9 @@ function hud(all) {
   put('c', run.chain > 0 ? run.mult : 0, (v) => { $('chain').classList.toggle('on', v > 0); if (v) $('chain').firstChild.textContent = '×' + v; });
   if (run.chain > 0) { const p = Math.max(0, run.timer / run.hold); $('chain').querySelector('u').style.transform = `scaleX(${p.toFixed(3)})`; put('lo', p < 0.35, (v) => $('chain').classList.toggle('low', v)); }
   if (!$('edge').className) put('e', Math.min(0.85, Math.max(0, (run.chain - 2) * 0.11)).toFixed(2), (v) => { $('edge').style.opacity = v; });
+  const G = run.goal;
+  put('gk', run.wave + G.kind, () => { $('goal').className = ''; $('goal').innerHTML = `<em>${GOAL[G.kind].icon}</em><i class="${G.need > 8 ? 'solid' : ''}">${G.need > 8 ? '<s></s>' : '<s></s>'.repeat(G.need)}</i>`; });
+  put('g', run.wave + ':' + G.have, () => { const q = [...$('goal').querySelectorAll('s')]; if (q.length === 1) q[0].style.setProperty('--p', Math.min(1, G.have / G.need)); else q.forEach((x, i) => x.style.setProperty('--p', i < G.have ? 1 : 0)); $('goal').classList.toggle('done', G.have >= G.need); });
   put('w', run.wave + ':' + run.li, () => { if ($('waves').children.length !== WAVES.length) $('waves').innerHTML = '<s></s>'.repeat(WAVES.length); [...$('waves').children].forEach((x, i) => x.style.setProperty('--p', i < run.wave ? 1 : i > run.wave ? 0 : run.li / run.total)); });
   put('o', run.cards.join(), () => { $('own').innerHTML = run.cards.map((k) => `<span>${INFO[k].icon}</span>`).join(''); });
 }
@@ -198,19 +213,33 @@ $('ov').addEventListener('click', (ev) => {
   else if (b.dataset.a === 'resume') pause(false);
   else if (b.dataset.k && run.phase === 'pick' && !b.classList.contains('sel')) {
     b.classList.add('sel'); S4.screen('card');
-    setTimeout(() => { run.pick(b.dataset.k); F = new Forecast(); $('ov').className = ''; phase = 'play'; S4.screen('wave-start'); hud(true); }, 260);
+    setTimeout(() => { run.pick(b.dataset.k); F = new Forecast(); $('ov').className = ''; phase = 'play'; S4.screen('wave-start'); cause = null; hud(true); intro(); }, 260);
   }
 });
+/* 웨이브 첫머리: 이번 목표를 그림 + 칸으로 한 번 크게 */
+function intro() {
+  const G = run.goal, E = $('intro'); E.innerHTML = `<em>${GOAL[G.kind].icon}</em><i>${G.need > 8 ? `<b>${G.need}</b>` : '<s></s>'.repeat(G.need)}</i>`;
+  E.className = ''; void E.offsetWidth; E.className = 'on'; setTimeout(() => { E.className = ''; }, 1700);
+}
+const plate = (d) => { const n = T.nodes.get(d); return `<u class="pl" style="--c:${DEST[n.color]}">${TRACKNO[d]}</u>`; };
+/* 진 이유: 승강장 번호판 · 목표 막대로 */
+function whyHtml(w) {
+  if (!w) return '';
+  if (w.type === 'crash') { const t = (q) => (q.dock ? plate(q.dock) : `<u class="pl" style="--c:${DEST[q.color]}">●</u>`); return `<div class="why">${t(w.a)}<svg viewBox="0 0 40 40"><path d="M20 3l4 10 10-5-5 10 9 4-10 3 4 11-9-7-5 9-2-10-11 4 6-9-9-5 10-2-4-10 9 6z" fill="#ff5a42"/></svg>${t(w.b)}<span>${w.self ? '못 참고 떠나 부딪힘' : '합류하다 부딪힘'}</span></div>`; }
+  if (w.type === 'jam') return `<div class="why">${w.docks.slice(0, 4).map(plate).join('')}<span>안 비워서 줄이 넘침</span></div>`;
+  return `<div class="why"><em>${GOAL[w.kind].icon}</em><i><s style="--p:${Math.min(1, w.have / w.need)}"></s></i><span>${w.have} / ${w.need}</span></div>`;
+}
 function showPick() {
   if (!run || run.phase !== 'pick') return;
   phase = 'pick'; $('coach').className = '';
-  overlay('', `<div class="lo" style="margin:0">웨이브 ${run.wave + 1} / ${WAVES.length}</div><h1 style="font-size:32px">하나 고르기</h1><div class="picks">${run.choices.map((k) => `<button class="pick" data-k="${k}"><em>${INFO[k].icon}</em><b>${INFO[k].name}</b><span>${INFO[k].line}</span></button>`).join('')}</div>`);
+  const missed = (run.lost || []).some((l) => l.why === 'goal' && l.wave === run.wave - 1);
+  overlay('', `<div class="next">${missed ? '<b class="bad">목표 못 채움 · 기회 −1</b>' : ''}<em>${GOAL[WAVES[run.wave].goal.kind].icon}</em><span>${WAVES.map((_, i) => `<s class="${i < run.wave ? 'ok' : i === run.wave ? 'now' : ''}"></s>`).join('')}</span></div><h1 style="font-size:32px">하나 고르기</h1><div class="picks">${run.choices.map((k) => `<button class="pick" data-k="${k}"><em>${INFO[k].icon}</em><b>${INFO[k].name}</b><span>${INFO[k].line}</span></button>`).join('')}</div>`);
 }
 function showResult() {
   phase = 'over'; $('coach').className = '';
   const sc = Math.round(run.score), rec = sc > save.best;
   save.best = Math.max(save.best, sc); save.chain = Math.max(save.chain, run.best); store();
-  overlay('', `<div class="lo" style="margin:0">${run.won ? '막차까지 모두 보냈어요' : `웨이브 ${run.wave + 1} / ${WAVES.length}`}</div><div class="big">${sc.toLocaleString()}</div>${rec ? '<div class="new">새 기록</div>' : `<div class="lo" style="margin:2px 0 6px">최고 ${save.best.toLocaleString()}</div>`}
+  overlay('', `<div class="lo" style="margin:0">${run.won ? '막차까지 모두 보냈어요' : `웨이브 ${run.wave + 1} / ${WAVES.length}`}</div>${run.won ? '' : whyHtml(run.why)}<div class="big">${sc.toLocaleString()}</div>${rec && save.plays > 1 && sc ? '<div class="new">새 기록</div>' : `<div class="lo" style="margin:2px 0 6px">최고 ${save.best.toLocaleString()}</div>`}
     <div class="nums"><div><b>${run.sumNear}</b>스침</div><div><b>${run.best}</b>가장 길게 이은</div><div><b>${run.exits}</b>보낸 열차</div></div><button class="go" data-a="again">한 판 더</button>`);
 }
 
@@ -301,6 +330,10 @@ function drawRing(t) {
   g.save(); g.translate(x, y); g.scale(pul, pul);
   g.beginPath(); g.arc(0, 0, R + 8, 0, 7); g.fillStyle = gold ? 'rgba(92,64,0,0.5)' : red ? 'rgba(84,14,10,0.5)' : 'rgba(12,16,34,0.42)'; g.fill();
   if (gold) { g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(0, 0, R, 0, 0, R + 44); gr.addColorStop(0, 'rgba(255,205,70,0.75)'); gr.addColorStop(1, 'rgba(255,205,70,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R + 44, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }
+  /* 바깥 테 = 남은 참을성(급해지면 주황으로 두껍게) */
+  const pl = run.left(t), hot = pl < URGENT;
+  if (pl < 0.8) { g.lineCap = 'round'; g.lineWidth = hot ? 9 : 5; g.strokeStyle = hot ? (Math.floor(clockMs / 130) % 2 ? '#ff8a3c' : '#ffd9b8') : 'rgba(255,255,255,0.5)'; g.beginPath(); g.arc(0, 0, R + 16, Math.PI / 2 - Math.PI * pl, Math.PI / 2 + Math.PI * pl); g.stroke(); }
+  if (hot) { g.fillStyle = '#ff7a2c'; g.beginPath(); g.arc(R * 0.95, R * 0.95, 17, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(R * 0.95 - 3, R * 0.95 - 10, 6, 12, 3); g.fill(); g.beginPath(); g.arc(R * 0.95, R * 0.95 + 7, 3.4, 0, 7); g.fill(); }
   g.lineCap = 'butt';
   const step = SPAN / CELLS;
   let i0 = 0, v0;
@@ -324,7 +357,44 @@ function drawRing(t) {
   g.beginPath(); if (red) { g.moveTo(-14, 0); g.lineTo(14, 0); } else { const b = gold ? 0 : Math.sin(clockMs / 170) * 3; g.moveTo(-13, -5 + b); g.lineTo(0, 9 + b); g.lineTo(13, -5 + b); } g.strokeStyle = '#0c1022'; g.lineWidth = 14; g.stroke(); g.strokeStyle = gold ? GOLD : red ? RED : '#fff'; g.lineWidth = 8; g.stroke();
   g.restore();
   /* 오래 기다린 열차: 바깥 테가 붉어짐 */
-  return { gold, red, x, y };
+  return { gold, red, x, y, hot: run.left(t) < URGENT };
+}
+/* 입구 셋: 줄이 차오르면 빨간 막대가 차고(다 차면 기회 하나) · 특급이 오기 전엔 노란 화살이 먼저 깜빡 */
+function drawGates() {
+  const v = view(), y = (V.h * 0 + 112 - v.oy) / v.k, so = run.soon;
+  for (const id of [1, 2, 3]) {
+    const x = T.nodes.get(id).x, p = run.jam[id] / JAM, ex = so && so.g === id;
+    if (p > 0.02) {
+      const b = 1 + 0.05 * Math.sin(clockMs / 45);
+      g.save(); g.translate(x, y); g.scale(b, b); g.beginPath(); g.roundRect(-52, -17, 104, 34, 12); g.fillStyle = '#1a0c10'; g.fill(); g.save(); g.clip(); g.fillStyle = RED; g.fillRect(-52, -17, 104 * p, 34); g.restore(); g.strokeStyle = '#ffb3a8'; g.lineWidth = 4; g.stroke();
+      g.fillStyle = '#fff'; for (const d of [-24, 0, 24]) { g.beginPath(); g.roundRect(d - 7, -9, 14, 18, 4); g.fill(); } g.restore();
+    } else if (ex && Math.floor(clockMs / 170) % 3) {
+      g.strokeStyle = GOLD; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
+      for (let i = 0; i < 3; i++) { g.globalAlpha = 0.4 + 0.3 * i; g.beginPath(); g.moveTo(x - 21, y - 14 + i * 20); g.lineTo(x, y + i * 20); g.lineTo(x + 21, y - 14 + i * 20); g.stroke(); } g.globalAlpha = 1;
+      g.beginPath(); g.arc(x, y - 40, 15, 0, 7); g.fillStyle = DEST[so.c]; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
+    }
+  }
+}
+/* 기회를 잃은 까닭: 화면을 가라앉히고 그 열차 · 그 승강장만 밝게 */
+function drawCause() {
+  if (!cause || clockMs > cause.until) return;
+  const p = Math.min(1, (clockMs - cause.at) / 160), out = Math.min(1, (cause.until - clockMs) / 180), b = 1 + 0.12 * Math.sin(clockMs / 90);
+  g.globalAlpha = 0.58 * p * out; g.fillStyle = '#060812'; g.fillRect(-3000, -3000, 8000, 8000); g.globalAlpha = out;
+  const big = (d) => { const n = T.nodes.get(d); g.save(); g.translate(n.x, n.y - 92); g.scale(1.35 * b, 1.35 * b); g.translate(-n.x, 92 - n.y); drawPlate(n); g.restore(); };
+  if (cause.type === 'crash') {
+    for (const t of [cause.ta, cause.tb]) {
+      /* 온 길: 승강장에서 부딪힌 곳까지 */
+      g.strokeStyle = DEST[t.color]; g.lineWidth = 11; g.lineCap = 'round'; g.globalAlpha = 0.8 * out; g.beginPath();
+      const dk = t.at.find((a) => a.n === t.dock), s0 = dk ? dk.s : Math.max(0, t.s - 420);
+      for (let d = s0; d <= t.s - LEN / 2; d += 12) { const q = pose(t, d); if (d === s0) g.moveTo(q.x, q.y); else g.lineTo(q.x, q.y); } g.stroke(); g.globalAlpha = out;
+      drawTrain(t, t.s); if (t.dock) big(t.dock);
+    }
+    g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(cause.n.x, cause.n.y - 40, 92 * b, 0, 7); g.stroke(); g.strokeStyle = RED; g.lineWidth = 10; g.beginPath(); g.arc(cause.n.x, cause.n.y - 40, 101 * b, 0, 7); g.stroke();
+  } else {
+    for (const t of run.sim.trains) if ((t.state === 'in' && t.route[0].a === cause.gate && t.v < 30) || (t.state === 'dock' && cause.docks.includes(t.dock))) drawTrain(t, t.s);
+    for (const d of cause.docks) big(d);
+  }
+  g.globalAlpha = 1;
 }
 function drawParts(dt) {
   g.save(); g.globalCompositeOperation = 'lighter';
@@ -358,7 +428,8 @@ function render(dt) {
   const list = sim.trains.slice().sort((a, b) => a.id - b.id);
   for (const t of list) {
     if (t.route[t.route.length - 1].b === SHORT_EXIT && pos(t) - LEN > t.end - 700 - 30) continue;
-    drawTrain(t, pos(t));
+    const u = t.state === 'dock' ? run.left(t) : 1, k = u < URGENT ? (1 - u / URGENT) * 3.2 + 0.8 : 0;
+    if (k) { g.save(); g.translate(Math.sin(clockMs / 17 + t.id) * k, Math.cos(clockMs / 13) * k * 0.6); drawTrain(t, pos(t)); g.restore(); } else drawTrain(t, pos(t));
   }
   for (const q of ghosts) { const p = (clockMs - q.at) / 900; if (p < 1) drawTrain(q.t, q.t.s, { alpha: 1 - p * p, ghost: { dx: q.dx, da: q.da, p: Math.sqrt(p) } }); }
   ghosts = ghosts.filter((q) => clockMs - q.at < 900);
@@ -366,7 +437,7 @@ function render(dt) {
   if (list.some((t) => t.state === 'out')) { const f = boardImg.naturalWidth / IMG.w; g.drawImage(boardImg, 0, (ROAD[0] - IMG.y) * f, boardImg.naturalWidth, (ROAD[1] - ROAD[0]) * f, IMG.x, ROAD[0], IMG.w, ROAD[1] - ROAD[0]); g.fillStyle = 'rgba(8,12,30,0.24)'; g.fillRect(IMG.x, ROAD[0], IMG.w, ROAD[1] - ROAD[0]); }
   let ringNow = [];
   for (const t of sim.trains) if (t.state === 'dock') { const r = drawRing(t); if (r) ringNow.push(r); }
-  drawParts(dt);
+  drawGates(); drawParts(dt); drawCause();
   coach(badSw, ringNow);
 }
 /* 처음 한 번만: 손이 할 일 세 가지를 그 자리에서 */
@@ -377,8 +448,10 @@ function coach(bad, ringNow) {
     const gold = ringNow.find((r) => r.gold), any = ringNow.find((r) => !r.red);
     if (!L.flip && bad) say = ['눌러서 길 바꾸기', bad.x, bad.y + 62];
     else if (!L.near && gold) say = ['지금! 금색에 톡', gold.x, gold.y + 70];
+    else if (!L.red && L.send && !gold && ringNow.length && ringNow[0].red) { say = ['빨강엔 기다리기', ringNow[0].x, ringNow[0].y + 70]; L.redT = (L.redT || 0) + 1; if (L.redT > 90) L.red = 1; }
     else if (!L.send && any) say = ['톡 — 출발', any.x, any.y + 70];
   }
+  if (!say && phase === 'play' && run.phase === 'play' && !L.hot) { const h = ringNow.find((q) => q.hot); if (h) { say = ['급한 열차 먼저', h.x, h.y + 76]; L.hotT = (L.hotT || 0) + 1; if (L.hotT > 110) L.hot = 1; } }
   const C = $('coach'), key = say ? say[0] : '';
   if (key !== coachKey) { coachKey = key; C.className = say ? 'on' : ''; C.firstChild.textContent = key; }
   if (say) { const [x, y] = toScreen(say[1], say[2]); C.style.transform = `translate(${Math.max(80, Math.min(V.w - 80, x))}px,${y}px)`; }
