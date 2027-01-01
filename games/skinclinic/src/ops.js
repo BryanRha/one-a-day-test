@@ -1,9 +1,9 @@
 /* 시술 엔진: 피부 화면 하나에서 열세 가지 손동작을 돌림. run(시술, 상황) 으로 시작하고 끝나면 ctx.end() 를 부름 */
-import { makeGL, WW, WH, C, MW, MH } from './gl.js?v=407b911c7c';
-import * as S from './sfx.js?v=407b911c7c';
-import { VIEW, PAT, QUIRK, askOf } from './data.js?v=407b911c7c';
-import { CASE, caseOf, cinfo, cut, pips } from './cases.js?v=407b911c7c';
-import { makeSebum } from './sebum.js?v=407b911c7c';
+import { makeGL, WW, WH, C, MW, MH } from './gl.js?v=b7bece93ec';
+import * as S from './sfx.js?v=b7bece93ec';
+import { VIEW, PAT, QUIRK, askOf } from './data.js?v=b7bece93ec';
+import { CASE, caseOf, cinfo, cut, pips } from './cases.js?v=b7bece93ec';
+import { makeSebum } from './sebum.js?v=b7bece93ec';
 
 export const $ = (i) => document.getElementById(i), R = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => v < a ? a : v > b ? b : v;
 const app = $('app'), cg = $('gl'), cf = $('fx'), x = cf.getContext('2d');
@@ -17,6 +17,10 @@ export const need = (k, u) => wait4[k] || (wait4[k] = load(u || (k + (VIEW[k] ? 
 /* ── 화면 크기 ── */
 export const V = { W: 390, H: 844, dpr: 1, cap: 1.5 };
 let sc = 1, ox = 0, oy = 0, view = 'park';
+/* 카메라: z 배 다가감 · p 는 순간 쿵. 바탕값(bs · bx · by)에서 매 순간 다시 셈 */
+const cam = { z: 1, to: 1, p: 0, x: 430, y: 760, m: 1.55 }; let bs = 1, bx = 0, by = 0;
+function camTick(dt) { if (cam.to === 1 && cam.z === 1 && !cam.p) return; cam.z += (cam.to - cam.z) * Math.min(1, dt * 7); if (Math.abs(cam.to - cam.z) < .002) cam.z = cam.to; cam.p *= Math.exp(-dt * 9); if (cam.p < .0008) cam.p = 0; const z = cam.z + cam.p, u = cl((cam.z - 1) / (cam.m - 1), 0, 1), X = bx + cam.x * bs, Y = by + cam.y * bs; sc = bs * z; ox = cl(X + (V.W * .5 - X) * u - cam.x * sc, V.W - WW * sc, 0); oy = cl(Y + (V.H * .62 - Y) * u - cam.y * sc, V.H - WH * sc, 0); }
+const camOff = () => { cam.z = cam.to = 1; cam.p = 0; sc = bs; ox = bx; oy = by; };
 export function size() {
   const vw = innerWidth, vh = innerHeight, pc = matchMedia('(hover:hover) and (pointer:fine)').matches && vw > vh;
   const W = V.W = pc ? Math.min(vw, Math.round(vh * .5625)) : vw, H = V.H = vh;
@@ -26,6 +30,7 @@ export function size() {
   sc = Math.max(W / WW, H / WH); ox = cl(W / 2 - (WW / 2 + (VIEW[view].dx || 0)) * sc, W - WW * sc, 0);
   oy = cl(H * .5 - WH * .5 * sc, H - WH * sc, 0);
   if (W / H > .62) oy = cl(H * .54 - 700 * sc, H - WH * sc, 0);
+  bs = sc; bx = ox; by = oy; if (cam.to > 1) camTick(0);
 }
 const tw = (e) => { const b = app.getBoundingClientRect(); return [(e.clientX - b.left - ox) / sc, (e.clientY - b.top - oy) / sc]; };
 
@@ -83,7 +88,7 @@ let op = null, ctx = null, ph = '', ptr = null, split = -1, dry = 0, tm = 0, com
 const fold = { nx: 0, ny: -1, f: -9999, f0: 0, f1: 0, want: 0, tens: 0, fly: 0, on: false, slip: false, thr: 20 };
 const FLAP = .36, FOAM = [1, 1, 1], NUMB = [.97, .97, .95], GEL = [.99, .96, .92], PEEL = [.95, .88, .99], SAG = 58;
 const line = (i) => { const p = ctx.p; if (p) say(p.s[i]); };
-const reset = () => { P.length = 0; T.length = 0; flakes.length = 0; patches.length = 0; moles.length = 0; finds.length = 0; pits.length = 0; cells.length = 0; dots.length = 0; chips.length = 0; bumps.length = wrk.length = btp.length = bits.length = scars.length = hairs.length = uvs.length = marks.length = 0; dl = null; cq = null; done6 = {}; sk = { n: 0, ok: 0 }; wn = { t: 0, s: 0, k: 0, at: R(3, 5) }; gz = null; swx = swy = swT = 0; oxS = nagT = rd = hotN = gt = gp = rn = 0; more = []; thr = []; pq = 1; CS = 84; $('kit').hidden = true; SB.reset(); pan0 = -1150; uvA = 0; wr = 0; $('dial').hidden = true; ptr = null; split = -1; dry = 0; combo = 0; tm = 0; wrap = 0; poke.a = 0; after = null; Object.assign(fold, { nx: 0, ny: -1, f: -9999, want: 0, tens: 0, fly: 0, on: false, slip: false, pull: 0, lock: false }); };
+const reset = () => { camOff(); P.length = 0; T.length = 0; flakes.length = 0; patches.length = 0; moles.length = 0; finds.length = 0; pits.length = 0; cells.length = 0; dots.length = 0; chips.length = 0; bumps.length = wrk.length = btp.length = bits.length = scars.length = hairs.length = uvs.length = marks.length = 0; dl = null; cq = null; done6 = {}; sk = { n: 0, ok: 0 }; wn = { t: 0, s: 0, k: 0, at: R(3, 5) }; gz = null; swx = swy = swT = 0; oxS = nagT = rd = hotN = gt = gp = rn = 0; more = []; thr = []; pq = 1; CS = 84; $('kit').hidden = true; SB.reset(); pan0 = -1150; uvA = 0; wr = 0; $('dial').hidden = true; ptr = null; split = -1; dry = 0; combo = 0; tm = 0; wrap = 0; poke.a = 0; after = null; Object.assign(fold, { nx: 0, ny: -1, f: -9999, want: 0, tens: 0, fly: 0, on: false, slip: false, pull: 0, lock: false }); };
 
 /* 같은 손님은 같은 자리에 같은 잡티 · 점 */
 const SPN = { spot: { lent: [[6, 8, 10], 24, 40, 92], freck: [[14, 18, 24], 11, 16, 50], kera: [[2, 3, 4], 30, 40, 170] }, mole: { raise: [[3, 4, 5], 17, 25, 140], flat: [[5, 6, 8], 9, 13, 90], root: [[2, 3, 3], 20, 27, 170] } };
@@ -120,7 +125,7 @@ let loading = false; export async function run(name, c) {
   if (name === 'wash') { oily(); rm = 5; kind = 0; col = FOAM; ph = 'foam'; step('거품으로 문지르기'); say(askOf(c.p, cs[0], c.v)); }
   if (name === 'exam') { if (cs.includes('carbon')) dullAll(.05); if (cs.includes('black')) { const [a, b] = vw.nose, bc = caseOf(c.v, 'black'); for (let i = 0; i < 16 + bc.s * 12; i++) pits.push([a + R(-74, 74), b + R(-50, 40), R(1.6, 3.2)]); } findInit(list); ph = 'exam'; step('돋보기로 찾기'); say(askOf(c.p, cs[0], c.v)); }
   if (name === 'numb') { rm = 5; kind = 1; col = NUMB; ph = 'numb'; step('마취크림 두껍게 바르기'); say('이거 바르면 안 아픈 거죠?'); }
-  if (name === 'black') { dullAll(.2); SB.init(ty, sv, lv); ph = 'steam'; step('스팀으로 모공 열기'); line(0); }
+  if (name === 'black') { dullAll(.2); SB.init(ty, sv, lv); line(0); if (c.v.first) { ph = 'dig'; SB.start(digEnd); SB.set('vac'); step('꾹 대고 문지르기'); } else { ph = 'steam'; step('스팀으로 모공 열기'); } }
   if (['spot', 'mole', 'therma', 'ult', 'rej', 'pot'].includes(name)) { drawPig(sk && !tired ? list : [], sk === 'mole'); rm = 5; kind = 1; col = NUMB; for (let k = 0; k < N; k++) A[k] = (.42 + NZ[k] * .3) * SN[k]; ph = 'wipe'; step('마취크림 닦기'); say('어… 얼굴이 없어진 것 같아요.');
     if (more.length && (name === 'spot' || name === 'mole')) for (const t of more) drawPig(ROUND[t], name === 'mole');
     after = { spot() { pigs(); goSpot(list, dial); }, mole() { pigs(); goMole(list, dial); }, therma() { dial(goGrid); }, ult() { dial(goUlt); }, rej() { dullAll(.24); pack(); before = px.slice(); G.mask(before, 2); rejInit(); }, pot() { potScars(); ph = 'x'; dial(potInit); } }[name]; }
@@ -146,7 +151,7 @@ export const busy = () => !!op || loading, live = () => !!op;
 export function compare() { ph = 'done'; ptr = null; split = -1; tm = 0; $('hud').hidden = true; }
 const END = { spot: '잡티를 말끔히 정리했어요', mole: '점이 사라졌어요', black: '코가 뻥 뚫렸어요', carbon: '모공까지 시원해졌어요', pack: '붉은기가 쏙 가라앉았어요', therma: '볼이 탱탱해졌어요', ult: '턱선이 올라붙었어요', rej: '속부터 물광이 차올랐어요', aqua: '모공까지 개운해요', pico: '기미가 옅어졌어요', btx: '주름이 쫙 펴졌어요', pot: '흉터가 차올랐어요', hair: '턱이 매끈해요', peel: '피부결이 보들보들해요', inm: '이중턱이 쏙 들어갔어요', led: '붉은기가 가라앉았어요', untape: '새살이 매끈하게 올라왔어요', wash: '뽀득뽀득 깨끗해요', exam: '진찰 끝', numb: '마취크림을 발랐어요', tape: '상처를 덮었어요', cream: '촉촉하게 마무리했어요' };
 export const CMP = ['spot', 'black', 'carbon', 'pack', 'therma', 'ult', 'untape', 'rej', 'aqua', 'pico', 'btx', 'pot', 'hair', 'peel', 'inm'];
-function finish() { if (more.length) return nextRound(); const c = ctx, n = op; ph = 'over'; say(''); S.hush(); ptr = null; bar(1); if (n === 'therma' || n === 'ult' || n === 'inm') c.v.sag = 0; if (CMP.includes(n) || n === 'mole') { S.chime(); S.buzz([20, 40, 30]); } else S.ding(3); const g = sk.n > 2 ? sk.ok / sk.n : 0; if (sk.n > 2) c.v.sat = Math.min(5, (c.v.sat || 3) + (g > .85 ? .5 : g > .6 ? .25 : 0)); c.end(END[n], CMP.includes(n), sk.n > 2 ? g > .85 ? 3 : g > .6 ? 2 : 1 : 0); }
+function finish() { if (more.length) return nextRound(); const c = ctx, n = op; ph = 'over'; say(''); S.hush(); ptr = null; bar(1); if (n === 'therma' || n === 'ult' || n === 'inm') c.v.sag = 0; if (CMP.includes(n) || n === 'mole') { S.chime(); S.buzz([20, 40, 30]); } else S.ding(3); const g = sk.n > 2 ? sk.ok / sk.n : 0; if (sk.n > 2) c.v.sat = Math.min(5, (c.v.sat || 3) + (g > .85 ? .5 : g > .6 ? .25 : 0)); c.v.king = n === 'black' ? c.king : c.v.king; c.v.ch = n === 'black' ? c.ch : c.v.ch; c.end(END[n], CMP.includes(n), sk.n > 2 ? g > .85 ? 3 : g > .6 ? 2 : 1 : 0); }
 
 /* ── 잡티 레이저 ── */
 const SPOT = [[276, 462, 42], [420, 430, 30], [556, 492, 40], [206, 628, 34], [372, 600, 62], [536, 650, 32], [262, 792, 36], [430, 812, 46], [574, 862, 28], [168, 772, 26], [452, 986, 36]];
@@ -249,7 +254,7 @@ function findInit(list) {
   finds.push(...o);
 }
 /* ── 피지 제거: 도구 다섯 가지 게임은 sebum.js ── */
-const SB = makeSebum({ $, x, R, cl, disc, jolt, part, txt, big, say, step, bar, pan, D, L, SN, SW, MW, C, line: (i) => line(i), dirty: () => { dirty = true; }, combo: () => { combo++; comboT = 1; }, skill: (n) => skill(n), busy: () => ph !== 'dig', tm: () => tm, dpr: () => V.dpr, top: () => $('hud').offsetHeight + 10, pack: () => packOn(),
+const SB = makeSebum({ $, x, R, cl, disc, jolt, part, txt, big, say, step, bar, pan, D, L, SN, SW, MW, C, line: (i) => line(i), dirty: () => { dirty = true; }, combo: () => { combo++; comboT = 1; }, skill: (n) => skill(n), busy: () => ph !== 'dig', flash, sparks, scr: () => [V.W, V.H], cam: (z, X, Y) => { cam.to = z; cam.x = X; cam.y = Y; }, punch: (n, X, Y) => { if (cam.to === 1) { cam.x = X; cam.y = Y; } cam.p = Math.min(.14, cam.p + n); }, king: (mm, ch) => { ctx.king = mm; ctx.ch = ch; }, tm: () => tm, dpr: () => V.dpr, top: () => $('hud').offsetHeight + 10, pack: () => packOn(),
   box: () => { const a = Math.max(110, (34 - ox) / sc), b = Math.min(750, (V.W - 34 - ox) / sc); return op === 'hair' ? [a, vw.nose[1] + 90, b, Math.min(vw.chin - 20, (V.H - 130 - oy) / sc)] : op !== 'black' ? [170, vw.eyes ? vw.eyes[0][1] + 110 : 420, 690, vw.chin ? vw.chin - 70 : 1000] : [a, 470, b, Math.min(1230, (V.H - 118 - oy) / sc)]; },
   fly: (q) => { if (q.k === 'h' || q.k === 'm') return; const h = q.len * 1.05 | 0, w = 40, c = document.createElement('canvas'); c.width = w; c.height = h + 8; plug(c.getContext('2d'), w / 2, h + 2, q, 1); flakes.push({ cv: c, x: q.x + Math.sin(q.a) * h * .5 + R(-14, 14), y: q.y - h * .3 + R(-10, 10), w, h: h + 8, sz: 26, st: 0, lift: 0, ang: 0, rot: q.a + R(-1.1, 1.1), vx: 0, vy: 0, vr: 0, life: 1, dir: R(-1, 1) }); } });
 function digEnd() { if (flakes.length) { ph = 'flake'; fx0 = flakes.length; ptr = null; S.hush(); step('거즈로 닦아 내기'); bar(0); } else { big('뻥!'); cool(() => { ph = 'end'; tm = 0; }, '차갑게 모공 조이기'); } }
@@ -508,7 +513,7 @@ const CAN = ['thread', 'dig', 'frost', 'ripe', 'glide', 'cool', 'uv', 'inj', 'br
 cf.addEventListener('pointerdown', (e) => {
   if (!op || ptr || !CAN.includes(ph)) return; S.wake(); try { cf.setPointerCapture(e.pointerId); } catch (_) { /* 흉내 조작 */ }
   const [X, Y] = tw(e); ptr = { id: e.pointerId, x: X, y: Y, lx: X, ly: Y, sx: X, sy: Y, touch: e.pointerType !== 'mouse', t: 0, cd: .1, trav: 0, mv: 0, fired: false };
-  if (ph === 'frost' || ph === 'ripe') { waitTap(); ptr = null; return; } if (ph === 'dig') SB.down(aim(ptr));
+  if (ph === 'frost' || ph === 'ripe') { waitTap(); ptr = null; return; } if (ph === 'dig') SB.down(aim(ptr), [X, Y]);
   if (ph === 'done') split = X; if (ph === 'peel') ptr.base = fold.pull || 0; if (ph === 'tape') stickAt(X, Y); if (ph === 'untape') grab(X, Y); if (ph === 'lines' || ph === 'vec') { const a = aim(ptr); (ph === 'vec' ? vecHit : ultHit)(a[0], a[1]); } if (ph === 'mark') { const a = aim(ptr); markAt(a[0], a[1]); }
 });
 const stickAt = (X, Y) => { for (const p of patches) if (!p.on && Math.hypot(p.x - X, p.y - Y) < p.r + 26) { p.on = true; p.z = 0; S.stick(pan(p.x)); S.buzz(12); jolt(p.x, p.y, p.r * 1.3, -12); const n = patches.filter((q) => q.on).length; bar(n / patches.length); if (n === patches.length) { ph = 'end'; tm = 0; ptr = null; big('착!'); } } };
@@ -764,7 +769,7 @@ function hint() {
 let slow = 0, seen = 0; export const ST = { ms: [] };
 export function frame(dt, raw) {
   if (raw < 200) { ST.ms.push(raw); if (ST.ms.length > 600) ST.ms.shift(); seen++; if (raw > 24) slow++; if (seen >= 90) { if (slow > 40 && V.cap > .8) { V.cap = V.cap > 1.2 ? 1.1 : .8; size(); } seen = slow = 0; } }
-  tickPh(dt); if (!op) return;
+  camTick(dt); dt = SB.time(dt); tickPh(dt); if (!op) return;
   if (dirty) { pack(); G.mask(px); dirty = false; } if (dirtyS) packS();
   G.draw({ w: V.W, h: V.H, ox: ox + oxS + swx, oy: oy + swy, sc, mode: rm === 3 && (ph === 'peel' || ph === 'snap') && fold.lock ? 4 : rm, dry, split, tens: fold.tens, fly: fold.fly, flap: FLAP, poke: [poke.x, poke.y, poke.r, poke.a], fold: [fold.nx, fold.ny, fold.f], tint, col, sag: sagK, kind, wrap });
   drawFx(dt);

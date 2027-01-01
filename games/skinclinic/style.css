@@ -107,3 +107,5 @@ svg{width:26px;height:26px;fill:none;stroke:var(--d);stroke-width:2.6;stroke-lin
 #qk{position:absolute;right:72px;top:100%;margin-top:4px;padding:3px 9px;border-radius:9px;background:#ffd63a;color:#12245e;font:900 12px P,sans-serif;animation:qk 6s both}@keyframes qk{0%{opacity:0;transform:translateY(-8px)}6%,85%{opacity:1;transform:none}100%{opacity:0}}#qk:empty{display:none}
 /* 장식 그림은 손가락을 막지 않음(안 보이는 도장이 '7일' 단추를 덮어 멈춘 적 있음) */
 .seal{pointer-events:none}
+
+.rec{margin:8px 0 2px}.rec em{display:block;font-style:normal;font-size:12px;opacity:.6;margin-top:2px}.sum.rec .nw{background:#ffd63a}

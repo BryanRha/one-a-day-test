@@ -1,10 +1,10 @@
 /* 의원: 접수 → 세안 → 진찰 → 상담 → 결제 → 마취 → 시술 → 진정 → 처방 → 홈케어 · 예약 이 한 화면에서 동시에 돌아감 */
-import { $, R, cl, IM, V, run, stop as opStop, busy as opBusy, compare, ctx2d as x, canvas, size } from './ops.js?v=407b911c7c';
-import * as S from './sfx.js?v=407b911c7c';
-import * as K from './desk.js?v=407b911c7c';
-import { PAT, OP, EQ, CON, COS, TAPE, planOf } from './data.js?v=407b911c7c';
-import { IC, svg } from './icons.js?v=407b911c7c';
-import { CASE, rollCase, homeOf, cinfo, pips } from './cases.js?v=407b911c7c';
+import { $, R, cl, IM, V, run, stop as opStop, busy as opBusy, compare, ctx2d as x, canvas, size } from './ops.js?v=b7bece93ec';
+import * as S from './sfx.js?v=b7bece93ec';
+import * as K from './desk.js?v=b7bece93ec';
+import { PAT, OP, EQ, CON, COS, TAPE, planOf } from './data.js?v=b7bece93ec';
+import { IC, svg } from './icons.js?v=b7bece93ec';
+import { CASE, rollCase, homeOf, cinfo, pips } from './cases.js?v=b7bece93ec';
 
 const busy = () => opBusy() || K.live(), stop = () => { K.stop(); opStop(); };
 /* ── 저장 ── */
@@ -68,6 +68,8 @@ function spawn(q) {
   const v = { ...mover(392, FL[0], 0), id: ++vid, pid: q.pid, cs: q.cs, ret: !!q.ret, sp: q.sp || {}, q, plan: q.ret ? ['untape', 'cream', 'out'] : q.chk ? ['exam', 'cream', 'out'] : planOf(q.cs, { crs: q.crs, led: q.led }).filter((o) => !q.paid || !['exam', 'talk', 'sell'].includes(o)), i: 0, st: 'in', t: 0, hand: 0, crs: q.crs || 0, chk: !!q.chk, sat: 3, bought: [], book: 0, room: 'desk', slot: 0, al: 0, sag: null };
   v.ca = q.ca = q.ca || {}; if (!q.ty) q.ty = ['dry', 'oily', 'sens', 'dull'][Math.random() * 4 | 0]; v.skin = q.ty; if (q.chk) v.sag = 0; if (!v.ret && !v.crs && !v.chk && !q.paid) { v.packs = packsOf(v); const m = v.packs.length - 1; v.want = Math.min(m, D.tot ? [0, 1, 1, 2, 2][Math.random() * 5 | 0] : 1); }
   for (const k of v.cs) caFill(v, k);
+  /* 맨 처음 손님: 접수 · 상담 없이 바로 피지부터(재미 먼저). 모든 절차는 두 번째 손님부터 */
+  if (!D.tot && D.day === 1 && v.pid === 'park' && v.cs[0] === 'black' && !q.paid && !q.ret) { v.first = 1; v.plan = ['black', 'cream', 'out']; v.ca.black = q.ca.black = { t: 'fine', s: 1 }; }
   vs.push(v); seat(v, 'desk'); S.door(); return v;
 }
 const seat = (v, room) => { let s = 0; const tk = new Set(vs.filter((o) => o !== v && o.room === room).map((o) => o.slot)); while (tk.has(s)) s++; v.room = room; v.slot = s; goTo(v, room, s); };
@@ -145,11 +147,14 @@ export function begin(v, chain) {
 }
 const planBar = (v) => { $('pl').innerHTML = v.plan.map((o, i) => `<li class="${i < v.i ? 'ok' : i === v.i ? 'on' : ''}" title="${OP[o].n}">${svg(OP[o].ic)}</li>`).join(''); };
 const grade = (g) => g ? `<p class="gr"><span>${['', '차근차근', '좋은 손끝', '완벽한 손끝'][g]}</span>${[1, 2, 3].map((i) => `<i class="${i <= g ? 'on' : ''}">${svg('star')}</i>`).join('')}</p>` : '';
+/* 피지 제거 기록: 왕피지 길이 · 최대 연쇄. 새 기록이면 표시 */
+function record(v, o) { if (o !== 'black' || !v.king) return ''; const r = D.rec = D.rec || {}, one = (k, n, t) => { const nw = n > (r[k] || 0), had = !!r[k], f = (q) => k === 'mm' ? q.toFixed(1) + 'mm' : q + '연쇄'; if (nw) r[k] = n; return `<div class="${nw && had ? 'nw' : ''}"><small>${t}${nw && had ? ' 새 기록!' : ''}</small><b>${f(n)}</b>${!nw ? `<em>최고 ${f(r[k])}</em>` : ''}</div>`; }; const h = `<div class="sum rec">${one('mm', v.king, '왕피지')}${one('ch', v.ch || 0, '한 번에')}</div>`; save(); return h; }
 function done(v, msg, cmp, g) {
+  const step0 = step(v);
   v.hand++; advance(v); save(); const nx = v.plan[v.i];
   if (v.st === 'soak') { compare(false); return void setTimeout(() => { back(); note(`${pat(v.pid).n} 님은 마취 중. 다른 손님 먼저 볼까요?`); }, 250); }
   if (nx && !cmp && OP[nx].doc) return void begin(v, true);
-  compare(cmp); $('cmp').hidden = !cmp; $('dt').textContent = msg; $('rc').innerHTML = grade(g);
+  compare(cmp); $('cmp').hidden = !cmp; $('dt').textContent = msg; $('rc').innerHTML = grade(g) + record(v, step0);
   if (nx) { btns(OP[nx].doc ? '의원 보기' : OP[nx].m ? '실장에게' : '간호사에게', () => { back(); }, '이어서 ' + OP[nx].n, () => begin(v, true)); if (!cmp && nx) { /* 간단한 단계는 바로 고르게 */ } }
   else { const m = bonus(v); $('rc').innerHTML = `<dl><dt>만족도</dt><dd class="hts">${K.hearts(v.sat)}</dd><dt>시술비${m.pre ? ' (결제 완료)' : ''}</dt><dd>${won(m.b)}</dd>${m.c ? `<dt>홈케어</dt><dd>+${won(m.c)}</dd>` : ''}${m.t ? `<dt>만족 보너스</dt><dd>+${won(m.t)}</dd>` : ''}${m.h ? `<dt>직접 챙김</dt><dd>+${won(m.h)}</dd>` : ''}${m.r ? `<dt>단골</dt><dd>+${won(m.r)}</dd>` : ''}<dt class="t">모두</dt><dd class="t"><i class="coin"></i>${won(m.sum)}</dd></dl>`; const o = pick(); const p = pat(v.pid); $('dt').textContent = '“' + p.s[3] + '”'; btns('의원 보기', back, o ? '다음 손님 ' + pat(o.pid).n : '의원으로', () => o && ready(o) ? begin(o) : back()); S.coin(); }
   $('done').hidden = false;

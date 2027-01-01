@@ -1,6 +1,6 @@
 /* 배경음악: 의원 · 시술 두 곡을 이음매 없이 되풀이하고, 장면이 바뀌면 부드럽게 넘김. 다시 돌아오면 듣던 자리부터 */
-import * as S from './sfx.js?v=407b911c7c';
-import LOOP from './loops.js?v=407b911c7c';
+import * as S from './sfx.js?v=b7bece93ec';
+import LOOP from './loops.js?v=b7bece93ec';
 const VOL = { clinic: .5, op: .42 }, buf = {}, busy = {}, pos = {}; let cur = null, off = 0, quiet = null;
 async function load(n, C) {
   if (buf[n] || busy[n]) return; busy[n] = 1;

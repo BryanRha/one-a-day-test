@@ -44,6 +44,15 @@ export function thum(k, pan) { const t = gate('th', .05); if (!t) return; const 
 export function ult(k, pan) { const t = gate('ul', .028); if (!t) return; tn(t, .035, 1500 + k * 60, 1300 + k * 60, .16, pan, 'square', .001); tn(t, .06, 120, 70, .3, pan); }
 /* 뽁: 피지가 빠짐 */
 export function pop(b, pan) { const t = gate('po', .03); if (!t) return; tn(t, .09, b ? 180 : R(300, 420), b ? 900 : R(1100, 1500), b ? .6 : .36, pan, 'sine', .001); ns(t, .05, 1200, 500, 2, .28, pan); }
+/* 콤보 따라 올라가는 팡: 다섯 음계로 두 옥타브 반 */
+const PEN = [0, 2, 4, 7, 9], up = (k) => 2 ** ((PEN[k % 5] + 12 * (k / 5 | 0)) / 12);
+export function burst(k, pan, hard) { const t = gate('bu', .026); if (!t) return; const f = 262 * up(Math.min(13, k / (hard ? 2 : 3) | 0)); tn(t, .10, f * .6, f * 1.5, hard ? .42 : .26, pan, 'sine', .001); tn(t, .16, f * 2, f * 2, hard ? .10 : .05, pan, 'triangle', .001); ns(t, .055, 1500, 480, 1.6, hard ? .42 : .22, pan); if (hard) tn(t, .09, 170, 62, .42, pan); }
+export function ripe(pan) { const t = gate('ri', .06); if (!t) return; tn(t, .12, 330, 620, .13, pan, 'sine', .01); }
+export function chain(n) { if (!ac) return; const t = ac.currentTime, m = Math.min(8, 3 + (n / 3 | 0)); tn(t, .34, 120, 40, .8); ns(t, .3, 2400, 300, .8, .4); for (let i = 0; i < m; i++) bell(523 * up(i), t + .05 + i * .045, .09); }
+export function fever() { if (!ac) return; const t = ac.currentTime; ns(t, .55, 300, 5200, 1, .34, 0, .3); for (let i = 0; i < 11; i++) tn(t + i * .04, .14, 392 * up(i), 392 * up(i), .15, 0, 'triangle', .002); tn(t + .44, .4, 130, 48, .8); }
+export function boss() { if (!ac) return; const t = ac.currentTime; for (const d of [0, .28, .56]) { tn(t + d, .24, 88, 40, .95); ns(t + d, .07, 260, 120, 1, .4); } tn(t, .9, 66, 131, .25, 0, 'sawtooth', .3); }
+export function crack(k) { if (!ac) return; const t = ac.currentTime; ns(t, .03, 2600, 900, 1, .9); ns(t + .035, .05, 1500, 500, 1.4, .7); tn(t, .2, 210 + k * 60, 60, .9); tn(t + .03, .12, 400 * k, 900 * k, .2, 0, 'triangle'); }
+export function king() { if (!ac) return; const t = ac.currentTime; ns(t, .12, 600, 3000, 2, 1); tn(t, .15, 220, 1500, .8, 0, 'sine', .001); tn(t + .1, .7, 150, 32, 1); ns(t + .1, .8, 3200, 260, .7, .5, 0, .01); for (let i = 0; i < 9; i++) bell(523 * up(i), t + .42 + i * .07, .12); }
 export function stick(pan) { const t = gate('st', .05); if (!t) return; ns(t, .05, 900, 400, 1, .5, pan); tn(t, .08, 260, 120, .4, pan); }
 export function coin() { const t = gate('co', .06); if (!t) return; tn(t, .07, 1319, 1319, .16, 0, 'square'); tn(t + .07, .32, 1976, 1970, .15, 0, 'square'); }
 export function door() { const t = gate('do', .3); if (t) { bell(1175, t, .07); bell(880, t + .16, .07); } }

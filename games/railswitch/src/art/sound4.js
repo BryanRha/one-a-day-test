@@ -4,7 +4,7 @@
    섞음 순위: 조작음 > 성공/실패 알림 > 가까운 열차 > 배경음 > 환경음 — 중요한 소리 때 배경음 · 환경음만 잠깐 낮춤
    갈래 셋(배경음 · 효과음 · 환경음) 크기를 따로 저장(설정) · 전체 음량 · 끄기는 gamekit kit 값(setVolume · setMuted)을 따름
    ?sound=old 면 이 파일은 쉼(예전 소리) */
-import { SFX, loadSound, getVolume } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=f38f620ef9';
+import { SFX, loadSound, getVolume } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=c13fcdcab5';
 
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
 export const ON = QS.get('sound') !== 'old';
@@ -243,6 +243,9 @@ export function depart(pan = 0, fromBoard = false) {
 }
 /** 10 아슬아슬 · 바짝 · 급행 기적(멀리) · 건널목 */
 export function near() { if (ON && S.ready) { duck(-5, 0.4); fx('near', { vol: 1 }); } }
+/** 러시 시험판: 묶음 한 칸을 그대로(크기 · 높이 · 좌우 · db = 배경음 잠깐 낮춤) · 달리는 열차 수만큼 굴림 소리 */
+export function one(key, o = {}) { if (!ON || !S.ready) return; syncMaster(); if (o.db) duck(o.db, o.hold || 0.3); fx(key, o); }
+export function rolling(n) { if (!ON || !S.ready) return; syncMaster(); if (n) loopOn('roll', 0.35 + 0.16 * Math.min(5, n)); else loopOff('roll', 0.6); }
 export function two() { if (ON && S.ready) fx('two', { vol: 1 }); }
 export function horn(pan = 0) { if (ON && S.ready) fx('horn', { vol: 1, pan }); }
 export function xing() { if (!ON || !S.ready) return; xingUntil = performance.now() + 600; loopOn('xing', 1); }

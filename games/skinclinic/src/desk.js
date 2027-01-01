@@ -1,10 +1,10 @@
 /* 마주 앉아 하는 일: 원장 상담 · 실장 추천과 결제 · 처방 · 홈케어와 예약
    run(단계, 상황) → 다 하면 c.end(문구). 틀려도 벌은 없고 다시 고름, 한 번에 맞히면 만족도가 오름 */
-import { $, R, quirkTag } from './ops.js?v=407b911c7c';
-import * as S from './sfx.js?v=407b911c7c';
-import { EQ, OP, MED, HOW, TYPE, COS, WANT, QNA, QUIRK, VIEW, askOf } from './data.js?v=407b911c7c';
-import { svg } from './icons.js?v=407b911c7c';
-import { cinfo, pips, SEV } from './cases.js?v=407b911c7c';
+import { $, R, quirkTag } from './ops.js?v=b7bece93ec';
+import * as S from './sfx.js?v=b7bece93ec';
+import { EQ, OP, MED, HOW, TYPE, COS, WANT, QNA, QUIRK, VIEW, askOf } from './data.js?v=b7bece93ec';
+import { svg } from './icons.js?v=b7bece93ec';
+import { cinfo, pips, SEV } from './cases.js?v=b7bece93ec';
 
 let cur = null, tk = 0; const Z = (ms) => new Promise((r) => setTimeout(r, ms)), pickN = (a, n) => a.slice().sort(() => Math.random() - .5).slice(0, n), won = (n) => Math.round(n).toLocaleString('ko-KR');
 export const live = () => !!cur;

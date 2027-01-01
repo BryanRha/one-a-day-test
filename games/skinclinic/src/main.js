@@ -1,10 +1,10 @@
-import { $, need, size, busy, live, frame, peek, skip, ST } from './ops.js?v=407b911c7c';
-import * as S from './sfx.js?v=407b911c7c';
-import * as K from './clinic.js?v=407b911c7c';
-import * as T from './desk.js?v=407b911c7c';
-import { PAT } from './data.js?v=407b911c7c';
-import * as M from './music.js?v=407b911c7c';
-import { installBack } from './oad.js?v=407b911c7c';
+import { $, need, size, busy, live, frame, peek, skip, ST } from './ops.js?v=b7bece93ec';
+import * as S from './sfx.js?v=b7bece93ec';
+import * as K from './clinic.js?v=b7bece93ec';
+import * as T from './desk.js?v=b7bece93ec';
+import { PAT } from './data.js?v=b7bece93ec';
+import * as M from './music.js?v=b7bece93ec';
+import { installBack } from './oad.js?v=b7bece93ec';
 
 for (const b of document.querySelectorAll('.mute')) b.classList.toggle('off', S.isMute());
 for (const b of document.querySelectorAll('.mute')) b.onclick = () => { S.wake(); S.setMute(!S.isMute()); for (const q of document.querySelectorAll('.mute')) q.classList.toggle('off', S.isMute()); };

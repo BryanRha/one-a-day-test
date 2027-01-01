@@ -3,7 +3,7 @@
    판정 = 그림: 편성 전체 길이는 예전 1량 그림과 같음(보통 72 · 긴 열차 88 · 급행 예전 급행 길이) — 같은 선을 한 칸 뒤 따라오는 차와 겹치지 않게
    → '줄여 그린 편성': 보통 2량 · 긴 열차(후지산 6량) 3량 · 급행 = 쐐기 앞차 + 뒤차. 차 한 칸은 조각을 찌그러뜨리지 않고 앞쪽(머리) · 가운데만 잘라 씀(창 · 냉방기 크기 그대로)
    각 차는 자기 가운데의 선로 방향으로 따로 돎(굽은 선로) · 거꾸로 나갈 땐 지금 가는 쪽이 앞 = 앞차 조각(전조등)이 늘 가는 쪽 */
-import { DEST } from './board_art.js?v=f38f620ef9';
+import { DEST } from './board_art.js?v=c13fcdcab5';
 
 export const EMU = { ready: false, json: null, img: {}, mask: {}, tinted: new Map() };
 const WID = 28;                      /* 차 폭(가상) — 예전 1량(30)보다 조금 좁게(두 칸이 갈려 보이게) */
@@ -64,22 +64,22 @@ export function carSpots(F, at) {
 
 /* 한 편성 그리기(가상 좌표) · o.alpha · o.ring(테두리) · o.headOn(전조등) · o.sh = 그림자 어긋남 */
 export function drawEmu(g, color, spots, o = {}) {
-  const sh = o.sh || [4, 5];
+  const sh = o.sh || [4, 5], W = o.wid || WID;   /* o.wid = 차 폭(러시 시험판의 큰 열차) · 없으면 기본 */
   if (o.alpha !== undefined) g.globalAlpha = o.alpha;
   /* 그림자 먼저(차 사이로 겹쳐 보이지 않게 전부) */
   g.fillStyle = 'rgba(20,24,18,0.32)';
-  for (const c of spots) { g.save(); g.translate(c.x + sh[0], c.y + sh[1]); g.rotate(c.ang - Math.PI / 2); g.beginPath(); g.roundRect(-WID / 2, -c.len / 2, WID, c.len, 4); g.fill(); g.restore(); }
-  if (o.ring) for (const c of spots) { g.save(); g.translate(c.x, c.y); g.rotate(c.ang - Math.PI / 2); g.strokeStyle = o.ring; g.lineWidth = o.ringW || 5; g.beginPath(); g.roundRect(-WID / 2 - 4, -c.len / 2 - 4, WID + 8, c.len + 8, 8); g.stroke(); g.restore(); }
+  for (const c of spots) { g.save(); g.translate(c.x + sh[0], c.y + sh[1]); g.rotate(c.ang - Math.PI / 2); g.beginPath(); g.roundRect(-W / 2, -c.len / 2, W, c.len, 4); g.fill(); g.restore(); }
+  if (o.ring) for (const c of spots) { g.save(); g.translate(c.x, c.y); g.rotate(c.ang - Math.PI / 2); g.strokeStyle = o.ring; g.lineWidth = o.ringW || 5; g.beginPath(); g.roundRect(-W / 2 - 4, -c.len / 2 - 4, W + 8, c.len + 8, 8); g.stroke(); g.restore(); }
   /* 연결부: 이웃 두 차 끝 사이 가운데 */
   for (let i = 1; i < spots.length; i++) {
     const a = spots[i - 1], b = spots[i], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     const ang = Math.atan2(Math.sin(a.ang) + Math.sin(b.ang), Math.cos(a.ang) + Math.cos(b.ang));
-    g.save(); g.translate(mx, my); g.rotate(ang - Math.PI / 2); g.fillStyle = '#2a2d31'; g.fillRect(-WID * 0.3, -GAP, WID * 0.6, GAP * 2); g.restore();
+    g.save(); g.translate(mx, my); g.rotate(ang - Math.PI / 2); g.fillStyle = '#2a2d31'; g.fillRect(-W * 0.3, -GAP, W * 0.6, GAP * 2); g.restore();
   }
   for (const c of spots) {
     const [k, cut, flip] = c.piece, im = piece(k, color), P = EMU.json.pieces[k];
     const cw = P.cell[0], ch = P.cell[1], body = P.check && P.check.bodyPx ? P.check.bodyPx[0] : cw - 4;
-    const k2 = WID / body, src = Math.min(ch, c.len / k2);             /* 잘라 쓸 세로 길이(그림 px) */
+    const k2 = W / body, src = Math.min(ch, c.len / k2);             /* 잘라 쓸 세로 길이(그림 px) */
     const sy = cut === 'front' ? ch - src : (ch - src) / 2;               /* 앞 = 그림 아래쪽 */
     g.save(); g.translate(c.x, c.y); g.rotate(c.ang - Math.PI / 2 + (flip ? Math.PI : 0));
     g.drawImage(im, 0, sy, cw, src, -cw * k2 / 2, -c.len / 2, cw * k2, c.len);
