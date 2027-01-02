@@ -1,5 +1,5 @@
 // 하늘 계단 화면: 층계참의 문 셋 → 고른 문으로 걸어 들어감 (규칙은 tower.js)
-import*as K from'./camp.js?v=ebb1ec91';import*as T from'./tower.js?v=ebb1ec91';import D from'./doors.js?v=ebb1ec91';
+import*as K from'./camp.js?v=4ceb551f';import*as T from'./tower.js?v=4ceb551f';import D from'./doors.js?v=4ceb551f';
 export default function(C){const{X,G,I,W,T0,BTN,IC,panel,chip,hit,say,now,go}=C,{g,txt,rr,glow,fr,snd,buzz,HR,cl,lp,PI}=X;
 let sel=-1,key='',at=0,hx=195,en=null,msg=null;
 /* 층이 바뀌면 문이 하나씩 떠오름 */const arrive=m=>{msg=m||null;key='';en=null};

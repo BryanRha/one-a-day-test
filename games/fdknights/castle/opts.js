@@ -1,0 +1,18 @@
+// 설정: 소리 · 진동 · 저장 옮기기 · 처음부터 · 만든 사람들
+const K0='fd.opt',HEAD='FD2.';export const opt={b:1,s:1,v:1};try{const o=JSON.parse(localStorage.getItem(K0)||'null');if(o)Object.assign(opt,o);else if(localStorage.getItem('fd.mute')=='1')opt.b=opt.s=0}catch{}
+export const keep=()=>{try{localStorage.setItem(K0,JSON.stringify(opt));localStorage.setItem('fd.mute',opt.b||opt.s?'0':'1')}catch{}};
+/* 쓸 수 있는 저장인가 */export const sound=o=>!!o&&o.v==2&&Number.isInteger(o.i)&&o.i>=0&&o.i<=36&&!!o.hl&&!!o.cl&&Array.isArray(o.hs)&&Number.isFinite(o.g);
+/* 저장 ↔ 글자: 잘못 붙여 넣은 것을 거르려고 끝에 확인 숫자를 붙임 */const sum=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
+export const pack=G=>{const s=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(G))));return HEAD+s+'.'+sum(s)};
+export const unpack=t=>{try{t=String(t).replace(/\s/g,'');if(!t.startsWith(HEAD))return null;const[s,c]=t.slice(HEAD.length).split('.');if(sum(s)!=c)return null;const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))));return sound(o)?o:null}catch{return null}};
+/* 글자를 주고받는 작은 창(글상자는 화면 그림으로 못 하므로 이것만 웹 요소) */
+function sheet(title,note,text,ok,f){const d=document.createElement('div');d.className='sheet';d.innerHTML='<div><b></b><p></p><textarea spellcheck="false" autocomplete="off"></textarea><i></i><section><button></button><button></button></section></div>';const q=s=>d.querySelector(s),[x,y]=d.querySelectorAll('button'),a=q('textarea');q('b').textContent=title;q('p').textContent=note;a.value=text;a.readOnly=!!text;x.textContent='닫기';y.textContent=ok;x.onclick=()=>d.remove();y.onclick=()=>f(a,m=>{q('i').textContent=m},()=>d.remove());for(const e of['pointerdown','pointermove','pointerup','touchstart'])d.addEventListener(e,v=>v.stopPropagation());document.body.append(d);if(text)a.select();return d}
+export default function(C){const{X,G,W,T0,BTN,panel,hit,say,now}=C,{g,txt,rr,snd}=X;let sure=0;
+const give=()=>sheet('저장 내보내기','다른 폰에서 "저장 가져오기"에 붙여 넣으세요.',pack(G),'복사',async(a,m)=>{a.select();let ok=0;try{await navigator.clipboard.writeText(a.value);ok=1}catch{try{ok=document.execCommand('copy')}catch{}}m(ok?'복사했어요':'길게 눌러 복사해 주세요')});
+const take=()=>sheet('저장 가져오기','지금 이 폰의 진행은 덮어써져요.','','가져오기',(a,m)=>{const o=unpack(a.value);if(!o){m('끝까지 복사한 글자인지 확인해 주세요');return}X.restore(o)});
+const row=(y,s,d)=>{T0(s,36,y-(d?9:0),18);if(d)T0(d,36,y+13,12.5,'#8a7a6a')};
+const sw=(y,k)=>{const on=opt[k],x=312;rr(x-31,y-17,62,34,17,on?'#2d8c8c':'#b9ab90');g.fillStyle='#fff';g.beginPath();g.arc(x+(on?14:-14),y,13,0,7);g.fill();hit(W/2,y,340,50,()=>{opt[k]=on?0:1;keep();snd('select',.6);if(k=='v'&&opt.v)X.buzz(40)})};
+return{opt,pack,unpack,open(){sure=0},draw(){const H=X.H;C.col('#3b5a70','#1d2b48');txt('설정',W/2,40,32,'#ffe08a','center','#14183a',8);let y=78;panel(18,y,354,178);[['배경음','b'],['효과음','s'],['진동','v']].forEach(([s,k],i)=>{const yy=y+34+i*55;row(yy,s);sw(yy,k);if(i<2){g.fillStyle='#00000012';g.fillRect(34,yy+27,322,1.5)}});
+ y+=192;panel(18,y,354,140);row(y+36,'저장 옮기기','폰을 바꿀 때 글자로 옮겨요');BTN('내보내기',110,y+100,160,46,'#3d8a92',give,{z:18});BTN('가져오기',280,y+100,160,46,'#4a5a7a',take,{z:18});
+ y+=154;panel(18,y,354,68);row(y+34,'처음부터',sure?'정말요? 한 번 더 누르면 시작해요':'지금 저장은 따로 남아요');BTN(sure?'시작하기':'처음부터',306,y+33,112,42,sure?'#c8553a':'#8a7a6a',()=>{if(!sure){sure=now();return}X.fresh()},{z:16});if(sure&&now()-sure>5)sure=0;
+ y+=82;panel(18,y,354,92);T0('빼앗은 성',36,y+22,16);T0(X.ver,354,y+22,12.5,'#8a7a6a','right');T0('만든 곳 RnG Works',36,y+44,13,'#6a5a4a');T0('글꼴 Pretendard(OFL) · 효과음 plinkfx',36,y+66,12.5,'#8a7a6a');BTN('지도로',W/2,H-44,200,54,'#4a5a7a',()=>C.mode('map'),{z:21})}}}

@@ -1,5 +1,5 @@
 // 싸움 상황을 읽고 움직이는 흉내 손: 난이도 재기(tools/)와 자동 싸움(?auto=1)이 함께 씀. 화면에 보이는 것만 보고 정함
-import*as M from'./sim.js?v=ebb1ec91';
+import*as M from'./sim.js?v=4ceb551f';
 const live=S=>S.en.filter(e=>!e.dead&&!e.fly&&!e.up&&e.st!='fling'),cen=(A,r)=>{let b=null,n=0;for(const e of A){const q=A.filter(o=>Math.hypot(o.x-e.x,(o.y-e.y)*1.2)<r).length;if(q>n)n=q,b=e}return b&&{x:b.x,y:b.y,n}};
 /* 끌어올리는 동안 손가락의 좌우 자리 */export function aimX(S){const f=S.f;if(S.u=='lane'){if(S.fold.p>.05)return[88,195,302][f.ln];const n=[0,0,0];for(const e of S.en)if(!e.dead&&!e.fly&&e.y>268&&e.y<474)n[M.field.laneOf(e)]+=1+(e.y-268)/150;return[88,195,302][n.indexOf(Math.max(...n))]}
  if(S.u=='bell'){const p=f.posts.filter(p=>p.hp>0).sort((a,b)=>a.hp-b.hp)[0];return p?p.x:195}if(S.u=='dive'){const b=S.en.find(e=>e.up);if(b)return 195+Math.sin((f.bt+.75)*.62)*122}return null}
@@ -27,3 +27,11 @@ const live=S=>S.en.filter(e=>!e.dead&&!e.fly&&!e.up&&e.st!='fling'),cen=(A,r)=>{
  if(S.u=='beam'){f.zt=S.t+.2;const m=f.m;if(A.length<(m.on?2:6)||m.lk){m.on=0;return}if(!see){m.ta=-Math.PI+.3+Math.random()*2.5;m.on=1;return}const a0=m.a;let b=a0,n=-1;for(let i=-9;i<=9;i++){m.a=-Math.PI/2+i*.145;const L=M.field.y.rays(S);let q=0;for(const e of A)for(const r of L){const dx=r[2]-r[0],dy=r[3]-r[1],l=Math.hypot(dx,dy),p=((e.x-r[0])*dx+(e.y-14-r[1])*dy)/l;if(p>0&&p<l&&Math.abs((e.x-r[0])*dy-(e.y-14-r[1])*dx)/l<26)q+=1+e.y/900}if(q>n)n=q,b=m.a}m.a=a0;m.ta=b;m.on=1}
  if(S.u=='tilt'){f.zt=S.t+(see?.62:.9);if(f.lk||A.length<5&&!f.zg||f.zg&&A.length<2){f.tl=0;f.zg=0}else if(f.zg||f.en>.75){f.zg=1;f.tl=f.zl=-(f.zl||1)}}
  if(S.u=='bob'&&f.cd<=0&&!f.dp){const x=M.field.y.bobX(f);if(!see?Math.random()<.02:Math.abs(x-195)<24)M.field.y.drop(S)}}
+
+/* 신의 자리 여섯: 법을 읽고 하는 손. see=0 이면 법을 모르는 손 */export function law(S,see=1){const w=S.lw,Q=M.law;if(!S.law||S.ph!='play'||S.pick||(w.zt||0)>S.t)return;w.zt=S.t+.3;if(!see)return;const A=live(S),r=()=>Math.random();
+ if(w.year&&!w.year.cd){let n=0;for(const e of A)n+=Q.weak(S,e)*(e.y>300?1:.5);if(n<-3)Q.bell(S)}
+ if(w.grow){const L=A.filter(e=>e.ripe>0&&e.ripe<2.9);if(L.length){const c=L.sort((a,b)=>A.filter(o=>Math.hypot(o.x-b.x,o.y-b.y)<80).length-A.filter(o=>Math.hypot(o.x-a.x,o.y-a.y)<80).length)[0];Q.reap(S,c.x,c.y-20);w.zt=S.t+.45}}
+ if(w.bolt&&w.bolt.c>.7){const c=cen(A,80);if(c&&(c.n>=5||w.bolt.c>=1&&w.bolt.h<2.6)){Q.strike(S,c.x,c.y);w.zt=S.t+.6}else if(w.bolt.c>=1&&w.bolt.h<1.2)Q.strike(S,195,S.sg?520:380)}
+ if(w.debt&&!w.debt.on&&S.cd[S.sg?'hand':'fold']>3&&A.length>=(S.sg?8:12))Q.credit(S);
+ if(w.face){const e=A.find(e=>e.mask&&e.real&&(e.wl>0||w.kn==e.id));if(e){if(w.kn==e.id){Q.pickFace(S,e.x,e.y-22);w.kn=0}else if(r()<.5){w.kn=e.id;w.zt=S.t+.4}}}}
+/* 바다: 차오를 때까지 접기를 아낌 */export const seaWait=S=>{const q=S.lw?.sea;return q&&q.v<.95&&(S.sg?S.en.filter(e=>!e.dead&&e.y>520).length<9:!S.en.some(e=>!e.dead&&!e.fly&&e.y>520&&!e.bs)||q.v>.7)};

@@ -1,16 +1,16 @@
 // 판타지 디펜스 한 판: 소환은 운, 자리와 합성은 내 판단
-import * as A from './art.js?v=51b2ff91de';
-import * as MP from './map.js?v=51b2ff91de';
-import * as O from './oad.js?v=51b2ff91de';
-import * as RG from './ring.js?v=51b2ff91de';
-import * as DU from './duel.js?v=51b2ff91de';
-import * as MZ from './maze.js?v=51b2ff91de';
-import * as LN from './lane.js?v=51b2ff91de';
-import * as WA from './wall.js?v=51b2ff91de';
-import * as M from './meta.js?v=51b2ff91de';
-import * as HB from './hub.js?v=51b2ff91de';
-import * as CO from './combo.js?v=51b2ff91de';
-import {NUM,RICH,dense,OMEN,DIG,FLY,PHAR,sand,KIND,KS,MUL,MAX,RULE,JOB,CARD,PICK_AT,MOB,wave,ROLE,RATE,RATE as RATE0,UPS,TANK,BITE,HEAL,TURT,SHOVE,VEN,BELL,BOAR,CURSE,DECK,DECKN,HERO,HK,ALL} from './rules.js?v=51b2ff91de';
+import * as A from './art.js?v=629449f0dc';
+import * as MP from './map.js?v=629449f0dc';
+import * as O from './oad.js?v=629449f0dc';
+import * as RG from './ring.js?v=629449f0dc';
+import * as DU from './duel.js?v=629449f0dc';
+import * as MZ from './maze.js?v=629449f0dc';
+import * as LN from './lane.js?v=629449f0dc';
+import * as WA from './wall.js?v=629449f0dc';
+import * as M from './meta.js?v=629449f0dc';
+import * as HB from './hub.js?v=629449f0dc';
+import * as CO from './combo.js?v=629449f0dc';
+import {NUM,RICH,dense,OMEN,DIG,FLY,PHAR,sand,KIND,KS,MUL,MAX,RULE,JOB,CARD,PICK_AT,MOB,wave,ROLE,RATE,RATE as RATE0,UPS,TANK,BITE,HEAL,TURT,SHOVE,VEN,BELL,BOAR,CURSE,DECK,DECKN,HERO,HK,ALL} from './rules.js?v=629449f0dc';
 const {clamp,lerp,out,rnd,D,KIT,SEQ,drawFx,text,man,mob,pose,look,aim,turnMob,moveFx,spark,dust,bits,chk,clock}=A;
 const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search),cv=$('c'),g=cv.getContext('2d');A.setCtx(g);
 /* CR = 「되찾는 왕국」이 연 큰 싸움: {m:병사 수, h:기사, arm, wall, aid, w:웨이브, hm:세기, map}. 원정 저장은 읽지도 쓰지도 않음 */const CR=Q.has('crown')?JSON.parse(Q.get('crown')):null;
@@ -21,10 +21,10 @@ const keep=()=>{if(CR)return;try{localStorage.setItem(SAVE,JSON.stringify(save))
 /* ── 소리 ── */
 let SFX=null;const last={};
 const SN=['swing','sword-hit','hit-heavy','summon','merge','coin','level-up','boss-intro','victory','game-over','card-deal','select','deny','shockwave','jackpot','round-start','hurt','explosion-small','swap','trash','land'];
-const MU=await import('./music.js?v=51b2ff91de'+new URL(import.meta.url).search);
+const MU=await import('./music.js?v=629449f0dc'+new URL(import.meta.url).search);
 /* 지금 어울리는 곡: 성 화면 · 전투 · 보스가 나와 있을 때 */
 function tune(){const h=$('home').classList.contains('show'),b=!h&&!S.over&&(S.mobs.some(m=>m.sk=='boss'&&!m.dead));MU.set(save.snd?h?'home':b?'boss':'battle':null,h?1:paused||S.over||S.pick?.45:1)}
-async function sndOn(){if(!Q.has('cap'))MU.wake();if(SFX||Q.has('cap'))return;SFX=1;const m=await import('./lib/gamekit/sfx/plinkfx/kit.js?v=51b2ff91de');m.startSfx({preload:SN,volume:.7});SFX=m.SFX}
+async function sndOn(){if(!Q.has('cap'))MU.wake();if(SFX||Q.has('cap'))return;SFX=1;const m=await import('./lib/gamekit/sfx/plinkfx/kit.js?v=629449f0dc');m.startSfx({preload:SN,volume:.7});SFX=m.SFX}
 const play=(n,v=1,gap=.05)=>{const t=performance.now()/1000;if(!save.snd||!SFX||!SFX.play||t-(last[n]||0)<gap)return;last[n]=t;try{SFX.play(n,{volume:v})}catch(e){}};
 
 /* ── 길과 받침 (지도 600×900 기준) ── */
