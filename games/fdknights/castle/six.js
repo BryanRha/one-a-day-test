@@ -1,5 +1,5 @@
 // 신의 빈 자리 여섯(엔딩 뒤 4주에 걸쳐 열림) · 맡기 · 매주 겹치는 자리. 규칙만(화면은 sixview.js)
-import*as K from'./camp.js?v=4ceb551f';
+import*as K from'./camp.js?v=c5d3fcad';
 const{SIX}=K;
 /* im 지도 자리 · at 엔딩 뒤 며칠째 열리나 · st 싸움 다섯 [종류, 상황, 적, 하늘 규칙] */
 export const SEATS=[

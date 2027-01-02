@@ -1,5 +1,5 @@
 // 하늘 자리 화면: 왕좌 뒤에서 계단을 내려다봄. 톡 누르면 손이 떨어지고, 그으면 바람이 밀어냄 (규칙은 seat.js)
-import*as K from'./camp.js?v=4ceb551f';import*as T from'./seat.js?v=4ceb551f';import SX from'./seattext.js?v=4ceb551f';
+import*as K from'./camp.js?v=c5d3fcad';import*as T from'./seat.js?v=c5d3fcad';import SX from'./seattext.js?v=c5d3fcad';
 const IC7={time:'i_time',wave:'i_wave',giant:'i_giant',storm:'i_storm',star:'i_star',mirror:'i_mirror',grav:'i_grav'};
 /* 시대마다 올라오는 사람들이 다름: 벨간 → 둔카 → 란을 섬긴 사람 → 루메 → 모두 */const ERA=['','o_','d_','e_','g_'];
 export default function(C){const{X,G,I,W,T0,BTN,IC,panel,hit,say,now,shift}=C,{g,txt,rr,glow,fr,snd,buzz,cl,lp,PI,AT,AA}=X;

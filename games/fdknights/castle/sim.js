@@ -1,4 +1,4 @@
-import{CARD,FUSE,SETS,PAIR,DUO}from'./camp.js?v=4ceb551f';import PWR,{PCD,PST}from'./power.js?v=4ceb551f';import FIELD,{LX}from'./field.js?v=4ceb551f';import LAW,{GODS}from'./law.js?v=4ceb551f';
+import{CARD,FUSE,SETS,PAIR,DUO}from'./camp.js?v=c5d3fcad';import PWR,{PCD,PST}from'./power.js?v=c5d3fcad';import FIELD,{LX}from'./field.js?v=c5d3fcad';import LAW,{GODS}from'./law.js?v=c5d3fcad';
 // 방어전(땅 접기) · 공성전(탑 뽑기) 규칙 (그림 없이도 돌아감 → tools/bot.mjs 로 여러 판 시험)
 export const W=390,LB=470,FAR=272,TOP=206,GATE=574;
 export const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lp=(a,b,t)=>a+(b-a)*t,sc=y=>lp(.5,1.06,cl((y-TOP)/(GATE-TOP),0,1.15));

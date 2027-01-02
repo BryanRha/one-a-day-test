@@ -1,5 +1,5 @@
 // 날마다 다시 오는 화면: 내 성(골드 · 건물) · 밤의 습격 · 이번 주 큰 성
-import*as K from'./camp.js?v=4ceb551f';import{verdict,throne,again}from'./choice.js?v=4ceb551f';import TWV from'./towerview.js?v=4ceb551f';import SEAT from'./seatview.js?v=4ceb551f';import CINE from'./cine.js?v=4ceb551f';import OPTS from'./opts.js?v=4ceb551f';import DECO from'./deco.js?v=4ceb551f';import SIXV from'./sixview.js?v=4ceb551f';import*as SX from'./six.js?v=4ceb551f';
+import*as K from'./camp.js?v=c5d3fcad';import{verdict,throne,again}from'./choice.js?v=c5d3fcad';import TWV from'./towerview.js?v=c5d3fcad';import SEAT from'./seatview.js?v=c5d3fcad';import CINE from'./cine.js?v=c5d3fcad';import OPTS from'./opts.js?v=c5d3fcad';import DECO from'./deco.js?v=c5d3fcad';import SIXV from'./sixview.js?v=c5d3fcad';import*as SX from'./six.js?v=c5d3fcad';
 /* 건물 여섯: 그림(864×1536) 속 터의 가운데 */
 const BD=[['mill','황금 방앗간',228,590],['vault','금고',642,590],['fold','땅의 제단',228,812],['wall','석공소',642,812],['arch','활터',228,1076],['sol','병영',642,1076]];
 /* 뒤쪽 성벽 위에 서는 탑 자리 */const WT=['ice','time','wave','giant','grav','storm','star','mirror'].map((k,i)=>[k,27+i*48]);
