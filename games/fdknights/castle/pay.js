@@ -1,0 +1,10 @@
+// 결제와 광고 연결부. 게임은 여기만 부름
+// 진짜 결제사를 붙일 때: game.js 보다 먼저 globalThis.FDPAY = {price(id)→'6,000원', buy(id)→Promise<{ok,tx}>, ad(자리)→Promise<봤나>, owned()→Promise<[상품 id]>} 를 둘 것
+// 영수증 확인은 FDPAY 쪽(서버)에서 끝낸 뒤 ok 를 돌려줄 것. 시험 주소에서는 시험 창을 띄우고, 둘 다 아니면 사기 · 광고 단추를 아예 보이지 않음(공짜로 주지 않음)
+const host=()=>globalThis.FDPAY||null,test=/^(localhost|127\.|192\.168\.|10\.)|\.github\.io$/.test(globalThis.location?.hostname||'');
+export const kind=()=>host()?'real':test?'test':null;
+export const price=(id,won)=>{try{const p=host()?.price?.(id);if(p)return p}catch{}return won.toLocaleString()+'원'};
+/* 시험 창: 어떻게 닫혀도 대답이 한 번 나감 */function box(title,note,yes,wait){return new Promise(r=>{const d=document.createElement('div');d.className='sheet';d.innerHTML='<div><b></b><p></p><i></i><section><button></button><button></button></section></div>';const q=s=>d.querySelector(s),[x,y]=d.querySelectorAll('button');let end=0;const done=v=>{if(end)return;end=1;clearInterval(tm);d.remove();r(v)};d.shut=()=>done(false);q('b').textContent=title;q('p').textContent=note;q('p').style.whiteSpace='pre-line';x.textContent='닫기';y.textContent=yes;x.onclick=()=>done(false);y.onclick=()=>done(true);let n=wait;const tm=setInterval(()=>{if(--n>0)q('i').textContent=n+'초';else{clearInterval(tm);q('i').textContent='';y.disabled=false;y.style.opacity=1}},1000);if(wait){y.disabled=true;y.style.opacity=.4;q('i').textContent=wait+'초'}for(const e of['pointerdown','pointermove','pointerup','touchstart'])d.addEventListener(e,v=>v.stopPropagation());document.body.append(d)})}
+export async function buy(id,nm,won){const h=host();if(h)try{const r=await h.buy(id);return r&&r.ok?{ok:1,tx:r.tx||''}:{ok:0}}catch{return{ok:0,err:1}}if(!test)return{ok:0,err:1};return await box('시험 결제',nm+' · '+price(id,won)+'\n시험용이라 돈이 나가지 않아요.','산 것으로 하기')?{ok:1,tx:'test-'+Date.now()}:{ok:0}}
+export async function ad(slot){const h=host();if(h)try{return!!await h.ad(slot)}catch{return false}return test?box('시험 광고','실제로는 이 자리에 광고가 나와요.','보상 받기',3):false}
+/* 폰을 바꾼 사람: 한 번 사는 상품을 되찾음 */export async function owned(){try{return await host()?.owned?.()||[]}catch{return[]}}

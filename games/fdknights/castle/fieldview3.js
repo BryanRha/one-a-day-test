@@ -1,5 +1,5 @@
 // 별밤 네 상황의 그림 · 손짓 · 소리: 별실 끊기 · 달빛 거울 · 기우는 땅 · 별추 (규칙은 field3.js)
-import*as M from'./sim.js?v=c5d3fcad';import{MIR}from'./field3.js?v=c5d3fcad';
+import*as M from'./sim.js?v=a3fcbd38';import{MIR}from'./field3.js?v=a3fcbd38';
 export default function(X,V){const{I,txt,rr,glow,snd,buzz,cl,lp,PI,AT}=X,{say,pop,ring,shake,flash,slow,arrow,fr}=V,F=M.field,sc=M.sc,W=390,g=X.g;let on=null,tr=[],cuts=[],fal=[],hitT=9,hitX=195,lean=0;
 const line=(P,w,c,a=1)=>{g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.globalAlpha=1},
 ell=(x,y,a,b,c,w=0,al=1)=>{g.globalAlpha=al;g.beginPath();g.ellipse(x,y,a,b,0,0,7);if(w){g.strokeStyle=c;g.lineWidth=w;g.stroke()}else{g.fillStyle=c;g.fill()}g.globalAlpha=1},arc=(x,y,r,q,c,w)=>{g.strokeStyle='#142338';g.lineWidth=w+4;g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(x,y,r,-PI/2,-PI/2+PI*2*cl(q));g.stroke()};

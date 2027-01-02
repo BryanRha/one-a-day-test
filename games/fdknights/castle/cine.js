@@ -1,5 +1,5 @@
 // 컷신 재생기 · 이야기 책. 글과 카메라는 scenes.js, 그림은 img/sc_*.webp (필요할 때 받음)
-import D from'./scenes.js?v=c5d3fcad';
+import D from'./scenes.js?v=a3fcbd38';
 const BY=Object.fromEntries(D.scenes.map(s=>[s.id,s]));
 /* 그 판을 이긴 뒤(또는 시작 직전) 처음 볼 장면 */export const sceneAt=(G,i,lap,k='after')=>{const s=D.scenes.find(s=>(s.lap||0)==Math.min(1,lap)&&s[k]===i);return s&&!(G.sn||{})[s.id]?s.id:null};
 /* 말하는 사람: [얼굴 종류, 그림 키, 이름] */const WHO={king:['king'],earth:['god','earth'],time:['god','time'],wave:['god','wave'],giant:['god','giant'],grav:['god','grav'],storm:['god','storm'],star:['god','star'],mirror:['god','mirror'],key:['hero','key'],kite:['hero','kite'],tail:['hero','tail'],shep:['hero','shep'],mason:['hero','mason'],btime:['spr','btime'],bwave:['spr','bwave'],bgiant:['spr','bgiant'],bgrav:['spr','bgrav']};

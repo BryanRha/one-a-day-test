@@ -1,1 +1,1 @@
-import '../game.js?v=411deb0e72';
+import '../game.js?v=8c0907ee15';

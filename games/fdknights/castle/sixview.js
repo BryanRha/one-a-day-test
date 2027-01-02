@@ -1,5 +1,5 @@
 // 신의 빈 자리 여섯 화면: 떠 있는 땅 여섯 · 싸움 다섯 · 대신 맡기 · 매주 겹치는 자리 (규칙은 six.js)
-import*as K from'./camp.js?v=c5d3fcad';import*as SX from'./six.js?v=c5d3fcad';import TXX from'./sixtext.js?v=c5d3fcad';
+import*as K from'./camp.js?v=a3fcbd38';import*as SX from'./six.js?v=a3fcbd38';import TXX from'./sixtext.js?v=a3fcbd38';
 /* 지도 그림(864×1536) 속 땅의 가운데 · 이름표 자리 */const AT6={sea:[216,1060,1172],year:[668,1020,1176],grow:[206,700,868],bolt:[650,650,842],debt:[200,268,432],face:[664,262,440]};
 export default function(C){const{X,G,I,W,T0,BTN,IC,panel,chip,kicon,hit,say,now,shift,go,RAY,col}=C,{g,txt,rr,glow,fr,snd,buzz,cl,lp,PI,AT}=X;let sel=0,wkOn=0,at=0,busy=0;
 const tile=(a,x,y,r,al=1)=>{const im=I.six_icons;if(!im)return;g.globalAlpha=al;g.drawImage(im,a%3*160,Math.floor(a/3)*160,160,160,x-r,y-r,r*2,r*2);g.globalAlpha=1},arts=a=>['atlas10','atlas8','atlas7','six_icons','def_six_'+SX.SEATS[a].k];

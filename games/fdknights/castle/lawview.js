@@ -1,5 +1,5 @@
 // 신의 빈 자리 여섯의 그림 · 손짓 · 소리 (규칙은 law.js). 바다 물 · 철 종 · 금빛 적 · 먹구름 · 외상 장부 · 가면
-import*as M from'./sim.js?v=c5d3fcad';import{LAWS,DEBT,RIPE,YCD}from'./law.js?v=c5d3fcad';
+import*as M from'./sim.js?v=a3fcbd38';import{LAWS,DEBT,RIPE,YCD}from'./law.js?v=a3fcbd38';
 export default function(X,V){const{I,txt,rr,glow,snd,buzz,cl,lp,PI,fr}=X,{say,pop,ring,shake,flash,slow}=V,LW=M.law,sc=M.sc,W=390,g=X.g;let on=null,sea=0,win=0,fl=null,zap=[],hum=0,pulse=0,sk=Array.from({length:26},(_,i)=>[(i*97)%390,(i*61)%400,.6+(i%5)*.2]);
 const has=k=>LW.has(X.S,k),seen=k=>X.G.seen['lw_'+k],learn=k=>{const s=X.G.seen,w=X.S.lw;if(w.use>1&&!s['lw_'+k])s['lw_'+k]=1};
 const ell=(x,y,a,b,c,w=0,al=1)=>{g.globalAlpha=al;g.beginPath();g.ellipse(x,y,a,b,0,0,7);if(w){g.strokeStyle=c;g.lineWidth=w;g.stroke()}else{g.fillStyle=c;g.fill()}g.globalAlpha=1},arc=(x,y,r,q,c,w)=>{g.lineCap='round';g.strokeStyle='#142338';g.lineWidth=w+4;g.beginPath();g.arc(x,y,r,0,7);g.stroke();if(q<=0)return;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(x,y,r,-PI/2,-PI/2+PI*2*cl(q));g.stroke()};

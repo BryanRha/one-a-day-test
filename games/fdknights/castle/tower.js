@@ -1,5 +1,5 @@
 // 하늘 계단: 층마다 다른 싸움을 잇달아 오르는 길. 문을 골라 카드를 쌓고, 체력은 다음 층으로 이어짐. 규칙만(화면은 towerview.js)
-import*as K from'./camp.js?v=c5d3fcad';
+import*as K from'./camp.js?v=a3fcbd38';
 const{TOWER}=K,SIEGE=['moat','wheel','seal','xbow','bob'],RUSH=['cart','sack','deer'],BOSSU=['dive','pull'];
 /* 층별 힘: [첫 층, 층마다, 굽이] · 험한 문 · 대장 */const P=(globalThis.process?.env?.TW||'.55,.09,4.5,1.22,.3,.95,.07').split(',').map(Number);
 const rng=s=>{let r=s%2147483646+1;for(let i=0;i<5;i++)r=r*16807%2147483647;return()=>(r=r*16807%2147483647,(r&1048575)/1048576)};
