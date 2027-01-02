@@ -1,5 +1,5 @@
 // 마을(언덕 왕국): 승인 시안 그림 위에 구역마다 색이 돌아오고, 병사 · 기사 · 주민 · 물 · 불 · 연기가 움직임. 좌표는 모두 시안 그림의 px(864×1536)
-import * as A from './art.js?v=1f58d2d4ec';
+import * as A from './art.js?v=cdf8de17d4';
 const{clamp,lerp,D,man,IM}=A,PI=Math.PI,W=864,H=1536;let I={},J=null;
 export async function images(load){await Promise.all(['live','dead','zone','folk','prop','g_forge','g_barr','g_mill'].map(async n=>{I[n]=await load(`img/village/${n}.webp`)}).concat(fetch('img/village/data.json'+new URL(import.meta.url).search).then(r=>r.json()).then(d=>{J=d})))}
 /* 자리: 싸움터 여덟 + 내 성문(8). h = 표시를 띄울 높이 */

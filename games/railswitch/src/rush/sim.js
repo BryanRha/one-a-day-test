@@ -2,9 +2,9 @@
    기본판(engine.js · 120ms 틱)과 따로다. 여기서는 열차가 실제 길이를 갖고 선로 위를 달리고,
    '스침' = 합류점에서 앞 열차 꼬리와 뒤 열차 코 사이의 실제 틈(그림 = 판정). 화면 · 소리를 모른다.
    고정 걸음 1/60초 · 씨앗 난수 → 같은 입력이면 같은 결과(봇 · 예고 고리가 같은 코드를 앞서 돌림) */
-import { buildReal } from '../board.js?v=58fe8eec83';
-import { buildGeom, bez } from '../art/geom.js?v=58fe8eec83';
-import { Mulberry32 } from '../rng.js?v=58fe8eec83';
+import { buildReal } from '../board.js?v=48dfb07a04';
+import { buildGeom, bez } from '../art/geom.js?v=48dfb07a04';
+import { Mulberry32 } from '../rng.js?v=48dfb07a04';
 
 export const DT = 1 / 60;
 export const LEN = 100, WID = 42;            /* 열차 길이 · 폭(가상) — 기본판 72 × 28 */

@@ -1,8 +1,8 @@
 /* 피지 제거: 피지마다 맞는 도구가 다르고 손동작도 다름
    f 자잘함 → 흡입기(대고 옮겨 다니기) · c 굳음 → 긁개(버티는 걸 천천히 밀기) · d 깊음 → 핀셋(끊기지 않게 뽑기)
    s 막힘 → 압출기(누르다 알맞을 때 떼기) · m 피지막 → 코팩(바르고 굳었을 때 떼기) · h 파고든 털 → 핀셋 */
-import * as S from './sfx.js?v=a9151aa07b';
-import { makeRush } from './rush.js?v=a9151aa07b';
+import * as S from './sfx.js?v=bdd0091d38';
+import { makeRush } from './rush.js?v=bdd0091d38';
 export const TOOLS = { vac: ['흡입기', 'f'], scr: ['긁개', 'c'], pin: ['핀셋', 'dhr'], loop: ['압출기', 's'], pack: ['코팩', 'm'] };
 const TI = {
   vac: '<path d="M4 4l6 2 1 5-5-1z" fill="#8fd0f0"/><path d="M9.500 9.500L20 20" stroke-width="5.500" stroke="#1746c9"/>', scr: '<path d="M4 6h16l-3 6H7z" fill="#dfe3ee"/><path d="M12 12v9" stroke-width="4.500" stroke="#1746c9"/>',
@@ -103,7 +103,7 @@ export function makeSebum(U) {
   }
   function over1(p, a, U2) {
     const t = U.tm();
-    if (tl === 'vac') { const D2 = U.dpr(); x.save(); x.setTransform(D2, 0, 0, D2, 14 * D2, U.top() * D2); x.fillStyle = 'rgba(255,247,230,.95)'; x.beginPath(); x.roundRect(0, 0, 58, 92, 16); x.fill(); x.beginPath(); x.roundRect(7, 18, 44, 67, 11); x.fillStyle = '#e4eefb'; x.fill(); x.save(); x.clip(); const n = Math.min(70, jar); for (let i = 0; i < n; i++) { x.save(); x.translate(12 + i * 29 % 34, 80 - (i / 8 | 0) * 6.5 + (i * 7 % 5)); x.rotate(i * 1.9); x.fillStyle = i % 3 ? '#f0dba8' : '#c79e68'; x.beginPath(); x.roundRect(-4.5, -2, 9, 4, 2); x.fill(); x.restore(); } x.restore(); x.fillStyle = '#1746c9'; x.beginPath(); x.roundRect(11, 5, 36, 11, 5); x.fill(); x.restore(); }
+    if (tl === 'vac') { const D2 = U.dpr(); x.save(); x.setTransform(D2, 0, 0, D2, 14 * D2, (U.top() + 122) * D2); x.fillStyle = 'rgba(255,247,230,.95)'; x.beginPath(); x.roundRect(0, 0, 58, 92, 16); x.fill(); x.beginPath(); x.roundRect(7, 18, 44, 67, 11); x.fillStyle = '#e4eefb'; x.fill(); x.save(); x.clip(); const n = Math.min(70, jar); for (let i = 0; i < n; i++) { x.save(); x.translate(12 + i * 29 % 34, 80 - (i / 8 | 0) * 6.5 + (i * 7 % 5)); x.rotate(i * 1.9); x.fillStyle = i % 3 ? '#f0dba8' : '#c79e68'; x.beginPath(); x.roundRect(-4.5, -2, 9, 4, 2); x.fill(); x.restore(); } x.restore(); x.fillStyle = '#1746c9'; x.beginPath(); x.roundRect(11, 5, 36, 11, 5); x.fill(); x.restore(); }
     if (!p) { if (tl === 'pin' || tl === 'loop') { const q = nearest([430, 850], 900, tl === 'pin' ? 'dhr' : 's'); if (q) { const e = (t * .9) % 1; x.strokeStyle = '#fff3a8'; x.lineWidth = 6; x.globalAlpha = 1 - e * .6; x.beginPath(); x.arc(q.x, q.y, 24 + (1 - e) * 40, 0, 7); x.stroke(); x.globalAlpha = 1; } } return; }
     if (p.dead) return; if (RU.fever()) { x.strokeStyle = '#ffd63a'; x.lineWidth = 9; x.beginPath(); x.arc(a[0], a[1], 92 + Math.sin(t * 30) * 5, 0, 7); x.stroke(); U2.tool('aqua', 66, 66, a[0], a[1], .8, 0, 208, 22, 780); return; }
     if (tl === 'vac') { x.strokeStyle = hold > .8 ? '#ff8b6b' : '#ffd63a'; x.lineWidth = 5; x.beginPath(); x.arc(a[0], a[1], 42 + lv * 4 + Math.sin(t * 40) * 1.5, 0, 7); x.stroke(); U2.tool('aqua', 66, 66, a[0], a[1], .5, 0, 208, 22, 780); }
@@ -113,5 +113,5 @@ export function makeSebum(U) {
   }
   /* 봇: 지금 할 일 */
   const peek = () => { if (!on) return null; const ru = RU.live() ? RU.peek() : {}; if (ru.boss || ru.wait || !left().length) return { ...ru, need: 'vac', tl, pts: [[0, 0, 0, 'f']], n: 0 }; const k = tl && left(TOOLS[tl][1]).length ? tl : toolFor((left()[0] || { k: 'f' }).k); return { ...ru, need: k, tl, inz: !!(q0 && tl === 'loop' && q0.z > zone(q0)[0] + .04), n: left().length, pts: left(TOOLS[k][1]).filter((q) => !RU.ripe(q)).map((q) => [q.x, q.y, q.len - q.e, q.k]) }; };
-  return { init, tweezer, hairs, roots, flakes: (n, s, l) => only('c', n, s, l), shuts: (n, s, l) => only('s', n, s, l), juice: (n, s, l) => only('f', n, s, l), start, set, down, up, tick, under, over, packOut, peek, hide, count, time: (dt) => RU.time(dt), rush: RU, reset() { RU.reset(); fin = 0; on = false; P = []; q0 = null; hide(); }, live: () => on, tl: () => tl, long: () => long, any: () => P.length };
+  return { init, tweezer, hairs, roots, flakes: (n, s, l) => only('c', n, s, l), shuts: (n, s, l) => only('s', n, s, l), juice: (n, s, l) => only('f', n, s, l), start, set, down, up, tick, under, over, packOut, peek, hide, count, time: (dt) => RU.time(dt), rush: RU, recard: () => RU.init(sv), reset() { RU.reset(); fin = 0; on = false; P = []; q0 = null; hide(); }, live: () => on, tl: () => tl, long: () => long, any: () => P.length };
 }

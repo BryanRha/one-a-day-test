@@ -2,8 +2,9 @@
    ① 이어서 잘하면 콤보 → 게이지가 차면 피버(넓게 · 빠르게 · 저절로 딱)
    ② 이어 터지는 방식은 시술마다 다름: 건드리면 펑 터지는 덩어리(숯 · 기미 · 털 · 각질 · 거품) / 옆으로 튕기고 번지기(ops.js 에서 later 로 부름)
    ③ 마지막 한 방: 모았다 쏘기(charge) · 연타(mash) · 쭉 당기기(pull) */
-import * as S from './sfx.js?v=a9151aa07b';
-import { drawHud } from './hud.js?v=a9151aa07b';
+import * as S from './sfx.js?v=bdd0091d38';
+import { drawHud } from './hud.js?v=bdd0091d38';
+import { M } from './score.js?v=bdd0091d38';
 const K = {
   spot: { g: 'charge', n: '왕잡티', u: 'mm', v: [14, 24], say: '어? 밑에 큰 게 숨어 있었네?', go: '꾹 모아서 쏘기', r: 74 },
   mole: { g: 'charge', n: '왕점', u: 'mm', v: [8, 15], say: '이 점은 언제부터 있었지?', go: '꾹 모아서 태우기', r: 58 },
@@ -20,18 +21,18 @@ const K = {
   ult: { g: 'pull', n: '턱선', u: 'mm', v: [11, 24], say: '올라간다, 올라간다!', go: '위로 쭈욱 끌어올리기', r: 90 },
 };
 export function makeJoy(U) {
-  const { x, R, cl, jolt, big, say, step, pan, txt } = U, FEV = 4.6, WIN = 3.4, GATE = [.36, .72];
-  let op = '', on = false, sv = 1, cb = 0, ct = 0, cbT = 0, fv = 0, ft = 0, fn = 0, t = 0, stop = 0, slow = 0, white = 0, sk = 0, best = 0, chN = 0, chT = 0, boms = [], bph = '', lat = [], beams = [], B = null, done = false, after = null, told = 0, hid = 0; const G = [];
+  const { x, R, cl, jolt, big, say, step, pan, txt, sc } = U, FEV = () => 4.6 + M.fevt * 1.5, WIN = () => 3.4 + M.win * 1.5, GATE = [.36, .72];
+  let op = '', on = false, sv = 1, cb = 0, ct = 0, cbT = 0, fv = 0, ft = 0, fn = 0, t = 0, stop = 0, slow = 0, white = 0, sk = 0, best = 0, chN = 0, chT = 0, boms = [], bph = '', lat = [], beams = [], B = null, done = false, after = null, told = 0, hid = 0, gu = 0, au = 0, go = 0; const G = [];
   const reset = () => { on = done = false; op = bph = ''; cb = ct = cbT = fv = ft = fn = stop = slow = white = sk = best = chN = chT = told = hid = 0; boms = []; lat = []; beams = []; B = after = null; G.length = 0; };
-  const init = (o, s) => { reset(); if (!K[o]) return; op = o; sv = s; on = true; };
+  const init = (o, s) => { reset(); if (!K[o]) return; op = o; sv = s; on = true; cb = M.start * 25; gu = M.guard; au = cb / 60 | 0; go = 0; };
   const round = () => { fn = 0; fv = ft = 0; boms = []; };
   const bits = (X, Y, n, v, cs, z = 1) => { for (let i = 0; i < n && G.length < 150; i++) { const a = R(0, 6.28), s = R(.3, 1) * v; G.push({ x: X + Math.cos(a) * 20 * z, y: Y + Math.sin(a) * 20 * z, vx: Math.cos(a) * s, vy: Math.sin(a) * s - v * .35, r: R(5, 13) * z, a: R(0, 6), w: R(-9, 9), life: 1, c: cs[Math.random() * cs.length | 0], k: R(.55, 1), s: R(0, 9) }); } };
   /* w = 게이지에 보태는 양(1 이면 꽉 참) · n = 콤보 수 */
-  function hit(X, Y, w, n = 1, quiet) { if (!on || B) return; cb += n; ct = WIN; if (!quiet || cb % 4 === 0) { cbT = 1; S.burst(cb >> (quiet ? 2 : 0), pan(X), ft > 0); } if (cb > best) best = cb; if (!ft) fv = Math.min(1, fv + w / (1 + fn * .7)); }
-  const warm = (w) => { if (on && !ft) fv = Math.min(1, fv + w / (1 + fn * .7)); };
+  function hit(X, Y, w, n = 1, quiet) { if (!on || B) return; cb += n; ct = WIN(); sc.add(X, Y, w, cb, ft > 0); if (M.auto && (cb / 60 | 0) > au) { au = cb / 60 | 0; if (!ft) { fn = Math.max(0, fn - 1); fv = 1; } } if (!quiet || cb % 4 === 0) { cbT = 1; S.burst(cb >> (quiet ? 2 : 0), pan(X), ft > 0); } if (cb > best) best = cb; if (!ft) fv = Math.min(1, fv + w * (1 + M.fevg * .35) / (1 + fn * .7)); }
+  const warm = (w, q) => { if (!on || B) return; if (!q) sc.raw(w); if (!ft) fv = Math.min(1, fv + w * (1 + M.fevg * .35) / (1 + fn * .7)); };
   /* 딱 맞춘 수. 이어질수록 옆으로 더 번짐 */
-  function perf(ok, X, Y) { if (!on) return; if (!ok) { sk = 0; return; } sk++; if (sk > 1 && !ft) { txt(`딱딱 ${sk}연속!`, X, Y - 138, 34); S.ding(sk); U.punch(.012 + Math.min(.03, sk * .004), X, Y); } }
-  function fever() { ft = FEV; fn++; fv = 1; big('피버!'); S.fever(); S.buzz([30, 30, 60]); white = .5; say(['으아, 다 나온다!', '오오, 손이 안 보여요!', '원장님 날아다녀요!'][Math.random() * 3 | 0]); U.fever(); }
+  function perf(ok, X, Y) { if (!on) return; if (!ok) { sk = 0; return; } sk++; sc.perf(); cb += M.perf * 5; if (sk > 1 && !ft) { txt(`딱딱 ${sk}연속!`, X, Y - 138, 34); S.ding(sk); U.punch(.012 + Math.min(.03, sk * .004), X, Y); } }
+  function fever() { ft = FEV(); fn++; fv = 1; big('피버!'); S.fever(); S.buzz([30, 30, 60]); white = .5; say(['으아, 다 나온다!', '오오, 손이 안 보여요!', '원장님 날아다녀요!'][Math.random() * 3 | 0]); U.fever(); }
   const later = (d, f, a, b) => { lat.push({ t: d, f, a, b }); };
   const beam = (a, b, c = '#fff3a8') => { beams.push({ a, b, c, l: 1 }); };
   /* 이어 터진 수: 잠깐 끊기면 몇 연쇄인지 크게 알림 */
@@ -42,7 +43,7 @@ export function makeJoy(U) {
   function light(b, d) { if (b.st) return; b.st = 1; b.t = d; if (!d) S.stick(pan(b.x)); told = 2; }
   function touch(ph, a, b) { if (bph !== ph) return; for (const q of boms) if (!q.st) { const dx = b[0] - a[0], dy = b[1] - a[1], u = cl(((q.x - a[0]) * dx + (q.y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); if (Math.hypot(a[0] + dx * u - q.x, a[1] + dy * u - q.y) < 56) light(q, .1); } }
   const CS = { carbon: ['#25252d', '#3b3b46', '#ff9a3a', '#ffd63a'], pico: ['#7a4a2c', '#9a6440', '#c58e5f', '#ffe3a8'], hair: ['#2a2226', '#40343a', '#5a4a50'], aqua: ['#fff6e0', '#e9d6a4', '#c9ecf8', '#8d7448'], peel: ['#ffffff', '#dff1ff', '#f6e8ff'], spot: ['#6b4026', '#8c5a38', '#b07a4e', '#ffe08a'], mole: ['#3a221a', '#5b3a2c', '#1d1917', '#ff9a3a'], rej: ['#c9ecf8', '#eafaff', '#8fd8f2'], pot: ['#ffd9c0', '#ffb59a', '#fff3a8'], therma: ['#ffd63a', '#ff9a3a', '#fff3c8'], inm: ['#ffe9a8', '#ffd977', '#fff6d6'], btx: ['#fff3a8', '#ffffff', '#bfe3ff'], ult: ['#ffd63a', '#fff3a8', '#8fb4ff'] };
-  function pop(b) { b.st = 2; link(b.x, b.y); hit(b.x, b.y, .09, 3); bits(b.x, b.y, 16, 760, CS[op]); U.flash(b.x, b.y, 170); U.part({ t: 'ring', x: b.x, y: b.y, r: 130, k: 2.6, vx: 0, vy: 0 }); jolt(b.x, b.y, 170, 34); S.crack(chN); S.buzz(24); U.punch(.02 + chN * .008, b.x, b.y); U.blast(b.x, b.y); for (const q of boms) if (!q.st && Math.hypot(q.x - b.x, q.y - b.y) < 235) { light(q, .13); beam([b.x, b.y], [q.x, q.y], '#ffb24a'); } }
+  function pop(b) { b.st = 2; link(b.x, b.y); hit(b.x, b.y, .09, 3); bits(b.x, b.y, 16, 760, CS[op]); U.flash(b.x, b.y, 170); U.part({ t: 'ring', x: b.x, y: b.y, r: 130, k: 2.6, vx: 0, vy: 0 }); jolt(b.x, b.y, 170, 34); S.crack(chN); S.buzz(24); U.punch(.02 + chN * .008, b.x, b.y); U.blast(b.x, b.y); for (const q of boms) if (!q.st && Math.hypot(q.x - b.x, q.y - b.y) < 235 * (1 + M.link * .3)) { light(q, .13); beam([b.x, b.y], [q.x, q.y], '#ffb24a'); } }
   /* ── 마지막 한 방 ── */
   const wants = () => on && !done;
   function finale(f) {
@@ -59,14 +60,14 @@ export function makeJoy(U) {
   function boom() {
     U.clear();
     const k = B.k, q = k.g === 'pull' ? 1 : k.g === 'mash' ? cl(1.5 - B.t0 / 6, .3, 1) : B.ok / B.need, v = k.v[0] + (k.v[1] - k.v[0]) * (q * .55 + (sv - 1) * .12 + R(0, .2)); B.mm = k.i ? Math.round(v) : +v.toFixed(1); B.end = .0001; B.grab = null; B.down = 0; S.hush(); S.king(); S.buzz([80, 30, 40, 30, 120]); stop = .13; slow = 1.0; white = .95; U.bar(1);
-    U.flash(B.x, B.y, 280); bits(B.x, B.y, 60, 1250, CS[op], 1.5); U.sparks(B.x, B.y, 28, '#fff3a8'); jolt(B.x, B.y, 240, 44); U.punch(.12, B.x, B.y); for (let i = 0; i < 3; i++) U.part({ t: 'ring', x: B.x, y: B.y, r: 90 + i * 80, k: 1.8 - i * .3, vx: 0, vy: 0 }); U.glow(B.x, B.y); U.king({ op, n: k.n, v: B.mm, u: k.u, cb: best });
+    U.flash(B.x, B.y, 280); bits(B.x, B.y, 60, 1250, CS[op], 1.5); U.sparks(B.x, B.y, 28, '#fff3a8'); jolt(B.x, B.y, 240, 44); U.punch(.12, B.x, B.y); for (let i = 0; i < 3; i++) U.part({ t: 'ring', x: B.x, y: B.y, r: 90 + i * 80, k: 1.8 - i * .3, vx: 0, vy: 0 }); U.glow(B.x, B.y); sc.boss(.55 + .45 * q, B.x, B.y); U.king({ op, n: k.n, v: B.mm, u: k.u, cb: best });
   }
   function kingTick(dt, p, a, raw) {
     if (!B) return; B.in = Math.min(1, B.in + dt * 1.8); B.rec = Math.max(0, B.rec - dt * 6);
     if (B.end) { const o = B.end; B.end += dt; if (o < .3 && B.end >= .3) { big(`${B.mm}${B.k.u}!`); S.chain(18); say({ hair: '그게 제 턱에 있었다고요?!', peel: '허물 벗은 것 같아요!', rej: '볼에서 광이 나요!', ult: '턱선이 생겼어요!', btx: '이마가 거울 같아요!', inm: '턱이 사라졌어요!' }[op] || '와, 속이 다 시원해요!'); } if (o < .8 && B.end >= .8) U.cam(1, B.x, B.y); if (B.end > 1.55) { const f = after; B = after = null; on = false; f(); } return; }
     B.t0 = (B.t0 || 0) + dt; const k = B.k.g;
     if (k === 'charge') { if (B.down && p) { const z = zone(), o = B.p; B.p += dt * (.62 + sv * .08 + B.n * .1); jolt(B.x, B.y, 140, -10 - B.p * 22 + Math.sin(t * 60) * 3 * B.p); S.loop('hum', .05 + B.p * .09, 120 + B.p * 620); S.loop('sizzle', B.p * .06); if (o < z[0] && B.p >= z[0]) { S.ding(3); S.buzz(14); txt('지금 떼기!', B.x, B.y - B.r - 66, 36); } if (B.p > 1.08) { B.down = 0; p.dead = 1; S.hush(); strike(false); } } else B.p = Math.max(0, B.p - dt * .5); return; }
-    if (k === 'mash') { B.hp = Math.max(0, B.hp - dt * .05); return; }
+    if (k === 'mash') { /* 6초가 지나면 안 줄어듦: 천천히 두드려도 꼭 끝남 */ if (B.t0 < 6) B.hp = Math.max(0, B.hp - dt * .05); return; }
     if (!B.grab || !p || p.dead) { B.tn *= Math.exp(-dt * 9); return; }
     /* 쭉 당기기: 두 번 걸렸다가 버티면 뚝 풀림 */
     const len = 230, pl = Math.max(0, B.grab[1] - raw[1], Math.hypot(raw[0] - B.grab[0], raw[1] - B.grab[1]) * (op === 'hair' || op === 'peel' ? 1 : 0)), w = (B.e0 || 0) + pl * 1.25 / len, at = B.g < 2 ? GATE[B.g] : 1, o = B.e; B.tn = cl((w - B.e) * 1.6, 0, 1);
@@ -81,9 +82,9 @@ export function makeJoy(U) {
     if (!on || B) return; if (chT > 0 && (chT -= dt) <= 0) linkEnd();
     const r = lat.filter((o) => (o.t -= dt) <= 0); if (r.length) { lat = lat.filter((o) => o.t > 0); for (const o of r) if (o.f() !== false && o.a) { beam(o.a, o.b); link(o.b[0], o.b[1]); } }
     if (boms.length && bph === ph) { if (p) touch(ph, last, a); for (const b of boms) if (b.st === 1 && (b.t -= dt) <= 0) pop(b); boms = boms.filter((b) => b.st < 2); if (!told && boms[0]) { told = 1; txt('건드리면 펑!', boms[0].x, boms[0].y - 60, 34); } }
-    if (!act) { if (ft) ft = fv = 0; return; }
-    if (ft > 0) { ft -= dt; fv = Math.max(0, ft / FEV); ct = WIN; if (p) { jolt(a[0], a[1], 120, -12 + Math.sin(t * 50) * 4); S.loop('hum', .05, 220 + (cb % 60) * 4); } if (ft <= 0) { ft = fv = 0; S.hush(); } }
-    else { if (ct > 0 && !p && (ct -= dt) <= 0) cb = 0; else if (ct > 0 && p && (ct -= dt * .5) <= 0) cb = 0; if (fv >= 1) fever(); }
+    if (!act) { if (ft) ft = fv = 0; return; } if (!go) { go = 1; if (M.ready) fv = 1; }
+    if (ft > 0) { ft -= dt; fv = Math.max(0, ft / FEV()); ct = WIN(); if (p) { jolt(a[0], a[1], 120, -12 + Math.sin(t * 50) * 4); S.loop('hum', .05, 220 + (cb % 60) * 4); } if (ft <= 0) { ft = fv = 0; S.hush(); } }
+    else { if (ct > 0 && (ct -= dt * (p ? .5 : 1)) <= 0) { if (gu > 0 && cb > 5) { gu--; ct = WIN(); txt('콤보 지킴!', 430, 560, 34); S.ding(2); } else cb = au = 0; } if (fv >= 1) fever(); }
   }
   const time = (dt) => { if (stop > 0) { stop -= dt; return dt * .04; } if (slow > 0) { slow -= dt; return dt * (slow > .35 ? .3 : .3 + .7 * (1 - slow / .35)); } return dt; };
   /* ── 그리기 ── */

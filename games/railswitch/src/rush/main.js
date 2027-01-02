@@ -1,12 +1,12 @@
 /* 스위치맨 · 신주쿠 러시(시험판 2027-01-01) — 화면 · 손 · 소리
    ① 큰 열차가 스치는 순간 화면이 다가가고 잠깐 느려짐 ② 스침 이어 가기 배수 ③ 웨이브 사이 셋 중 하나
    판정은 sim.js 만 한다. 그리는 자리 = 판정하는 자리(열차 꼬리와 코 사이 틈이 그대로 보임) */
-import { startSfx, setMuted } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=58fe8eec83';
-import { DEST, SHAPE, shapePath } from '../art/board_art.js?v=58fe8eec83';
-import { EMU, loadEmu, carSpots, drawEmu } from '../art/emu.js?v=58fe8eec83';
-import * as S4 from '../art/sound4.js?v=58fe8eec83';
-import { makeTrack, at, Run, Forecast, WAVES, DT, LEN, WID, CELL, CELLS, SHORT_EXIT, JAM, URGENT } from './sim.js?v=58fe8eec83';
-import { INFO, GOAL } from './cards.js?v=58fe8eec83';
+import { startSfx, setMuted } from '../../lib/gamekit/sfx/plinkfx/kit.js?v=48dfb07a04';
+import { DEST, SHAPE, shapePath } from '../art/board_art.js?v=48dfb07a04';
+import { EMU, loadEmu, carSpots, drawEmu } from '../art/emu.js?v=48dfb07a04';
+import * as S4 from '../art/sound4.js?v=48dfb07a04';
+import { makeTrack, at, Run, Forecast, WAVES, DT, LEN, WID, CELL, CELLS, SHORT_EXIT, JAM, URGENT } from './sim.js?v=48dfb07a04';
+import { INFO, GOAL } from './cards.js?v=48dfb07a04';
 
 const qs = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const KEY = 'railswitch_rush_v1';
@@ -120,21 +120,21 @@ function onEvent(e) {
     cam.x = n.x; cam.y = n.y; cam.tz = 1.2; cam.until = clockMs + 520; cam.sh = 20; freeze = clockMs + 620; slow = 0.35; slowUntil = clockMs + 1000;
     cause = { type: 'crash', ta: e.ta, tb: e.tb, n, at: clockMs, until: clockMs + 800 };
     S4.crash(); flash('red', 200);
-    pop(n.x, n.y - 90, '쾅!', '#ff6a55', 34);
+    pop(n.x, n.y - 215, '쾅!', '#ff6a55', 30);
     if (navigator.vibrate && !qs.get('mute')) try { navigator.vibrate(90); } catch (x) { /* 없으면 넘어감 */ }
     hud(true);
   } else if (e.type === 'send') { const d = T.nodes.get(e.dock); rings.push({ x: d.x, y: d.y, t: 0, life: 0.35, r: 84, c: '255,255,255' }); S4.sigGo(); S4.one('motor', { vol: 0.7, pan: pan(d.x), rate: 1.15 }); }
   else if (e.type === 'dock') S4.one('brake', { vol: 0.45, pan: pan(T.nodes.get(e.dock).x) });
   else if (e.type === 'ready') S4.one('door_close', { vol: 0.5, pan: pan(T.nodes.get(e.dock).x) });
-  else if (e.type === 'mis') { const d = T.nodes.get(e.dock); S4.miss(); pop(d.x, d.y - 80, '다른 승강장', '#c9d2ee', 17); }
+  else if (e.type === 'mis') { const d = T.nodes.get(e.dock); S4.miss(); pop(d.x, d.y, '다른 승강장', '#dfe6fa', 15, true); }
   else if (e.type === 'pass') { const d = T.nodes.get(e.dock); S4.one('passby', { vol: 0.9, pan: pan(d.x) }); streaks(d.x, d.y, Math.PI / 2, 10); }
   else if (e.type === 'exit') { if (e.ok) { const left = e.color === 'B' || e.color === 'Y', n = T.nodes.get(left ? 4 : e.color === 'G' && run.sim.short ? SHORT_EXIT : 5); pop(n.x, 1610, '+' + e.add, e.x ? GOLD : '#dfe6fa', e.x ? 21 : 15); S4.one('ok' + [60, 62, 65, 67, 69][Math.min(4, run.mult - 1)], { vol: 0.5, pan: pan(n.x) }); } }
   else if (e.type === 'break') { if (e.was > 2) S4.one('tick', { vol: 0.8, rate: 0.8 }); }
   else if (e.type === 'auto') flipAt.set(e.node, clockMs);
-  else if (e.type === 'self') { const d = T.nodes.get(e.dock); S4.one('horn', { vol: 0.8, pan: pan(d.x) }); pop(d.x, d.y - 90, '못 참고 출발', '#ff9a5c', 19); }
+  else if (e.type === 'self') { const d = T.nodes.get(e.dock); S4.one('horn', { vol: 0.8, pan: pan(d.x) }); pop(d.x, d.y, '못 참고 출발', '#ffb07a', 17, true); }
   else if (e.type === 'jam') {
     cause = { type: 'jam', gate: e.gate, docks: e.docks, at: clockMs, until: clockMs + 1000 }; freeze = clockMs + 700; cam.sh = 9;
-    flash('red', 120); S4.one('deny', { vol: 1 }); S4.one('horn', { vol: 1, pan: pan(T.nodes.get(e.gate).x) }); pop(T.nodes.get(e.gate).x, 420, '줄 넘침', '#ff6a55', 30); hud(true);
+    flash('red', 120); S4.one('deny', { vol: 1 }); S4.one('horn', { vol: 1, pan: pan(T.nodes.get(e.gate).x) }); pop(T.nodes.get(e.gate).x, 420, '줄 넘침', '#ff8a78', 24, true); hud(true);
   } else if (e.type === 'goal') { S4.screen('star', 2); const b = $('goal'); b.classList.remove('win'); void b.offsetWidth; b.classList.add('win'); }
   else if (e.type === 'goal-miss') { S4.one('deny', { vol: 1 }); flash('red', 250); $('goal').classList.add('miss'); hud(true); }
   else if (e.type === 'wave-end') { S4.screen('wave-end'); S4.rolling(0); setTimeout(showPick, 650); }
@@ -154,12 +154,13 @@ function streaks(x, y, a, n) {
 }
 function flash(k, ms) { const E = $('edge'); E.className = k; E.style.opacity = 1; clearTimeout(flash.a); clearTimeout(flash.b);
   flash.a = setTimeout(() => { E.className = k + ' fade'; E.style.opacity = 0; flash.b = setTimeout(() => { E.className = ''; delete H.e; }, 320); }, ms); }
-function pop(x, y, html, color, size) {
+/* side = 짙은 바탕을 깔고 열차 옆으로 비킴(x 가 왼쪽 절반이면 오른쪽에, 아니면 왼쪽에) */
+function pop(x, y, html, color, size, side) {
   const [a, b] = toScreen(x, y), d = document.createElement('div');
-  d.className = 'pop'; d.style.cssText = `left:${Math.max(64, Math.min(V.w - 64, a))}px;top:${Math.max(100, b)}px;color:${color};font-size:${size}px`; d.innerHTML = html;
+  d.className = side ? 'pop tag' : 'pop'; d.style.cssText = `left:${Math.max(64, Math.min(V.w - 64, a))}px;top:${Math.max(100, b)}px;color:${color};font-size:${size}px`; d.innerHTML = html;
   $('pops').appendChild(d);
   /* 글자 폭을 재서 화면 안으로(커지는 연출 몫까지 여유) */
-  const half = Math.min(V.w / 2, d.offsetWidth * 0.62 + 8); d.style.left = Math.max(half, Math.min(V.w - half, a)) + 'px';
+  const half = Math.min(V.w / 2, d.offsetWidth * 0.62 + 8); const sx = side ? a + (a < V.w / 2 ? 1 : -1) * (d.offsetWidth / 2 + 34 * V.s * cam.z + 8) : a; d.style.left = Math.max(half, Math.min(V.w - half, sx)) + 'px';
   setTimeout(() => d.remove(), 950);
   while ($('pops').children.length > 9) $('pops').firstChild.remove();
 }

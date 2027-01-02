@@ -1,5 +1,5 @@
 // 싸우는 동안 흘러가는 이야기: 한가한 순간에 얼굴과 함께 한 줄. 놓쳐도 싸움에는 지장이 없음
-import ST from'./story.js?v=6cc9ed16';import*as M from'./sim.js?v=6cc9ed16';
+import ST from'./story.js?v=b81e810f';import*as M from'./sim.js?v=b81e810f';
 const HEROES=['key','kite','tail','shep','mason'],STAR=['bjar','bcoin','bdoor','bseat'],BOSS=['btime','bwave','bgiant','bgrav'],AT=[.1,.42,.78],ALT=.6;
 export const who=k=>(ST.cast[k]&&ST.cast[k].name)||(ST.gods[k]&&ST.gods[k].name)||(ST.bosses[k]&&ST.bosses[k].name)||'왕';
 export default function(X){const{I,txt,rr,cl,PI}=X,g=X.g;let Q=[],cur=null,t=0,gap=0,used={};

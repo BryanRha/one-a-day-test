@@ -1,12 +1,13 @@
 /* 의원: 접수 → 세안 → 진찰 → 상담 → 결제 → 마취 → 시술 → 진정 → 처방 → 홈케어 · 예약 이 한 화면에서 동시에 돌아감 */
-import { $, R, cl, IM, V, run, stop as opStop, busy as opBusy, compare, ctx2d as x, canvas, size } from './ops.js?v=a9151aa07b';
-import * as S from './sfx.js?v=a9151aa07b';
-import * as K from './desk.js?v=a9151aa07b';
-import { PAT, OP, EQ, CON, COS, TAPE, planOf } from './data.js?v=a9151aa07b';
-import { IC, svg } from './icons.js?v=a9151aa07b';
-import { CASE, rollCase, homeOf, cinfo, pips } from './cases.js?v=a9151aa07b';
+import { $, R, cl, IM, V, run, stop as opStop, busy as opBusy, compare, ctx2d as x, canvas, size } from './ops.js?v=bdd0091d38';
+import * as S from './sfx.js?v=bdd0091d38';
+import * as K from './desk.js?v=bdd0091d38';
+import { PAT, OP, EQ, CON, COS, TAPE, planOf } from './data.js?v=bdd0091d38';
+import { IC, svg } from './icons.js?v=bdd0091d38';
+import * as C from './pick.js?v=bdd0091d38';
+import { CASE, rollCase, homeOf, cinfo, pips } from './cases.js?v=bdd0091d38';
 
-const busy = () => opBusy() || K.live(), stop = () => { K.stop(); opStop(); };
+const busy = () => opBusy() || K.live() || C.live(), stop = () => { C.close(); K.stop(); opStop(); };
 /* ── 저장 ── */
 const KEY = 'skc_save', NEW = () => ({ v: 2, day: 1, coin: 0, xp: 0, lv: 1, eq: { black: 1 }, nurse: 1, pt: {}, op: {}, ret: [], q: null, last: {}, tot: 0, mana: 1, dl: {} });
 export let D = NEW(); try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.v === 2) D = { ...NEW(), ...o }; } catch (e) { /* 저장 못 읽는 환경 */ }
@@ -39,7 +40,8 @@ function walk(m, dt) {
     const dx = (m.f === 0 ? 392 : 434) - m.x; m.pose = 0; m.y += (FL[m.f] - m.y) * Math.min(1, dt * 12);
     if (Math.abs(dx) > 5) { m.x += Math.sign(dx) * Math.min(sp, Math.abs(dx)); mv = true; } else { m.al -= dt * 6; if (m.al <= 0) { m.al = 0; m.f = m.tf; m.x = m.f === 0 ? 392 : 434 + (m.tx < 434 ? -24 : 24); m.y = FL[m.f]; } }
   } else {
-    m.al = Math.min(1, m.al + dt * 6); const dx = m.tx - m.x;
+    /* 나가는 사람은 다시 진해지지 않게(안 그러면 영영 안 사라져 하루가 안 끝남) */
+    if (!m.bye) m.al = Math.min(1, m.al + dt * 6); const dx = m.tx - m.x;
     if (Math.abs(dx) > 2) { m.pose = 0; m.y += (FL[m.f] - m.y) * Math.min(1, dt * 12); m.x += Math.sign(dx) * Math.min(sp, Math.abs(dx)); mv = true; } else { m.x = m.tx; m.y += (m.ty - m.y) * Math.min(1, dt * 14); m.pose = m.tp; }
   }
   m.wk = mv ? m.wk + dt * 13 : 0; return !mv && m.f === m.tf && m.al > .9;
@@ -60,6 +62,8 @@ function makeDay() {
     if (!c) { const m = own.filter((k) => can(p, k)), a = m.filter((k) => k !== D.last[p.id]), b = a.length ? a : m, w = b.filter((k) => p.ask[k]), l = w.length && Math.random() < .65 ? w : b; c = l[Math.random() * l.length | 0]; }
     const cs = [c]; if (D.lv > 1 && Math.random() < .2 && !['black', 'carbon', 'aqua'].includes(c) && elv('black')) cs.unshift('black'); o.push({ pid: p.id, cs });
   }
+  /* 둘째 날부터 마지막 손님은 VIP: 목표가 높고 별로 버는 돈이 두 배 */
+  const vp = o[o.length - 1]; if (D.day > 1 && vp && !vp.ret && !vp.chk) vp.vip = 1;
   return D.day === 1 ? o.sort((a, b) => (b.pid === 'park') - (a.pid === 'park')) : o;
 }
 /* 증상 정하기: 맨 처음 손님은 가장 쉬운 것으로. 지난번과 다른 증상이 나오게 함 */
@@ -67,10 +71,10 @@ function caFill(v, k) { if (v.ca[k] && CASE[k][v.ca[k].t]) return; const f = !D.
 function spawn(q) {
   const v = { ...mover(392, FL[0], 0), id: ++vid, pid: q.pid, cs: q.cs, ret: !!q.ret, sp: q.sp || {}, q, plan: q.ret ? ['untape', 'cream', 'out'] : q.chk ? ['exam', 'cream', 'out'] : planOf(q.cs, { crs: q.crs, led: q.led }).filter((o) => !q.paid || !['exam', 'talk', 'sell'].includes(o)), i: 0, st: 'in', t: 0, hand: 0, crs: q.crs || 0, chk: !!q.chk, sat: 3, bought: [], book: 0, room: 'desk', slot: 0, al: 0, sag: null };
   v.ca = q.ca = q.ca || {}; if (!q.ty) q.ty = ['dry', 'oily', 'sens', 'dull'][Math.random() * 4 | 0]; v.skin = q.ty; if (q.chk) v.sag = 0; if (!v.ret && !v.crs && !v.chk && !q.paid) { v.packs = packsOf(v); const m = v.packs.length - 1; v.want = Math.min(m, D.tot ? [0, 1, 1, 2, 2][Math.random() * 5 | 0] : 1); }
-  for (const k of v.cs) caFill(v, k);
+  for (const k of v.cs) { caFill(v, k); if (q.vip && D.lv > 1) v.ca[k].s = Math.max(2, v.ca[k].s); }
   /* 맨 처음 손님: 접수 · 상담 없이 바로 피지부터(재미 먼저). 모든 절차는 두 번째 손님부터 */
   if (!D.tot && D.day === 1 && v.pid === 'park' && v.cs[0] === 'black' && !q.paid && !q.ret) { v.first = 1; v.plan = ['black', 'cream', 'out']; v.ca.black = q.ca.black = { t: 'fine', s: 1 }; }
-  vs.push(v); seat(v, 'desk'); S.door(); return v;
+  vs.push(v); seat(v, 'desk'); S.door(); if (q.vip) note(`VIP ${pat(v.pid).n} 님이 왔어요!`); return v;
 }
 const seat = (v, room) => { let s = 0; const tk = new Set(vs.filter((o) => o !== v && o.room === room).map((o) => o.slot)); while (tk.has(s)) s++; v.room = room; v.slot = s; goTo(v, room, s); };
 /* 실장이 권할 세 가지: 고른 시술만 · 진정 더하기 · 하나 더 */
@@ -86,7 +90,9 @@ function takeMoney(v, quiet) {
   if (quiet && !busy()) { S.coin(); coinsAt(v, k.price); } hudTop();
 }
 function coinsAt(v, n) { for (let k = 0; k < 7; k++) coins.push({ x: v.x, y: v.y - 90, t: -k * .05 }); floats.push({ x: v.x, y: v.y - 130, s: '+' + won(n), t: 0 }); }
+const today = () => D.run && D.run.d === D.day ? D.run : (D.run = { d: D.day, c: [], s: 0, st: 0, mx: 0, rr: 1 });
 export function openDay() {
+  today();
   if (!D.q) { D.q = makeDay(); save(); } queue = D.q.slice(); vs.length = 0; arr = .1; dayOn = true; earned = 0; seen = 0; coins.length = floats.length = 0; hire(); hudTop();
 }
 function hire() { for (const [job, n] of [['n', D.nurse], ['m', D.mana]]) for (let k = nurses.filter((q) => q.job === job).length; k < n; k++) nurses.push({ ...(job === 'm' ? mover(300 + k * 34, FL[0] + 4, 0) : mover(250 + k * 40, FL[1], 1)), v: null, t: 0, k, job }); }
@@ -100,7 +106,7 @@ function advance(v) {
 }
 function toNext(v) { if (v.i >= v.plan.length) { v.st = 'pay'; v.t = 0; seat(v, 'desk'); return; } const rm = OP[step(v)].room, full = vs.filter((o) => o !== v && o.room === rm).length > 1; /* 방이 차면 대기실에서 기다림 */ v.st = full ? 'bench' : 'ready'; seat(v, full ? 'bench' : rm); }
 const base = (v) => v.fee || v.q.paid || (v.ret ? 180 : v.chk ? 120 : v.crs ? Math.round(v.cs.reduce((a, c) => a + fee(c, v), 0) * .09) * 10 : v.packs[0].price);
-const bonus = (v) => { const b = base(v), r10 = (n) => Math.round(n / 10) * 10, h = r10(b * .02 * v.hand), t = r10(b * .12 * (v.sat - 3)), c = v.bought.reduce((a, k) => a + COS[k].p, 0), r = (D.pt[v.pid]?.n || 0) >= 3 ? r10(b * .1) : 0, pre = !!v.q.paid; return { b, h, t, c, r, pre, sum: b + h + t + c + r, now: (pre ? 0 : b) + h + t + c + r }; };
+const bonus = (v) => { const b = base(v), r10 = (n) => Math.round(n / 10) * 10, h = r10(b * .02 * v.hand), t = r10(b * .12 * (v.sat - 3)), c = v.bought.reduce((a, k) => a + COS[k].p, 0), r = (D.pt[v.pid]?.n || 0) >= 3 ? r10(b * .1) : 0, pre = !!v.q.paid, z = r10(b * .05 * (v.q.sv || 0)), g = (v.q.gd || 0) * Math.max(20, r10(b * .03)), x = h + t + c + r + z + g; return { b, h, t, c, r, z, g, pre, sum: b + x, now: (pre ? 0 : b) + x }; };
 function pay(v) {
   if (v.paid) return; v.paid = true; const m = bonus(v); D.coin += m.now; earned += m.now; seen++; D.tot++; D.xp += 10 + v.hand + Math.round((v.sat - 3) * 5); const p = D.pt[v.pid] = D.pt[v.pid] || { n: 0, h: [] }; p.n++; p.h.unshift([D.day, v.cs.join(','), v.ret ? 1 : v.chk ? 2 : v.crs || 0 ? 3 : 0]); p.s = Math.max(p.s || 0, v.sat); p.h.length = Math.min(p.h.length, 6); D.last[v.pid] = v.cs[v.cs.length - 1];
   const k = v.cs[v.cs.length - 1], e = EQ[k], away = D.ret.filter((q) => q.crs || q.chk).length; D.ret = D.ret.filter((q) => q.pid !== v.pid);
@@ -118,30 +124,42 @@ export function tick(dt) {
     if (v.st === 'in' && at) { v.t += dt; if (v.t > .9) { v.st = 'bench'; seat(v, 'bench'); if (!busy()) S.tick(); } }
     else if (v.st === 'soak') { v.t -= dt; if (v.t <= 0) { toNext(v); note(`${pat(v.pid).n} 님, 마취 다 됐어요`); } }
     else if (v.st === 'pay' && at) { v.t += dt; if (v.t > .8) { const m = bonus(v); pay(v); if (!busy() && m.now) { S.coin(); coinsAt(v, m.now); } v.st = 'out'; v.tx = 392; v.ty = FL[0]; v.tp = 0; hudTop(); } }
-    else if (v.st === 'out') { v.t += dt; if (v.t > 1.4) { v.al -= dt * 5; if (v.al <= 0) vs.splice(i, 1); } }
+    else if (v.st === 'out') { v.t += dt; if (v.t > 1.4) { v.bye = 1; v.al -= dt * 5; if (v.al <= 0) vs.splice(i, 1); } }
   }
   for (const n of nurses) {
     const at = walk(n, dt);
-    if (!n.v) { const first = !D.tot && D.day === 1; const v = vs.find((o) => ready(o) && mine(n, step(o)) && !(first && o.pid === 'park') && !vs.some((q) => q.nur === n && q !== o)); if (v) { n.v = v; v.nur = n; v.st = 'nurse'; v.t = 0; seat(v, OP[step(v)].room); n.t = 0; goTo(n, v.room, v.slot); const r = RM[v.room].r; n.tx = cl(n.tx + (n.job === 'm' ? -62 : 58), r[0] + 26, r[2] - 26); n.ty = FL[n.tf] + 4; n.tp = 0; } }
+    if (!n.v) { const first = !D.tot && D.day === 1; const v = vs.find((o) => ready(o) && o !== held && mine(n, step(o)) && !(first && o.pid === 'park') && !vs.some((q) => q.nur === n && q !== o)); if (v) { n.v = v; v.nur = n; v.st = 'nurse'; v.t = 0; seat(v, OP[step(v)].room); n.t = 0; goTo(n, v.room, v.slot); const r = RM[v.room].r; n.tx = cl(n.tx + (n.job === 'm' ? -62 : 58), r[0] + 26, r[2] - 26); n.ty = FL[n.tf] + 4; n.tp = 0; } }
     else { const v = n.v; if (v.st !== 'nurse') { n.v = null; v.nur = null; } else if (at && v.f === v.tf && Math.abs(v.x - v.tx) < 3) { v.t += dt; if (v.t > WORK) { const o = step(v); n.v = null; v.nur = null; if (OP[o].desk) { K.auto(o, v); if (o === 'sell') takeMoney(v, 1); } note(`${pat(v.pid).n} 님 ${OP[o].n} 끝났어요`); advance(v); hudTop(); } } }
   }
   if (!queue.length && !vs.length && !busy() && $('done').hidden) endDay();
   btn();
 }
 function endDay() {
-  dayOn = false; D.day++; D.q = null; save(); const r = D.ret.filter((q) => q.day <= D.day);
-  sheet('오늘 진료 끝', `<div class="sum"><div><small>손님</small><b>${seen}명</b></div><div><small>번 돈</small><b><i class="coin"></i>${won(earned)}</b></div></div>${r.length ? `<p class="memo">내일 예약: <b>${r.map((q) => `${pat(q.pid).n} (${why(q)})`).join(', ')}</b></p>` : ''}${shopLine()}<button class="pri wide" id="nd">내일 문 열기</button>`, true); $('nd').onclick = () => { S.tick(); closeSheet(); later('다음 날', openDay); };
+  const ru = today(), old = D.bd || 0; D.bd = Math.max(old, ru.s); dayOn = false; D.day++; D.q = null; save(); const r = D.ret.filter((q) => q.day <= D.day);
+  sheet('오늘 진료 끝', `<div class="sum"><div><small>손님</small><b>${seen}명</b></div><div><small>번 돈</small><b><i class="coin"></i>${won(earned)}</b></div></div>${ru.s ? `<div class="sum"><div class="${old && ru.s > old ? 'nw' : ''}"><small>오늘 점수${old && ru.s > old ? ' · 새 기록!' : ''}</small><b>${won(ru.s)}</b></div><div><small>오늘 별</small><b class="sy">${svg('star5')}${ru.st}</b></div></div>` : ''}<div id="box"></div>${r.length ? `<p class="memo">내일 예약: <b>${r.map((q) => `${pat(q.pid).n} (${why(q)})`).join(', ')}</b></p>` : ''}${shopLine()}<button class="pri wide" id="nd">내일 문 열기</button>`, true); paintBox(); $('nd').onclick = () => { S.tick(); closeSheet(); later('다음 날', openDay); };
   S.chime(); hudTop();
+}
+/* 별 상자: 별을 모으면 열리고 새 카드가 나옴. 카드를 다 모으면 돈 */
+function paintBox() {
+  const b = $('box'); if (!b) return; const n = C.boxNeed(D.bx || 0), h = D.sx || 0, ok = h >= n; b.className = ok ? 'bx can' : 'bx';
+  b.innerHTML = `<i>${svg('gift')}</i><span><b>별 상자</b><div class="mbar"><i style="transform:scaleX(${Math.min(1, h / n)})"></i></div></span>${ok ? '<button class="pri" id="bo">열기</button>' : `<em>${h}/${n}</em>`}`;
+  if (ok) $('bo').onclick = () => { if ((D.sx || 0) < n) return; D.sx -= n; D.bx = (D.bx || 0) + 1; const k = C.nextCard(D.cu || 0), m = k ? 0 : 400 + D.lv * 200; if (k) D.cu = (D.cu || 0) + 1; D.coin += m; save(); S.king(); S.buzz([40, 30, 80]); hudTop(); b.className = 'bx op'; b.innerHTML = k ? `<p>새 카드!</p>${C.face(k, 1, 'disabled')}` : `<p><i class="coin"></i>${won(m)}</p>`; setTimeout(() => { if (b.isConnected && (D.sx || 0) >= C.boxNeed(D.bx)) paintBox(); }, 1900); };
 }
 const why = (q) => q.crs ? `${OP[q.cs[q.cs.length - 1]].n} ${q.crs}회차` : q.chk ? '경과 확인' : '테이프 떼기';
 const shopLine = () => { const k = Object.keys(EQ).find((q) => !elv(q)); if (!k) return ''; const e = EQ[k], ok = D.coin >= e.price; return `<button class="eq ${ok ? 'can' : ''}" data-buy="${k}">${thumb(e)}<span><b>${e.n}</b><small>${ok ? '지금 들일 수 있어요' : `${won(e.price - D.coin)} 더 모으면 돼요`}</small></span><em><i class="coin"></i>${won(e.price)}</em></button>`; };
 export function later(s, f) { const l = $('later'); l.firstChild.textContent = s; l.classList.add('on'); S.whoosh(); setTimeout(() => { f(); l.classList.remove('on'); }, 900); }
 
 /* ── 시술 잇기 ── */
+/* 결과 화면에 떠 있는 손님. 그동안 직원이 데려가면 '이어서' 단추가 가리킬 단계가 없어짐 */
+let held = null;
 export function begin(v, chain) {
   if (busy() && !chain && $('done').hidden) return;
+  held = null; if (!OP[step(v)]) return back();
   if (v.nur) { v.nur.v = null; v.nur = null; } if (v.st === 'bench') seat(v, OP[step(v)].room); v.st = 'me'; closeSheet(); show(false); planBar(v);
-  const o = step(v), c = { v, p: pat(v.pid), start: chain ? null : () => S.tick(), fail: () => { v.st = 'ready'; back(); note('그림을 못 불러왔어요. 한 번 더 눌러 주세요'); }, end: (msg, cmp, g) => done(v, msg, cmp, g) };
+  const o = step(v), ru = today();
+  /* 큰 시술 앞에서 카드 한 장(맨 처음 손님은 바로 시술) */
+  if (!window.__sim && EQ[o] && !v.first && !v.q.ck?.[o]) return C.pick({ op: o, name: OP[o].n, have: ru.c, open: D.cu || 0, rr: ru.rr, vip: v.q.vip, end: (k, u) => { ru.rr -= u; if (k) ru.c.push(k); (v.q.ck = v.q.ck || {})[o] = 1; save(); begin(v, true); } });
+  const c = { v, cards: ru.c.slice(), vip: v.q.vip, p: pat(v.pid), start: chain ? null : () => S.tick(), fail: () => { v.st = 'ready'; back(); note('그림을 못 불러왔어요. 한 번 더 눌러 주세요'); }, end: (msg, cmp, g) => done(v, msg, cmp, g) };
   if (OP[o].desk) { opStop(); const e = EQ[v.cs[v.cs.length - 1]]; planBar(v); K.run(o, { ...c, packs: v.packs, course: v.ret || v.chk || TAPE(v.cs) && v.crs ? null : { i: v.crs || 1, n: (v.crs || 1) >= e.cnt ? 1 : e.cnt }, paid: () => takeMoney(v), end: (m) => { if (o === 'sell') takeMoney(v); c.end(m, false); } }); }
   else run(o, { ...c, lv: elv(o) || Math.min(3, D.nurse), dial: D.dl[v.pid]?.[o], keep: (k, n) => { (D.dl[v.pid] = D.dl[v.pid] || {})[k] = n; save(); } });
 }
@@ -151,31 +169,36 @@ const grade = (g) => g ? `<p class="gr"><span>${['', '차근차근', '좋은 손
 function record(v, o) {
   const j = v.joy; if (j && j.op === o) { const a = D.rec = D.rec || {}, r = a[o] = a[o] || {}, one = (k, n, t, u) => { const had = !!r[k], nw = n > (r[k] || 0); if (nw) r[k] = n; return `<div class="${nw && had ? 'nw' : ''}"><small>${t}${nw && had ? ' 새 기록!' : ''}</small><b>${n}${u}</b>${!nw ? `<em>최고 ${r[k]}${u}</em>` : ''}</div>`; }, h = `<div class="sum rec">${one('v', j.v, j.n, j.u)}${one('cb', j.cb, '이어서', '콤보')}</div>`; v.joy = null; save(); return h; }
   if (o !== 'black' || !v.king) return ''; const r = D.rec = D.rec || {}, one = (k, n, t) => { const nw = n > (r[k] || 0), had = !!r[k], f = (q) => k === 'mm' ? q.toFixed(1) + 'mm' : q + '연쇄'; if (nw) r[k] = n; return `<div class="${nw && had ? 'nw' : ''}"><small>${t}${nw && had ? ' 새 기록!' : ''}</small><b>${f(n)}</b>${!nw ? `<em>최고 ${f(r[k])}</em>` : ''}</div>`; }; const h = `<div class="sum rec">${one('mm', v.king, '왕피지')}${one('ch', v.ch || 0, '한 번에')}</div>`; save(); return h; }
+/* 시술 점수를 오늘 기록에 더하고 별 줄을 만듦 */
+function scored(v, o) {
+  const r = v.scr; v.scr = null; if (!r || r.op !== o) return ''; const ru = today(), b = D.bs = D.bs || {}, was = b[o] || 0; b[o] = Math.max(was, r.s); ru.s += r.s; ru.st += r.st; D.sx = (D.sx || 0) + r.st; v.q.sv = (v.q.sv || 0) + r.st * (1 + .5 * ru.c.filter((k) => k === 'tip').length) * (v.q.vip ? 2 : 1); v.q.gd = (v.q.gd || 0) + r.gd; return C.starRow(r, was);
+}
 function done(v, msg, cmp, g) {
-  const step0 = step(v);
+  const step0 = step(v), sr = scored(v, step0);
   v.hand++; advance(v); save(); const nx = v.plan[v.i];
   if (v.st === 'soak') { compare(false); return void setTimeout(() => { back(); note(`${pat(v.pid).n} 님은 마취 중. 다른 손님 먼저 볼까요?`); }, 250); }
   if (nx && !cmp && OP[nx].doc) return void begin(v, true);
-  compare(cmp); $('cmp').hidden = !cmp; $('dt').textContent = msg; $('rc').innerHTML = grade(g) + record(v, step0);
+  compare(cmp); $('cmp').hidden = !cmp; $('dt').textContent = msg; $('rc').innerHTML = (sr || grade(g)) + record(v, step0);
+  held = nx ? v : null;
   if (nx) { btns(OP[nx].doc ? '의원 보기' : OP[nx].m ? '실장에게' : '간호사에게', () => { back(); }, '이어서 ' + OP[nx].n, () => begin(v, true)); if (!cmp && nx) { /* 간단한 단계는 바로 고르게 */ } }
-  else { const m = bonus(v); $('rc').innerHTML = `<dl><dt>만족도</dt><dd class="hts">${K.hearts(v.sat)}</dd><dt>시술비${m.pre ? ' (결제 완료)' : ''}</dt><dd>${won(m.b)}</dd>${m.c ? `<dt>홈케어</dt><dd>+${won(m.c)}</dd>` : ''}${m.t ? `<dt>만족 보너스</dt><dd>+${won(m.t)}</dd>` : ''}${m.h ? `<dt>직접 챙김</dt><dd>+${won(m.h)}</dd>` : ''}${m.r ? `<dt>단골</dt><dd>+${won(m.r)}</dd>` : ''}<dt class="t">모두</dt><dd class="t"><i class="coin"></i>${won(m.sum)}</dd></dl>`; const o = pick(); const p = pat(v.pid); $('dt').textContent = '“' + p.s[3] + '”'; btns('의원 보기', back, o ? '다음 손님 ' + pat(o.pid).n : '의원으로', () => o && ready(o) ? begin(o) : back()); S.coin(); }
+  else { const m = bonus(v); $('rc').innerHTML = `<dl><dt>만족도</dt><dd class="hts">${K.hearts(v.sat)}</dd><dt>시술비${m.pre ? ' (결제 완료)' : ''}</dt><dd>${won(m.b)}</dd>${m.c ? `<dt>홈케어</dt><dd>+${won(m.c)}</dd>` : ''}${m.t ? `<dt>만족 보너스</dt><dd>+${won(m.t)}</dd>` : ''}${m.z ? `<dt>별 보너스${v.q.vip ? ' (VIP 2배)' : ''}</dt><dd>+${won(m.z)}</dd>` : ''}${m.g ? `<dt>황금 알 ${v.q.gd}개</dt><dd>+${won(m.g)}</dd>` : ''}${m.h ? `<dt>직접 챙김</dt><dd>+${won(m.h)}</dd>` : ''}${m.r ? `<dt>단골</dt><dd>+${won(m.r)}</dd>` : ''}<dt class="t">모두</dt><dd class="t"><i class="coin"></i>${won(m.sum)}</dd></dl>`; const o = pick(); const p = pat(v.pid); $('dt').textContent = '“' + p.s[3] + '”'; btns('의원 보기', back, o ? '다음 손님 ' + pat(o.pid).n : '의원으로', () => o && ready(o) ? begin(o) : back()); S.coin(); }
   $('done').hidden = false;
 }
 function btns(a, fa, b, fb) { $('again').textContent = a; $('again').onclick = () => { S.tick(); fa(); }; $('next').textContent = b; $('next').onclick = () => { S.tick(); fb(); }; }
-export function back() { stop(); show(true); hudTop(); btn(true); }
+export function back() { held = null; stop(); show(true); hudTop(); btn(true); }
 const show = (on) => { for (const k of ['top', 'bot']) $(k).hidden = !on; if (!on) $('nt').classList.remove('on'); };
 $('home').onclick = () => { S.tick(); const v = vs.find((q) => q.st === 'me'); if (v) { v.st = 'ready'; if (step(v) === 'sell' && v.q.paid) advance(v); } back(); if (demo) { demo = null; tab('eq'); } };
 let demo = null;
 const TRY = { therma: 'punk', ult: 'gran', rej: 'ghost', aqua: 'statue', btx: 'elder', pico: 'diver', pot: 'astro', hair: 'taxi', peel: 'punk', inm: 'wres', carbon: 'spy', mole: 'bride' };
 /* 체험: 누를 때마다 다른 증상 · 다른 심한 정도 */
 const tn = {};
-function tryOut(k, ci) { demo = k; const ts = Object.keys(CASE[k]), j = ci ?? (tn[k] = (tn[k] ?? -1) + 1), ca = { [k]: { t: ts[j % ts.length], s: 1 + (j + (j / ts.length | 0)) % 3 } }; closeSheet(); show(false); const v = { pid: TRY[k] || 'park', cs: [k], plan: [k], i: 0, sp: {}, ca }; planBar(v); run(k, { v, p: pat(v.pid), lv: Math.max(1, elv(k)), start: () => S.tick(), fail: back, end: (msg, cmp, g) => { compare(cmp); $('cmp').hidden = !cmp; $('dt').textContent = msg; $('rc').innerHTML = grade(g); btns('다른 증상', () => tryOut(k), '장비로 돌아가기', () => { demo = null; back(); tab('eq'); }); $('done').hidden = false; } }); }
+function tryOut(k, ci) { demo = k; const ts = Object.keys(CASE[k]), j = ci ?? (tn[k] = (tn[k] ?? -1) + 1), ca = { [k]: { t: ts[j % ts.length], s: 1 + (j + (j / ts.length | 0)) % 3 } }; closeSheet(); show(false); const v = { pid: TRY[k] || 'park', cs: [k], plan: [k], i: 0, sp: {}, ca }; planBar(v); run(k, { v, p: pat(v.pid), lv: Math.max(1, elv(k)), start: () => S.tick(), fail: back, end: (msg, cmp, g) => { compare(cmp); const r = v.scr; $('cmp').hidden = !cmp; $('dt').textContent = msg; $('rc').innerHTML = r ? C.starRow(r, 0) : grade(g); btns('다른 증상', () => tryOut(k), '장비로 돌아가기', () => { demo = null; back(); tab('eq'); }); $('done').hidden = false; } }); }
 
 /* ── 아래 단추 ── */
 const pick = () => vs.find((v) => ready(v) && OP[step(v)].doc) || vs.find((v) => ready(v) && !v.nur);
 let bs = ''; function btn(f) {
   const v = pick(), k = !dayOn ? 'off' : v ? v.id + step(v) : 'wait'; if (k === bs && !f) return; bs = k; const b = $('go'), [t, m] = b.children;
-  b.disabled = !v; if (v) { t.textContent = (OP[step(v)].doc ? '' : '직접 ') + OP[step(v)].n + ' 시작'; m.textContent = `${pat(v.pid).n} · ${v.ret ? '열흘 만에 재진' : v.chk ? '경과 확인' : v.crs ? OP[v.cs[0]].n + ' ' + v.crs + '회차' : v.cs.map((c) => { const q = cinfo(v, c); return q.n + (q.s > 2 ? ' 심함' : ''); }).join(', ')}`; } else { t.textContent = '준비하는 중'; m.textContent = '직원들이 손님을 챙기고 있어요'; }
+  b.disabled = !v; if (v) { t.textContent = (OP[step(v)].doc ? '' : '직접 ') + OP[step(v)].n + ' 시작'; m.textContent = `${v.q.vip ? 'VIP ' : ''}${pat(v.pid).n} · ${v.ret ? '열흘 만에 재진' : v.chk ? '경과 확인' : v.crs ? OP[v.cs[0]].n + ' ' + v.crs + '회차' : v.cs.map((c) => { const q = cinfo(v, c); return q.n + (q.s > 2 ? ' 심함' : ''); }).join(', ')}`; } else { t.textContent = '준비하는 중'; m.textContent = '직원들이 손님을 챙기고 있어요'; }
 }
 $('go').onclick = () => { S.wake(); S.tick(); const v = pick(); if (v) begin(v); };
 let ntT = 0; export function note(s) { if (busy()) return; const n = $('nt'); n.lastElementChild.textContent = s; n.classList.add('on'); clearTimeout(ntT); ntT = setTimeout(() => n.classList.remove('on'), 2600); }
@@ -209,7 +232,7 @@ function shPt() {
 function shBk() {
   const T = { talk: '원장이 직접 보고 시술과 횟수를 정한다. 궁금한 건 이때 다 물어보는 게 좋다.', sell: '구성과 값을 듣고 동의서에 서명한 뒤 결제한다. 부작용 설명을 꼭 읽는다.', rx: '시술 뒤 증상에 맞춰 연고나 먹는 약을 받는다.', out: '집에서 바를 것과 다음 예약을 챙긴다.', led: '빛의 색에 따라 붉은기나 트러블을 가라앉히는 데 쓴다.', wash: '선크림과 먼지를 먼저 씻어야 약과 빛이 고르게 닿는다.', numb: '크림을 두껍게 바르고 랩으로 덮어 30분쯤 기다린다.', tape: '진물을 머금어 하얗게 부풀면 갈아 준다. 딱지는 손으로 뜯지 않는다.', pack: '고무처럼 굳는 팩이 열을 빼앗아 붉은기를 가라앉힌다.', cream: '시술한 피부는 볕에 약하다. 재생크림 다음엔 꼭 선크림.' };
   const card = (k, n, ic, t) => `<div class="bk ${D.op[k] ? '' : 'lk'}"><i>${svg(ic)}</i><span><b>${n}</b><small>${D.op[k] ? t : '해 보면 열려요'}</small></span>${D.op[k] ? `<em>${D.op[k]}번</em>` : ''}</div>`;
-  sheet('시술 도감', Object.keys(EQ).map((k) => card(k, EQ[k].n, OP[k].ic, EQ[k].real)).join('') + Object.keys(T).map((k) => card(k, OP[k].n, OP[k].ic, T[k])).join('') + '<p class="memo">게임으로 꾸민 내용이에요. 실제 시술은 의사와 상담하세요.</p>');
+  sheet('도감', `<h3>손기술 카드</h3>${C.album(D.cu || 0)}<h3>시술</h3>` + Object.keys(EQ).map((k) => card(k, EQ[k].n, OP[k].ic, EQ[k].real)).join('') + Object.keys(T).map((k) => card(k, OP[k].n, OP[k].ic, T[k])).join('') + '<p class="memo">게임으로 꾸민 내용이에요. 실제 시술은 의사와 상담하세요.</p>');
 }
 
 /* ── 그리기 ── */
@@ -236,7 +259,7 @@ function bubble(v) {
   const o = step(v), doc = o && OP[o].doc && ready(v), wt = v.st === 'soak', nw = v.st === 'nurse', h = v.pose === 1 ? 92 : v.pose > 1 ? 62 : 116, a = X(v.x), b = Y(v.y - h) - 20 + (doc ? Math.sin(clock * 5) * 2.5 : 0), r = doc ? 18 : 15; if (!o || v.st === 'in' || v.al < .8) return;
   x.fillStyle = 'rgba(18,36,94,.25)'; x.beginPath(); x.arc(a, b + 3, r, 0, 7); x.fill(); x.fillStyle = doc ? '#1746c9' : '#fff7e6'; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); x.beginPath(); x.moveTo(a - 6, b + r - 3); x.lineTo(a + 6, b + r - 3); x.lineTo(a, b + r + 6); x.fill();
   const pr = wt ? 1 - v.t / SOAK : nw ? v.t / WORK : 0; if (wt || nw) { x.lineWidth = 3.5; x.strokeStyle = '#d8def0'; x.beginPath(); x.arc(a, b, r - 2, 0, 7); x.stroke(); x.strokeStyle = wt ? '#ffb300' : '#1746c9'; x.beginPath(); x.arc(a, b, r - 2, -1.57, -1.57 + cl(pr, 0, 1) * 6.283); x.stroke(); }
-  x.save(); const z = (doc ? 21 : 15) / 24; x.translate(a - 12 * z, b - 12 * z); x.scale(z, z); x.lineWidth = 2.6; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = doc ? '#fff' : '#12245e'; x.stroke(p2(wt ? 'jar' : OP[o].ic)); x.restore(); bubs.push({ x: a, y: b, r: 26, v });
+  x.save(); const z = (doc ? 21 : 15) / 24; x.translate(a - 12 * z, b - 12 * z); x.scale(z, z); x.lineWidth = 2.6; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = doc ? '#fff' : '#12245e'; x.stroke(p2(wt ? 'jar' : OP[o].ic)); x.restore(); if (v.q.vip) { x.save(); x.translate(a - 13, b - r - 20); x.scale(1.08, 1.08); x.fillStyle = '#ffd63a'; x.strokeStyle = '#12245e'; x.lineWidth = 2.6; x.lineJoin = 'round'; x.fill(p2('crown')); x.stroke(p2('crown')); x.restore(); } bubs.push({ x: a, y: b, r: 26, v });
 }
 export function draw(dt) {
   const d = V.dpr; x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = '#f8e08f'; x.fillRect(0, 0, V.W, V.H); const w = 864 * s, h = 1536 * s; x.drawImage(IM.clinic, bx, by, w, h); if (bx > 1) for (const [a, b] of [[bx - 1, bx + 26], [bx + w + 1, bx + w - 26]]) { const g = x.createLinearGradient(a, 0, b, 0); g.addColorStop(0, '#f8e08f'); g.addColorStop(1, 'rgba(248,224,143,0)'); x.fillStyle = g; x.fillRect(Math.min(a, b), by, 27, h); } if (by > 0) { const g = x.createLinearGradient(0, by, 0, by + 30); g.addColorStop(0, '#f8e08f'); g.addColorStop(1, 'rgba(248,224,143,0)'); x.fillStyle = g; x.fillRect(0, by - 1, V.W, 31); }

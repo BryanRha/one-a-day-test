@@ -2,24 +2,26 @@
    ① 하나를 빼면 옆 피지가 밀려 부푼다 → 꽉 부푼 것을 톡 치면 연쇄로 터진다(더 부풀려 놓을수록 크게)
    ② 이어서 빼면 콤보가 쌓이고 소리가 올라간다 → 게이지가 차면 피버: 스치기만 해도 다 터진다
    ③ 마지막은 왕피지: 걸린 곳에서 팽팽하게 버티면 뚝 풀리고, 끝까지 뽑으면 느린 장면 */
-import * as S from './sfx.js?v=a9151aa07b';
-import { drawHud } from './hud.js?v=a9151aa07b';
+import * as S from './sfx.js?v=bdd0091d38';
+import { drawHud } from './hud.js?v=bdd0091d38';
+import { M } from './score.js?v=bdd0091d38';
 export function makeRush(U, H) {
-  const { x, R, cl, jolt, big, say, step, pan, txt, disc, D, L, SN, SW, MW, C } = U;
-  let on = false, cb = 0, ct = 0, cbT = 0, fv = 0, ft = 0, qu = [], ch = 0, cx = 0, cy = 0, wait = 0, after = null, B = null, stop = 0, slow = 0, t = 0, wv = 0, caught = 0, had = 0, sv = 1, told = 0, best = 0, white = 0; const G = [];
-  const WIN = 2.4, FEV = 5;
+  const { x, R, cl, jolt, big, say, step, pan, txt, disc, D, L, SN, SW, MW, C, sc } = U;
+  let on = false, cb = 0, ct = 0, cbT = 0, fv = 0, ft = 0, qu = [], ch = 0, cx = 0, cy = 0, wait = 0, after = null, B = null, stop = 0, slow = 0, t = 0, wv = 0, caught = 0, had = 0, sv = 1, told = 0, best = 0, white = 0, gu = 0, au = 0, go = 0, wq = 0; const G = [];
+  const WIN = () => 2.4 + M.win * 1.5, FEV = () => 5 + M.fevt * 1.5;
   const reset = () => { on = false; cb = ct = fv = ft = ch = wait = stop = slow = told = best = white = caught = had = 0; qu = []; G.length = 0; after = B = null; };
-  const init = (s) => { reset(); on = true; sv = s; };
+  const init = (s) => { reset(); on = true; sv = s; cb = M.start * 25; gu = M.guard; au = cb / 60 | 0; go = wq = 0; };
+  const warm = (w) => { if (on && !ft && !B && !after) { fv = Math.min(1, fv + w); wq = fv >= 1; } };
   const ripe = (q) => q.pr >= 1 && q.st < 2;
   const swell = (q, n) => { if (q.st > 1 || q.k === 'm' || q.pr >= 1) return; q.pr = (q.pr || 0) + n * (q.k === 'd' ? .6 : 1); if (q.pr >= 1) { q.pr = 1; q.pt = t; S.ripe(pan(q.x)); if (!told) { told = 1; say('어, 옆에가 부풀어요!'); txt('톡 쳐서 터뜨리기!', q.x, q.y - 66, 36); } } };
   const glob = (X, Y, n, v, z = 1) => { for (let i = 0; i < n && G.length < 170; i++) { const a = R(-3, 0), s = R(.35, 1) * v; G.push({ x: X, y: Y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - v * .25, r: R(3, 8) * z, l: R(3, 11) * z, a: R(0, 6), w: R(-9, 9), life: 1, c: Math.random() < .25 ? '#d9b27a' : Math.random() < .5 ? '#fff6d6' : '#f3dfae' }); } };
   /* 피지 하나가 빠질 때마다(어떤 방법이든) */
   function hit(q, boom) {
-    cb++; ct = WIN; cbT = 1; if (!ft) { fv += (boom ? 1.5 : 1) / (H.total() * .66); if (fv >= 1 && !qu.length && !ch) fever(); }
+    cb++; ct = WIN(); cbT = 1; const w = (boom ? 1.5 : 1) / (H.total() * .66); sc.add(q.x, q.y, w, cb, ft > 0); if (!ft) { if (M.auto && (cb / 60 | 0) > au) { au = cb / 60 | 0; fv = 1; } fv += w * (1 + M.fevg * .35); if (fv >= 1 && !qu.length && !ch) fever(); }
     S.burst(cb, pan(q.x), boom || ft > 0); glob(q.x, q.y, boom ? 9 : 3, boom ? 820 : 420, boom ? 1.25 : .8);
     for (const p of H.left()) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < 150) swell(p, boom ? .2 * (1 - d / 170) : .42 * (1 - d / 170)); }
   }
-  function fever() { if (after) return; had = 1; ft = FEV; wv = .25; H.more(18); fv = 1; S.fever(); S.buzz([20, 30, 20, 30, 60]); big('피버!'); stop = .09; white = .5; U.punch(.05, 430, 760); say('으아, 다 나온다!'); step('마구 문지르기!'); }
+  function fever() { if (after) return; had = 1; ft = FEV(); wv = .25; H.more(18); fv = 1; S.fever(); S.buzz([20, 30, 20, 30, 60]); big('피버!'); stop = .09; white = .5; U.punch(.05, 430, 760); say('으아, 다 나온다!'); step('마구 문지르기!'); }
   /* 톡: 부푼 것을 치면 이웃까지 */
   function tap(a, raw) {
     if (!on || B) return false; let q = null, bd = 1e9; for (const p of H.left()) if (ripe(p) && !p.qd) for (const [c, r] of [[raw || a, 62], [a, 46]]) { const d = Math.hypot(p.x - c[0], p.y - c[1]); if (d < r && d < bd) { bd = d; q = p; } }
@@ -27,7 +29,7 @@ export function makeRush(U, H) {
   }
   function boom(q) {
     if (q.st > 1) return; ch++; cx = q.x; cy = q.y; const k = Math.min(1, ch / 12); H.out(q, 'boom'); U.flash(q.x, q.y, 60 + k * 60); U.part({ t: 'ring', x: q.x, y: q.y, r: 40 + k * 40, k: 3.2, vx: 0, vy: 0 }); jolt(q.x, q.y, 120, 20 + k * 14); S.buzz(10 + k * 16 | 0); U.punch(.012 + k * .012, q.x, q.y);
-    let n = 0; for (const p of H.left()) if (!p.qd && ripe(p)) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < 175) { p.qd = 1; qu.push({ q: p, t: .045 + d / 2600 + n++ * .012 }); } }
+    let n = 0; for (const p of H.left()) if (!p.qd && ripe(p)) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < 175 * (1 + M.link * .3)) { p.qd = 1; qu.push({ q: p, t: .045 + d / 2600 + n++ * .012 }); } }
   }
   function chainEnd() {
     const n = ch; ch = 0; if (fv >= 1 && !ft) setTimeout(() => { if (on && !ft && !after) fever(); }, n > 2 ? 420 : 0); if (n > best) best = n; if (n < 3) return; big(`${n}연쇄!`); S.chain(n); if (n >= 6) { stop = .07; white = Math.min(.6, n / 30); U.punch(Math.min(.09, .03 + n / 300), cx, cy); U.sparks(cx, cy, Math.min(26, n), '#fff3a8'); S.buzz([30, 20, 50]); say(n >= 14 ? '속이 다 뚫렸어요!!' : '우와, 한꺼번에!'); }
@@ -56,16 +58,17 @@ export function makeRush(U, H) {
     if (B.tn > .3) { const o = B.hp; B.hp -= dt * (.55 + B.tn) / (.55 + sv * .12); if ((o * 7 | 0) > (B.hp * 7 | 0)) { S.crackle(30, pan(B.x)); S.buzz(8); glob(B.x, B.y, 2, 300, .8); } }
     if (B.hp <= 0) { B.g++; B.hp = 1; B.b0 = pl; B.e = Math.min(B.len * .96, B.e + B.len * .09); B.e0 = B.e; B.sh = 1; stop = .07; U.skill(1); S.crack(B.g); S.buzz([40, 20, 30]); U.punch(.045, B.x, B.y); glob(B.x, B.y, 12, 620); U.flash(B.x, B.y, 110); big(['', '뚝!', '뚜둑!', '거의 다!'][B.g]); if (B.g === 2) say('으… 뿌리가 움직여요!'); }
   }
-  function finale() { B.end = .0001; B.grab = null; B.tn = 0; S.hush(); S.king(); S.buzz([80, 30, 40, 30, 120]); stop = .13; slow = 1.15; white = .95; U.flash(B.x, B.y, 260); glob(B.x, B.y, 60, 1250, 1.7); U.sparks(B.x, B.y, 30, '#fff3a8'); jolt(B.x, B.y, 230, 44); U.punch(.12, B.x, B.y); for (let i = 0; i < 3; i++) U.part({ t: 'ring', x: B.x, y: B.y, r: 90 + i * 70, k: 1.8 - i * .3, vx: 0, vy: 0 }); disc(B.x, B.y, 120, (k, d) => { D[k] = Math.max(D[k], (1 - d * d) * .6 * SN[k]); }); U.dirty(); U.skill(1); U.king(+B.mm.toFixed(1), best); }
+  function finale() { B.end = .0001; B.grab = null; B.tn = 0; S.hush(); S.king(); S.buzz([80, 30, 40, 30, 120]); stop = .13; slow = 1.15; white = .95; U.flash(B.x, B.y, 260); glob(B.x, B.y, 60, 1250, 1.7); U.sparks(B.x, B.y, 30, '#fff3a8'); jolt(B.x, B.y, 230, 44); U.punch(.12, B.x, B.y); for (let i = 0; i < 3; i++) U.part({ t: 'ring', x: B.x, y: B.y, r: 90 + i * 70, k: 1.8 - i * .3, vx: 0, vy: 0 }); disc(B.x, B.y, 120, (k, d) => { D[k] = Math.max(D[k], (1 - d * d) * .6 * SN[k]); }); U.dirty(); U.skill(1); sc.boss(1, B.x, B.y); U.king(+B.mm.toFixed(1), best); }
   function ending(dt) { const o = B.end; B.end += dt; if (o < .34 && B.end >= .34) { big(`${B.mm.toFixed(1)}mm!`); say('헉… 그게 제 얼굴에서 나왔다고요?'); S.chain(20); } if (o < .9 && B.end >= .9) U.cam(1, B.x, B.y); if (B.end > 1.75) { B = null; const f = after; after = null; on = false; f(); } }
   /* 한 걸음. true 면 도구 대신 여기서 처리함 */
   function tick(dt, p, a, last) {
-    if (!on) return false; t += dt; cbT = Math.max(0, cbT - dt * 5); white = Math.max(0, white - dt * 2.6); if (ct > 0 && !qu.length && (ct -= dt) <= 0) { cb = 0; }
+    if (!on) return false; t += dt; cbT = Math.max(0, cbT - dt * 5); white = Math.max(0, white - dt * 2.6); if (ct > 0 && !qu.length && (ct -= dt) <= 0) { if (gu > 0 && cb > 5 && !B) { gu--; ct = WIN(); txt('콤보 지킴!', 430, 560, 34); S.ding(2); } else cb = au = 0; }
     for (let i = G.length - 1; i >= 0; i--) { const g = G[i]; g.vy += 1900 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.a += g.w * dt; g.life -= dt * .9; if (g.life <= 0) G.splice(i, 1); }
     if (qu.length) { for (const o of qu) o.t -= dt; const r = qu.filter((o) => o.t <= 0); qu = qu.filter((o) => o.t > 0); for (const o of r) boom(o.q); if (!qu.length && !ft) chainEnd(); }
     if (B) { bossTick(dt, p, a); return true; }
     if (after) { if (!qu.length && (wait -= dt) <= 0) { if (ch) chainEnd(); ft = 0; spawn(); } return true; }
-    if (ft > 0) { ft -= dt; if (ft > 1.1 && (wv -= dt) <= 0) { wv = .55; H.more(Math.max(4, 26 - H.left().length)); } fv = Math.max(0, ft / FEV); ct = WIN; if (p) { sweep(last, a); jolt(a[0], a[1], 120, -14 + Math.sin(t * 50) * 4); S.loop('cream', .16, 900 + Math.sin(t * 9) * 300); S.loop('hum', .05, 220 + cb * 4); } if (ft <= 0) { ft = fv = 0; S.hush(); ch = 0; /* 올라온 것 중 남은 건 한꺼번에 */ const r = H.left().filter((q) => q.x2 && !q.qd); r.forEach((q, i) => { q.qd = 1; qu.push({ q, t: i * .03 }); }); H.help(); } return true; }
+    if (!go && p) { go = 1; if (M.ready) { fv = 1; wq = 1; } } if (wq && !ft && !qu.length && !ch) { wq = 0; fever(); }
+    if (ft > 0) { ft -= dt; if (ft > 1.1 && (wv -= dt) <= 0) { wv = .55; H.more(Math.max(4, 26 - H.left().length)); } fv = Math.max(0, ft / FEV()); ct = WIN(); if (p) { sweep(last, a); jolt(a[0], a[1], 120, -14 + Math.sin(t * 50) * 4); S.loop('cream', .16, 900 + Math.sin(t * 9) * 300); S.loop('hum', .05, 220 + cb * 4); } if (ft <= 0) { ft = fv = 0; S.hush(); ch = 0; /* 올라온 것 중 남은 건 한꺼번에 */ const r = H.left().filter((q) => q.x2 && !q.qd); r.forEach((q, i) => { q.qd = 1; qu.push({ q, t: i * .03 }); }); H.help(); } return true; }
     return false;
   }
   const time = (dt) => { if (stop > 0) { stop -= dt; return dt * .04; } if (slow > 0) { slow -= dt; return dt * (slow > .35 ? .3 : .3 + .7 * (1 - slow / .35)); } return dt; };
@@ -94,5 +97,5 @@ export function makeRush(U, H) {
     }
     drawHud(U, { cb, cbT, ft, fv, white, t, show: !B });
   }
-  return { init, reset, hit, tap, grab, drop, tick, time, under, over, finish, ripe, live: () => on, fever: () => ft > 0, boss: () => B, best: () => best, chaining: () => qu.length > 0, peek: () => ({ ripe: H.left().filter((q) => ripe(q) && !q.qd).map((q) => [q.x, q.y]), fev: ft > 0, cb, best, boss: B ? [B.tx || B.x, B.ty || B.y, B.in >= 1 && !B.end ? 1 : 0, B.tn, B.g] : null, wait: !!after && !B }) };
+  return { init, reset, warm, hit, tap, grab, drop, tick, time, under, over, finish, ripe, live: () => on, fever: () => ft > 0, boss: () => B, best: () => best, chaining: () => qu.length > 0, peek: () => ({ ripe: H.left().filter((q) => ripe(q) && !q.qd).map((q) => [q.x, q.y]), fev: ft > 0, cb, best, boss: B ? [B.tx || B.x, B.ty || B.y, B.in >= 1 && !B.end ? 1 : 0, B.tn, B.g] : null, wait: !!after && !B }) };
 }

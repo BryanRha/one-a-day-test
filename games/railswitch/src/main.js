@@ -1,37 +1,37 @@
 /* 궤도 스위치 — ① 회색 시제품 (화면 · 입력 · 시계 · 소리)
    판정은 engine.js 가 120ms 틱으로만 한다. 여기는 그 결과를 그리고, 손을 엔진 입력(분기기 방향 · 잡은 분기기)으로 바꾼다.
    질문은 하나: "꾹 → 놓기 → 한 칸 차" 가 손에서 재미있나 (spec v1.1 §15 ①). */
-import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=58fe8eec83';
-import { REAL } from './realboards.js?v=58fe8eec83';
-import { STATIONS } from './stations.js?v=58fe8eec83';
-import { CONDS, parseConds } from './conditions.js?v=58fe8eec83';
-import { genV11, FIXED } from './script.js?v=58fe8eec83';
-import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=58fe8eec83';
-import { releaseOutcome, crashAhead } from './predict.js?v=58fe8eec83';
-import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=58fe8eec83';
-import './art/rec.js?v=58fe8eec83';
-import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=58fe8eec83';
-import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=58fe8eec83';
-import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=58fe8eec83';
-import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=58fe8eec83';
-import { buildGeom, along } from './art/geom.js?v=58fe8eec83';
-import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=58fe8eec83';
-import { EMU, loadEmu } from './art/emu.js?v=58fe8eec83';
-import { loadTrains, drawTop } from './art/sprites.js?v=58fe8eec83';
-import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=58fe8eec83';
-import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=58fe8eec83';
-import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet, m2vRect } from './art/baked.js?v=58fe8eec83';
-import { createWindow } from './art/window.js?v=58fe8eec83';
-import * as S4 from './art/sound4.js?v=58fe8eec83';   /* 소리 4판(대표 12-11 설계) · ?sound=old 면 예전 */
-import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell, RAIL_ONLY } from './art/audio.js?v=58fe8eec83';
-import { plan, autoRoute } from './predict.js?v=58fe8eec83';
-import { sigStates, route as wayOf, LOOK_T } from './sigboard.js?v=58fe8eec83';
-import { routeOffsets } from './board.js?v=58fe8eec83';
-import * as store from './art/store.js?v=58fe8eec83';
-import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=58fe8eec83';
-import { mountHowto } from './art/howto.js?v=58fe8eec83';
-import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=58fe8eec83';
-import { showChapter, CHAPTER1 } from './art/chapter.js?v=58fe8eec83';
+import { buildCore, buildReal, buildRealFrom, REAL_KEYS, cr, COLORS } from './board.js?v=48dfb07a04';
+import { REAL } from './realboards.js?v=48dfb07a04';
+import { STATIONS } from './stations.js?v=48dfb07a04';
+import { CONDS, parseConds } from './conditions.js?v=48dfb07a04';
+import { genV11, FIXED } from './script.js?v=48dfb07a04';
+import { Sim, RUN_TICKS, scoreParts } from './engine.js?v=48dfb07a04';
+import { releaseOutcome, crashAhead } from './predict.js?v=48dfb07a04';
+import { SIG_LATE, genWaves, genRoad, WaveCtl, waveScore, N_WAVES, MAX_FAILS, REST } from './waves.js?v=48dfb07a04';
+import './art/rec.js?v=48dfb07a04';
+import { startSfx, SFX } from '../lib/gamekit/sfx/plinkfx/kit.js?v=48dfb07a04';
+import { createFxLayer } from '../lib/gamekit/fx/pixelfx/safe.js?v=48dfb07a04';
+import * as fxParry from '../lib/gamekit/fx/pixelfx/src/fx/impacts/parry.js?v=48dfb07a04';
+import * as fxCollect from '../lib/gamekit/fx/pixelfx/src/fx/pickups/collect-burst.js?v=48dfb07a04';
+import { buildGeom, along } from './art/geom.js?v=48dfb07a04';
+import { createBoardArt, DEST, shapePath } from './art/board_art.js?v=48dfb07a04';
+import { EMU, loadEmu } from './art/emu.js?v=48dfb07a04';
+import { loadTrains, drawTop } from './art/sprites.js?v=48dfb07a04';
+import { pickLayout, safeInsets, panelWidth, fitBoard, toScreenV, toVirtV, worldMatrix } from './layout.js?v=48dfb07a04';
+import { natureMode, initNature, drawNature, feedTrains, nature, setElectric } from './art/nature_fx.js?v=48dfb07a04';
+import { BK, loadBaked, loadSide, loadBirds, sigGeom, sigPlace, drawSignalPiece, drawSignalBoost, drawSignalShade, drawStopBar, drawOver, useSet, m2vRect } from './art/baked.js?v=48dfb07a04';
+import { createWindow } from './art/window.js?v=48dfb07a04';
+import * as S4 from './art/sound4.js?v=48dfb07a04';   /* 소리 4판(대표 12-11 설계) · ?sound=old 면 예전 */
+import { sfx as asfx, preloadArtSounds, resetMelody, arrivalPhrase, cadence, playMelody, engineHum, stopHum, setMelodyGain, sfx2, wheelsOnEdge, idleHum, ambience, stopAll2, preloadV2 , natureSfx, v3Start, slowMusic, departBell, RAIL_ONLY } from './art/audio.js?v=48dfb07a04';
+import { plan, autoRoute } from './predict.js?v=48dfb07a04';
+import { sigStates, route as wayOf, LOOK_T } from './sigboard.js?v=48dfb07a04';
+import { routeOffsets } from './board.js?v=48dfb07a04';
+import * as store from './art/store.js?v=48dfb07a04';
+import { drawTruck, drawSparks, drawTravel, drawSignal, drawStopTag, drawFinger, drawGateArms, drawXingInfo } from './art/placeholders.js?v=48dfb07a04';
+import { mountHowto } from './art/howto.js?v=48dfb07a04';
+import { LINE, stopOf, nextOf, renderJourney, miniMapHTML, signHTML as jSign } from './art/journey.js?v=48dfb07a04';
+import { showChapter, CHAPTER1 } from './art/chapter.js?v=48dfb07a04';
 
 /* ---------------- 상수 ---------------- */
 const TICK_MS = 120;

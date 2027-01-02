@@ -1,5 +1,5 @@
 // 신들의 모습: 적의 성 뒤 · 지평선 · 권능을 쓸 때 · 땅의 신이 일어설 때
-import ST from'./story.js?v=6cc9ed16';
+import ST from'./story.js?v=b81e810f';
 /* 얼굴 가운데(그림 비율) · 빛깔 */const FC={time:[.64,.27,'#ffb347'],wave:[.62,.27,'#4fe6e0'],giant:[.54,.25,'#ffc93a'],grav:[.5,.2,'#ffd97a'],storm:[.58,.3,'#7ab4ff'],star:[.62,.31,'#ffd97a'],mirror:[.55,.27,'#b8fff0'],earth:[.5,.2,'#ffd35a']};
 export const PW={time:'시간',wave:'바다',giant:'황금',grav:'하늘',storm:'번개',star:'별',mirror:'거울'};
 export default function(X){const{g,I,glow,cl,lp,PI}=X,W=390;let sg=null,hz=null,app=null,qk=0;
