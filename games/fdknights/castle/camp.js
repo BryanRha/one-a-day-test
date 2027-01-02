@@ -1,4 +1,4 @@
-import{PWK}from'./power.js?v=b81e810f';import{FU}from'./field.js?v=b81e810f';export{FU};
+import{PWK}from'./power.js?v=ebb1ec91';import{FU}from'./field.js?v=ebb1ec91';export{FU};
 // 정복 길: 정복지 넷 × 싸움 아홉 = 서른여섯 판 + 끝없는 파도. 2~3분마다 새것이 하나씩 나오게 짬
 export const TW={time:{im:'t_orc',ic:'i_time',nm:'전쟁 북탑',sk:'전쟁 북',de:'병사를 일으키고 바로 다시 접기',c:'#ff8a5a'},wave:{im:'t_wing',ic:'i_wave',nm:'용 날개탑',sk:'날개 바람',de:'바람으로 모두 밀어냄',c:'#ffc04a'},giant:{im:'t_elf',ic:'i_giant',nm:'요정 꽃탑',sk:'거인 병사',de:'병사 하나가 거인이 됨',c:'#ff9ad0'},grav:{im:'t_god',ic:'i_grav',nm:'하늘탑',sk:'하늘 들기',de:'적을 띄웠다 떨어뜨림',c:'#ffe28a'},ice:{im:'t_ice',ic:'i_ice',nm:'얼음탑',sk:'얼음 창',de:'적을 얼림',c:'#7ad8ff'},storm:{im:'t_storm',ic:'i_storm',nm:'번개탑',sk:'벼락 사슬',de:'벼락이 적 사이로 번짐',c:'#8fc4ff'},star:{im:'t_star',ic:'i_star',nm:'별탑',sk:'별똥별',de:'몰린 곳에 별이 쏟아짐',c:'#ffd97a'},mirror:{im:'t_mirror',ic:'i_mirror',nm:'거울탑',sk:'거울 병사',de:'거울 속 병사들이 뛰어나옴',c:'#c8fff0'}};
 export const RW=['time','wave','giant','grav'];

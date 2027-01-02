@@ -1,6 +1,6 @@
 // 함락전(요새) 규칙: 파성추를 성문까지 데려가 문을 부수고, 튀어나온 대장을 잡으면 깃발이 바뀜. 우리 편 움직임은 siege_sim.js 와 같음
 // S.gate = 우리 파성추 체력(다하면 짐), S.eg = 적 성문. 파성추는 스스로 가지만 적이 달라붙거나 말뚝이 막으면 멈춤 → 내가 돌격대로 길을 엶
-import*as R from'./siege_sim.js?v=cdf8de17d4';
+import*as R from'./siege_sim.js?v=51b2ff91de';
 const hy=Math.hypot,cl=(v,a,b)=>v<a?a:v>b?b:v,{say,lose,hurt,FOE}=R;
 export const WZ=.90,HZ=.79;
 /* 세기 조절판: 파성추 빠르기 · 문 때리는 힘 · 파성추가 맞는 몫 */

@@ -1,5 +1,5 @@
 // 하늘 계단: 층마다 다른 싸움을 잇달아 오르는 길. 문을 골라 카드를 쌓고, 체력은 다음 층으로 이어짐. 규칙만(화면은 towerview.js)
-import*as K from'./camp.js?v=b81e810f';
+import*as K from'./camp.js?v=ebb1ec91';
 const{TOWER}=K,SIEGE=['moat','wheel','seal','xbow','bob'],RUSH=['cart','sack','deer'],BOSSU=['dive','pull'];
 /* 층별 힘: [첫 층, 층마다, 굽이] · 험한 문 · 대장 */const P=(globalThis.process?.env?.TW||'.55,.09,4.5,1.22,.3,.95,.07').split(',').map(Number);
 const rng=s=>{let r=s%2147483646+1;for(let i=0;i<5;i++)r=r*16807%2147483647;return()=>(r=r*16807%2147483647,(r&1048575)/1048576)};
@@ -11,7 +11,7 @@ function room(u,f,R,hard){const k=u=='pull'||u=='dive'?'b':RUSH.includes(u)?'r':
 export function doors(G,t){const f=t.f,R=rng(t.s+f*7919),M=met();if(f%5==0){const q=f/5-1,cyc=K.LAP||G.i>=36?['pull','king','dive']:['dive','king'],d=room(cyc[q%cyc.length],f,R,0);d.g='boss';if(d.u=='pull')d.bb=K.STARS[Math.floor(R()*4)];else d.mb=['btime','bwave','bgiant','bgrav'][d.lk];return[d]}
  const A=M.filter(u=>!BOSSU.includes(u)&&!t.l.includes(u)),pick=F=>{const L=A.filter(F);if(!L.length)return null;const u=L[Math.floor(R()*L.length)];A.splice(A.indexOf(u),1);return u};
  /* 방어전 하나 · 공성전 하나 · 나머지 하나는 아무거나 */const U=[pick(u=>!SIEGE.includes(u)&&!RUSH.includes(u)),pick(u=>SIEGE.includes(u)),f>2&&R()<.4?pick(u=>RUSH.includes(u)):pick(u=>!RUSH.includes(u))].filter(Boolean);for(let i=U.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[U[i],U[j]]=[U[j],U[i]]}
- const fight=U.map((u,i)=>i).filter(i=>!RUSH.includes(U[i])),hard=f>2&&R()<.62?fight[Math.floor(R()*fight.length)]:-1,S=K.SETS.filter(s=>s.L.filter(k=>G.cs.includes(k)).length>1),sets=[...S].sort(()=>R()-.5);
+ const fight=U.map((u,i)=>i).filter(i=>!RUSH.includes(U[i])),hard=f>2&&R()<.62?fight[Math.floor(R()*fight.length)]:-1,S=K.SETS.filter(s=>s.L.filter(k=>G.cs.includes(k)).length>1),sets=[...(S.length?S:K.SETS)].sort(()=>R()-.5);
  const D=U.map((u,i)=>{const d=room(u,f,R,i==hard);if(RUSH.includes(u))d.g='gold';else{d.g=i==hard?'two':'card';d.q=sets[i%sets.length].k}return d});
  /* 다쳤으면 쉬어 갈 문을 하나. 카드 문은 적어도 하나 남김 */const C=D.filter(d=>d.g=='card');if(t.w<.75&&C.length>1&&R()<(t.w<.45?1:.6))C[Math.floor(R()*C.length)].g='heal';return D}
 /* 지금 계단. 없으면 첫 층부터 */export function state(G){const t=G.tw||=fresh(G);if(!t.d)t.d=doors(G,t);const w=K.sync(G).week;if(!G.tk||G.tk.w!=w)G.tk={w,b:0};return t}

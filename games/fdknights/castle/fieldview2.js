@@ -1,5 +1,5 @@
 // 뒤에 더한 상황 · 적 · 돌벽 · 회오리의 그림과 손짓 (규칙은 field2.js · power.js)
-import*as M from'./sim.js?v=b81e810f';import{XB}from'./field2.js?v=b81e810f';import{SETS,DUO,PDE,PAIR}from'./camp.js?v=b81e810f';
+import*as M from'./sim.js?v=ebb1ec91';import{XB}from'./field2.js?v=ebb1ec91';import{SETS,DUO,PDE,PAIR}from'./camp.js?v=ebb1ec91';
 export default function(X,V){const{I,txt,rr,glow,snd,buzz,cl,lp,PI,AT}=X,{say,pop,ring,shake,flash,slow,arrow,fr}=V,F=M.field,sc=M.sc,W=390;let g=X.g,aim=null,lk=null,wo=0,holdT=0;
 const HB=()=>[328,X.H-262,38],line=(P,w,c,a=1)=>{g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.globalAlpha=1},
 ell=(x,y,a,b,c,w=0,al=1)=>{g.globalAlpha=al;g.beginPath();g.ellipse(x,y,a,b,0,0,7);if(w){g.strokeStyle=c;g.lineWidth=w;g.stroke()}else{g.fillStyle=c;g.fill()}g.globalAlpha=1},arc=(x,y,r,q,c,w)=>{g.strokeStyle='#142338';g.lineWidth=w+4;g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(x,y,r,-PI/2,-PI/2+PI*2*cl(q));g.stroke()};

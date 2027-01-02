@@ -1,5 +1,5 @@
 // 싸움 상황의 그림과 손짓: 바위 · 피난민 · 종 · 기름 · 갈래길 · 둑 · 덫 · 말뚝 · 그림자 · 다리 · 바퀴 · 봉인 (규칙은 field.js)
-import*as M from'./sim.js?v=b81e810f';import{FU,LX}from'./field.js?v=b81e810f';import FV2 from'./fieldview2.js?v=b81e810f';import FV3 from'./fieldview3.js?v=b81e810f';
+import*as M from'./sim.js?v=ebb1ec91';import{FU,LX}from'./field.js?v=ebb1ec91';import FV2 from'./fieldview2.js?v=ebb1ec91';import FV3 from'./fieldview3.js?v=ebb1ec91';
 export const UIC=k=>FU[k]?FU[k][3]:-1;
 export default function(X){const{I,txt,rr,glow,snd,buzz,cl,lp,PI,AT}=X,W=390,F=M.field,sc=M.sc,fr=(n,x,y,k,o={})=>{if(AT[n]&&X.AA[AT[n][5]])X.fr(n,x,y,k,o)};let g=X.g,aim=null,held=0,flood=null,beam=null,shT=0,br=[],blk=0;
 const icon=(i,x,y,r)=>{const im=i>19?I.u_icons3:i>11?I.u_icons2:I.u_icons;i-=i>19?20:i>11?12:0;if(im)g.drawImage(im,i%4*160,Math.floor(i/4)*160,160,160,x-r,y-r,r*2,r*2)};

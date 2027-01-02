@@ -1,5 +1,5 @@
 // 싸움 상황을 읽고 움직이는 흉내 손: 난이도 재기(tools/)와 자동 싸움(?auto=1)이 함께 씀. 화면에 보이는 것만 보고 정함
-import*as M from'./sim.js?v=b81e810f';
+import*as M from'./sim.js?v=ebb1ec91';
 const live=S=>S.en.filter(e=>!e.dead&&!e.fly&&!e.up&&e.st!='fling'),cen=(A,r)=>{let b=null,n=0;for(const e of A){const q=A.filter(o=>Math.hypot(o.x-e.x,(o.y-e.y)*1.2)<r).length;if(q>n)n=q,b=e}return b&&{x:b.x,y:b.y,n}};
 /* 끌어올리는 동안 손가락의 좌우 자리 */export function aimX(S){const f=S.f;if(S.u=='lane'){if(S.fold.p>.05)return[88,195,302][f.ln];const n=[0,0,0];for(const e of S.en)if(!e.dead&&!e.fly&&e.y>268&&e.y<474)n[M.field.laneOf(e)]+=1+(e.y-268)/150;return[88,195,302][n.indexOf(Math.max(...n))]}
  if(S.u=='bell'){const p=f.posts.filter(p=>p.hp>0).sort((a,b)=>a.hp-b.hp)[0];return p?p.x:195}if(S.u=='dive'){const b=S.en.find(e=>e.up);if(b)return 195+Math.sin((f.bt+.75)*.62)*122}return null}

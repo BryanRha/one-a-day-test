@@ -1,5 +1,5 @@
 // 큰 힘 넷의 연출과 손가락 동작: 단추를 누르면 시간이 느려지고, 긋기 · 길 · 동그라미 · 끌어내리기로 씀
-import ST from'./story.js?v=b81e810f';import*as M from'./sim.js?v=b81e810f';
+import ST from'./story.js?v=ebb1ec91';import*as M from'./sim.js?v=ebb1ec91';
 export const PI4={fold:['i_fold','#b6f07a'],rift:['i_rift','#ff8a3a'],dragon:['i_dragon','#ff5a3a'],forest:['i_forest','#7af0a0'],skyfall:['i_skyfall','#ffd97a'],whirl:['i_whirl','#8fe8f0']},PN=k=>ST.powers[k].name;
 export default function(X){const{I,glow,txt,snd,buzz,cl,lp,PI}=X,W=390;let aim=null,g=X.g;const N=(s,i)=>{const q=Math.sin(s*12.9+i*78.2)*43758.5;return q-Math.floor(q)};
 const line=(P,w,c,a=1)=>{if(P.length<2)return;g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.globalAlpha=1};

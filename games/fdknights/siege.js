@@ -1,6 +1,6 @@
 // 공성전(지키기) 화면: 규칙은 siege_sim.js. 왕국(crown.js)이 창구(X)를 건네고 부름
 // 끄는 손가락 = 돌격대, 아래 초상화 = 스킬, 투석기 단추는 누른 채 끌면 겨눔
-import * as R from'./siege_sim.js?v=cdf8de17d4';import*as ST from'./storm_sim.js?v=cdf8de17d4';import{COMBO}from'./crown_sim.js?v=cdf8de17d4';
+import * as R from'./siege_sim.js?v=51b2ff91de';import*as ST from'./storm_sim.js?v=51b2ff91de';import{COMBO}from'./crown_sim.js?v=51b2ff91de';
 const PI=Math.PI,COL={lion:'#ffb02a',eagle:'#5aa8ff',bear:'#4fc46a',fox:'#ff6a3a',stag:'#8fe06a',treb:'#c79a5a'};
 export async function images(im,load){await Promise.all(['castle','treb0','treb1','rock','ram','tower','ladder','e_wall','e_gap','ram2','watch0','watch1','barri','flag2','m_peak','m_rock1','m_rock0','m_crag','m_pine'].map(async n=>{im[n]=await load(`img/bright/${n}.webp`)}))}
 export function siege(X,arg){const{W,A,g,play,pop,msg}=X,{clamp,lerp,rnd,man,text,clock,D}=A,im=W.im,add=(...f)=>{for(const q of f)X.fx().push(q)};
